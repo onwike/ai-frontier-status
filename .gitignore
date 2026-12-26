@@ -1,0 +1,10 @@
+# Secrets never enter the repository
+.dev.vars
+.dev.vars.*
+.env*
+
+# Tooling output
+.wrangler/
+node_modules/
+dist/
+coverage/
