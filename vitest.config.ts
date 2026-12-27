@@ -1,4 +1,4 @@
-import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 import targets from "./config/coverage.json" with { type: "json" };
 
@@ -17,7 +17,15 @@ export default defineConfig({
       },
       {
         // The collector's tests run in Cloudflare's own runtime.
-        plugins: [cloudflareTest({ miniflare: { compatibilityDate: "2026-12-17" } })],
+        plugins: [
+          cloudflareTest(async () => ({
+            miniflare: {
+              compatibilityDate: "2026-12-17",
+              d1Databases: ["DB"],
+              bindings: { MIGRATIONS: await readD1Migrations("migrations") },
+            },
+          })),
+        ],
         test: { name: "collector", include: ["tests/collector/**/*.test.ts"] },
       },
     ],

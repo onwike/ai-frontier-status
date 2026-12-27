@@ -1,0 +1,86 @@
+import type { FeedReading } from "../domain/feeds/reading.ts";
+import type { Poll } from "../domain/official.ts";
+import type { ReportedState, State } from "../domain/state.ts";
+import type { Gather } from "./gather.ts";
+
+/** Records that the poll began. A second run for the same scheduled time gets false and does nothing. */
+export async function startPoll(db: D1Database, scheduledAt: Date, now: Date): Promise<boolean> {
+  const { meta } = await db
+    .prepare("INSERT INTO polls (scheduled_at, started_at) VALUES (?, ?) ON CONFLICT DO NOTHING")
+    .bind(scheduledAt.toISOString(), now.toISOString())
+    .run();
+  return meta.changes === 1;
+}
+
+/** Writes one entry for each feed and keeps each good reading unless a newer one is there. */
+export async function saveGathers(
+  db: D1Database,
+  scheduledAt: Date,
+  gathers: readonly Gather[],
+): Promise<void> {
+  const entry = db.prepare(
+    `INSERT INTO gathers (scheduled_at, url, gathered_at, outcome, detail) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT DO NOTHING`,
+  );
+  const latest = db.prepare(
+    `INSERT INTO readings (url, read_at, states, unnamed) VALUES (?, ?, ?, ?)
+     ON CONFLICT (url) DO UPDATE
+     SET read_at = excluded.read_at, states = excluded.states, unnamed = excluded.unnamed
+     WHERE excluded.read_at > readings.read_at`,
+  );
+  await db.batch(
+    gathers.flatMap((gather) => {
+      const at = gather.at.toISOString();
+      const detail = gather.outcome === "read" ? null : gather.detail;
+      const written = entry.bind(scheduledAt.toISOString(), gather.url, at, gather.outcome, detail);
+      if (gather.outcome !== "read") return [written];
+      const { states, unnamed } = gather.reading;
+      return [written, latest.bind(gather.url, at, JSON.stringify([...states]), unnamed)];
+    }),
+  );
+}
+
+/** The last good reading of each feed, for the rules that set the states. */
+export async function lastReadings(db: D1Database): Promise<Map<string, Poll>> {
+  const { results } = await db
+    .prepare("SELECT url, read_at, states, unnamed FROM readings")
+    .all<{ url: string; read_at: string; states: string; unnamed: FeedReading["unnamed"] }>();
+  return new Map(
+    results.map(({ url, read_at, states, unnamed }) => {
+      const entries = JSON.parse(states) as [string, ReportedState][];
+      return [url, { readAt: new Date(read_at), reading: { states: new Map(entries), unnamed } }];
+    }),
+  );
+}
+
+/**
+ * Opens, worsens and closes incidents, and marks the poll as finished in the same transaction.
+ * A poll that a later one has overtaken changes no incident. Unknown neither opens nor closes one.
+ */
+export async function finishPoll(
+  db: D1Database,
+  scheduledAt: Date,
+  states: ReadonlyMap<string, State>,
+  now: Date,
+): Promise<void> {
+  const at = scheduledAt.toISOString();
+  const current =
+    "NOT EXISTS (SELECT 1 FROM polls WHERE scheduled_at > ?1 AND finished_at IS NOT NULL)";
+  const open = db.prepare(
+    `INSERT INTO incidents (reference, opened_at, worst) SELECT ?2, ?1, ?3 WHERE ${current}
+     ON CONFLICT (reference) WHERE closed_at IS NULL
+     DO UPDATE SET worst = excluded.worst WHERE excluded.worst = 'Down'`,
+  );
+  const close = db.prepare(
+    `UPDATE incidents SET closed_at = ?1 WHERE reference = ?2 AND closed_at IS NULL AND ${current}`,
+  );
+  await db.batch([
+    ...[...states].flatMap(([reference, state]) => {
+      if (state === "Degraded" || state === "Down") return [open.bind(at, reference, state)];
+      return state === "Unknown" ? [] : [close.bind(at, reference)];
+    }),
+    db
+      .prepare("UPDATE polls SET finished_at = ? WHERE scheduled_at = ? AND finished_at IS NULL")
+      .bind(now.toISOString(), at),
+  ]);
+}
