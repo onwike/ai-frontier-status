@@ -58,6 +58,29 @@ test.each([1, 2, 9, 12, 32])(
   },
 );
 
+test.each([390, 768, 1024, 1280])(
+  "at %i px the focus goes through the board from top to bottom",
+  async (width) => {
+    const { page } = await site.visit({
+      viewport: { width, height: 900 },
+      reducedMotion: "reduce",
+    });
+    const top = () =>
+      page.evaluate(() => {
+        const part = document.activeElement?.closest(".board > *");
+        return part ? part.getBoundingClientRect().top + scrollY : null;
+      });
+    const tops: number[] = [];
+    await page.getByRole("button", { name: "Search providers and pages" }).focus();
+    for (let place = await top(); place !== null; place = await top()) {
+      tops.push(place);
+      await page.keyboard.press("Tab");
+    }
+    expect(new Set(tops).size).toBeGreaterThan(3);
+    expect(tops).toEqual(tops.toSorted((a, b) => a - b));
+  },
+);
+
 test("the map names its rings and nodes where there is room, and leaves the names out on a phone", async () => {
   const { page } = await site.visit({ reducedMotion: "reduce" });
   const names = () => page.locator(":is(.ring-name, .label):visible").count();
