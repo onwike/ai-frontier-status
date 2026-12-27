@@ -1,4 +1,5 @@
-import { rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { copyFile, rm, writeFile } from "node:fs/promises";
 import { relative } from "node:path";
 import { build } from "esbuild";
 import { LOOKS } from "../src/looks/looks.ts";
@@ -30,10 +31,11 @@ const HEADERS = `/assets/*
   X-Content-Type-Options: nosniff
 `;
 
-/** Writes the assets of every look of the public site. */
-export async function buildSite(folder: string): Promise<void> {
+/** Writes the assets of every look of the public site, with the report of the build when there is one. */
+export async function buildSite(folder: string, report?: string): Promise<void> {
   await buildAssets(folder, SITE);
   await writeFile(`${folder}/_headers`, HEADERS);
+  if (report !== undefined && existsSync(report)) await copyFile(report, `${folder}/build.json`);
 }
 
 /** Writes the assets of the operations console. */

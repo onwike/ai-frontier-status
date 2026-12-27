@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { parse } from "yaml";
+import { CHECKS } from "../tools/build-report.ts";
 import { expectedProtection } from "../tools/protection/github.ts";
 
 interface Step {
@@ -10,6 +11,8 @@ interface Step {
 }
 interface Job {
   name?: string;
+  if?: string;
+  needs?: string | string[];
   environment?: unknown;
   permissions?: Record<string, string>;
   steps: Step[];
@@ -83,4 +86,17 @@ test("every check the branch rulesets require comes from a workflow", () => {
   );
   expect(required.length).toBeGreaterThan(0);
   expect([...names, ...statuses]).toEqual(expect.arrayContaining(required));
+});
+
+test("CI reports on each push to dev and main once all its checks have passed", () => {
+  const ci = files.find(({ name }) => name === "ci.yml")?.workflow;
+  const { report, ...checks } = ci?.jobs ?? {};
+  expect(ci?.on["push"]).toEqual({ branches: ["dev", "main"] });
+  expect(report?.if).toBe("github.event_name == 'push'");
+  expect(report?.needs).toEqual(Object.keys(checks));
+});
+
+test("every check in the report of a build comes from a workflow", () => {
+  const jobs = files.flatMap(({ workflow }) => Object.values(workflow.jobs));
+  expect(jobs.map(({ name }) => name)).toEqual(expect.arrayContaining(CHECKS));
 });
