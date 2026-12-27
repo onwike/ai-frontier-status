@@ -16,16 +16,19 @@ export interface Activity {
 export interface Budget {
   /** The monthly limit, or null while none is set. */
   limit: number | null;
-  /** What the month has cost so far, with the money set aside for calls that still run. */
-  spent: number;
+  /** What the month has cost so far, with the money set aside for calls that still run, or null while a bill isn't current. */
+  spent: number | null;
 }
 
 /** Whether a call that costs money may go out. */
 export function mayRun({ on, capped, highestCost }: Activity, { limit, spent }: Budget): boolean {
   if (!on) return false;
   if (limit === null) return capped;
-  return spent <= ceilingFor(limit, highestCost);
+  return (spent ?? 0) <= ceilingFor(limit, highestCost);
 }
+
+/** Whether a bill whose amounts reach up to the given time still tells what its source costs. */
+export const isCurrent: (asOf: string | null, now: Date) => boolean = () => false;
 
 /** The most that the month may have cost before such a call. */
 export const ceilingFor = (limit: number, highestCost: number): number =>

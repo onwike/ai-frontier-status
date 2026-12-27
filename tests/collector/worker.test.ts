@@ -2,6 +2,7 @@ import { createScheduledController } from "cloudflare:test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as entry from "../../src/collector/index.ts";
 import {
+  BILLS_CRON,
   DAILY_CRON,
   POLL_CRON,
   PROBE_CRON,
@@ -46,8 +47,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const run = (cron: string, scheduledTime = NOW) =>
-  entry.default.scheduled(createScheduledController({ cron, scheduledTime }), env);
+const run = (cron: string, scheduledTime = NOW, bindings: entry.Env = env) =>
+  entry.default.scheduled(createScheduledController({ cron, scheduledTime }), bindings);
 const finished = () => rows("SELECT name FROM jobs WHERE finished_at IS NOT NULL");
 const daysBefore = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
 
@@ -56,9 +57,15 @@ test("the entry file exports the handler alone", () => {
 });
 
 test("the configuration schedules every job, names the secrets and keeps the Worker off the web", () => {
-  expect(config).toContain(
-    `"crons": ["${POLL_CRON}", "${PROBE_CRON}", "${WATCHDOG_CRON}", "${SUMMARY_CRON}", "${DAILY_CRON}"]`,
-  );
+  const [, crons] = /"crons": \[([^\]]+)\]/.exec(config) ?? [];
+  expect(crons?.match(/[^\s",][^"]+/g)).toEqual([
+    POLL_CRON,
+    PROBE_CRON,
+    WATCHDOG_CRON,
+    SUMMARY_CRON,
+    BILLS_CRON,
+    DAILY_CRON,
+  ]);
   expect(config).toContain('"required": ["RESEND_API_KEY", "CONTACT_TO", "PING_URL"]');
   expect(config).toContain('"workers_dev": false');
   expect(config).toContain('"preview_urls": false');
@@ -120,6 +127,17 @@ test.each([POLL_CRON, PROBE_CRON, SUMMARY_CRON])(
     });
   },
 );
+
+test("the bills are read with the keys among the secrets", async () => {
+  await run(BILLS_CRON);
+  expect(asked).toEqual([]);
+  expect(await finished()).toEqual([{ name: "bills" }]);
+  const keyed = { ...env, OPENAI_ADMIN_KEY: "openai-key", OPENAI_PROJECT_ID: "proj_1" };
+  await run(BILLS_CRON, NOW, keyed);
+  expect(asked).toEqual([
+    expect.stringMatching(/^https:\/\/api\.openai\.com\/v1\/organization\/costs/),
+  ]);
+});
 
 test("the clean-up clears out what is past its time", async () => {
   const state = DB.prepare("INSERT INTO states VALUES ('openai/api', ?, 'Operational')");
