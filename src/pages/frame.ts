@@ -1,6 +1,7 @@
 import type { Rated } from "../domain/posture.ts";
-import type { PageData } from "./data.ts";
-import type { Reader } from "./time.ts";
+import { COPY } from "./copy.ts";
+import { boardAt, type PageData } from "./data.ts";
+import { dateAndTimeOf, pollLine, type Reader } from "./time.ts";
 
 /** What surrounds the content of every page. */
 export interface Frame {
@@ -38,19 +39,46 @@ export interface Version {
   timestamp: string;
 }
 
-export const frameOf: (
+/** The pages that every page links to. */
+const PAGES: readonly { href: string; name: string; code: string }[] = [
+  { href: "/", name: COPY.liveBoard.name, code: "LB" },
+];
+
+export function frameOf(
   data: PageData,
   reader: Reader,
   site: { owner: Owner; version: Version | undefined },
   page: { path: string; name: string; description: string },
-) => Frame = () => ({
-  title: "",
-  zone: "",
-  description: "",
-  poll: { text: "", at: null },
-  navigation: [],
-  search: [],
-  builder: "",
-  links: [],
-  build: [],
-});
+): Frame {
+  const board = boardAt(data, reader.now);
+  const providers = data.catalog.providers.map(({ id, code, name }) => {
+    const state = board.providers.get(id) ?? "Unknown";
+    return { href: `/${id}`, code, name, hint: state, state };
+  });
+  const pages = PAGES.filter(({ href }) => href !== "/");
+  return {
+    title: `${COPY.site}: ${page.name}`,
+    zone: reader.zone,
+    description: page.description,
+    poll: { text: pollLine(data.polledAt, reader), at: data.polledAt },
+    navigation: PAGES.map(({ href, name }) => ({ href, name, current: href === page.path })),
+    search: [...providers, ...pages.map((one) => ({ ...one, hint: "Page", state: null }))],
+    builder: site.owner.name ? COPY.builder(site.owner.name) : "",
+    links: linksOf(site.owner),
+    build: buildLines(site.version, reader),
+  };
+}
+
+const linksOf = ({ linkedin, resume }: Owner): Frame["links"] => [
+  ...PAGES.filter(({ href }) => href !== "/"),
+  ...(linkedin ? [{ href: linkedin, name: "LinkedIn" }] : []),
+  { href: "https://github.com/onwike", name: "GitHub" },
+  ...(resume ? [{ href: resume, name: "Resume" }] : []),
+  { href: "https://github.com/onwike/ai-frontier-status", name: "Source" },
+];
+
+function buildLines(version: Version | undefined, reader: Reader): string[] {
+  if (version === undefined || version.tag === "") return [];
+  const deployed = dateAndTimeOf(new Date(version.timestamp), reader);
+  return [`Build ${version.tag}`, `Last deploy ${deployed}`];
+}

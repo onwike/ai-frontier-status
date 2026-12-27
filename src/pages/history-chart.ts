@@ -46,18 +46,21 @@ interface Words {
   label: string;
   last: string;
   tick: (at: Date, reader: Reader) => string;
+  /** How many steps share a bar on a narrow screen, and what such a bar covers. */
+  joined: number;
+  steps: string;
 }
 
 const WORDS: Record<Range, Words> = {
-  "24h": { label: "24 hours", last: "24 hours", tick: timeOf },
-  "7d": { label: "7 days", last: "7 days", tick: hourOf },
-  "30d": { label: "30 days", last: "30 days", tick: dateOf },
-  "1y": { label: "12 months", last: "year", tick: monthOf },
+  "24h": { label: "24 hours", last: "24 hours", tick: timeOf, joined: 2, steps: "30-minute" },
+  "7d": { label: "7 days", last: "7 days", tick: hourOf, joined: 4, steps: "four-hour" },
+  "30d": { label: "30 days", last: "30 days", tick: dateOf, joined: 2, steps: "one-day" },
+  "1y": { label: "12 months", last: "year", tick: monthOf, joined: 7, steps: "one-week" },
 };
 
 /** The availability of all providers together. */
 export function historyChart(data: PageData, reader: Reader, range: Range): HistoryChart {
-  const { last, tick } = WORDS[range];
+  const { last, tick, joined, steps } = WORDS[range];
   const buckets = bucketsOf(data, reader, range);
   return {
     ranges: RANGES.map((name) => ({
@@ -66,8 +69,18 @@ export function historyChart(data: PageData, reader: Reader, range: Range): Hist
       current: name === range,
     })),
     full: plotOf(buckets, reader, tick, `last ${last}`),
-    narrow: plotOf([], reader, tick, ""),
+    narrow: plotOf(join(buckets, joined), reader, tick, `last ${last} in ${steps} steps`),
   };
+}
+
+/** Joins neighbours, counted from the end, so that only the first group can hold fewer. */
+function join(buckets: readonly Bucket[], size: number): Bucket[] {
+  const missing = Math.ceil(buckets.length / size) * size - buckets.length;
+  const groups = Map.groupBy(buckets, (_, index) => Math.floor((index + missing) / size));
+  return [...groups.values()].flatMap((group) => {
+    const [first, last] = [group[0], group.at(-1)];
+    return first && last ? [{ from: first.from, to: last.to, ...together(group) }] : [];
+  });
 }
 
 function plotOf(
