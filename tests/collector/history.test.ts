@@ -69,23 +69,38 @@ test("the history of one product is read without the others", async () => {
 
 describe("the record of single polls", () => {
   const left = async () => {
-    const tables = ["polls", "gathers", "states", "probes", "hours"];
+    const tables = ["polls", "gathers", "states", "probes", "real_requests", "hours"];
     const counts = tables.map((table) => `(SELECT count(*) FROM ${table}) AS ${table}`);
     return (await rows(`SELECT ${counts.join(", ")}`))[0];
   };
 
-  test("goes after 30 days with the hourly figures, and the day's figures stay", async () => {
+  test("goes after 30 days with the real requests and the hourly figures, and the day's figures stay", async () => {
     await pollsOf(0, 10, () => "Operational");
     await DB.batch(
       [
         "INSERT INTO gathers SELECT scheduled_at, 'https://example.com', scheduled_at, 'read', '' FROM polls",
         "INSERT INTO probes SELECT scheduled_at, 'acme/api', 200, '{}', 12, 1 FROM polls",
+        "INSERT INTO real_requests (provider, hour, model, sent_at) SELECT 'acme', scheduled_at, 'model', scheduled_at FROM polls",
       ].map((query) => DB.prepare(query)),
     );
     await expireRows(DB, after(30 * DAY));
-    expect(await left()).toEqual({ polls: 2, gathers: 2, states: 2, probes: 2, hours: 1 });
+    expect(await left()).toEqual({
+      polls: 2,
+      gathers: 2,
+      states: 2,
+      probes: 2,
+      real_requests: 2,
+      hours: 1,
+    });
     await expireRows(DB, after(31 * DAY));
-    expect(await left()).toEqual({ polls: 2, gathers: 0, states: 0, probes: 0, hours: 0 });
+    expect(await left()).toEqual({
+      polls: 2,
+      gathers: 0,
+      states: 0,
+      probes: 0,
+      real_requests: 0,
+      hours: 0,
+    });
     expect(await days()).toHaveLength(1);
   });
 });

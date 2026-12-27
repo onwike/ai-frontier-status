@@ -49,5 +49,6 @@ export async function spendingData(db: D1Database, now: Date): Promise<SpendingD
       ]),
     ),
     tokensToday: tokens ?? 0,
+    realRequests: {},
   };
 }

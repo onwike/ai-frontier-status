@@ -6,6 +6,7 @@ import {
   DAILY_CRON,
   POLL_CRON,
   PROBE_CRON,
+  REAL_REQUEST_CRON,
   SUMMARY_CRON,
   WATCHDOG_CRON,
 } from "../../src/collector/schedule.ts";
@@ -14,7 +15,7 @@ import { historiesOf } from "../../src/collector/notices.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.collector.jsonc?raw";
 import { savedAnswer } from "./answers.ts";
-import { DB, PAGES, rows, SNAPSHOTS } from "./database.ts";
+import { DB, PAGES, rows, setting, SNAPSHOTS } from "./database.ts";
 
 const PING_URL = "https://ping.example.com/check";
 const MAIL_URL = "https://api.resend.com/emails";
@@ -64,6 +65,7 @@ test("the configuration schedules every job, names the secrets and keeps the Wor
     WATCHDOG_CRON,
     SUMMARY_CRON,
     BILLS_CRON,
+    REAL_REQUEST_CRON,
     DAILY_CRON,
   ]);
   expect(config).toContain('"required": ["RESEND_API_KEY", "CONTACT_TO", "PING_URL"]');
@@ -115,7 +117,7 @@ test("the summaries run on the states of the last poll", async () => {
   expect(await finished()).toEqual([{ name: "poll" }, { name: "summaries" }]);
 });
 
-test.each([POLL_CRON, PROBE_CRON, SUMMARY_CRON, BILLS_CRON])(
+test.each([POLL_CRON, PROBE_CRON, SUMMARY_CRON, BILLS_CRON, REAL_REQUEST_CRON])(
   "the job on %s ends with the pages",
   async (cron) => {
     await run(cron);
@@ -138,6 +140,21 @@ test("the bills are read with the keys among the secrets", async () => {
   expect(asked).toEqual([
     expect.stringMatching(/^https:\/\/api\.openai\.com\/v1\/organization\/costs/),
   ]);
+});
+
+test("a real request that gets no answer leaves the board as it is", async () => {
+  await setting("real-requests", true);
+  await setting("monthly-limit", 5);
+  await run(POLL_CRON);
+  const board = await PAGES.get("board");
+  refused = "https://api.openai.com/v1/responses";
+  await run(REAL_REQUEST_CRON, NOW, { ...env, OPENAI_API_KEY: "openai-key" });
+  expect(asked).toContain(refused);
+  expect(await PAGES.get("spending", "json")).toMatchObject({
+    realRequests: { openai: { answered: false } },
+  });
+  expect(await PAGES.get("board")).toBe(board);
+  expect(await finished()).toEqual([{ name: "poll" }, { name: "real-requests" }]);
 });
 
 test("the clean-up clears out what is past its time", async () => {

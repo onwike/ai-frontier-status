@@ -31,6 +31,7 @@ test("a board without a paid call has spent nothing", async () => {
     limitReached: false,
     sources: {},
     tokensToday: 0,
+    realRequests: {},
   });
 });
 
@@ -70,6 +71,40 @@ test("the tokens are those of the day (UTC)", async () => {
   await cost("workers-ai", "2026-12-27", 1, 1_200);
   expect((await spendingData(DB, new Date("2026-12-27T00:00:00Z"))).tokensToday).toBe(1_230);
   expect((await spendingData(DB, new Date("2026-12-28T00:00:00Z"))).tokensToday).toBe(0);
+});
+
+test("every provider shows the last real request that is over", async () => {
+  const save = DB.prepare(
+    `INSERT INTO real_requests
+       (provider, hour, model, sent_at, answered, answered_ms, tokens, nanos, problem)
+     VALUES (?1, ?2, 'a model', ?2, ?3, ?4, ?5, ?6, ?7)`,
+  );
+  await DB.batch([
+    save.bind("openai", "2026-12-27T09:00:00.000Z", 0, null, null, 228_000, "timeout: 30000 ms"),
+    save.bind("openai", "2026-12-27T10:00:00.000Z", 1, 640, 52, 11_600, null),
+    save.bind("openai", "2026-12-27T11:00:00.000Z", null, null, null, null, null),
+    save.bind("google", "2026-12-26T10:00:00.000Z", null, null, null, 0, "refused: HTTP 401"),
+    save.bind("meta", "2026-12-27T11:00:00.000Z", null, null, null, null, null),
+  ]);
+  const model = "a model";
+  expect((await spendingData(DB, NOW)).realRequests).toEqual({
+    google: {
+      at: "2026-12-26T10:00:00.000Z",
+      model,
+      answered: null,
+      ms: null,
+      tokens: null,
+      cost: 0,
+    },
+    openai: {
+      at: "2026-12-27T10:00:00.000Z",
+      model,
+      answered: true,
+      ms: 640,
+      tokens: 52,
+      cost: 0.0000116,
+    },
+  });
 });
 
 describe("The limit", () => {

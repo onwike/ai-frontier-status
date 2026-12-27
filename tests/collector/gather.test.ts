@@ -83,6 +83,7 @@ describe("one feed", () => {
       url: WORKOS.url,
       at: NOW,
       outcome: "refused",
+      status,
       detail: `HTTP ${String(status)}`,
       body: workos,
     });

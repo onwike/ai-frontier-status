@@ -15,13 +15,14 @@ import {
 } from "./schedule.ts";
 import { probeAll } from "./probe.ts";
 import { publish } from "./publish.ts";
+import type { ModelSecrets } from "./real-requests.ts";
 import { expireRows } from "./retention.ts";
 import { expireSnapshots } from "./snapshots.ts";
 import { publishSpending } from "./spending-figures.ts";
 import { summarize, type Models } from "./summarize.ts";
 import { watch } from "./watchdog.ts";
 
-export interface Env extends BillSecrets {
+export interface Env extends BillSecrets, ModelSecrets {
   DB: D1Database;
   SNAPSHOTS: R2Bucket;
   /** Holds the entries that the public site reads. */

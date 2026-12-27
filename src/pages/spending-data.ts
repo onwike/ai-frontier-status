@@ -12,6 +12,8 @@ export interface SpendingData extends Spent {
   sources: Record<string, SourceSpent>;
   /** The tokens of every AI call since midnight UTC. */
   tokensToday: number;
+  /** The last real request to each provider that got one. */
+  realRequests: Record<string, RealRequest>;
 }
 
 /** Dollars since the month began. */
@@ -25,4 +27,16 @@ interface Spent {
 interface SourceSpent extends Spent {
   /** How far the source's bill reaches, or null without one. */
   billedUntil: string | null;
+}
+
+interface RealRequest {
+  at: string;
+  model: string;
+  /** Whether an answer with text came back, or null when nobody can tell. */
+  answered: boolean | null;
+  /** The time to the whole answer. */
+  ms: number | null;
+  tokens: number | null;
+  /** In dollars. */
+  cost: number;
 }
