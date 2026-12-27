@@ -1,1 +1,4 @@
-{ "scores": {}, "kilobytes": {} }
+{
+  "scores": { "performance": 95, "accessibility": 100, "best-practices": 100, "seo": 100 },
+  "kilobytes": { "chart": 100, "orbit": 140 }
+}
