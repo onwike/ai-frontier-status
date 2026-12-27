@@ -2,6 +2,7 @@ import { document } from "../looks/document.ts";
 import { LOOKS } from "../looks/looks.ts";
 import { noData, type PageData } from "../pages/data.ts";
 import { frameOf, type Owner, type Version } from "../pages/frame.ts";
+import { currentPath } from "../pages/moved.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readAssets } from "./assets.ts";
 import { readData, readLook } from "./content.ts";
@@ -30,8 +31,9 @@ export default {
       return new Response(null, { status: 405, headers: { ...HEADERS, Allow: "GET, HEAD" } });
     }
     const url = new URL(request.url);
-    if (/.\/$/.test(url.pathname)) {
-      url.pathname = url.pathname.replace(/\/+$/, "");
+    const path = currentPath(url.pathname);
+    if (path !== url.pathname) {
+      url.pathname = path;
       return new Response(null, { status: 308, headers: { ...HEADERS, Location: url.href } });
     }
     const reader = readerOf(request);
