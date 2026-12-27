@@ -1,9 +1,9 @@
 import { COPY } from "../../pages/copy.ts";
 import type { LiveBoard, PlatformRow, ProviderRow, Trace } from "../../pages/live-board.ts";
 import { html, type Html } from "../html.ts";
-import { ICONS } from "../icons.ts";
-import { hatch, hatchOf, linePath, stateClass, stateLine, strip, tenth } from "../marks.ts";
-import { history } from "./history.ts";
+import { linePath, stateClass, stateLine, strip, tenth } from "../marks.ts";
+import { counts, filters, panels, searchKey, title } from "../parts/board.ts";
+import { history } from "../parts/history.ts";
 import { timeline } from "./timeline.ts";
 import { ROW, WIDTH, wirePath } from "./wires.ts";
 
@@ -12,8 +12,8 @@ const { liveBoard: LINES } = COPY;
 export function liveBoard(board: LiveBoard): Html {
   const platforms = level(board.platforms, board.providers);
   return html` ${hero(board)}
-    <section class="sheet roll" aria-labelledby="providers">
-      <div class="roll-in">
+    <section class="sheet long" aria-labelledby="providers">
+      <div class="long-in">
         <div class="recorder">
           <div class="recorder-rows">
             ${providersHead(board)}
@@ -39,7 +39,7 @@ export function liveBoard(board: LiveBoard): Html {
           </div>
         </div>
         <h2 class="sr-only">${LINES.map}</h2>
-        <div class="recorder-foot">${panels(board.providers, platforms)}</div>
+        <div class="recorder-foot">${panels({ ...board, platforms }, marks)}</div>
       </div>
     </section>
     ${board.timeline && timeline(board.timeline)} ${history(board.history)}`;
@@ -61,55 +61,25 @@ function level(
   return platforms.toSorted((a, b) => rowOf(a) - rowOf(b));
 }
 
-function hero({ time, headline, overview, tone, counts }: LiveBoard): Html {
-  const mark = (text: string) => html`<span class="marked ${stateClass(tone)}">${text}</span>`;
-  const sorted = counts.flatMap(({ state, count }) => Array.from({ length: count }, () => state));
-  return html` <section class="hero" aria-labelledby="headline">
+const hero = (board: LiveBoard): Html =>
+  html` <section class="hero" aria-labelledby="headline">
     <div class="hero-text">
-      <p class="kicker">${time}</p>
-      <h1 id="headline">
-        ${headline.lead} ${headline.mark ? mark(headline.marked) : headline.marked}
-      </h1>
-      ${overview.length > 0 && html`<p class="lead">${overview.map((sentence, index) => html`${index > 0 && " "}${sentence.mark ? mark(sentence.text) : sentence.text}`)}</p>`}
+      <p class="kicker">${board.time}</p>
+      ${title(board)}
     </div>
     <div class="sheet slip">
       <p>${LINES.lead}</p>
-      <svg
-        class="meter mark"
-        viewBox="0 0 ${sorted.length * 50} 12"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        ${sorted.map((state, index) => {
-          const place = html`x="${index * 50}" width="47" height="12"`;
-          return html`<rect
-              class="${stateClass(state)}"
-              ${place}
-            />${hatch(hatchOf(state), place)}`;
-        })}
-      </svg>
-      <ul class="counts">
-        ${counts.map(({ state, count }) => html`<li class="${count > 0 && stateClass(state)}"><b class="mono">${count}</b><span class="meta">${state}</span></li>`)}
-      </ul>
+      ${counts(board)}
     </div>
   </section>`;
-}
 
-const providersHead = ({ providers, issues }: LiveBoard): Html =>
+const providersHead = (board: LiveBoard): Html =>
   html` <div class="recorder-head">
       <div class="recorder-title">
         <p class="index">${LINES.providers.index}</p>
         <h2 id="providers">${LINES.providers.heading}</h2>
       </div>
-      <div class="choices scripted" role="group" aria-label="${LINES.filter}">
-        <button type="button" aria-pressed="true" data-filter="all">All ${providers.length}</button>
-        <button type="button" aria-pressed="false" data-filter="issues" data-say="${issues}">
-          ${LINES.issuesOnly}
-        </button>
-      </div>
-      <button class="key scripted" type="button" aria-haspopup="dialog" data-search>
-        ${ICONS.search}${COPY.search.open}
-      </button>
+      ${filters(board)} ${searchKey}
     </div>
     <div class="columns" aria-hidden="true">
       <span class="mono column">${LINES.columns.providers}</span
@@ -268,39 +238,14 @@ function packet(from: string, to: string, path: string, index: number): Html {
   /></circle>`;
 }
 
-/** What the foot says: the legend, or the row that the reader has selected. */
-function panels(providers: readonly ProviderRow[], platforms: readonly PlatformRow[]): Html {
-  const one = ({ id, name, state, panel }: ProviderRow | PlatformRow, href: string) =>
-    html` <div
-      class="panel"
-      data-panel="${id}"
-      data-say="${name}, ${state.toLowerCase()}. ${panel.text}"
-      hidden
-    >
-      <strong>${name}</strong>${stateLine(state)}
-      <p>${panel.text}</p>
-      <a class="key" href="${href}" aria-label="${COPY.detailsFor(name)}">${COPY.details}</a
-      ><button class="key" type="button" data-clear>${LINES.clear}</button>
-    </div>`;
-  return html` <div class="panel" data-panel="">
-      <p class="scripted">${LINES.select}</p>
-      ${legend}
-    </div>
-    ${providers.map((provider) => one(provider, `/${provider.id}`))}
-    ${platforms.map((platform) => one(platform, `/platforms/${platform.id}`))}`;
-}
-
-const legend = html`<ul class="legend">
-  ${(["Operational", "Degraded", "Down", "Unknown"] as const).map((state) => html`<li>${stateLine(state)}</li>`)}
-  <li class="legend-wire">
-    <svg width="20" height="8" aria-hidden="true"><path class="wire" d="M0 4h20" /></svg
-    >${COPY.dependsOn}
-  </li>
-  <li>
-    <svg class="legend-probe" width="22" height="14" aria-hidden="true">
-      <path d="M3 7h15" />
-      <circle cx="4" cy="7" r="3.4" />
-      <rect x="17" width="4" height="14" /></svg
-    >${LINES.columns.probe}
-  </li>
-</ul>`;
+/** How the wires and the probe's pen look. */
+const marks = {
+  wire: html`<svg width="20" height="8" aria-hidden="true">
+    <path class="wire" d="M0 4h20" />
+  </svg>`,
+  probe: html`<svg class="legend-probe" width="22" height="14" aria-hidden="true">
+    <path d="M3 7h15" />
+    <circle cx="4" cy="7" r="3.4" />
+    <rect x="17" width="4" height="14" />
+  </svg>`,
+};
