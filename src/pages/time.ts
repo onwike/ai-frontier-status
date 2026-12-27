@@ -29,14 +29,6 @@ export const hourOf = inWords({ weekday: "short", hour: "numeric" });
 export const monthOf = inWords({ month: "short", year: "numeric" });
 
 const dayOf = inWords({ weekday: "long", month: "long", day: "numeric" });
-const clockOf = inWords({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-
-/** How many minutes the reader's clock has gone since midnight. */
-export function minuteOfDay(at: Date, reader: Reader): number {
-  const [hour = 0, minute = 0] = clockOf(at, reader).split(":").map(Number);
-  return hour * 60 + minute;
-}
-
 const zonedTimeOf = inWords({ ...TIME, timeZoneName: "short" });
 
 /** "Thursday, December 17 · 1:30 PM EST" */

@@ -23,7 +23,6 @@ function stored(more: Partial<PageData> = {}): PageData {
     probes: {},
     hours: {},
     days: [],
-    months: {},
     incidents: [],
     ended: {},
     ...more,

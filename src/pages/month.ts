@@ -1,10 +1,10 @@
-import { share } from "../domain/availability.ts";
+import { share, type Measured } from "../domain/availability.ts";
 import type { ReportedState } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import type { PageData } from "./data.ts";
-import { HOUR_MS, MINUTE_MS, percent } from "./figures.ts";
-import { listed } from "./sentences.ts";
-import { dateOf, minuteOfDay, type Reader } from "./time.ts";
+import { MINUTE_MS, percent, recordOf, stretches, together, type Span } from "./figures.ts";
+import { listed, plural } from "./sentences.ts";
+import { dateOf, type Reader } from "./time.ts";
 
 const DAYS = 30;
 /** Fewer days than this between two dates, and they would touch. */
@@ -22,20 +22,26 @@ export interface Month {
   text: string;
 }
 
+type Incident = PageData["incidents"][number];
+
+interface Day {
+  date: string;
+  measured: Measured;
+  /** The incidents that touch the day, if it has a reading. */
+  incidents: readonly Incident[];
+}
+
 export function monthOf(data: PageData, reference: string, reader: Reader): Month {
-  const figures = data.months[reference];
-  const known = figures ? share(figures) : null;
-  const incidents = data.incidents.filter((incident) => incident.reference === reference);
-  const days = lastDays(reader).map(({ from, to }) => {
-    const during = incidents.filter(
-      ({ openedAt, closedAt }) =>
-        new Date(openedAt) < to && (closedAt === null || new Date(closedAt) > from),
-    );
-    const noon = new Date(from.getTime() + 12 * HOUR_MS);
-    return { from, state: worstOf(during) ?? stateWithout(figures?.silent, noon) };
+  const record = recordOf(data, reference);
+  const own = data.incidents.filter((incident) => incident.reference === reference);
+  const days = lastDays(reader).map((day): Day => {
+    const measured = record(day);
+    const incidents = measured.known > 0 ? own.filter((incident) => touches(incident, day)) : [];
+    return { date: dateOf(day.from, reader), measured, incidents };
   });
-  const troubled = days.flatMap(({ from, state }, day) =>
-    state === null || state === "Operational" ? [] : [{ day, text: dateOf(from, reader) }],
+  const known = share(together(days.map(({ measured }) => measured)));
+  const troubled = days.flatMap(({ date, incidents }, day) =>
+    incidents.length > 0 ? [{ day, text: date }] : [],
   );
   const dates = troubled.reduce<(typeof troubled)[number][]>((kept, date) => {
     const last = kept.at(-1);
@@ -44,45 +50,44 @@ export function monthOf(data: PageData, reference: string, reader: Reader): Mont
   }, []);
   return {
     availability: known === null ? COPY.noData : percent(known),
-    days: days.map(({ state }) => state),
+    days: days.map(stateOf),
     dates,
-    text: textOf(
-      troubled.map(({ text }) => text),
-      known,
-    ),
+    text: textOf(days),
   };
 }
 
-function worstOf(incidents: PageData["incidents"]): ReportedState | null {
+function stateOf({ measured, incidents }: Day): ReportedState | null {
+  if (measured.known === 0) return null;
   if (incidents.some(({ worst }) => worst === "Down")) return "Down";
-  return incidents.length > 0 ? "Degraded" : null;
+  return incidents.length > 0 ? "Degraded" : "Operational";
 }
 
-/** The state of a day without an incident. The days without a reading count from midnight UTC. */
-const stateWithout = (silent: readonly string[] | undefined, at: Date): ReportedState | null =>
-  silent === undefined || silent.includes(at.toISOString().slice(0, 10)) ? null : "Operational";
-
-function textOf(dates: readonly string[], known: number | null): string {
-  if (dates.length > 0) return `Incidents on ${listed(dates)}.`;
-  return known === null ? COPY.noData : COPY.detail.noIncidents;
-}
-
-/** The last days with today as the last one, from midnight to midnight. */
-export function lastDays(reader: Reader): { from: Date; to: Date }[] {
-  const days: { from: Date; to: Date }[] = [];
-  let to = reader.now;
-  while (days.length < DAYS) {
-    const from = midnightBefore(to, reader);
-    days.unshift({ from, to });
-    to = from;
+/** Without an incident, the line speaks for the days since the last one without a reading. */
+function textOf(days: readonly Day[]): string {
+  const troubled = days.filter(({ incidents }) => incidents.length > 0);
+  if (troubled.length > 0) {
+    const count = new Set(troubled.flatMap(({ incidents }) => incidents)).size;
+    const dates = listed(troubled.map(({ date }) => date));
+    return `${plural(count, ["Incident", "Incidents"])} on ${dates}.`;
   }
-  return days;
+  const first = days.findLastIndex(({ measured }) => measured.known === 0) + 1;
+  if (first === 0) return COPY.detail.noIncidents;
+  const since = days[first];
+  return since === undefined ? COPY.noData : `No incidents since ${since.date}.`;
 }
 
-/** The last midnight before the given time. A clock that was put forward or back since then counts. */
-function midnightBefore(at: Date, reader: Reader): Date {
-  const minute = Math.ceil(at.getTime() / MINUTE_MS) - 1;
-  const guess = minute - minuteOfDay(new Date(minute * MINUTE_MS), reader);
-  const off = minuteOfDay(new Date(guess * MINUTE_MS), reader);
-  return new Date((guess - (off > 12 * 60 ? off - 24 * 60 : off)) * MINUTE_MS);
+/** The last 30 days from midnight to midnight, and today up to now. */
+export function lastDays(reader: Reader): Span[] {
+  const date = new Intl.DateTimeFormat("en-US", { dateStyle: "short", timeZone: reader.zone });
+  // Every time zone changes its date on a quarter of an hour.
+  const quarters = stretches(reader, 15 * MINUTE_MS, (DAYS + 1) * 24 * 4);
+  const days = Map.groupBy(quarters, ({ from }) => date.format(from));
+  return [...days.values()].slice(-DAYS).flatMap((day) => {
+    const [first, last] = [day[0], day.at(-1)];
+    return first && last ? [{ from: first.from, to: last.to }] : [];
+  });
 }
+
+/** Whether an incident went on during a day. One that ends at midnight stays off the next day. */
+export const touches = ({ openedAt, closedAt }: Incident, { from, to }: Span): boolean =>
+  new Date(openedAt) < to && (closedAt === null || new Date(closedAt) > from);
