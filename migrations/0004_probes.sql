@@ -7,3 +7,12 @@ CREATE TABLE probes (
   answered_ms INTEGER,
   PRIMARY KEY (scheduled_at, reference)
 ) STRICT, WITHOUT ROWID;
+
+-- The probes of each day (UTC), and how many of them got a response. Kept for good.
+CREATE TABLE probe_days (
+  reference TEXT NOT NULL,
+  day TEXT NOT NULL,
+  asked INTEGER NOT NULL,
+  answered INTEGER NOT NULL,
+  PRIMARY KEY (reference, day)
+) STRICT, WITHOUT ROWID;

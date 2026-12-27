@@ -2,6 +2,7 @@ import type { Catalog } from "../domain/catalog.ts";
 import { officialStates } from "../domain/official.ts";
 import { providerStates } from "../domain/posture.ts";
 import type { State } from "../domain/state.ts";
+import { saveFigures } from "./figures.ts";
 import { feedsOf, gatherAll, type GatherOptions } from "./gather.ts";
 import { saveSnapshot } from "./snapshots.ts";
 import { finishPoll, lastReadings, saveGathers, startPoll } from "./store.ts";
@@ -11,7 +12,7 @@ export interface Storage {
   snapshots: R2Bucket;
 }
 
-/** One poll: reads every feed, saves what each one said and brings the incidents up to date. */
+/** One poll: reads every feed, saves what each one said, and brings incidents and figures up to date. */
 export async function poll(
   { db, snapshots }: Storage,
   catalog: Catalog,
@@ -25,5 +26,6 @@ export async function poll(
   const official = officialStates(catalog, await lastReadings(db), now);
   const states = new Map<string, State>([...official, ...providerStates(catalog, official)]);
   await finishPoll(db, scheduledAt, states, now);
+  await saveFigures(db, [...states.keys()], scheduledAt);
   await saveSnapshot(snapshots, scheduledAt, gathers, states);
 }

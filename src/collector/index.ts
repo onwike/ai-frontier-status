@@ -1,5 +1,4 @@
 import { SEED_CATALOG } from "../seed-catalog.ts";
-import { saveDays } from "./days.ts";
 import { sendDigest } from "./digest.ts";
 import type { GatherOptions } from "./gather.ts";
 import { finishJob, type Job } from "./jobs.ts";
@@ -36,9 +35,8 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
   ],
   [SUMMARY_CRON]: ["summaries", ({ DB, AI }, _, { now }) => summarize(DB, AI, SEED_CATALOG, now())],
   [DAILY_CRON]: [
-    "daily figures",
+    "clean-up",
     async ({ DB, SNAPSHOTS }, _, { now }) => {
-      await saveDays(DB, now());
       await expireRows(DB, now());
       await expireSnapshots(SNAPSHOTS, now());
     },

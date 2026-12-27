@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { saveDays } from "../../src/collector/days.ts";
+import { saveFigures } from "../../src/collector/figures.ts";
 import type { Gather } from "../../src/collector/gather.ts";
 import { expireRows } from "../../src/collector/retention.ts";
 import { expireSnapshots, saveSnapshot } from "../../src/collector/snapshots.ts";
@@ -19,36 +19,41 @@ async function pollsOf(from: number, to: number, stateAt: (minute: number) => St
     const at = after(minute * MINUTE);
     await startPoll(DB, at, at);
     await finishPoll(DB, at, new Map(state === null ? [] : [["acme/api", state]]), at);
+    await saveFigures(DB, ["acme/api"], at);
   }
 }
-const days = () =>
-  rows("SELECT day, normal_ms / 60000 AS normal, known_ms / 60000 AS known FROM days");
+const minutes = "normal_ms / 60000 AS normal, down_ms / 60000 AS down, known_ms / 60000 AS known";
+const hours = () => rows(`SELECT substr(hour, 1, 13) AS hour, ${minutes} FROM hours`);
+const days = () => rows(`SELECT day, ${minutes} FROM days`);
 
-describe("the figures of a day", () => {
-  test("count normal operation, and leave out time without a reading", async () => {
-    await pollsOf(0, 120, (minute) =>
-      minute < 60 ? "Operational" : minute < 90 ? "Down" : "Unknown",
-    );
-    await saveDays(DB, after(DAY));
-    expect(await days()).toEqual([{ day: "2026-12-27", normal: 60, known: 90 }]);
+describe("the figures", () => {
+  test("of an hour count its states, and leave out time without a reading", async () => {
+    await pollsOf(0, 60, (minute) => {
+      if (minute < 20) return "Operational";
+      if (minute < 35) return "Down";
+      return minute < 45 ? "Degraded" : "Unknown";
+    });
+    expect(await hours()).toEqual([{ hour: "2026-12-27T00", normal: 20, down: 15, known: 45 }]);
   });
 
-  test("start with the last reading of the day before", async () => {
-    await pollsOf(-10, 0, () => "Operational");
-    await saveDays(DB, after(DAY));
-    await pollsOf(10, 20, () => "Operational");
-    await DB.exec("DELETE FROM days WHERE day = '2026-12-27'");
-    await saveDays(DB, after(DAY));
-    expect(await days()).toContainEqual({ day: "2026-12-27", normal: 30, known: 30 });
+  test("of a day are those of its hours together, from its first poll on", async () => {
+    await pollsOf(0, 5, () => "Operational");
+    expect(await days()).toEqual([{ day: "2026-12-27", normal: 15, down: 0, known: 15 }]);
+    await pollsOf(5, 120, (minute) => (minute < 90 ? "Operational" : "Down"));
+    expect(await hours()).toEqual([
+      { hour: "2026-12-27T00", normal: 60, down: 0, known: 60 },
+      { hour: "2026-12-27T01", normal: 30, down: 30, known: 60 },
+    ]);
+    expect(await days()).toEqual([{ day: "2026-12-27", normal: 90, down: 30, known: 120 }]);
   });
 
-  test("aren't written before the day is over, and only once", async () => {
-    await pollsOf(0, 10, () => "Operational");
-    await saveDays(DB, after(DAY - 1));
-    expect(await days()).toEqual([]);
-    await saveDays(DB, after(DAY));
-    await saveDays(DB, after(2 * DAY));
-    expect(await days()).toHaveLength(1);
+  test("start with the last reading of the hour before", async () => {
+    await pollsOf(-5, 0, () => "Down");
+    await pollsOf(10, 15, () => "Operational");
+    expect(await days()).toEqual([
+      { day: "2026-12-26", normal: 0, down: 5, known: 5 },
+      { day: "2026-12-27", normal: 15, down: 10, known: 25 },
+    ]);
   });
 });
 
@@ -63,13 +68,12 @@ test("the history of one product is read without the others", async () => {
 
 describe("the record of single polls", () => {
   const left = async () => {
-    const tables = ["polls", "gathers", "states", "probes"];
+    const tables = ["polls", "gathers", "states", "probes", "hours"];
     const counts = tables.map((table) => `(SELECT count(*) FROM ${table}) AS ${table}`);
     return (await rows(`SELECT ${counts.join(", ")}`))[0];
   };
-  const late = after(31 * DAY);
 
-  test("goes after 30 days, and the day's figures stay", async () => {
+  test("goes after 30 days with the hourly figures, and the day's figures stay", async () => {
     await pollsOf(0, 10, () => "Operational");
     await DB.batch(
       [
@@ -77,20 +81,11 @@ describe("the record of single polls", () => {
         "INSERT INTO probes SELECT scheduled_at, 'acme/api', 200, '{}', 12 FROM polls",
       ].map((query) => DB.prepare(query)),
     );
-    await saveDays(DB, late);
     await expireRows(DB, after(30 * DAY));
-    expect(await left()).toEqual({ polls: 2, gathers: 2, states: 2, probes: 2 });
-    await expireRows(DB, late);
-    expect(await left()).toEqual({ polls: 0, gathers: 0, states: 0, probes: 0 });
+    expect(await left()).toEqual({ polls: 2, gathers: 2, states: 2, probes: 2, hours: 1 });
+    await expireRows(DB, after(31 * DAY));
+    expect(await left()).toEqual({ polls: 0, gathers: 0, states: 0, probes: 0, hours: 0 });
     expect(await days()).toHaveLength(1);
-  });
-
-  test("keeps the states of a day that has no figures yet", async () => {
-    await pollsOf(0, 10, () => "Operational");
-    await expireRows(DB, late);
-    expect(await left()).toMatchObject({ states: 2 });
-    await saveDays(DB, late);
-    expect(await days()).toEqual([{ day: "2026-12-27", normal: 20, known: 20 }]);
   });
 });
 

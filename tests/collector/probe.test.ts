@@ -75,6 +75,21 @@ test("each probe keeps only the headers that its class depends on", async () => 
   ]);
 });
 
+test("each day counts its probes and the responses among them", async () => {
+  const silent = () => Promise.reject(new TypeError("no answer"));
+  await run(1, answer(200));
+  await run(6, answer(500));
+  await run(11, silent);
+  await run(11, answer(200));
+  await run(17 * 60 + 1, answer(200));
+  expect(
+    await rows("SELECT day, asked, answered FROM probe_days WHERE reference = 'openai/api'"),
+  ).toEqual([
+    { day: "2026-12-27", asked: 3, answered: 2 },
+    { day: "2026-12-28", asked: 1, answered: 1 },
+  ]);
+});
+
 test("probes change no state and open no incident", async () => {
   await run(1, answer(500));
   expect(await rows("SELECT * FROM states")).toEqual([]);

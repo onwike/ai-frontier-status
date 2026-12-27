@@ -104,6 +104,18 @@ test("a poll records the state of the product and of its provider", async () => 
   ]);
 });
 
+test("a poll brings the figures of the product and of its provider up to date", async () => {
+  await run(0, respond(saying("major_outage")));
+  await run(5, respond(workos));
+  const figures = { normal_ms: 15 * 60_000, down_ms: 5 * 60_000, known_ms: 20 * 60_000 };
+  for (const table of ["hours", "days"]) {
+    expect(await rows(`SELECT reference, normal_ms, down_ms, known_ms FROM ${table}`)).toEqual([
+      { reference: "acme", ...figures },
+      { reference: "acme/api", ...figures },
+    ]);
+  }
+});
+
 describe("incidents", () => {
   test("one opens with trouble, keeps its worst state and closes once it's over", async () => {
     await run(0, respond(saying("degraded_performance")));
