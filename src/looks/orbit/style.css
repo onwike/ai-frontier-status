@@ -573,9 +573,10 @@ h3 {
   background: none;
 }
 
-/* The Live board */
+/* The Live board, which the focus goes through row by row */
 .board {
   display: grid;
+  reading-flow: grid-rows;
   grid-template:
     "hero map" auto "spread map" 1fr "providers providers" auto "platforms platforms" auto "history history" auto / minmax(
       0,

@@ -12,36 +12,38 @@ const { liveBoard: LINES } = COPY;
 export function liveBoard(board: LiveBoard): Html {
   const platforms = level(board.platforms, board.providers);
   return html` ${hero(board)}
-    <section class="sheet long" aria-labelledby="providers">
+    <div class="sheet long">
       <div class="long-in">
         <div class="recorder">
-          <div class="recorder-rows">
+          <section class="recorder-rows" aria-labelledby="providers">
             ${providersHead(board)}
             <ul class="rows" aria-label="${LINES.columns.providers}">
               ${board.providers.map(providerRow)}
               <li class="no-issues">${LINES.noIssues}</li>
             </ul>
-          </div>
+          </section>
           ${wires(board.providers, platforms)}
-          <div class="recorder-platforms">
+          <section class="recorder-platforms" aria-labelledby="platforms">
             <div class="recorder-head platforms-head">
               <div>
                 <p class="index">${LINES.platforms.index}</p>
-                <h2>${LINES.platforms.heading}</h2>
+                <h2 id="platforms">${LINES.platforms.heading}</h2>
               </div>
             </div>
             <div class="columns platforms-columns" aria-hidden="true">
               <span class="mono column">${LINES.platforms.column}</span>
             </div>
-            <ul class="platforms" aria-label="${LINES.platforms.heading}">
+            <ul class="platforms" aria-label="${LINES.platforms.group}">
               ${platforms.map(platformRow)}
             </ul>
-          </div>
+          </section>
         </div>
-        <h2 class="sr-only">${LINES.map}</h2>
-        <div class="recorder-foot">${panels({ ...board, platforms }, marks)}</div>
+        <section class="recorder-foot" aria-labelledby="map">
+          <h2 id="map" class="sr-only">${LINES.map}</h2>
+          ${panels({ ...board, platforms }, marks)}
+        </section>
       </div>
-    </section>
+    </div>
     ${board.timeline && timeline(board.timeline)} ${history(board.history)}`;
 }
 

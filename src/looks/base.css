@@ -39,6 +39,20 @@ main {
 :root:not(.js) .scripted {
   display: none !important;
 }
+/* The page stays where it is while the focus goes through the bar */
+:root:has(.bar:focus-within) {
+  scroll-padding-top: 0;
+}
+@media (max-width: 959px) {
+  .bar {
+    max-height: 100dvh;
+    overflow-y: auto;
+  }
+  /* The menu is always open without the script */
+  :root:not(.js) .bar {
+    position: static;
+  }
+}
 .mono {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
