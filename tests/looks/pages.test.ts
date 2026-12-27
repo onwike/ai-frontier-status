@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import type { Records } from "../../src/pages/engineering-data.ts";
 import { noRecords, records } from "../pages/records.ts";
 import { scenarios } from "../pages/scenarios.ts";
 import { BOTH, count, drawn } from "./drawn.ts";
@@ -74,6 +75,12 @@ describe.each(BOTH)("in the look %s", (look) => {
       "Poll reliability, last 30 days. Target: 99.5% of polls on time",
       "Poll timing by hour On time Late Missed",
       "Error budget, last 30 days 28 of 43 used, counting missed polls A 99.5% target allows 43 late polls a month. Past that limit, feature work stops until reliability recovers.",
+      "All release code must clear these five gates. UT Unit 1,103 passed IT Workers 212 passed E2E Browser 94 passed A11Y Accessibility 0 issues LH Lighthouse 97 to 100 GO Deploy Live",
+      "Check Result What it proves Unit tests 1,103 passed Test-driven development: every status rule starts as a failing test.",
+      "Worker integration tests 212 passed Crons, storage and email pass their tests in a Workers runtime.",
+      "Browser tests 94 passed Every page renders correctly on desktop and mobile.",
+      "Accessibility scan 0 issues axe finds no WCAG 2.2 AA violations on any page.",
+      "Lighthouse 97 to 100 Scores below the set budgets fail the build.",
       "How a status reaches this page. 01 Sources Official status pages 8 providers, 6 platforms 1:30 PM · succeeded",
       "Selected Poller A scheduled Worker reads every feed, runs the probes, applies the status rules and writes the result. Readings older than 15 minutes turn Unknown.",
       "Status rules Data handling document",
@@ -83,6 +90,11 @@ describe.each(BOTH)("in the look %s", (look) => {
     ]) {
       expect(words).toContain(line);
     }
+  });
+
+  test("each result of a gate leads to the report of the build", () => {
+    const links = /<a class="figure" href="\/engineering\/build\.json">/g;
+    expect(count(drawn(look, "/engineering"), links)).toBe(2 * 5);
   });
 
   test("the timing of the polls is one picture, with its hours of trouble in a table", () => {
@@ -105,7 +117,7 @@ describe.each(BOTH)("in the look %s", (look) => {
   });
 
   test("a new board has no data yet, and one without records shows how it works", () => {
-    const wordsWith = (recorded: ReturnType<typeof records> | null) =>
+    const wordsWith = (recorded: Partial<Records>) =>
       wordsOf(drawn(look, "/engineering", "quiet", recorded));
     const before = wordsWith(noRecords());
     expect(before).toContain("polls on time, 30 days No data polls run 0 typical poll No data");
@@ -114,8 +126,8 @@ describe.each(BOTH)("in the look %s", (look) => {
     );
     expect(before).toContain("Alarms, last 30 days No alarms in 30 days.");
     expect(before).toContain("Poller Every 5 minutes No data Selected");
-    const without = wordsWith(null);
-    expect(without).not.toMatch(/polls run|Poll reliability|Accuracy|No data/);
+    const without = wordsWith({});
+    expect(without).not.toMatch(/polls run|Poll reliability|Accuracy|No data|gates/);
     expect(without).toContain("Poller Every 5 minutes Selected Poller A scheduled Worker");
     expect(without).toContain("Status rules Data handling document");
   });

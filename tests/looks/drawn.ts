@@ -2,8 +2,8 @@ import { LOOKS } from "../../src/looks/looks.ts";
 import type { PageData } from "../../src/pages/data.ts";
 import { pageAt } from "../../src/site/pages.ts";
 import { frameOf } from "../../src/pages/frame.ts";
-import type { EngineeringData } from "../../src/pages/engineering-data.ts";
-import { records } from "../pages/records.ts";
+import type { Records } from "../../src/pages/engineering-data.ts";
+import { build, records } from "../pages/records.ts";
 import { READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
 import { compact } from "./markup.ts";
@@ -16,7 +16,7 @@ export function drawn(
   look: string,
   path = "/",
   data: PageData | string = "quiet",
-  recorded: EngineeringData | null = records(),
+  recorded: Partial<Records> = { ...records(), build: build() },
 ): string {
   const shown = LOOKS[look];
   if (shown === undefined) throw new Error(`There is no look ${look}.`);

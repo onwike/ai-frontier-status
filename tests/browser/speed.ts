@@ -8,7 +8,7 @@ import budgets from "../../config/budgets.json" with { type: "json" };
 import { LOOKS } from "../../src/looks/looks.ts";
 import { misses, scoresOf, type Report } from "../../tools/budgets.ts";
 import { buildSite } from "../../tools/build-site.ts";
-import { records } from "../pages/records.ts";
+import { build, records } from "../pages/records.ts";
 import { dataFor } from "../pages/scenarios.ts";
 import { serveSite } from "./server.ts";
 
@@ -64,7 +64,12 @@ const folder = await mkdtemp(join(tmpdir(), "site-"));
 await buildSite(folder);
 for (const look of Object.keys(LOOKS)) {
   const now = new Date();
-  const content = { data: dataFor("cascade", now), records: records(now), settings: { look } };
+  const content = {
+    data: dataFor("cascade", now),
+    records: records(now),
+    build: build(),
+    settings: { look },
+  };
   const { url, close } = await serveSite(folder, content);
   for (const path of PATHS) {
     const missed = await missedBy(`${url}${path}`, look);

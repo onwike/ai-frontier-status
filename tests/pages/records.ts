@@ -1,4 +1,4 @@
-import type { EngineeringData } from "../../src/pages/engineering-data.ts";
+import type { BuildReport, EngineeringData } from "../../src/pages/engineering-data.ts";
 import { at, READER } from "./sample.ts";
 
 const MINUTE = 60_000;
@@ -123,6 +123,18 @@ export function records(now = READER.now): EngineeringData {
     },
   };
 }
+
+/** What CI found out about the build that shows the sample. */
+export const build = (): BuildReport => ({
+  computedAt: at(9).toISOString(),
+  commit: "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+  run: "https://github.com/onwike/ai-frontier-status/actions/runs/1",
+  checks: ["Types and lint", "Tests", "Speed", "Secret scan", "PII gate"],
+  tests: { unit: 1103, workers: 212, browser: 94 },
+  coverage: { lines: 97.41, functions: 96.3, statements: 97.02 },
+  accessibility: { standard: "WCAG 2.2 AA", scans: 324, issues: 0 },
+  lighthouse: { pages: 16, lowest: 97, highest: 100 },
+});
 
 /** The same board before its first poll. */
 export function noRecords(now = READER.now): EngineeringData {
