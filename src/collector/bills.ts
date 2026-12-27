@@ -5,7 +5,6 @@ import {
   readSpaceXsiUsage,
   type Bill,
 } from "../domain/bills.ts";
-import { isCurrent } from "../domain/spending.ts";
 import { ask, AT_ONCE, bearer, inTurn, type GatherOptions, type KeyedRequest } from "./gather.ts";
 
 type Secret =
@@ -184,12 +183,4 @@ async function noteProblem(
     )
     .bind(source, at.toISOString(), problem)
     .run();
-}
-
-/** The sources whose bill isn't current, or hasn't been read since the first try a day ago. */
-export async function staleBills(db: D1Database, now: Date): Promise<string[]> {
-  const { results } = await db
-    .prepare("SELECT source, coalesce(as_of, watched_from) AS since FROM bills")
-    .all<{ source: string; since: string }>();
-  return results.filter(({ since }) => !isCurrent(since, now)).map(({ source }) => source);
 }
