@@ -34,7 +34,7 @@ const FILES: Readonly<Record<string, File>> = {
   },
   "/badge.svg": {
     type: "image/svg+xml",
-    write: ({ data, now }) => badge(boardState(data, boardAt(data, now))).text,
+    write: ({ data, now }) => badge(boardState(boardAt(data, now))).text,
   },
   "/api/incidents": {
     type: "application/json",

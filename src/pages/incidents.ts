@@ -1,9 +1,9 @@
+import type { Trouble } from "../domain/state.ts";
 import type { PageData } from "./data.ts";
 import { MINUTE_MS } from "./figures.ts";
 import { lastDays, touches } from "./month.ts";
 import { listed } from "./sentences.ts";
 import { dateAndTimeOf, dateOf, timeOf, type Reader } from "./time.ts";
-import type { Trouble } from "./trouble.ts";
 
 export interface IncidentEntry {
   /** A name that stays the same for as long as the incident is on the page. */

@@ -1,18 +1,12 @@
-import type { Board } from "../domain/board.ts";
 import type { Tracked } from "../domain/catalog.ts";
 import { isFresh, STALE_AFTER_MINUTES } from "../domain/freshness.ts";
 import { trustedFeeds } from "../domain/official.ts";
-import { inWords } from "../domain/posture.ts";
-import type { State } from "../domain/state.ts";
+import { inWords, type Reach } from "../domain/posture.ts";
+import { isTrouble, type State } from "../domain/state.ts";
 import { historyOf, type PageData } from "./data.ts";
 import { DAY_MS, MINUTE_MS } from "./figures.ts";
-import { capitalized, listed, plural } from "./sentences.ts";
+import { listed } from "./sentences.ts";
 import { timeOf, whenOf, type Reader } from "./time.ts";
-
-export type Trouble = "Degraded" | "Down";
-
-export const isTrouble = (state: State | undefined): state is Trouble =>
-  state === "Degraded" || state === "Down";
 
 /** The stretch up to now in which the state stayed the same, or null without a history. */
 export function currentRun(
@@ -84,33 +78,6 @@ export function changeText(
   return since === null ? "" : `Changed ${whenOf(since, reader)}`;
 }
 
-/** A platform in trouble with the providers in trouble that depend on what is wrong there. */
-export interface Reach {
-  platform: { id: string; name: string; state: Trouble };
-  providers: readonly { id: string; name: string; state: Trouble }[];
-}
-
-/** Every platform in trouble that reaches a provider, the one that reaches the most first. */
-export function reachesOf({ catalog }: PageData, board: Board): Reach[] {
-  const reaches = catalog.platforms.flatMap(({ id, name }) => {
-    const state = board.platforms.get(id);
-    if (!isTrouble(state)) return [];
-    const dependents = board.cascades
-      .filter(({ cause }) => cause.startsWith(`${id}/`))
-      .flatMap((cascade) => cascade.dependents)
-      .filter((product) => isTrouble(board.products.get(product)?.state));
-    const providers = catalog.providers.flatMap((provider) => {
-      const now = board.providers.get(provider.id);
-      const reached = dependents.some((product) => product.startsWith(`${provider.id}/`));
-      return reached && isTrouble(now)
-        ? [{ id: provider.id, name: provider.name, state: now }]
-        : [];
-    });
-    return providers.length === 0 ? [] : [{ platform: { id, name, state }, providers }];
-  });
-  return reaches.toSorted((a, b) => b.providers.length - a.providers.length);
-}
-
 /** How trouble went from a platform to the providers that depend on it. */
 export interface Timeline {
   title: string;
@@ -128,8 +95,11 @@ const FOLLOWS_WITHIN_MINUTES = 60;
 const POLL_MINUTES = 5;
 const STEP_MS = 10 * MINUTE_MS;
 
-export function timelineOf(data: PageData, reach: Reach, reader: Reader): Timeline | null {
-  const { platform, providers } = reach;
+export function timelineOf(
+  data: PageData,
+  { platform, providers }: Reach,
+  reader: Reader,
+): Timeline | null {
   const start = changeOf(data, platform.id, platform.state);
   if (start === null || reader.now.getTime() - start.getTime() > DAY_MS) return null;
   const followed = providers
@@ -143,7 +113,6 @@ export function timelineOf(data: PageData, reach: Reach, reader: Reader): Timeli
   if (last === undefined) return null;
   const from = Math.floor(start.getTime() / STEP_MS) * STEP_MS;
   const to = (Math.floor(last.at.getTime() / STEP_MS) + 1) * STEP_MS;
-  const degraded = [platform, ...followed].every(({ state }) => state === "Degraded");
   const moments = Map.groupBy(followed, ({ at }) => at.getTime());
   const points = [
     { names: platform.name, at: start },
@@ -158,7 +127,7 @@ export function timelineOf(data: PageData, reach: Reach, reader: Reader): Timeli
   return {
     title: platform.state === "Down" ? "How the outage spread" : "How the degradation spread",
     range: `${timeOf(new Date(from), reader)} to ${timeOf(new Date(to), reader)}`,
-    line: `${who} ${degraded ? "went degraded" : "reported trouble"} ${within}.`,
+    line: `${who} went degraded ${within}.`,
     minutes: (to - from) / MINUTE_MS,
     points: points.map(({ names, at }) => ({
       names,
@@ -182,11 +151,4 @@ const minutesBetween = (from: Date, to: Date): number =>
 /** "Degraded since 1:12 PM", or the state alone */
 export function stateSince(state: State, since: string | null): string {
   return isTrouble(state) && since !== null ? `${state} since ${since}` : state;
-}
-
-/** "Three providers report issues." */
-export function issueCount(count: number): string {
-  if (count === 0) return "No provider reports an issue.";
-  const says = plural(count, ["provider reports an issue", "providers report issues"]);
-  return `${capitalized(inWords(count))} ${says}.`;
 }

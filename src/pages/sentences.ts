@@ -1,5 +1,6 @@
 import { STALE_AFTER_MINUTES } from "../domain/freshness.ts";
 import { inWords, MOST_NAMES, type Named, type Rated, type Reach } from "../domain/posture.ts";
+import { isTrouble, type State, type Trouble } from "../domain/state.ts";
 
 /** A provider as the sentences speak of it. */
 export interface Subject extends Named {
@@ -21,6 +22,7 @@ const SAYS: Record<"Operational" | "Degraded" | "Down", Forms> = {
   Down: ["reports an outage", "report outages"],
 };
 const IS_DOWN: Forms = ["is down", "are down"];
+const PROVIDERS: Forms = ["provider", "providers"];
 const NO_READING: Forms = [
   `has no reading from the last ${String(STALE_AFTER_MINUTES)} minutes`,
   `have no reading from the last ${String(STALE_AFTER_MINUTES)} minutes`,
@@ -28,14 +30,14 @@ const NO_READING: Forms = [
 
 export function headline(providers: readonly Subject[], spread: Reach | null): Headline {
   if (spread) {
-    const { name: platform, state } = spread.platform;
+    const { name, state } = spread.platform;
     const reached = spread.providers.length;
-    const many = `${inWords(reached)} ${plural(reached, ["provider", "providers"])}`;
+    const many = `${inWords(reached)} ${plural(reached, PROVIDERS)}`;
     const depend = plural(reached, ["that depends on it", "that depend on it"]);
     return state === "Degraded"
-      ? { lead: `${platform} and ${many}`, marked: `${depend} ${SAYS.Degraded[1]}.` }
+      ? { lead: `${name} and ${many}`, marked: `${depend} ${SAYS.Degraded[1]}.` }
       : {
-          lead: `${platform} ${SAYS.Down[0]}, and ${many}`,
+          lead: `${name} ${SAYS.Down[0]}, and ${many}`,
           marked: `${depend} ${plural(reached, SAYS.Degraded)}.`,
         };
   }
@@ -73,8 +75,19 @@ export function overview(providers: readonly Subject[], platforms: readonly Name
   ]);
 }
 
-/** "Three providers report issues." */
-export const issueCount = (states: readonly Rated[]): string => states.join(" ");
+/** "Three providers report issues." A provider without a reading comes in a sentence of its own. */
+export function issueCount(states: readonly Rated[]): string {
+  const unread = states.filter((state) => state === "Unknown").length;
+  const issues = states.filter(isTrouble).length;
+  return sentences([
+    issues === 0
+      ? "No provider reports an issue"
+      : `${capitalized(inWords(issues))} ${plural(issues, ["provider reports an issue", "providers report issues"])}`,
+    unread === 0
+      ? ""
+      : `${capitalized(inWords(unread))} ${plural(unread, PROVIDERS)} ${plural(unread, NO_READING)}`,
+  ]);
+}
 
 /** The state of one provider, by the components that its status page lists. */
 export function providerStatus(
@@ -109,9 +122,12 @@ export function providerStatus(
 }
 
 /** Which products are at risk, and from what. */
-export function riskLine(products: readonly string[], causes: readonly Named[]): string {
+export function riskLine(
+  products: readonly string[],
+  causes: readonly { name: string; state: State }[],
+): string {
   if (products.length === 0) return "";
-  const troubled = (state: "Degraded" | "Down") =>
+  const troubled = (state: Trouble) =>
     clause(namesOf(causes.filter((cause) => cause.state === state)), SAYS[state]);
   const trouble = listed([troubled("Degraded"), troubled("Down")].filter((text) => text !== ""));
   return `${listed(products)} ${plural(products.length, ["is", "are"])} at risk while ${trouble}.`;
@@ -131,7 +147,7 @@ export function runsOn(platforms: readonly { name: string; purpose: string | nul
 }
 
 /** Each name once, because a status page can list two components under one name. */
-export const namesOf = (items: readonly Named[]): string[] => [
+export const namesOf = (items: readonly { name: string }[]): string[] => [
   ...new Set(items.map(({ name }) => name)),
 ];
 
