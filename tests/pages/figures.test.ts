@@ -82,3 +82,16 @@ test("response times give a median for each quarter and for the day", () => {
   expect(responsesOf(data, "cohere/embed", READER)).toBeNull();
   expect(responsesOf(data, "meta/muse", READER)).toBeNull();
 });
+
+test("the figures of the day leave out the checks before it", () => {
+  const { slots } = sample();
+  // The slots begin 15 minutes before the last 24 hours.
+  const line: (number | null)[] = Array.from({ length: 292 }, (_, slot) => (slot < 4 ? 900 : null));
+  line.splice(-3, 3, 200, 240, 610);
+  const data = sample({ more: { slots: { ...slots, responses: { "openai/api": line } } } });
+  expect(responsesOf(data, "openai/api", READER)).toMatchObject({
+    nominal: 240,
+    highest: 610,
+    slowCount: 1,
+  });
+});
