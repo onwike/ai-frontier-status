@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Dependency, Evidence, Tracked } from "../src/domain/catalog.ts";
+import { MOVED } from "../src/pages/moved.ts";
+import { pathsOf } from "../src/pages/paths.ts";
 import { DEEPSEEK_HOSTING, SEED_CATALOG } from "../src/seed-catalog.ts";
 import { capture, sourceOf } from "./domain/feeds/captures.ts";
 
@@ -214,6 +216,22 @@ describe("References", () => {
     for (const { components } of tracked) {
       expect(new Set(components.map(({ id }) => id)).size).toBe(components.length);
     }
+  });
+});
+
+describe("Addresses", () => {
+  const paths = pathsOf(SEED_CATALOG);
+
+  test("every id can stand in one", () => {
+    expect(references.filter((reference) => !/^[a-z\d-]+(\/[a-z\d-]+)?$/.test(reference))).toEqual(
+      [],
+    );
+  });
+
+  test("no page has the one of another page, of a route or an earlier one", () => {
+    expect(new Set(paths).size).toBe(paths.length);
+    for (const route of ["platforms", "api", "assets"]) expect(paths).not.toContain(`/${route}`);
+    expect(paths.filter((path) => path in MOVED)).toEqual([]);
   });
 });
 
