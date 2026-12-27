@@ -2,7 +2,7 @@ import axe from "axe-core";
 import type { Page } from "playwright-core";
 import { layoutFaults } from "./layout.ts";
 
-export const WIDTHS = [320, 390, 1280];
+const WIDTHS = [320, 390, 768, 1024, 1280];
 const THEMES = ["light", "dark"] as const;
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
@@ -13,10 +13,13 @@ const SPACING = `* { line-height: 1.5 !important; letter-spacing: 0.12em !import
 /** The contrast of a text can't be read off a pattern behind it, so the page goes without one. */
 const PLAIN = "body { background-image: none !important; }";
 
-/** What a scan finds on a page at any width in either theme. */
+/** What a scan finds on a page at any width in either theme, with all of its parts open. */
 export async function scan(page: Page): Promise<string[]> {
   const faults: string[] = [];
   await adopt(page, PLAIN);
+  await page.evaluate(() => {
+    for (const part of document.querySelectorAll("details")) part.open = true;
+  });
   await page.evaluate(axe.source);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
