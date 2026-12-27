@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BOARD_KEY } from "../../src/pages/data.ts";
+import { MOVED } from "../../src/pages/moved.ts";
 import { SETTINGS_KEY } from "../../src/site/content.ts";
 import site from "../../src/site/index.ts";
 import config from "../../wrangler.site.jsonc?raw";
+import EARLIER from "../fixtures/earlier-addresses.json" with { type: "json" };
 import { READER, sample } from "../pages/sample.ts";
 
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
@@ -94,5 +96,30 @@ test.each([
     "referrer-policy": "no-referrer",
     "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
     "cross-origin-opener-policy": "same-origin",
+  });
+});
+
+describe("an earlier address", () => {
+  test.each(EARLIER)("%s ends on a page, at once and for good", async (path) => {
+    let response = await visit(`${path}?from=a-friend`);
+    if (response.status === 308) {
+      const next = new URL(response.headers.get("Location") ?? "");
+      expect([next.origin, next.search]).toEqual([ORIGIN, "?from=a-friend"]);
+      response = await visit(next.pathname);
+      expect(ownAddresses(await response.text())).toEqual([`${ORIGIN}${next.pathname}`]);
+    }
+    expect(response.status).toBe(200);
+  });
+
+  test("leads to the page about the same thing, or to its provider", async () => {
+    const next = async (path: string) => (await visit(path)).headers.get("Location");
+    expect(await next("/xai/grok-api")).toBe(`${ORIGIN}/spacexsi/api`);
+    expect(await next("/openai/sora")).toBe(`${ORIGIN}/openai`);
+    expect(await next("/dep/gcp-us-central1")).toBe(`${ORIGIN}/platforms/google-cloud`);
+    expect(await next("/xai/")).toBe(`${ORIGIN}/spacexsi`);
+  });
+
+  test("is one of these, and no other address leads on", () => {
+    expect(EARLIER).toEqual(expect.arrayContaining(Object.keys(MOVED)));
   });
 });
