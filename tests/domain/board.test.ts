@@ -81,6 +81,21 @@ describe("Trust", () => {
   });
 });
 
+test("a provider shows the worst state among its products", () => {
+  const polls = pollsWith({ [FEED.claude]: capture("statuspage/claude-outage.json") });
+  const { providers, products, platforms } = readBoard(
+    SEED_CATALOG,
+    { polls, probes: new Map() },
+    NOW,
+  );
+  const claude = [...products].filter(([id]) => id.startsWith("anthropic/"));
+  expect(claude.map(([, { state }]) => state)).toContain("Down");
+  expect(providers.get("anthropic")).toBe("Down");
+  expect(providers.get("openai")).toBe("Operational");
+  expect([...providers.keys()]).toEqual(SEED_CATALOG.providers.map(({ id }) => id));
+  expect([...platforms.keys()].filter((id) => providers.has(id))).toEqual([]);
+});
+
 describe("Side by side", () => {
   const down: readonly Probe[] = [null, null, null];
   const board = readBoard(SEED_CATALOG, { polls: pollsWith(), probes: probedWith(down) }, NOW);
