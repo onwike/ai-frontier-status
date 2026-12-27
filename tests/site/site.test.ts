@@ -7,10 +7,16 @@ import config from "../../wrangler.site.jsonc?raw";
 import { READER, sample } from "../pages/sample.ts";
 
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
-const FILES = { style: "/assets/a.css", icon: "/assets/b.svg", script: "/assets/c.js" };
+const filesOf = (look: string) => ({
+  style: `/assets/${look}.css`,
+  icon: `/assets/${look}.svg`,
+  script: `/assets/${look}.js`,
+});
 const ASSETS = {
-  fetch: () => Promise.resolve(Response.json({ chart: FILES })),
+  fetch: () => Promise.resolve(Response.json({ chart: filesOf("one"), orbit: filesOf("two") })),
 } as unknown as Fetcher;
+/** The look of a page, going by its files. */
+const lookOf = (page: string) => [...page.matchAll(/assets\/(\w+)\./g)].map(([, name]) => name);
 
 const visit = (path = "/", init?: RequestInit<RequestInitCfProperties>) =>
   entry.default.fetch(new Request(`https://status.example.com${path}`, init) as never, {
@@ -58,7 +64,7 @@ describe("the Live board", () => {
     const page = await read();
     expect(page).toMatch(/^<!doctype html>\s*<html lang="en"/);
     expect(page).toContain("<title>AI Frontier Status: Live board</title>");
-    expect(page).toContain('<link rel="stylesheet" href="/assets/a.css" />');
+    expect(page).toContain('<link rel="stylesheet" href="/assets/one.css" />');
     expect(page).toContain("providers report normal operation.");
   });
 
@@ -93,6 +99,29 @@ describe("the other pages", () => {
       308,
       "https://status.example.com/openai?range=7d",
     ]);
+  });
+});
+
+describe("another look", () => {
+  beforeEach(() => PAGES.put(SETTINGS_KEY, JSON.stringify({ look: "orbit" })));
+
+  test.each([
+    "/",
+    "/?range=30d",
+    "/providers",
+    "/openai",
+    "/openai/api",
+    "/platforms/aws",
+    "/data",
+    "/about",
+    "/nowhere",
+  ])("shows on %s as soon as the settings name it", async (path) => {
+    expect(lookOf(await read(path))).toEqual(["two", "two", "two"]);
+  });
+
+  test("leaves a page alone that is open already", async () => {
+    const page = await read("/", { headers: { "Page-Style": "/assets/one.css" } });
+    expect(lookOf(page)).toEqual(["one", "one", "one"]);
   });
 });
 
@@ -146,7 +175,7 @@ describe("when something can't be read", () => {
       ];
       if (value === null) await PAGES.delete(SETTINGS_KEY);
       else await PAGES.put(SETTINGS_KEY, value);
-      expect(await read()).toContain('href="/assets/a.css"');
+      expect(lookOf(await read())).toEqual(["one", "one", "one"]);
       expect(lines.flatMap(({ mock }) => mock.calls)).toHaveLength(1);
     },
   );

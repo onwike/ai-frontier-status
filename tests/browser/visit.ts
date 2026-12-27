@@ -6,6 +6,13 @@ import { buildSite } from "../../tools/build-site.ts";
 import { READER } from "../pages/sample.ts";
 import { serveSite, type Content } from "./server.ts";
 
+declare module "vitest" {
+  interface ProvidedContext {
+    /** The look that a run of these tests is about. */
+    look: string;
+  }
+}
+
 /** A page in Chrome, with everything that went wrong on it. */
 export interface Visit {
   page: Page;

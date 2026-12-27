@@ -1,0 +1,36 @@
+import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { READER } from "../pages/sample.ts";
+import { dataFor } from "../pages/scenarios.ts";
+import { openSite, type Site } from "./visit.ts";
+
+let site: Site;
+beforeAll(async () => {
+  site = await openSite({ data: dataFor("cascade"), settings: { look: "chart" }, now: READER.now });
+});
+afterEach(() => site.leave());
+afterAll(() => site.close());
+
+test("the platforms stay where they are when the filter takes rows away", async () => {
+  const { page } = await site.visit();
+  const height = async () => (await page.locator(".platforms").boundingBox())?.height;
+  const before = await height();
+  await page.getByRole("button", { name: "Issues only" }).click();
+  expect(await page.locator(".row:visible").count()).toBe(3);
+  expect(await height()).toBe(before);
+});
+
+test("the wires lead to the rows wherever they are", async () => {
+  const { page } = await site.visit();
+  await page.getByRole("button", { name: "Issues only" }).click();
+  const misses = await page.evaluate(() => {
+    const middle = (box: DOMRect) => box.top + box.height / 2;
+    return [...document.querySelectorAll("[data-end]")].flatMap((end) => {
+      const id = end.getAttribute("data-end") ?? "";
+      const row = document.querySelector(`[data-node="${id}"]`);
+      if (row === null || !row.checkVisibility()) return end.checkVisibility() ? [id] : [];
+      const gap = middle(end.getBoundingClientRect()) - middle(row.getBoundingClientRect());
+      return Math.abs(gap) > 1 ? [`${id} ${String(gap)}`] : [];
+    });
+  });
+  expect(misses).toEqual([]);
+});

@@ -1,0 +1,82 @@
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
+import type { PageData } from "../../src/pages/data.ts";
+import { READER } from "../pages/sample.ts";
+import { dataFor } from "../pages/scenarios.ts";
+import { layoutFaults } from "./layout.ts";
+import { openSite, type Site } from "./visit.ts";
+
+let site: Site;
+beforeAll(async () => {
+  site = await openSite({ data: dataFor("cascade"), settings: { look: "orbit" }, now: READER.now });
+});
+beforeEach(() => {
+  site.content.data = dataFor("cascade");
+});
+afterEach(() => site.leave());
+afterAll(() => site.close());
+
+/** The same providers over and over under other names, until there are enough. */
+function withProviders(count: number): PageData {
+  const data = dataFor("cascade");
+  const providers = [0, 1, 2, 3]
+    .flatMap((round) =>
+      data.catalog.providers.map((provider) =>
+        round === 0 ? provider : { ...provider, id: `${provider.id}-${String(round)}` },
+      ),
+    )
+    .slice(0, count);
+  return { ...data, catalog: { ...data.catalog, providers } };
+}
+
+test.each([1, 2, 9, 12, 32])(
+  "each wire on the map ends below the dots that it joins, with %i providers",
+  async (count) => {
+    site.content.data = withProviders(count);
+    const { page } = await site.visit({ reducedMotion: "reduce" });
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const misses = await page.evaluate(() => {
+        const isBelow = (id: string, end: DOMPoint) => {
+          const dot = document.querySelector(`[data-node="${id}"] .dot`)?.getBoundingClientRect();
+          if (dot === undefined) return false;
+          const [x, y] = [dot.x + dot.width / 2, dot.y + dot.height / 2];
+          return Math.hypot(end.x - x, end.y - y) < dot.width / 2;
+        };
+        const wires = [...document.querySelectorAll<SVGPathElement>(".wires [data-from][d]")];
+        if (wires.length === 0) return ["There are no wires."];
+        return wires.flatMap((wire) => {
+          const at = (length: number) =>
+            wire.getPointAtLength(length).matrixTransform(wire.getScreenCTM() ?? undefined);
+          const { from = "", to = "" } = wire.dataset;
+          const starts = to === "" || isBelow(to, at(0));
+          return starts && isBelow(from, at(wire.getTotalLength())) ? [] : [`${to} to ${from}`];
+        });
+      });
+      expect(misses).toEqual([]);
+      if (count <= 12) expect(await layoutFaults(page)).toEqual([]);
+    }
+  },
+);
+
+test("the map names its rings and nodes where there is room, and leaves the names out on a phone", async () => {
+  const { page } = await site.visit({ reducedMotion: "reduce" });
+  const names = () => page.locator(":is(.ring-name, .label):visible").count();
+  expect(await names()).toBe(16);
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await names()).toBe(0);
+});
+
+test("the dots on the map rest while nobody can see them, and when the reader pauses them", async () => {
+  const { page } = await site.visit();
+  const rest = () =>
+    page.locator(".wires").evaluate((wires) => (wires as SVGSVGElement).animationsPaused());
+  await expect.poll(rest).toBe(false);
+  await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+  await expect.poll(rest).toBe(true);
+  await page.evaluate(() => {
+    scrollTo(0, 0);
+  });
+  await expect.poll(rest).toBe(false);
+  await page.getByRole("button", { name: "Pause motion" }).click();
+  expect(await rest()).toBe(true);
+});

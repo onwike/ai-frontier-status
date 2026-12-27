@@ -115,6 +115,7 @@ describe("the page of a provider", () => {
       from: { code: "OA", platform: false },
     });
     expect(dependencies?.entries).toContainEqual({
+      code: "AW",
       name: "AWS",
       href: "/platforms/aws",
       state: "Operational",
@@ -162,7 +163,7 @@ describe("the page of a product", () => {
     expect(product("openai/dots", data)).toMatchObject({
       state: "Operational",
       risk: "dots is at risk while ChatGPT reports an outage.",
-      dependencies: { kind: "", text: "Depends on ChatGPT." },
+      dependencies: { text: "Depends on ChatGPT.", entries: [{ code: "OA", name: "ChatGPT" }] },
     });
     expect(product("openai/api", data)).toMatchObject({ state: "Operational", risk: "" });
   });
@@ -172,7 +173,10 @@ describe("the page of a product", () => {
       state: "Not listed",
       status: "The official status page doesn’t list this product.",
       month: { availability: "No data", text: "No data" },
-      dependencies: { text: "Depends on WhatsApp.", entries: [{ href: null, state: "Unknown" }] },
+      dependencies: {
+        text: "Depends on WhatsApp.",
+        entries: [{ code: "WH", href: null, state: "Unknown" }],
+      },
     });
   });
 });
@@ -198,6 +202,7 @@ describe("the page of a platform", () => {
     expect(page.components.shown.map(({ name }) => name)).toEqual(["Network", "CDN/Cache"]);
     expect(page.dependencies?.entries.slice(0, 2)).toEqual([
       {
+        code: "OA",
         name: "OpenAI",
         href: "/openai",
         state: "Degraded",
@@ -205,6 +210,7 @@ describe("the page of a platform", () => {
         atRisk: false,
       },
       {
+        code: "AN",
         name: "Anthropic",
         href: "/anthropic",
         state: "Operational",

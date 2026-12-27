@@ -3,8 +3,13 @@ import type { Page } from "playwright-core";
 /** Texts that run into each other, and boxes that stick out of the window, in words. */
 export const layoutFaults = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
+    // What is clipped away is there for screen readers alone.
+    const clipped = [...document.querySelectorAll("body *")].filter(
+      (element) => getComputedStyle(element).clipPath !== "none",
+    );
     const isShown = (element: Element) =>
-      element.checkVisibility({ visibilityProperty: true }) && element.closest(".sr-only") === null;
+      element.checkVisibility({ visibilityProperty: true }) &&
+      !clipped.some((one) => one.contains(element));
     // What scrolls or closes on its own may be larger than the window.
     const isFree = (element: Element) => element.closest("dialog, .behind-in, svg") === null;
     const texts: { text: string; owner: Element; box: DOMRect }[] = [];
