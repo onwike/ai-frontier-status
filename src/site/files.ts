@@ -1,5 +1,8 @@
+import { badge } from "../looks/badge.ts";
 import { html } from "../looks/html.ts";
-import type { PageData } from "../pages/data.ts";
+import { boardAt, type PageData } from "../pages/data.ts";
+import { incidentData } from "../pages/incident-data.ts";
+import { boardState } from "../pages/live-board.ts";
 import { pathsOf } from "../pages/paths.ts";
 import { FILE_HEADERS } from "./headers.ts";
 
@@ -7,6 +10,7 @@ import { FILE_HEADERS } from "./headers.ts";
 interface Source {
   data: PageData;
   origin: string;
+  now: Date;
 }
 
 interface File {
@@ -27,6 +31,14 @@ const FILES: Readonly<Record<string, File>> = {
         <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
           ${pathsOf(data.catalog).map((path) => html`<url><loc>${origin}${path}</loc></url>`)}
         </urlset>`.text,
+  },
+  "/badge.svg": {
+    type: "image/svg+xml",
+    write: ({ data, now }) => badge(boardState(data, boardAt(data, now))).text,
+  },
+  "/api/incidents": {
+    type: "application/json",
+    write: ({ data }) => JSON.stringify(incidentData(data)),
   },
 };
 

@@ -1,12 +1,14 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BOARD_KEY } from "../../src/pages/data.ts";
+import { liveBoard } from "../../src/pages/live-board.ts";
 import { MOVED } from "../../src/pages/moved.ts";
 import { SETTINGS_KEY } from "../../src/site/content.ts";
 import site from "../../src/site/index.ts";
 import config from "../../wrangler.site.jsonc?raw";
 import EARLIER from "../fixtures/earlier-addresses.json" with { type: "json" };
 import { READER, sample } from "../pages/sample.ts";
+import { dataFor, scenarios } from "../pages/scenarios.ts";
 
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
 const ORIGIN = "https://status.example.com";
@@ -85,6 +87,8 @@ test("robots.txt lets search engines in and names the sitemap", async () => {
 test.each([
   ["/robots.txt", "text/plain; charset=utf-8"],
   ["/sitemap.xml", "application/xml; charset=utf-8"],
+  ["/badge.svg", "image/svg+xml"],
+  ["/api/incidents", "application/json"],
 ])("%s comes with the headers of a file that anyone may read", async (path, type) => {
   expect(Object.fromEntries((await visit(path)).headers)).toEqual({
     "content-type": type,
@@ -97,6 +101,33 @@ test.each([
     "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
     "cross-origin-opener-policy": "same-origin",
   });
+});
+
+describe("the badge", () => {
+  const nameOnBadge = async () => /<title>([^<]+)</.exec(await read("/badge.svg"))?.[1];
+
+  test.each(Object.keys(scenarios))("shows the state that the headline marks, %s", async (name) => {
+    const data = dataFor(name);
+    await PAGES.put(BOARD_KEY, JSON.stringify(data));
+    const { tone } = liveBoard(data, READER, "24h");
+    expect(await nameOnBadge()).toBe(`AI Frontier Status: ${tone}`);
+  });
+
+  test("is Unknown once the last readings are more than 15 minutes old", async () => {
+    vi.setSystemTime(READER.now.getTime() + 14 * 60_000);
+    expect(await nameOnBadge()).toBe("AI Frontier Status: Operational");
+    vi.setSystemTime(READER.now.getTime() + 15 * 60_000);
+    expect(await nameOnBadge()).toBe("AI Frontier Status: Unknown");
+  });
+});
+
+test("the incidents come as JSON, the open ones apart from the others", async () => {
+  await PAGES.put(BOARD_KEY, JSON.stringify(dataFor("outage")));
+  const { open, recent } = await (await visit("/api/incidents")).json<Record<string, unknown[]>>();
+  expect(open).toContainEqual(
+    expect.objectContaining({ entity_id: "product:cohere/command", title: "Command unavailable" }),
+  );
+  expect(recent).toEqual([]);
 });
 
 describe("an earlier address", () => {
