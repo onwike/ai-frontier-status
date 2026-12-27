@@ -850,3 +850,11 @@ section > .rest summary {
     font-size: 16px;
   }
 }
+@media (max-width: 380px) {
+  .passage dl div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .passage dd {
+    padding-top: 0;
+  }
+}

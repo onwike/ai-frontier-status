@@ -1,6 +1,5 @@
 import type { Board } from "../domain/board.ts";
 import type { Tracked } from "../domain/catalog.ts";
-import type { Rated } from "../domain/posture.ts";
 import type { State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import { boardAt, componentsAt, summariesAt, type PageData } from "./data.ts";
@@ -59,7 +58,7 @@ interface IndexEntry {
   href: string;
   code: string;
   name: string;
-  state: Rated;
+  state: State;
   /** What `aria-current` says: the page itself, or the provider of the product it's about. */
   current: "page" | "true" | null;
 }
@@ -85,7 +84,14 @@ export function providerPage(data: PageData, reader: Reader, id: string): Detail
     kind: LINES.provider,
     status:
       summariesAt(data, reader.now).get(id) ??
-      providerStatus({ state, ageMinutes: ageOf(data, products, reader) }, components),
+      providerStatus(
+        {
+          // A provider reads Unknown while its status page lists none of its components.
+          state: components.length === 0 ? "Not listed" : state,
+          ageMinutes: ageOf(data, products, reader),
+        },
+        components,
+      ),
     risk: riskLine(
       entries.filter(({ atRisk }) => atRisk).map((entry) => entry.name),
       causesOf(data, board, references),
@@ -128,17 +134,11 @@ export function productPage(
     components = [],
     atRiskFrom = [],
   } = board.products.get(reference) ?? {};
-  const listedOnes = components.flatMap(({ name: component, state: one }) =>
-    one === "Not listed" ? [] : [{ name: component, state: one }],
-  );
   return {
     ...headOf(data, reader, { reference, name, state, tracked: [product] }),
     trail: [PROVIDERS, { href: `/${providerId}`, name: provider.name }],
     kind: product.kind,
-    status:
-      state === "Not listed"
-        ? LINES.notListed
-        : providerStatus({ state, ageMinutes: ageOf(data, [product], reader) }, listedOnes),
+    status: providerStatus({ state, ageMinutes: ageOf(data, [product], reader) }, components),
     risk: riskLine(atRiskFrom.length > 0 ? [name] : [], causesOf(data, board, [reference])),
     index: providerIndex(data, board, providerId, "true"),
     products: [],
@@ -157,7 +157,7 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
   if (platform === undefined) return null;
   const board = boardAt(data, reader.now);
   const { name, code, parts } = platform;
-  const stateOf = (reference: string): Rated => ratedOf(board.platforms.get(reference));
+  const stateOf = (reference: string): State => board.platforms.get(reference) ?? "Unknown";
   const state = stateOf(id);
   const components = parts.map((part) => ({ name: part.name, state: stateOf(`${id}/${part.id}`) }));
   const users = usersOf(data.catalog, id);
@@ -214,9 +214,6 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
     },
   };
 }
-
-const ratedOf = (state: State | undefined): Rated =>
-  state === undefined || state === "Not listed" ? "Unknown" : state;
 
 /** What the head of every page says. */
 function headOf(
