@@ -3,13 +3,26 @@ import { relative } from "node:path";
 import { build } from "esbuild";
 import { LOOKS } from "../src/looks/looks.ts";
 
-/** The parts of a look that a browser loads. */
-const PARTS = {
-  style: (look: string) => `src/looks/${look}/style.css`,
-  icon: (look: string) => `src/looks/${look}/icon.svg`,
-  script: (look: string) => `src/site/browser/${look}.ts`,
+/** The files that a browser loads with a page, by the name of its look. */
+type Parts = Readonly<Record<string, Record<string, string>>>;
+
+const SITE: Parts = Object.fromEntries(
+  Object.keys(LOOKS).map((look) => [
+    look,
+    {
+      style: `src/looks/${look}/style.css`,
+      icon: `src/looks/${look}/icon.svg`,
+      script: `src/site/browser/${look}.ts`,
+    },
+  ]),
+);
+const ADMIN: Parts = {
+  console: {
+    style: "src/looks/orbit/console.css",
+    icon: "src/looks/orbit/icon.svg",
+    script: "src/site/browser/console.ts",
+  },
 };
-const NAMES = Object.keys(LOOKS);
 
 /** The assets never change under their names, because each name comes from the content. */
 const HEADERS = `/assets/*
@@ -17,11 +30,20 @@ const HEADERS = `/assets/*
   X-Content-Type-Options: nosniff
 `;
 
-/** Writes the assets of every look, and the list that tells the Worker their addresses. */
+/** Writes the assets of every look of the public site. */
 export async function buildSite(folder: string): Promise<void> {
+  await buildAssets(folder, SITE);
+  await writeFile(`${folder}/_headers`, HEADERS);
+}
+
+/** Writes the assets of the operations console. */
+export const buildAdmin = (folder: string): Promise<void> => buildAssets(folder, ADMIN);
+
+/** Writes assets, and the list that tells a Worker their addresses. */
+async function buildAssets(folder: string, parts: Parts): Promise<void> {
   await rm(folder, { recursive: true, force: true });
   const { metafile } = await build({
-    entryPoints: NAMES.flatMap((look) => Object.values(PARTS).map((part) => part(look))),
+    entryPoints: Object.values(parts).flatMap((files) => Object.values(files)),
     outdir: `${folder}/assets`,
     entryNames: "[hash]",
     assetNames: "[hash]",
@@ -39,16 +61,10 @@ export async function buildSite(folder: string): Promise<void> {
     ),
   );
   const list = Object.fromEntries(
-    NAMES.map((look) => [
+    Object.entries(parts).map(([look, files]) => [
       look,
-      Object.fromEntries(
-        Object.entries(PARTS).map(([name, part]) => [name, addresses.get(part(look))]),
-      ),
+      Object.fromEntries(Object.entries(files).map(([name, file]) => [name, addresses.get(file)])),
     ]),
   );
   await writeFile(`${folder}/assets.json`, JSON.stringify(list));
-  await writeFile(`${folder}/_headers`, HEADERS);
 }
-
-/** Writes the assets of the operations console. */
-export const buildAdmin: (folder: string) => Promise<void> = () => Promise.resolve();

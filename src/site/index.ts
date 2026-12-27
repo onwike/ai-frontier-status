@@ -1,3 +1,4 @@
+import { DEFAULTS } from "../domain/settings.ts";
 import { document } from "../looks/document.ts";
 import { LOOKS } from "../looks/looks.ts";
 import { noData, type PageData } from "../pages/data.ts";
@@ -23,8 +24,6 @@ export interface Env {
   OWNER?: Owner;
 }
 
-const DEFAULT_LOOK = "chart";
-
 export default {
   async fetch(request, env) {
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -39,7 +38,7 @@ export default {
     const reader = readerOf(request);
     const [data, live, assets] = await Promise.all([
       readData(env.PAGES, reader.now),
-      readLook(env.PAGES, LOOKS, DEFAULT_LOOK),
+      readLook(env.PAGES, LOOKS, DEFAULTS.look),
       readAssets(env.ASSETS),
     ]);
     // An open page keeps its look when it brings itself up to date.

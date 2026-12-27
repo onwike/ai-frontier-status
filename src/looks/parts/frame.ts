@@ -61,25 +61,31 @@ const bar = ({ navigation, poll }: Frame, { logo, name }: Brand): Html =>
           >
             ${ICONS.pause}
           </button>
-          <div class="bar-keys scripted" role="group" aria-label="${COPY.theme}">
-            ${(["day", "night", "system"] as const).map(
-              (theme) =>
-                html`<button
-                  class="bar-key"
-                  type="button"
-                  aria-pressed="${String(theme === "system")}"
-                  aria-label="${COPY.themes[theme]}"
-                  title="${COPY.themes[theme]}"
-                  data-theme-choice="${theme}"
-                >
-                  ${ICONS[theme]}
-                </button>`,
-            )}
-          </div>
+          ${themeKeys}
         </div>
       </div>
     </div>
   </header>`;
+
+export const themeKeys: Html = html`<div
+  class="bar-keys scripted"
+  role="group"
+  aria-label="${COPY.theme}"
+>
+  ${(["day", "night", "system"] as const).map(
+    (theme) =>
+      html`<button
+        class="bar-key"
+        type="button"
+        aria-pressed="${String(theme === "system")}"
+        aria-label="${COPY.themes[theme]}"
+        title="${COPY.themes[theme]}"
+        data-theme-choice="${theme}"
+      >
+        ${ICONS[theme]}
+      </button>`,
+  )}
+</div>`;
 
 const search = ({ search: found }: Frame): Html =>
   html` <dialog id="search" class="search" aria-label="${COPY.search.name}">

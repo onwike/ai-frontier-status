@@ -12,6 +12,9 @@ export interface Assets {
   cards?: Record<string, string>;
 }
 
+/** What the head of a page says. */
+type Head = Pick<Frame, "title" | "description" | "zone">;
+
 /** Where a page stands. The path is empty for an address without a page. */
 export interface Place {
   origin: string;
@@ -19,15 +22,15 @@ export interface Place {
 }
 
 /** A whole page. The script comes first, so that the reader's theme is there before anything shows. */
-export const document = (frame: Frame, assets: Assets, place: Place, body: Html): string =>
+export const document = (head: Head, assets: Assets, place: Place, body: Html): string =>
   html`<!doctype html>
-    <html lang="en" data-zone="${frame.zone}">
+    <html lang="en" data-zone="${head.zone}">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>${frame.title}</title>
-        <meta name="description" content="${frame.description}" />
-        ${place.path !== "" && links(frame, assets, place)}
+        <title>${head.title}</title>
+        <meta name="description" content="${head.description}" />
+        ${place.path !== "" && links(head, assets, place)}
         <link rel="icon" href="${assets.icon}" type="image/svg+xml" />
         <link rel="stylesheet" href="${assets.style}" />
         <script src="${assets.script}"></script>
@@ -38,7 +41,7 @@ export const document = (frame: Frame, assets: Assets, place: Place, body: Html)
     </html> `.text;
 
 /** What search engines and the sites where people share a page read about it. */
-function links({ title, description }: Frame, { cards }: Assets, { origin, path }: Place): Html {
+function links({ title, description }: Head, { cards }: Assets, { origin, path }: Place): Html {
   const card = cards?.[path] ?? cards?.["/"];
   return html`<link rel="canonical" href="${origin}${path}" />
     <meta property="og:type" content="website" />

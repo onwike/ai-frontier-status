@@ -190,4 +190,20 @@ export const COPY = {
     name: "Page not found",
     lead: "Search providers and pages, or start from the Live board.",
   },
+  console: {
+    name: "Operations console",
+    door: "Behind Cloudflare Access",
+    site: "Public site",
+    menu: "Console sections",
+    save: "Save",
+    look: {
+      heading: "Site look",
+      lead: "Sets the look of every public page.",
+      names: { chart: "Chart", orbit: "Orbit" },
+      confirmation: (look: string) =>
+        `${look} is on, and visitors will see it in about two minutes.`,
+      lastChange: (when: string, old: string, look: string) =>
+        `Last changed ${when}, from ${old} to ${look}.`,
+    },
+  },
 } as const;
