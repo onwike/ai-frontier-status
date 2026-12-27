@@ -67,13 +67,16 @@ function outcomeOf(poll: PollTimes | undefined): "on time" | "late" | "missed" {
   return poll.startedAt - poll.scheduledAt <= ON_TIME_MS ? "on time" : "late";
 }
 
-/** How many late and missed polls the target allows, and whether there were more. */
+/**
+ * How many late and missed polls the target allows, and whether there were more. The budget starts
+ * once the polls are enough to allow one.
+ */
 export function errorBudget(
   expected: number,
   used: number,
 ): { allowed: number; used: number; spent: boolean } {
   const allowed = Math.floor((expected * (100 - TARGET_PERCENT)) / 100);
-  return { allowed, used, spent: used > allowed };
+  return { allowed, used, spent: allowed > 0 && used > allowed };
 }
 
 /** A share in percent, rounded down, or null without anything to share. */

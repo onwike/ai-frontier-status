@@ -71,7 +71,7 @@ async function reliabilityOf(db: D1Database, now: Date): Promise<Reliability> {
       allowedInFullWindow: errorBudget(WINDOW_MS / SLOT_MS, 0).allowed,
     },
     hours: hours.map((hour) => ({ ...hour, from: textOf(hour.from) })),
-    freshness: freshnessOf(polls),
+    freshness: freshnessOf(polls, expected),
     alarms: await lastAlarms(db, new Date(now.getTime() - WINDOW_MS)),
   };
 }
@@ -108,11 +108,12 @@ async function pollsIn(
 }
 
 /** Each poll answers for the time since the one before it, so the first of the window counts for none. */
-function freshnessOf(polls: readonly PollRow[]): Reliability["freshness"] {
-  const [first, ...later] = polls;
-  const last = later.at(-1);
-  const total = first && last ? last.scheduledAt - first.scheduledAt : 0;
-  const fresh = later.reduce((sum, { freshMs }) => sum + (freshMs ?? 0), 0);
+function freshnessOf(polls: readonly PollRow[], expected: number): Reliability["freshness"] {
+  const total = Math.max(0, expected - 1) * SLOT_MS;
+  const fresh = polls.reduce((sum, { scheduledAt, freshMs }, index) => {
+    const before = polls[index - 1]?.scheduledAt ?? scheduledAt;
+    return sum + Math.min(freshMs ?? 0, scheduledAt - before);
+  }, 0);
   return {
     underMinutes: STALE_AFTER_MINUTES,
     minutes: total / MINUTE_MS,
