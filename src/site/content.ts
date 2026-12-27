@@ -1,6 +1,7 @@
 import { BOARD_KEY, noData, type PageData } from "../pages/data.ts";
 import { ENGINEERING_KEY, type EngineeringData, type Records } from "../pages/engineering-data.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
+import { readBuild } from "./assets.ts";
 
 /** The entry with the site's settings, such as {"look": "chart"}. */
 export const SETTINGS_KEY = "settings";
@@ -28,10 +29,9 @@ async function readEngineering(pages: KVNamespace): Promise<EngineeringData | nu
 }
 
 /** What the engineering page is drawn from, as far as it's there. */
-export async function readRecords(
-  ...[pages]: [pages: KVNamespace, files: Fetcher]
-): Promise<Partial<Records>> {
-  return { ...(await readEngineering(pages)) };
+export async function readRecords(pages: KVNamespace, files: Fetcher): Promise<Partial<Records>> {
+  const [board, build] = await Promise.all([readEngineering(pages), readBuild(files)]);
+  return { ...board, ...(build && { build }) };
 }
 
 /** What stands at an address such as /engineering/runs.json, or undefined for any other. */

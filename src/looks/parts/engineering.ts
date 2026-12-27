@@ -4,18 +4,20 @@ import { html, type Html } from "../html.ts";
 import { halves, hatchOf, stateClass } from "../marks.ts";
 import { flow, handling } from "./architecture.ts";
 import { line, share, stats } from "./figures.ts";
+import { release } from "./release.ts";
 import { behind, table } from "./table.ts";
 
 const { engineering: LINES, noData } = COPY;
 
 export function engineering(page: EngineeringPage): Html {
-  const { reliability, accuracy, stages, rules } = page;
+  const { reliability, gates, accuracy, stages, rules } = page;
   const sections = [
     reliability && {
       id: "reliability",
       name: LINES.reliability.name,
       content: pollReliability(reliability),
     },
+    gates && { id: "gates", name: LINES.gates.name, content: release(gates) },
     { id: "flow", name: LINES.flow.name, content: flow(stages) },
     { id: "handling", name: LINES.handling.name, content: handling(rules) },
     accuracy && { id: "accuracy", name: LINES.accuracy.name, content: scores(accuracy) },
