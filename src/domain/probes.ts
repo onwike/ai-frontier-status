@@ -31,12 +31,21 @@ export function currentClass(latest: LatestProbes | undefined, now: Date): Probe
   return latest && isFresh(latest.at, now) ? probeClass(latest.results) : null;
 }
 
-export const agreement: (state: State, found: ProbeClass | null) => boolean | null = () => null;
+/**
+ * Whether the probes and the official state agree. A probe shows if an endpoint answers, so it can be
+ * held against normal operation and an outage alone, and a limit on public access hides even that.
+ */
+export function agreement(state: State, found: ProbeClass | null): boolean | null {
+  if (state !== "Operational" && state !== "Down") return null;
+  if (found === null || found === "Restricted") return null;
+  return (state === "Down") === (found === "Down");
+}
 
-export const disagreement: (
-  open: boolean,
-  agrees: boolean | null,
-) => "begins" | "ends" | null = () => null;
+/** Readings in a row that disagree make one disagreement, and the next one that agrees ends it. */
+export function disagreement(open: boolean, agrees: boolean | null): "begins" | "ends" | null {
+  if (agrees === null || agrees !== open) return null;
+  return open ? "ends" : "begins";
+}
 
 function failed(probe: Probe): boolean {
   return probe === null || probe.status >= 500;

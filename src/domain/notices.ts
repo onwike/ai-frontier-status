@@ -29,6 +29,20 @@ export function componentsBehind({
 }
 
 /**
+ * Whether a status page wrote about an incident. Null while none of the pages behind it has been read
+ * since the incident opened.
+ */
+export function isConfirmed(
+  incident: { openedAt: string; closedAt: string | null },
+  components: readonly Place[],
+  notices: readonly PageNotice[],
+  reads: ReadonlyMap<string, { readAt: string | null }>,
+): boolean | null {
+  const read = components.some(({ page }) => (reads.get(page)?.readAt ?? "") >= incident.openedAt);
+  return read ? noticesOn(incident, components, notices) !== null : null;
+}
+
+/**
  * What the status pages wrote about an incident on the board, the earliest first. The one that began
  * nearest to the opening gives the title. The others count only if they name one of the components.
  */
@@ -54,10 +68,3 @@ export function noticesOn(
       .toSorted((a, b) => a.startedAt.localeCompare(b.startedAt)),
   };
 }
-
-export const isConfirmed: (
-  incident: { openedAt: string; closedAt: string | null },
-  components: readonly Place[],
-  notices: readonly PageNotice[],
-  reads: ReadonlyMap<string, { readAt: string | null }>,
-) => boolean | null = () => null;
