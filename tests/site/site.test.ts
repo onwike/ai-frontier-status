@@ -43,6 +43,12 @@ test("the configuration sends every page through the Worker and leaves the asset
   expect(config).toContain('"run_worker_first": ["/*", "!/assets/*"]');
 });
 
+test("the configuration keeps no log of single requests", () => {
+  expect(config).toContain(
+    '"observability": { "logs": { "enabled": true, "invocation_logs": false } }',
+  );
+});
+
 describe("the Live board", () => {
   test("comes with the headers of every page", async () => {
     const response = await visit();
