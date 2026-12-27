@@ -69,6 +69,39 @@ describe("the look", () => {
   });
 });
 
+describe("a switch", () => {
+  const summaries = (page: Page) => page.getByRole("switch", { name: "AI summaries" });
+  const isOn = (page: Page) => summaries(page).getAttribute("aria-checked");
+  const OFF = [{ who: OWNER, name: "summaries", new: "false" }];
+
+  test("turns in place", async () => {
+    const { page, problems } = await site.visit();
+    await page.evaluate(() => void Object.assign(window, { marked: true }));
+    expect(await isOn(page)).toBe("true");
+    await summaries(page).press("Space");
+    await expect.poll(() => isOn(page)).toBe("false");
+    expect(await changes()).toEqual(OFF);
+    expect(await summaries(page).evaluate((key) => key === document.activeElement)).toBe(true);
+    await summaries(page).press("Space");
+    await expect.poll(() => isOn(page)).toBe("true");
+    expect(await page.evaluate(() => "marked" in window)).toBe(true);
+    expect(problems).toEqual([]);
+  });
+
+  test("turns without a script", async () => {
+    const { page } = await site.visit({ javaScriptEnabled: false });
+    await summaries(page).click();
+    await expect.poll(() => isOn(page)).toBe("false");
+    expect(new URL(page.url()).hash).toBe("#summaries");
+    expect(await changes()).toEqual(OFF);
+  });
+
+  test("that is locked can't be turned", async () => {
+    const { page } = await site.visit();
+    expect(await page.getByRole("switch", { name: "Real-request probes" }).isDisabled()).toBe(true);
+  });
+});
+
 test("the console gives its times in the reader's own zone", async () => {
   await site.query(
     `INSERT INTO audit (at, who, name, old, new)

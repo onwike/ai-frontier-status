@@ -1,3 +1,4 @@
+import type { Settings } from "../domain/settings.ts";
 import { COPY } from "./copy.ts";
 import { MINUTE_MS } from "./figures.ts";
 import { dateOf, timeOf, type Reader } from "./time.ts";
@@ -11,8 +12,8 @@ export interface SettingChange {
 
 /** What the storage holds for the console. */
 export interface ConsoleData {
-  /** The look that is on. */
-  look: string;
+  settings: Settings;
+  /** The last change of the look, or null before the first one. */
   lookChange: SettingChange | null;
 }
 
@@ -27,6 +28,16 @@ export interface ConsolePage {
     confirmation: string;
     lastChange: string;
   };
+  switches: readonly Switch[];
+}
+
+export interface Switch {
+  id: string;
+  name: string;
+  /** What it switches. */
+  text: string;
+  on: boolean;
+  locked: boolean;
 }
 
 const { console: WORDS } = COPY;
@@ -39,9 +50,13 @@ export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => (
   description: WORDS.name,
   zone: reader.zone,
   look: lookOf(data, reader),
+  switches: [],
 });
 
-function lookOf({ look, lookChange }: ConsoleData, reader: Reader): ConsolePage["look"] {
+function lookOf(
+  { settings: { look }, lookChange }: ConsoleData,
+  reader: Reader,
+): ConsolePage["look"] {
   const names: Readonly<Record<string, string>> = WORDS.look.names;
   const nameOf = (id: string): string => names[id] ?? id;
   const choices = Object.entries(names).map(([id, name]) => ({ id, name, on: id === look }));

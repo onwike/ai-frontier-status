@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { sendDigest } from "../../src/collector/digest.ts";
 import { watch } from "../../src/collector/watchdog.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-import { DB, rows } from "./database.ts";
+import { DB, rows, setting } from "./database.ts";
 
 interface Sent {
   key: string | null;
@@ -124,4 +124,16 @@ test("without a slot in the day's budget the digest waits for the next day", asy
   expect(sent).toHaveLength(0);
   await sendDigest(DB, mail, newYork(28, 8));
   expect(sent).toHaveLength(1);
+});
+
+test("no digest goes out while the switch for alarm emails is off, and the next one has every alarm", async () => {
+  const { sent, mail } = mailbox();
+  await setting("alarm-emails", false);
+  await raise("a", newYork(27, 1), newYork(27, 2));
+  await sendDigest(DB, mail, newYork(27, 8));
+  await raise("b", newYork(27, 9));
+  await setting("alarm-emails", true);
+  await sendDigest(DB, mail, newYork(27, 10));
+  expect(sent).toHaveLength(1);
+  expect(sent[0]?.body.text).toMatch(/^stale source: a\n.*\n\nstale source: b\n.*$/);
 });
