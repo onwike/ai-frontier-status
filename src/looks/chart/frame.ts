@@ -1,6 +1,7 @@
 import { COPY } from "../../pages/copy.ts";
 import type { Frame } from "../../pages/frame.ts";
 import { html, type Html } from "../html.ts";
+import { card as sharedCard } from "../parts/card.ts";
 import { frame as shared } from "../parts/frame.ts";
 
 /** A sheet of chart paper with a trace on it. */
@@ -29,3 +30,5 @@ const logo = html`<svg
 const brand = { logo, name: html`${COPY.site}`, purpose: html`${COPY.purpose}` };
 
 export const frame = (page: Frame, content: Html): Html => shared(page, brand, content);
+
+export const card = (page: string): Html => sharedCard(brand, page);

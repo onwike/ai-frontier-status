@@ -1,0 +1,50 @@
+/* The picture for shared links, drawn once at its full size */
+:root {
+  color-scheme: light;
+}
+.share {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  width: 1200px;
+  height: 630px;
+  padding: 64px 72px 0;
+  overflow: hidden;
+}
+.share > .logo {
+  position: absolute;
+  z-index: -1;
+  top: 40px;
+  right: -100px;
+  width: 520px;
+  height: 520px;
+  opacity: 0.12;
+}
+.share .brand {
+  gap: 20px;
+  font-size: 36px;
+}
+.share .brand .logo {
+  width: 64px;
+  height: 64px;
+}
+.share h1 {
+  max-width: 800px;
+  margin: auto 0;
+  font-size: 96px;
+  line-height: 1.04;
+}
+/* A strip of the chart paper, with its holes on both sides */
+.share .foot-purpose {
+  --holes: radial-gradient(circle at 36px 28px, var(--field) 10px, transparent 11px);
+  margin: 0 -72px;
+  padding: 0 72px;
+  background:
+    var(--holes) 0 0 / 72px 56px repeat-y,
+    var(--holes) 100% 0 / 72px 56px repeat-y,
+    var(--panel);
+  color: var(--text);
+  font-size: 36px;
+  line-height: 112px;
+}

@@ -1,11 +1,15 @@
+import { COPY } from "../pages/copy.ts";
 import type { Frame } from "../pages/frame.ts";
 import { html, type Html } from "./html.ts";
+import { CARD } from "./parts/card.ts";
 
 /** Where a browser finds the parts of a look. */
 export interface Assets {
   style: string;
   icon: string;
   script: string;
+  /** The pictures for shared links, under the paths of their pages. */
+  cards?: Record<string, string>;
 }
 
 /** Where a page stands. The path is empty for an address without a page. */
@@ -15,20 +19,15 @@ export interface Place {
 }
 
 /** A whole page. The script comes first, so that the reader's theme is there before anything shows. */
-export const document = (
-  { title, description, zone }: Frame,
-  assets: Assets,
-  { origin, path }: Place,
-  body: Html,
-): string =>
+export const document = (frame: Frame, assets: Assets, place: Place, body: Html): string =>
   html`<!doctype html>
-    <html lang="en" data-zone="${zone}">
+    <html lang="en" data-zone="${frame.zone}">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>${title}</title>
-        <meta name="description" content="${description}" />
-        ${path !== "" && html`<link rel="canonical" href="${origin}${path}" />`}
+        <title>${frame.title}</title>
+        <meta name="description" content="${frame.description}" />
+        ${place.path !== "" && links(frame, assets, place)}
         <link rel="icon" href="${assets.icon}" type="image/svg+xml" />
         <link rel="stylesheet" href="${assets.style}" />
         <script src="${assets.script}"></script>
@@ -37,3 +36,21 @@ export const document = (
         ${body}
       </body>
     </html> `.text;
+
+/** What search engines and the sites where people share a page read about it. */
+function links({ title, description }: Frame, { cards }: Assets, { origin, path }: Place): Html {
+  const card = cards?.[path] ?? cards?.["/"];
+  return html`<link rel="canonical" href="${origin}${path}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="${origin}${path}" />
+    <meta property="og:title" content="${title}" />
+    <meta property="og:description" content="${description}" />
+    ${
+      card !== undefined &&
+      html`<meta property="og:image" content="${origin}${card}" />
+        <meta property="og:image:width" content="${CARD.width}" />
+        <meta property="og:image:height" content="${CARD.height}" />
+        <meta property="og:image:alt" content="${COPY.purpose}" />`
+    }
+    <meta name="twitter:card" content="summary_large_image" />`;
+}
