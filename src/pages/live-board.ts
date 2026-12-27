@@ -299,7 +299,8 @@ function platformRow(
     stateText,
     providers: using.map(({ provider }) => ({ id: provider.id, code: provider.code })),
     panel: {
-      hint: `${name}, ${state.toLowerCase()}. Shows which providers ${shows}.`,
+      // The words on the screen, so that a reader who speaks them presses this button.
+      hint: `${name}, ${stateText.charAt(0).toLowerCase()}${stateText.slice(1)}. Shows which providers ${shows}.`,
       text: `${lines.text}${trouble}`,
     },
   };
