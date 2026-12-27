@@ -98,7 +98,7 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
   });
   const spread = spreadOf(board.reaches);
   const states = subjects.map(({ state }) => state);
-  const tone = boardState(board);
+  const tone = spread?.platform.state ?? boardState(board);
   const told = overview(subjects);
   const marked =
     spread !== null || tone === "Operational" ? -1 : told.findIndex(({ state }) => state === tone);
@@ -116,12 +116,12 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
   };
 }
 
-/**
- * The state of the whole board, in the headline and on the badge: that of the platform which the
- * headline names, or else the worst one of a provider.
- */
+/** The state of the whole board: the worst one of a provider or of a platform that reaches one. */
 export const boardState = ({ reaches, providers }: Board): Rated =>
-  spreadOf(reaches)?.platform.state ?? worstOf([...providers.values()]);
+  worstOf([
+    ...providers.values(),
+    ...reaches.filter((reach) => reach.providers.length > 0).map(({ platform }) => platform.state),
+  ]);
 
 /** The order in which the board counts the states. */
 const ORDER: readonly Rated[] = ["Operational", "Degraded", "Down", "Unknown"];
