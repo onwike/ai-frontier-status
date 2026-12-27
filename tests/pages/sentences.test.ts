@@ -183,6 +183,14 @@ describe("the status of one provider", () => {
     expect(providerStatus(reading(state), components(...states))).toBe(expected);
   });
 
+  test("names two components that share a name once", () => {
+    const [chatgpt, api, , login] = components("Operational", "Down", "Operational", "Down");
+    const shared = [chatgpt, api, login, login].filter((item) => item !== undefined);
+    expect(providerStatus(reading("Down"), shared)).toBe(
+      "API and Login are down. One of four components reports normal operation.",
+    );
+  });
+
   test("gives the age of a reading that is too old", () => {
     const unknown = components("Unknown", "Unknown");
     expect(providerStatus(reading("Unknown", 22), unknown)).toBe(

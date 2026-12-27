@@ -61,6 +61,10 @@ describe("a true summary passes", () => {
       claude,
     ],
     ["Four of six components report degraded performance.", many(4, "Degraded")],
+    [
+      "Four of six components report an outage and all other components report normal operation.",
+      many(4, "Down"),
+    ],
     ["10 of 12 components are down, and API and Chat report normal operation.", many(10, "Down")],
     ["Both components report normal operation.", many(0, "Down")],
   ])("%s", (text, posture) => {
@@ -86,6 +90,10 @@ describe("a claim that doesn't match the board fails", () => {
     ["All providers report normal operation.", oneDown],
     ["Both providers report normal operation.", oneDown],
     ["OpenAI, Anthropic, Meta and all other providers report normal operation.", fine],
+    [
+      "Four of six components report an outage and the other three components report normal operation.",
+      many(4, "Down"),
+    ],
   ])("%s", (text, posture) => {
     expect(objection(text, posture)).toBe(FALSE_CLAIM);
   });
@@ -99,6 +107,11 @@ describe("a claim that doesn't match the board fails", () => {
     expect(objection("Login is down.", posture)).toBe(FALSE_CLAIM);
     expect(objection("Login reports normal operation.", posture)).toBe(FALSE_CLAIM);
   });
+});
+
+test("a summary that names something twice fails", () => {
+  const text = "OpenAI is down and OpenAI reports an outage.";
+  expect(objection(text, oneDown)).toBe("a name that comes twice");
 });
 
 describe("a summary that leaves trouble out fails", () => {
@@ -144,6 +157,6 @@ describe("anything outside the form fails", () => {
   test("more than 320 characters", () => {
     const text = `${"OpenAI, ".repeat(39)}OpenAI is down.`;
     expect([text.length, objection(text, oneDown)]).toEqual([327, "too long"]);
-    expect(objection(text.replace("OpenAI, ", ""), oneDown)).toBeNull();
+    expect(objection(text.replace("OpenAI, ", ""), oneDown)).not.toBe("too long");
   });
 });

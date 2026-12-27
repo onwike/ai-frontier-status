@@ -162,3 +162,5 @@ function isSafe(verdict: unknown): boolean {
     typeof verdict === "object" && verdict !== null && "safe" in verdict && verdict.safe === true
   );
 }
+
+export const factsOf = ({ items }: Posture): string[] => items.map(({ name }) => name);
