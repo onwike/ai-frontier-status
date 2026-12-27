@@ -22,8 +22,8 @@ export function tape({ availability, days, dates, text }: Month): Html {
       aria-hidden="true"
     >
       ${days.map((state, day) => {
-        // A day without trouble gets a shorter mark, so that trouble also shows without its colour.
-        const top = state === "Degraded" || state === "Down" ? 0 : 16;
+        // A day with trouble is higher, and one without a reading only a line.
+        const top = state === null ? 41 : state === "Operational" ? 16 : 0;
         const place = html`x="${tenth(day * DAY)}" y="${top}" width="${MARK}" height="${44 - top}"`;
         return html`<rect class="${stateClass(state)}" ${place} />${hatch(hatchOf(state), place)}`;
       })}

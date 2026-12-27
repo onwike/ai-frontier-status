@@ -66,7 +66,7 @@ export const runsOf = <T>(values: readonly T[]): { value: T; from: number; lengt
     return runs;
   }, []);
 
-/** A row of marks as one drawing. */
+/** A row of marks as one drawing, with only a line where there's no reading. */
 export function strip(states: readonly (State | null)[], label: string): Html {
   return html`<svg
     class="strip mark"
@@ -76,7 +76,8 @@ export function strip(states: readonly (State | null)[], label: string): Html {
     preserveAspectRatio="none"
   >
     ${runsOf(states).map(({ value: state, from, length }) => {
-      const place = html`x="${from}" width="${length}" height="10"`;
+      const [top, height] = state === null ? [4, 2] : [0, 10];
+      const place = html`x="${from}" y="${top}" width="${length}" height="${height}"`;
       return html`<rect class="${stateClass(state)}" ${place} />${hatch(hatchOf(state), place)}`;
     })}
   </svg>`;
