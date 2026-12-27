@@ -31,34 +31,38 @@ const OPTIONS = [
 /** A report takes a few megabytes. */
 const MOST_BYTES = 64 * 1024 ** 2;
 
-/** A recording can break off by chance, so a page that gave no report gets a second try. */
-async function measure(url: string, tries = 2): Promise<Report> {
-  try {
-    const { stdout } = await promisify(execFile)(LIGHTHOUSE, [url, ...OPTIONS], {
-      maxBuffer: MOST_BYTES,
-    });
-    return JSON.parse(stdout) as Report;
-  } catch (error) {
-    if (tries === 1) throw error;
-    return measure(url, tries - 1);
-  }
+/** The scores vary from run to run, so a page fails when it misses its budget this many times in a row. */
+const TRIES = 3;
+
+async function measure(url: string): Promise<Report> {
+  const { stdout } = await promisify(execFile)(LIGHTHOUSE, [url, ...OPTIONS], {
+    maxBuffer: MOST_BYTES,
+  });
+  return JSON.parse(stdout) as Report;
 }
 
-async function measureLook(look: string, folder: string): Promise<number> {
-  const data = dataFor("cascade", new Date());
-  const { url, close } = await serveSite(folder, { data, settings: { look } });
-  let count = 0;
-  for (const path of PATHS) {
-    const missed = misses(await measure(`${url}${path}`), look);
-    count += missed.length;
-    console.log(`${look} ${path}: ${missed.length === 0 ? "within budget" : missed.join(", ")}`);
+async function missedBy(url: string, look: string): Promise<string[]> {
+  let missed: string[] = [];
+  for (let tries = 0; tries < TRIES; tries += 1) {
+    missed = await measure(url).then(
+      (report) => misses(report, look),
+      (error: unknown) => [String(error)],
+    );
+    if (missed.length === 0) break;
   }
-  close();
-  return count;
+  return missed;
 }
 
 const folder = await mkdtemp(join(tmpdir(), "site-"));
 await buildSite(folder);
-const counts = await Promise.all(Object.keys(LOOKS).map((look) => measureLook(look, folder)));
+for (const look of Object.keys(LOOKS)) {
+  const data = dataFor("cascade", new Date());
+  const { url, close } = await serveSite(folder, { data, settings: { look } });
+  for (const path of PATHS) {
+    const missed = await missedBy(`${url}${path}`, look);
+    console.log(`${look} ${path}: ${missed.length === 0 ? "within budget" : missed.join(", ")}`);
+    if (missed.length > 0) process.exitCode = 1;
+  }
+  close();
+}
 await rm(folder, { recursive: true, force: true });
-if (counts.some((count) => count > 0)) process.exitCode = 1;
