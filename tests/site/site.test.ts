@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BOARD_KEY } from "../../src/pages/data.ts";
+import { pathsOf } from "../../src/pages/paths.ts";
 import { SETTINGS_KEY } from "../../src/site/content.ts";
 import * as entry from "../../src/site/index.ts";
+import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.site.jsonc?raw";
 import { READER, sample } from "../pages/sample.ts";
 
@@ -41,8 +43,9 @@ test("the entry file exports the handler alone", () => {
   expect(Object.keys(entry)).toEqual(["default"]);
 });
 
-test("the configuration sends every page through the Worker and leaves the assets alone", () => {
-  expect(config).toContain('"run_worker_first": ["/*", "!/assets/*"]');
+test("the configuration serves an asset by itself and sends every other request to the Worker", () => {
+  expect(config).toContain('"run_worker_first": ["/assets.json"]');
+  expect(config).not.toContain("not_found_handling");
 });
 
 test("the configuration keeps no log of single requests", () => {
@@ -51,24 +54,50 @@ test("the configuration keeps no log of single requests", () => {
   );
 });
 
-describe("the Live board", () => {
-  test("comes with the headers of every page", async () => {
-    const response = await visit();
-    expect(response.status).toBe(200);
-    expect(Object.fromEntries(response.headers)).toEqual({
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "no-cache",
-      "content-security-policy-report-only":
-        "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-      "strict-transport-security": "max-age=31536000; includeSubDomains",
-      "x-content-type-options": "nosniff",
-      "referrer-policy": "no-referrer",
-      "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
-      "cross-origin-opener-policy": "same-origin",
-      "x-robots-tag": "all",
-    });
+describe("the headers", () => {
+  const every = {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-cache",
+    "content-security-policy-report-only":
+      "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+    "cross-origin-opener-policy": "same-origin",
+  };
+  const page = { ...every, "x-robots-tag": "all" };
+  const headersOf = (response: Response) => Object.fromEntries(response.headers);
+
+  test("are the same on every page", async () => {
+    for (const path of pathsOf(SEED_CATALOG)) {
+      const response = await visit(path);
+      expect([path, response.status, headersOf(response)]).toEqual([path, 200, page]);
+    }
   });
 
+  test("come without the page when a request asks for them alone", async () => {
+    const response = await visit("/", { method: "HEAD" });
+    expect([response.status, headersOf(response)]).toEqual([200, page]);
+  });
+
+  test("come with a page that says so where there is none", async () => {
+    for (const path of ["/nowhere", "/openai/api/more", "/assets/gone.css"]) {
+      const response = await visit(path);
+      expect([path, response.status, headersOf(response)]).toEqual([path, 404, page]);
+    }
+  });
+
+  test("come with every answer that has no page", async () => {
+    const moved = await visit("/openai/");
+    const location = "https://status.example.com/openai";
+    expect([moved.status, headersOf(moved)]).toEqual([308, { ...every, location }]);
+    const sent = await visit("/", { method: "POST" });
+    expect([sent.status, headersOf(sent)]).toEqual([405, { ...every, allow: "GET, HEAD" }]);
+  });
+});
+
+describe("the Live board", () => {
   test("is a whole document with the files of the live look", async () => {
     const page = await read();
     expect(page).toMatch(/^<!doctype html>\s*<html lang="en"/);
@@ -190,12 +219,10 @@ describe("when something can't be read", () => {
   );
 });
 
-test("an address without a page says so, and only reading is allowed", async () => {
+test("an address without a page says so", async () => {
   for (const path of ["/nowhere", "/assets.json", "/openai/nothing", "/platforms", "/a/b/c"]) {
     const response = await visit(path);
     expect(response.status).toBe(404);
     expect(await response.text()).toContain("Page not found");
   }
-  const sent = await visit("/", { method: "POST" });
-  expect([sent.status, sent.headers.get("Allow")]).toEqual([405, "GET, HEAD"]);
 });
