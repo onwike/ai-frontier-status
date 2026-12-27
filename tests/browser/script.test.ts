@@ -284,14 +284,21 @@ describe("the board", () => {
 });
 
 describe("the search", () => {
+  const found = (page: Page) => page.locator("[data-name]:visible .hit-name").allInnerTexts();
+
   test("finds a provider with the keyboard alone, and gives the focus back", async () => {
     const { page } = await site.visit();
     const open = button(page, "Search providers and pages");
     await open.press("Enter");
     expect(await focused(page)).toBe("Search providers and pages");
-    await page.keyboard.type("coh");
-    expect(await page.locator("[data-name]:visible .hit-name").allInnerTexts()).toEqual(["Cohere"]);
-    await expect.poll(() => page.locator("[data-found]").textContent()).toBe("One result.");
+    await page.keyboard.type("cohere");
+    expect(await found(page)).toEqual([
+      "Cohere",
+      "Cohere / Command",
+      "Cohere / Embed",
+      "Cohere / Rerank",
+    ]);
+    await expect.poll(() => page.locator("[data-found]").textContent()).toBe("Four results.");
     await page.keyboard.press("ArrowDown");
     expect(await page.evaluate(() => document.activeElement?.getAttribute("href"))).toBe("/cohere");
     await page.keyboard.press("Escape");
@@ -299,6 +306,20 @@ describe("the search", () => {
     expect(await page.evaluate(() => document.activeElement?.hasAttribute("data-search"))).toBe(
       true,
     );
+  });
+
+  test("finds a page by the words of its name", async () => {
+    const { page } = await site.visit();
+    await button(page, "Search providers and pages").click();
+    for (const [typed, name] of [
+      ["openai api", "OpenAI / API"],
+      ["cloudf", "Cloudflare"],
+      [" live ", "Live board"],
+    ] as const) {
+      await page.locator("[data-query]").fill(typed);
+      expect(await found(page)).toEqual([name]);
+    }
+    await expect.poll(() => page.locator("[data-found]").textContent()).toBe("One result.");
   });
 
   test("says when it finds nothing", async () => {

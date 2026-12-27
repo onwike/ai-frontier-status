@@ -26,10 +26,10 @@ export function search(): void {
 }
 
 export function showFound(): number {
-  const wanted = (query()?.value ?? "").trim().toLowerCase();
+  const words = (query()?.value ?? "").toLowerCase().split(/\s+/);
   let count = 0;
   for (const entry of all("[data-name]")) {
-    entry.hidden = !(entry.dataset.name ?? "").includes(wanted);
+    entry.hidden = !words.every((word) => (entry.dataset.name ?? "").includes(word));
     if (!entry.hidden) count += 1;
   }
   const none = one("[data-none]");
