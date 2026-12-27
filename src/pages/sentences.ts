@@ -133,7 +133,10 @@ export function runsOn(platforms: readonly { name: string; purpose: string | nul
   return parts.length === 0 ? "" : `${capitalized(parts.join(" and "))}.`;
 }
 
-const namesOf = (items: readonly Named[]): string[] => items.map(({ name }) => name);
+/** Each name once, because a status page can list two components under one name. */
+export const namesOf = (items: readonly Named[]): string[] => [
+  ...new Set(items.map(({ name }) => name)),
+];
 
 const clause = (names: readonly string[], says: Forms): string =>
   names.length === 0 ? "" : `${listed(names)} ${plural(names.length, says)}`;

@@ -1,6 +1,14 @@
 import type { Catalog } from "../domain/catalog.ts";
-import { inWords, postures, type Posture, type Rated } from "../domain/posture.ts";
+import {
+  inWords,
+  MOST_NAMES,
+  postures,
+  type Named,
+  type Posture,
+  type Rated,
+} from "../domain/posture.ts";
 import { objection } from "../domain/summary-check.ts";
+import { capitalized, listed, namesOf, plural } from "../pages/sentences.ts";
 import { lastReadings } from "./store.ts";
 
 const WRITER = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
@@ -36,8 +44,9 @@ export interface Models {
 }
 
 /**
- * Writes the summaries that are due: one for the board and one for each provider. A posture with an
- * Unknown state gets none, and the last summary holds again once every state is back.
+ * Writes the summaries that are due, for the board and for each provider. The pages say a single fact
+ * themselves, so a summary takes two. A posture with an Unknown state gets none, and the last summary
+ * holds again once every state is back.
  */
 export async function summarize(
   db: D1Database,
@@ -48,6 +57,7 @@ export async function summarize(
   const last = await lastSummaries(db);
   for (const [subject, posture] of postures(catalog, await lastReadings(db), now)) {
     if (posture.items.some(({ state }) => state === "Unknown")) continue;
+    if (factsOf(posture).length < 2) continue;
     const story = JSON.stringify(posture);
     const before = last.get(subject);
     const hours = before?.objection === NO_ANSWER ? RETRY_AFTER_HOURS : REWRITE_AFTER_HOURS;
@@ -97,18 +107,38 @@ async function setNeuronsAside(db: D1Database, now: Date): Promise<boolean> {
   return meta.changes === 1;
 }
 
-const SAID: Record<Rated, string> = {
-  Operational: "reports normal operation",
-  Unknown: "status is Unknown",
-  Degraded: "reports degraded performance",
-  Down: "reports an outage",
-};
+const SAYS = {
+  Down: ["reports an outage", "report an outage"],
+  Degraded: ["reports degraded performance", "report degraded performance"],
+} as const;
 
-const RULES = `You write the overview of a status board. Write one or two short, plain sentences.
-Use only the states given. Name everything that does not report normal operation.
-Give each state as "reports normal operation", "reports degraded performance" or "reports an outage".
-For the rest, write "All other providers report normal operation." or the same with "components".
-Write numbers up to nine as words. Add no advice, causes, times or opinions.`;
+/** What a summary has to say: one fact for each state in trouble, and one for the others. */
+export function factsOf({ kind, items, platforms }: Posture): string[] {
+  const inState = (list: readonly Named[], state: Rated) =>
+    list.filter((item) => item.state === state);
+  const trouble = (["Down", "Degraded"] as const).flatMap((state) => {
+    const mine = inState(items, state);
+    const names = namesOf([...mine, ...inState(platforms, state)]);
+    if (names.length === 0) return [];
+    const subject =
+      kind === "component" && mine.length > MOST_NAMES
+        ? `${capitalized(inWords(mine.length))} of ${inWords(items.length)} components`
+        : listed(names);
+    return [`${subject} ${plural(names.length, SAYS[state])}.`];
+  });
+  const normal = inState(items, "Operational").length;
+  if (normal === 0 || normal === items.length) return trouble;
+  const others =
+    normal === 1
+      ? `The other ${kind} reports normal operation.`
+      : `All other ${kind}s report normal operation.`;
+  return [...trouble, others];
+}
+
+const RULES = `You write the overview of a status board from two or three facts, in one or two short, plain sentences.
+Join the facts about trouble into the first sentence with "and" or "while". The fact about the others comes last.
+Keep every name, number and state exactly as the facts give them, and say each of them once.
+Add nothing: no introduction, advice, causes, times or opinions.`;
 
 /** Asks for a summary, then checks it against the posture and for safety. */
 async function write(
@@ -132,11 +162,7 @@ async function write(
         : read * NEURONS[model].in + written * NEURONS[model].out;
     return answer.response;
   };
-  const lines = [...posture.items, ...posture.platforms].map(
-    ({ name, state }) => `${name}: ${SAID[state]}`,
-  );
-  const count = `There are ${inWords(posture.items.length)} ${posture.kind}s.`;
-  const facts = [count, ...lines].join("\n");
+  const facts = factsOf(posture).join("\n");
   try {
     const answer = await ask(WRITER, [
       { role: "system", content: RULES },
@@ -162,5 +188,3 @@ function isSafe(verdict: unknown): boolean {
     typeof verdict === "object" && verdict !== null && "safe" in verdict && verdict.safe === true
   );
 }
-
-export const factsOf = ({ items }: Posture): string[] => items.map(({ name }) => name);
