@@ -45,8 +45,8 @@ export const dayShare = (data: PageData, reference: string, { now }: Reader): nu
   share(measure(historyOf(data, reference), new Date(now.getTime() - DAY_MS), now));
 
 /**
- * Measures any stretch of the last 31 days of one reference: by the finished hours, and after them
- * by the single readings.
+ * Measures any stretch of the last 31 days of one reference: by the finished hours that lie in it,
+ * and after them by the single readings.
  */
 export function recordOf(data: PageData, reference: string): (stretch: Span) => Measured {
   const history = historyOf(data, reference);
@@ -56,9 +56,10 @@ export function recordOf(data: PageData, reference: string): (stretch: Span) => 
   });
   const finished = runs.at(-1)?.end ?? 0;
   return ({ from, to }) => {
+    const firstHour = Math.ceil(from.getTime() / HOUR_MS) * HOUR_MS;
     const parts = runs.flatMap(({ start, end, normal, down, known }) => {
-      // An hour that the stretch cuts counts with its share.
-      const hours = (Math.min(end, to.getTime()) - Math.max(start, from.getTime())) / HOUR_MS;
+      const length = Math.min(end, to.getTime()) - Math.max(start, firstHour);
+      const hours = Math.floor(length / HOUR_MS);
       if (hours <= 0) return [];
       return [{ normal: normal * hours, down: down * hours, known: known * hours }];
     });
