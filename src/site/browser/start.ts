@@ -37,6 +37,13 @@ export function start(arrange: () => void): void {
     // Text gets its final size only with the page's own font.
     void document.fonts.ready.then(show);
     addEventListener("resize", show);
+    // A choice on another page holds here too, in another tab or after going back.
+    addEventListener("storage", show);
+    addEventListener("pageshow", show);
+    addEventListener("pagehide", () => {
+      menuIsOpen = false;
+      closeSearch();
+    });
   });
 
   document.addEventListener("click", (event) => {

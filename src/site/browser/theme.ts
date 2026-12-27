@@ -3,10 +3,9 @@ import { all, kept, root } from "./dom.ts";
 const THEME = "theme";
 const STILL = "still";
 
-/** Reads the reader's choices. Motion starts paused for anyone who asked their system for less. */
-let theme = kept.read(THEME) ?? "system";
-let still =
-  (kept.read(STILL) ?? String(matchMedia("(prefers-reduced-motion: reduce)").matches)) === "true";
+let theme = "system";
+/** Motion starts paused for anyone who asked their system for less. */
+let still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function chooseTheme(name: string): void {
   theme = name;
@@ -20,7 +19,10 @@ export function toggleMotion(): void {
   showChoices();
 }
 
+/** Shows what the reader has chosen, on this page or on any other. */
 export function showChoices(): void {
+  theme = kept.read(THEME) ?? theme;
+  still = (kept.read(STILL) ?? String(still)) === "true";
   root.dataset.theme = theme;
   root.classList.toggle("still", still);
   for (const button of all("[data-theme-choice]")) {
