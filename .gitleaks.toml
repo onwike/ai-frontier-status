@@ -1,0 +1,10 @@
+# The default rules, plus one exception.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Planted value in the test file, and nowhere else"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^tests/gates/planted/secret\.txt$''']
+regexes = ['''^k7Qz2vXw9LrT4mBn8sYc1HdJ6fGp3aEu$''']
