@@ -14,4 +14,17 @@ export default defineConfig(
       },
     },
   },
+  {
+    // src/domain/tsconfig.json leaves out the types of the network, storage and timers, and these rules
+    // stop direct calls to the clock and to chance.
+    files: ["src/domain/**/*.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        { object: "Date", property: "now" },
+        { object: "Math", property: "random" },
+      ],
+      "no-restricted-syntax": ["error", "[callee.name='Date'][arguments.length=0]"],
+    },
+  },
 );
