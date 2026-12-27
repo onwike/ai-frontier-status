@@ -2,7 +2,7 @@ import { DAILY_BUDGET, type SendClass } from "../domain/sends.ts";
 import { DIGEST_HOURS, type Settings } from "../domain/settings.ts";
 import { COPY } from "./copy.ts";
 import { HOUR_MS, MINUTE_MS } from "./figures.ts";
-import type { ShownSubmission, Submission } from "./submissions.ts";
+import { submissionOf, type ShownSubmission, type Submission } from "./submissions.ts";
 import { atOf, dateOf, timeOf, type Reader } from "./time.ts";
 
 /** A change of a setting, as the audit has it. */
@@ -29,6 +29,7 @@ export interface ConsoleData {
   sent: Partial<Record<SendClass, number>>;
   /** When the outside check last answered a ping, or null before the first one. */
   pingedAt: string | null;
+  /** A page of submissions with the newest one first, or null when nobody can read them. */
   submissions: { list: readonly Submission[]; more: boolean } | null;
 }
 
@@ -43,7 +44,13 @@ export interface ConsolePage {
     confirmation: string;
     lastChange: string;
   };
-  submissions: { note: string; items: readonly ShownSubmission[]; older: string | null };
+  submissions: {
+    /** What stands in the place of an empty list. */
+    note: string;
+    items: readonly ShownSubmission[];
+    /** The address of the next page, if there is one. */
+    older: string | null;
+  };
   switches: readonly Switch[];
   email: {
     /** What came of the last test alarm. Empty before the first one. */
@@ -79,7 +86,7 @@ export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => (
   description: WORDS.name,
   zone: reader.zone,
   look: lookOf(data, reader),
-  submissions: { note: "", items: [], older: null },
+  submissions: submissionsOf(data, reader),
   switches: (["summaries", "real-requests", "alarm-emails"] as const).map((id) => ({
     id,
     ...WORDS.switches[id],
@@ -107,6 +114,17 @@ function lookOf(
       nameOf(lookChange.old),
       nameOf(lookChange.new),
     ),
+  };
+}
+
+function submissionsOf({ submissions }: ConsoleData, reader: Reader): ConsolePage["submissions"] {
+  if (submissions === null) return { note: COPY.noData, items: [], older: null };
+  const { list, more } = submissions;
+  const last = list.at(-1);
+  return {
+    note: last === undefined ? WORDS.submissions.none : "",
+    items: list.map((submission) => submissionOf(submission, reader)),
+    older: more && last ? `/?before=${encodeURIComponent(last.id)}#submissions` : null,
   };
 }
 

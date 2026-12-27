@@ -155,6 +155,75 @@
   font-weight: 500;
 }
 
+/* Contact submissions */
+.submissions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.submissions li {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.submission-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+.submission-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.submission-head .mono {
+  color: var(--muted);
+  font-size: 12px;
+}
+.submissions dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+  font-size: 13px;
+}
+.submissions dt {
+  color: var(--muted);
+}
+.submissions dd {
+  margin: 0;
+}
+.submission-text {
+  white-space: pre-wrap;
+}
+.submission-keys {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.submission-keys details {
+  flex: 1;
+  min-width: 0;
+}
+.submission-keys summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.submission-keys summary::-webkit-details-marker {
+  display: none;
+}
+.submission-keys .down {
+  margin-top: 8px;
+  padding-block: 8px;
+  border-color: var(--state);
+  color: var(--state);
+  text-align: left;
+}
+
 /* Switches */
 .console-section h3 {
   margin-top: 8px;

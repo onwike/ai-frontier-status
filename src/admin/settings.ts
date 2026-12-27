@@ -2,13 +2,8 @@ import { currentSettings } from "../collector/settings.ts";
 import { DEFAULTS, type Setting, type Settings } from "../domain/settings.ts";
 import type { SettingChange } from "../pages/console.ts";
 import { SETTINGS_KEY } from "../site/content.ts";
+import type { Hand } from "./audit.ts";
 import type { Env } from "./env.ts";
-
-/** Who changes something, and when. */
-export interface Hand {
-  who: string;
-  now: Date;
-}
 
 /** Changes a setting, and notes in the audit who did it. The value that is on already changes nothing. */
 export async function changeSetting<Name extends Setting>(

@@ -26,7 +26,7 @@
       "entrypoint": "Alarms",
     },
   ],
-  "secrets": { "required": ["TEAM_DOMAIN", "POLICY_AUD"] },
+  "secrets": { "required": ["TEAM_DOMAIN", "POLICY_AUD", "SUBMISSIONS_PRIVATE_KEY"] },
   // The log holds the Worker's own messages.
   "observability": { "logs": { "enabled": true, "invocation_logs": false } },
   "env": {
