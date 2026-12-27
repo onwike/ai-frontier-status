@@ -1,0 +1,358 @@
+import { describe, expect, test } from "vitest";
+import { postures } from "../../src/domain/posture.ts";
+import type { PageData } from "../../src/pages/data.ts";
+import { liveBoard } from "../../src/pages/live-board.ts";
+import { SEED_CATALOG } from "../../src/seed-catalog.ts";
+import { at, READER, sample } from "./sample.ts";
+
+const board = (data: PageData) => liveBoard(data, READER, "24h");
+const overviewOf = (data: PageData) =>
+  board(data)
+    .overview.map(({ text }) => text)
+    .join(" ");
+/** The words with a mark, and its colour. */
+const markOf = (data: PageData) => {
+  const { headline, overview, tone } = board(data);
+  const marked = [
+    ...(headline.mark ? [headline.marked] : []),
+    ...overview.flatMap(({ text, mark }) => (mark ? [text] : [])),
+  ];
+  return [marked.join(" "), tone];
+};
+const rowOf = (data: PageData, id: string) => {
+  const row = board(data).providers.find((provider) => provider.id === id);
+  if (row === undefined) throw new Error(`The board has no ${id}.`);
+  return row;
+};
+const platformOf = (data: PageData, id: string) =>
+  board(data).platforms.find((platform) => platform.id === id);
+
+const QUIET = sample();
+const CASCADE = sample({
+  trouble: {
+    "cloudflare/network": ["Degraded", at(13, 10)],
+    "openai/chatgpt": ["Degraded", at(13, 15)],
+    "perplexity/perplexity": ["Degraded", at(13, 15)],
+    "spacexsi/grok": ["Degraded", at(13, 15)],
+  },
+});
+const OUTAGE = sample({ trouble: { "cohere/command": ["Down", at(13, 5)] } });
+const STALE = sample({ silent: { deepseek: at(13, 9, 30) } });
+
+describe("Everything works", () => {
+  const { time, poll, headline, overview, counts, issues, timeline } = board(QUIET);
+
+  test("the headline says so, and nothing follows it", () => {
+    expect(headline.lead).toBe("All eight");
+    expect(markOf(QUIET)).toEqual(["providers report normal operation.", "Operational"]);
+    expect(overview).toEqual([]);
+    expect(timeline).toBeNull();
+  });
+
+  test("the page gives its time, its last poll and its counts", () => {
+    expect(time).toBe("Thursday, December 17 · 1:31 PM EST");
+    expect(poll).toBe("Live · last poll 41 s ago");
+    expect(counts.map(({ count }) => count)).toEqual([8, 0, 0, 0]);
+    expect(issues).toBe("No provider reports an issue.");
+  });
+
+  test("a row shows the day and when its last incident ended", () => {
+    const row = rowOf(sample({ more: { ended: { openai: at(-325, 5).toISOString() } } }), "openai");
+    expect(row).toMatchObject({
+      change: "Changed Dec 3, 11:05 AM",
+      quartersLabel: "Last 24 hours in 15-minute steps: operational throughout.",
+      availability: "100.00%",
+      probe: {
+        nominal: "300 ms",
+        troubledFrom: null,
+        label: "Probe response time, last 24 hours: nominal 300 ms, highest 310 ms, latest 290 ms.",
+      },
+      panel: {
+        hint: "OpenAI, operational. Shows what it runs on.",
+        text: "Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.",
+      },
+    });
+    expect(new Set(row.quarters)).toEqual(new Set(["Operational"]));
+  });
+
+  test("a provider that hosts itself says that", () => {
+    const { panel, platforms } = rowOf(QUIET, "deepseek");
+    expect(panel.text).toBe("The hosted API and chat app run on in-house infrastructure.");
+    expect(platforms).toEqual([]);
+  });
+
+  test("a provider without a platform or a line of its own has nothing to select", () => {
+    expect(rowOf(QUIET, "meta").panel).toEqual({ hint: "Meta, operational.", text: "" });
+  });
+});
+
+describe("Trouble spreads from a platform", () => {
+  const { headline, counts, issues, timeline } = board(CASCADE);
+
+  test("the headline names the platform, and the overview the providers", () => {
+    expect(`${headline.lead} ${headline.marked}`).toBe(
+      "Cloudflare and three providers that depend on it report degraded performance.",
+    );
+    expect(overviewOf(CASCADE)).toBe(
+      "OpenAI, SpaceXSI and Perplexity report degraded performance. Anthropic, Google Gemini, DeepSeek, Cohere and Meta report normal operation.",
+    );
+    expect(markOf(CASCADE)).toEqual(["that depend on it report degraded performance.", "Degraded"]);
+    expect(counts.map(({ count }) => count)).toEqual([5, 3, 0, 0]);
+    expect(issues).toBe("Three providers report issues.");
+  });
+
+  test("a row says since when, and which of its platforms is in trouble", () => {
+    const row = rowOf(CASCADE, "openai");
+    expect(row).toMatchObject({
+      state: "Degraded",
+      change: "Changed 1:15 PM today",
+      quartersLabel: "Last 24 hours in 15-minute steps: degraded since 1:15 PM.",
+      availability: "98.86%",
+      probe: { troubledFrom: 94 },
+      panel: { hint: "OpenAI, degraded. Shows what it runs on." },
+    });
+    const { platforms } = row;
+    expect(platforms.filter(({ troubled }) => troubled).map(({ code }) => code)).toEqual(["CF"]);
+    expect(platforms.filter(({ reached }) => reached).map(({ code }) => code)).toEqual(["CF"]);
+  });
+
+  test("a provider that works isn't reached, although its platform is in trouble", () => {
+    expect(rowOf(CASCADE, "anthropic").platforms).toContainEqual({
+      id: "cloudflare",
+      code: "CF",
+      troubled: true,
+      reached: false,
+    });
+  });
+
+  test("the platform says since when and who runs on it", () => {
+    expect(platformOf(CASCADE, "cloudflare")).toMatchObject({
+      state: "Degraded",
+      stateText: "Degraded since 1:10 PM",
+      panel: {
+        hint: "Cloudflare, degraded. Shows which providers run on it.",
+        text: "OpenAI, Anthropic, SpaceXSI and Perplexity run on it. Degraded performance since 1:10 PM.",
+      },
+    });
+  });
+
+  test("the timeline puts them in the order of their times", () => {
+    expect(timeline).toEqual({
+      title: "How the degradation spread",
+      range: "1:10 PM to 1:20 PM",
+      line: "All three went degraded within five minutes of Cloudflare.",
+      minutes: 10,
+      points: [
+        { names: "Cloudflare", time: "1:10 PM", minute: 0 },
+        { names: "OpenAI, SpaceXSI and Perplexity", time: "1:15 PM", minute: 5 },
+      ],
+    });
+  });
+});
+
+test.each([
+  [
+    "one provider",
+    { "openai/chatgpt": ["Degraded", at(13, 10)] },
+    "OpenAI went degraded within five minutes of Cloudflare.",
+  ],
+  [
+    "two at different times",
+    { "openai/chatgpt": ["Degraded", at(13, 15)], "spacexsi/grok": ["Degraded", at(13, 25)] },
+    "Both went degraded within 15 minutes of Cloudflare.",
+  ],
+  [
+    "one that is down",
+    { "openai/chatgpt": ["Down", at(13, 15)], "spacexsi/grok": ["Degraded", at(13, 15)] },
+    "Both reported trouble within five minutes of Cloudflare.",
+  ],
+  [
+    "one that was in trouble before",
+    {
+      "openai/chatgpt": ["Degraded", at(13, 15)],
+      "perplexity/perplexity": ["Degraded", at(13, 20)],
+      "spacexsi/grok": ["Degraded", at(9)],
+    },
+    "OpenAI and Perplexity went degraded within 10 minutes of Cloudflare.",
+  ],
+] as const)("the timeline names who followed the platform: %s", (_, others, line) => {
+  const data = sample({
+    trouble: { "cloudflare/network": ["Degraded", at(13, 10)], ...others },
+  });
+  expect(board(data).timeline?.line).toBe(line);
+});
+
+test("a platform that is down has a timeline of its own", () => {
+  const data = sample({
+    trouble: {
+      "cloudflare/network": ["Down", at(13, 10)],
+      "openai/chatgpt": ["Degraded", at(13, 15)],
+    },
+  });
+  expect(board(data)).toMatchObject({
+    tone: "Down",
+    timeline: { title: "How the outage spread" },
+  });
+  expect(platformOf(data, "cloudflare")?.panel.text).toMatch(/run on it\. Down since 1:10 PM\.$/);
+});
+
+test("providers in trouble long before their platform make no timeline", () => {
+  const data = sample({
+    trouble: {
+      "cloudflare/network": ["Degraded", at(13, 10)],
+      "openai/chatgpt": ["Degraded", at(9)],
+    },
+  });
+  expect(board(data)).toMatchObject({
+    headline: { lead: "Cloudflare and one provider" },
+    timeline: null,
+  });
+});
+
+test("a platform in trouble that reaches no provider is named all the same", () => {
+  const data = sample({ trouble: { "cloudflare/network": ["Degraded", at(13, 10)] } });
+  expect(board(data)).toMatchObject({
+    headline: { lead: "All eight", marked: "providers report normal operation.", mark: true },
+    overview: [{ text: "Cloudflare reports degraded performance.", mark: false }],
+    tone: "Operational",
+    timeline: null,
+  });
+});
+
+describe("One provider is down", () => {
+  test("the overview names it, and the mark goes there", () => {
+    expect(board(OUTAGE).headline).toEqual({
+      lead: "Seven of eight",
+      marked: "providers report normal operation.",
+      mark: false,
+    });
+    expect(overviewOf(OUTAGE)).toMatch(/^Cohere reports an outage\. OpenAI, /);
+    expect(markOf(OUTAGE)).toEqual(["Cohere reports an outage.", "Down"]);
+    expect(rowOf(OUTAGE, "cohere").quartersLabel).toBe(
+      "Last 24 hours in 15-minute steps: down since 1:05 PM.",
+    );
+  });
+});
+
+describe("A status page goes quiet", () => {
+  test("its provider reads Unknown, with the age of the last reading", () => {
+    expect(markOf(STALE)).toEqual(["DeepSeek’s latest reading is 22 minutes old.", "Unknown"]);
+    expect(rowOf(STALE, "deepseek")).toMatchObject({
+      state: "Unknown",
+      change: "Last reading 22 min ago",
+      quartersLabel: "Last 24 hours in 15-minute steps: no reading since 1:09 PM.",
+    });
+  });
+
+  test("the poll line stops saying Live once the last poll is too old", () => {
+    const late = { ...READER, now: at(13, 50) };
+    expect(liveBoard(QUIET, late, "24h").poll).toBe("Last poll 19 min ago");
+    expect(board({ ...QUIET, polledAt: null }).poll).toBe("");
+  });
+});
+
+test("trouble that has ended shows in the day, with the time it ended", () => {
+  const { slots } = QUIET;
+  const openai = `${"o".repeat(200)}${"d".repeat(60)}${"o".repeat(32)}`;
+  const data = sample({
+    more: {
+      slots: { ...slots, states: { ...slots.states, openai } },
+      ended: { openai: at(10, 55).toISOString() },
+    },
+  });
+  expect(rowOf(data, "openai")).toMatchObject({
+    state: "Operational",
+    change: "Changed 10:55 AM today",
+    quartersLabel: "Last 24 hours in 15-minute steps: operational since 10:55 AM.",
+    availability: "79.16%",
+  });
+});
+
+test("trouble that has lasted for more than a day goes back to its incident", () => {
+  const data = sample({ trouble: { "openai/chatgpt": ["Degraded", at(-30)] } });
+  expect(rowOf(data, "openai")).toMatchObject({
+    change: "Changed Dec 15, 6:00 PM",
+    quartersLabel: "Last 24 hours in 15-minute steps: degraded since Dec 15, 6:00 PM.",
+    availability: "0.00%",
+    probe: { troubledFrom: 0 },
+  });
+});
+
+test("a checked summary takes the place of the overview", () => {
+  const polls = new Map(
+    Object.entries(OUTAGE.readings).map(([url, { readAt, states, unnamed }]) => [
+      url,
+      { readAt: new Date(readAt), reading: { states: new Map(states), unnamed } },
+    ]),
+  );
+  const posture = JSON.stringify(postures(SEED_CATALOG, polls, READER.now).get("board"));
+  const text = "Seven providers report normal operation. Cohere is down.";
+  const data = { ...OUTAGE, summaries: { board: { posture, text } } };
+  expect(overviewOf(data)).toBe(text);
+  expect(markOf(data)).toEqual(["Cohere is down.", "Down"]);
+});
+
+describe("The probe beside a provider", () => {
+  const challenge = { status: 403, headers: { "cf-mitigated": "challenge" } };
+
+  test("draws a public address and one that asks for a sign-in", () => {
+    const data = sample({ answers: { "openai/api": { status: 401, headers: {} } } });
+    expect(rowOf(data, "openai").probe).toHaveProperty("nominal");
+  });
+
+  test("gives its result in a word when the address is limited or down", () => {
+    const data = sample({ answers: { "openai/api": challenge, "cohere/command": null } });
+    expect(rowOf(data, "openai").probe).toEqual({ word: "Restricted" });
+    expect(rowOf(data, "cohere")).toMatchObject({ state: "Operational", probe: { word: "Down" } });
+  });
+
+  test("is empty without a probed product or without a response", () => {
+    const { slots } = QUIET;
+    expect(rowOf(QUIET, "meta").probe).toBeNull();
+    const data = sample({ more: { slots: { ...slots, responses: {} } } });
+    expect(rowOf(data, "openai").probe).toBeNull();
+  });
+});
+
+test("a platform that products use for several things says who uses it for what", () => {
+  expect(platformOf(QUIET, "workos")).toMatchObject({
+    stateText: "Operational",
+    providers: [{ code: "OA" }, { code: "AN" }, { code: "SX" }],
+    panel: {
+      hint: "WorkOS, operational. Shows which providers use it.",
+      text: "OpenAI uses it for directory sync. Anthropic and SpaceXSI use it for single sign-on.",
+    },
+  });
+});
+
+test("a platform that no provider runs on says that", () => {
+  const providers = SEED_CATALOG.providers.filter(({ id }) => id === "deepseek");
+  const catalog = { ...SEED_CATALOG, providers };
+  expect(platformOf({ ...QUIET, catalog }, "azure")?.panel.text).toBe(
+    "No provider on this board runs on it.",
+  );
+});
+
+test("a board without any data shows every provider as Unknown", () => {
+  const empty: PageData = {
+    ...QUIET,
+    polledAt: null,
+    readings: {},
+    slots: { since: at(13, 15 - 24 * 60).toISOString(), states: {}, responses: {} },
+    probes: {},
+    hours: [],
+    days: [],
+    months: {},
+    incidents: [],
+  };
+  const { counts, timeline } = board(empty);
+  expect(counts.map(({ count }) => count)).toEqual([0, 0, 0, 8]);
+  expect(overviewOf(empty)).toMatch(/have no reading from the last 15 minutes\.$/);
+  expect(timeline).toBeNull();
+  expect(rowOf(empty, "openai")).toMatchObject({
+    change: "",
+    quartersLabel: "Last 24 hours in 15-minute steps: no reading.",
+    availability: "No data",
+    probe: null,
+  });
+});

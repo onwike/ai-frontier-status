@@ -5,7 +5,9 @@ export interface Cascade {
   /** The part or product in trouble, such as "aws/us-east-1". */
   cause: string;
   state: "Degraded" | "Down";
-  /** The products that depend on it while their own status page reports normal operation. */
+  /** The products that depend on it. */
+  dependents: string[];
+  /** Those of them whose own status page reports normal operation. */
   atRisk: string[];
   /** How many depend on it, as a floor. */
   reach: string;
@@ -34,6 +36,7 @@ export function cascades(catalog: Catalog, states: ReadonlyMap<string, State>): 
     if (dependents.length === 0) return [];
     const atRisk = dependents.filter((reference) => states.get(reference) === "Operational");
     const services = dependents.length === 1 ? "service" : "services";
-    return [{ cause, state, atRisk, reach: `>= ${String(dependents.length)} mapped ${services}` }];
+    const reach = `>= ${String(dependents.length)} mapped ${services}`;
+    return [{ cause, state, dependents: [], atRisk, reach }];
   });
 }

@@ -1,0 +1,161 @@
+import type { State } from "../../src/domain/state.ts";
+import { LETTERS, SLOT_MS, type PageData, type Stretch } from "../../src/pages/data.ts";
+import type { Reader } from "../../src/pages/time.ts";
+import { SEED_CATALOG } from "../../src/seed-catalog.ts";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** A time on Thursday, December 17, 2026, in New York. */
+export const at = (hour: number, minute = 0, second = 0): Date =>
+  new Date(Date.UTC(2026, 11, 17, hour + 5, minute, second));
+
+/** Shortly after the poll of 1:30 PM. */
+export const READER: Reader = { now: at(13, 31, 20), zone: "America/New_York" };
+const LAST_POLL = at(13, 30, 39);
+
+type Trouble = "Degraded" | "Down";
+
+interface Sample {
+  /** Products and parts in trouble, and since when. Whoever they belong to is in trouble with them. */
+  trouble?: Record<string, readonly [Trouble, Date]>;
+  /** Status pages that nobody could read since the given time. */
+  silent?: Record<string, Date>;
+  /** What each product's probes answered last. */
+  answers?: Record<string, { status: number; headers: Record<string, string> } | null>;
+  more?: Partial<PageData>;
+}
+
+const { pages, providers, platforms } = SEED_CATALOG;
+const TRACKED = [
+  ...providers.flatMap(({ id, products }) =>
+    products.map((product) => ({ owner: id, reference: `${id}/${product.id}`, item: product })),
+  ),
+  ...platforms.flatMap(({ id, parts }) =>
+    parts.map((part) => ({ owner: id, reference: `${id}/${part.id}`, item: part })),
+  ),
+];
+
+/** The page data of a board on which everything works, apart from what the test changes. */
+export function sample({
+  trouble = {},
+  silent = {},
+  answers = {},
+  more = {},
+}: Sample = {}): PageData {
+  const slots = slotsOf(trouble, silent);
+  return {
+    catalog: SEED_CATALOG,
+    polledAt: LAST_POLL.toISOString(),
+    readings: readingsOf(trouble, silent),
+    summaries: {},
+    slots,
+    probes: Object.fromEntries(
+      probed().map((reference) => {
+        const answer = answers[reference];
+        const result = answer === undefined ? { status: 200, headers: {} } : answer;
+        const latest = { at: at(13, 31).toISOString(), results: [result, result, result] };
+        return [reference, { latest, asked: 8_640, answered: 8_638 }];
+      }),
+    ),
+    hours: steady(30 * 24, HOUR),
+    days: steady(365, DAY),
+    months: Object.fromEntries(
+      Object.keys(slots.states).map((reference) => [
+        reference,
+        { normal: 30 * DAY, down: 0, known: 30 * DAY, silent: [] },
+      ]),
+    ),
+    incidents: Object.entries(trouble)
+      .flatMap(([reference, [worst, since]]) =>
+        [reference, reference.split("/")[0] ?? ""].map((name) => ({
+          reference: name,
+          openedAt: since.toISOString(),
+          closedAt: null,
+          worst,
+        })),
+      )
+      .toReversed(),
+    ended: {},
+    ...more,
+  };
+}
+
+const probed = () =>
+  providers.flatMap(({ id, products }) =>
+    products.filter(({ probe }) => probe !== undefined).map((product) => `${id}/${product.id}`),
+  );
+
+/** Every component of the catalog reports normal operation, apart from the first one of what is in trouble. */
+function readingsOf(
+  trouble: NonNullable<Sample["trouble"]>,
+  silent: NonNullable<Sample["silent"]>,
+): PageData["readings"] {
+  const words = { Degraded: "Degraded", Down: "Down" } as const;
+  return Object.fromEntries(
+    Object.entries(pages).flatMap(([key, { feeds }]) => {
+      const states = TRACKED.flatMap(({ reference, item }) =>
+        item.components
+          .filter(({ page = item.page }) => page === key)
+          .map(({ id }, index): [string, "Operational" | Trouble] => {
+            const state = index === 0 ? trouble[reference]?.[0] : undefined;
+            return [id, state === undefined ? "Operational" : words[state]];
+          }),
+      );
+      // Products can share a component, and then the trouble of one of them is theirs too.
+      states.sort(([, a], [, b]) => Number(a !== "Operational") - Number(b !== "Operational"));
+      const readAt = (silent[key] ?? LAST_POLL).toISOString();
+      return feeds.map(({ url }) => [url, { readAt, states, unnamed: "Operational" as const }]);
+    }),
+  );
+}
+
+function slotsOf(
+  trouble: NonNullable<Sample["trouble"]>,
+  silent: NonNullable<Sample["silent"]>,
+): PageData["slots"] {
+  const since = at(13, 30).getTime() - DAY - 15 * MINUTE;
+  const count = (DAY + 15 * MINUTE) / SLOT_MS + 1;
+  const times = Array.from({ length: count }, (_, slot) => since + slot * SLOT_MS);
+  const letters = (stateAt: (time: number) => State) =>
+    times.map((time) => LETTERS[stateAt(time)]).join("");
+  const stateOf = (references: readonly string[], page: string | undefined) => (time: number) => {
+    const read = page === undefined ? undefined : silent[page];
+    if (read && time > read.getTime() + 15 * MINUTE) return "Unknown";
+    const found = references.flatMap((reference) => {
+      const [state, from] = trouble[reference] ?? [];
+      return state && from && from.getTime() <= time ? [state] : [];
+    });
+    return found.includes("Down") ? "Down" : (found[0] ?? "Operational");
+  };
+  const owners = [...providers, ...platforms].map(({ id }) => {
+    const own = TRACKED.filter(({ owner }) => owner === id);
+    const references = own.map(({ reference }) => reference);
+    return [id, letters(stateOf(references, own[0]?.item.page))] as const;
+  });
+  const items = TRACKED.map(({ reference, item }) => {
+    const state = item.components.length === 0 ? () => "Not listed" as const : null;
+    return [reference, letters(state ?? stateOf([reference], item.page))] as const;
+  });
+  return {
+    since: new Date(since).toISOString(),
+    states: Object.fromEntries([...owners, ...items]),
+    // 300 ms on average, a little more or less each time
+    responses: Object.fromEntries(
+      probed().map((reference) => [reference, times.map((_, slot) => 290 + (slot % 3) * 10)]),
+    ),
+  };
+}
+
+/** All providers together, without any trouble. */
+const steady = (count: number, step: number): Stretch[] => {
+  const end = (Math.floor(READER.now.getTime() / step) + 1) * step;
+  const whole = providers.length * step;
+  return Array.from({ length: count }, (_, index) => ({
+    from: new Date(end - (count - index) * step).toISOString(),
+    normal: whole,
+    down: 0,
+    known: whole,
+  }));
+};

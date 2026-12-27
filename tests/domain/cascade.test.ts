@@ -41,6 +41,7 @@ describe("Cascades", () => {
       {
         cause: "cloudflare/network",
         state: "Down",
+        dependents: DEPEND_ON_CLOUDFLARE,
         atRisk: DEPEND_ON_CLOUDFLARE,
         reach: ">= 9 mapped services",
       },
@@ -57,10 +58,25 @@ describe("Cascades", () => {
       {
         cause: "cloudflare/network",
         state: "Degraded",
+        dependents: DEPEND_ON_CLOUDFLARE,
         atRisk: DEPEND_ON_CLOUDFLARE,
         reach: ">= 9 mapped services",
       },
     ]);
+  });
+
+  test("a product that is in trouble itself still counts as a dependent, but not as at risk", () => {
+    const { cascades } = board({
+      [FEED.cloudflare]: withComponents("statuspage/cloudflare-minor-headline.json", {
+        "4n0gb0kh02gf": "degraded_performance",
+      }),
+      [FEED.openai]: withComponents("statuspage/openai-components.json", {
+        "01JMXBNJXGV1T5GT2M9XA83XNG": "full_outage",
+      }),
+    });
+    const [network] = cascades;
+    expect(network?.dependents).toEqual(DEPEND_ON_CLOUDFLARE);
+    expect(network?.atRisk).toEqual(DEPEND_ON_CLOUDFLARE.filter((one) => one !== "openai/chatgpt"));
   });
 
   test("a ChatGPT outage marks dots at risk and changes nothing for the OpenAI API", () => {
@@ -139,19 +155,21 @@ describe("Cascades", () => {
     ["that names neither a service nor a region", "azure/dns-outage.xml"],
   ])("an Azure event %s starts one", (_, path) => {
     const { cascades } = board({ [FEED.azure]: capture(path) });
+    const onAzure = [
+      "openai/chatgpt",
+      "openai/api",
+      "anthropic/claude-api",
+      "anthropic/claude-ai",
+      "anthropic/claude-code",
+      "perplexity/perplexity",
+      "perplexity/agent-api",
+    ];
     expect(cascades).toEqual([
       {
         cause: "azure/non-regional",
         state: "Degraded",
-        atRisk: [
-          "openai/chatgpt",
-          "openai/api",
-          "anthropic/claude-api",
-          "anthropic/claude-ai",
-          "anthropic/claude-code",
-          "perplexity/perplexity",
-          "perplexity/agent-api",
-        ],
+        dependents: onAzure,
+        atRisk: onAzure,
         reach: ">= 7 mapped services",
       },
     ]);
@@ -199,7 +217,13 @@ describe("Cascades", () => {
         }),
       });
       expect(cascades).toEqual([
-        { cause: `workos/${part}`, state: "Degraded", atRisk, reach: `>= ${reach}` },
+        {
+          cause: `workos/${part}`,
+          state: "Degraded",
+          dependents: atRisk,
+          atRisk,
+          reach: `>= ${reach}`,
+        },
       ]);
     },
   );

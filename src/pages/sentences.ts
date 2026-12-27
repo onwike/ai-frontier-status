@@ -54,8 +54,12 @@ export function headline(providers: readonly Subject[], spread: Spread | null): 
   return { lead, marked: `providers ${says}.` };
 }
 
-/** What the headline leaves open: which providers it means. Nothing while all of them are fine. */
-export function overview(providers: readonly Subject[]): string {
+/**
+ * What the headline leaves open: which providers it means. Nothing while all of them are fine.
+ */
+export const overview: (providers: readonly Subject[], platforms: readonly Named[]) => string = (
+  providers,
+) => {
   const named = (state: Rated) => providers.filter((provider) => provider.state === state);
   const normal = named("Operational");
   if (normal.length === providers.length) return "";
@@ -70,7 +74,7 @@ export function overview(providers: readonly Subject[]): string {
       : clause(namesOf(unknown), NO_READING),
     clause(namesOf(normal), SAYS.Operational),
   ]);
-}
+};
 
 /** The state of one provider, by the components that its status page lists. */
 export function providerStatus(
