@@ -4,15 +4,49 @@ export interface Reader {
   zone: string;
 }
 
-type Form = (at: Date, reader: Reader) => string;
+const inWords =
+  (options: Intl.DateTimeFormatOptions) =>
+  (at: Date, { zone }: Reader): string =>
+    // Some runtimes put a narrow space before AM and PM.
+    at.toLocaleString("en-US", { ...options, timeZone: zone }).replaceAll("\u202f", " ");
 
-export const timeOf: Form = () => "";
-export const dateOf: Form = () => "";
-export const dateAndTimeOf: Form = () => "";
-export const fullTimeOf: Form = () => "";
-export const hourOf: Form = () => "";
-export const monthOf: Form = () => "";
-export const momentOf: (reader: Reader) => string = () => "";
-export const sinceOf: Form = () => "";
-export const whenOf: Form = () => "";
-export const agoOf: Form = () => "";
+const TIME = { hour: "numeric", minute: "2-digit" } as const;
+const DATE = { month: "short", day: "numeric" } as const;
+
+/** "1:14 PM" */
+export const timeOf = inWords(TIME);
+/** "Dec 17" */
+export const dateOf = inWords(DATE);
+/** "Dec 17, 1:14 PM" */
+export const dateAndTimeOf = inWords({ ...DATE, ...TIME });
+/** "Dec 17, 2026, 1:14 PM" */
+export const fullTimeOf = inWords({ ...DATE, year: "numeric", ...TIME });
+/** "Thu 1 PM" */
+export const hourOf = inWords({ weekday: "short", hour: "numeric" });
+/** "Dec 2026" */
+export const monthOf = inWords({ month: "short", year: "numeric" });
+
+const dayOf = inWords({ weekday: "long", month: "long", day: "numeric" });
+const zonedTimeOf = inWords({ ...TIME, timeZoneName: "short" });
+
+/** "Thursday, December 17 · 1:30 PM EST" */
+export const momentOf = (reader: Reader): string =>
+  `${dayOf(reader.now, reader)} · ${zonedTimeOf(reader.now, reader)}`;
+
+/** "1:14 PM", or with its date when that isn't today. */
+export const sinceOf = (at: Date, reader: Reader): string =>
+  isToday(at, reader) ? timeOf(at, reader) : dateAndTimeOf(at, reader);
+
+/** "1:14 PM today", or "Dec 3, 11:05 AM" */
+export const whenOf = (at: Date, reader: Reader): string =>
+  isToday(at, reader) ? `${timeOf(at, reader)} today` : dateAndTimeOf(at, reader);
+
+const isToday = (at: Date, reader: Reader): boolean =>
+  fullDate(at, reader) === fullDate(reader.now, reader);
+const fullDate = inWords({ year: "numeric", month: "numeric", day: "numeric" });
+
+/** "41 s ago", and "2 min ago" from the second minute on */
+export function agoOf(at: Date, { now }: Reader): string {
+  const seconds = Math.max(0, Math.round((now.getTime() - at.getTime()) / 1000));
+  return seconds < 120 ? `${String(seconds)} s ago` : `${String(Math.floor(seconds / 60))} min ago`;
+}

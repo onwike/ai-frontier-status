@@ -37,6 +37,6 @@ export function cascades(catalog: Catalog, states: ReadonlyMap<string, State>): 
     const atRisk = dependents.filter((reference) => states.get(reference) === "Operational");
     const services = dependents.length === 1 ? "service" : "services";
     const reach = `>= ${String(dependents.length)} mapped ${services}`;
-    return [{ cause, state, dependents: [], atRisk, reach }];
+    return [{ cause, state, dependents, atRisk, reach }];
   });
 }
