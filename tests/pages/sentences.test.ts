@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Named, Rated, Reach } from "../../src/domain/posture.ts";
+import type { State } from "../../src/domain/state.ts";
 import {
   headline,
   issueCount,
@@ -166,15 +167,15 @@ describe("the number of issues", () => {
   });
 });
 
-describe("the status of one provider", () => {
-  const components = (...states: Rated[]): Named[] =>
+describe("the status by components", () => {
+  const components = (...states: State[]) =>
     states.map((state, index) => ({
       name: ["ChatGPT", "API", "dots", "Login"][index] ?? `Component ${String(index)}`,
       state,
     }));
-  const reading = (state: Rated, ageMinutes: number | null = 1) => ({ state, ageMinutes });
+  const reading = (state: State, ageMinutes: number | null = 1) => ({ state, ageMinutes });
 
-  test.each<[string, Rated, Rated[]]>([
+  test.each<[string, State, State[]]>([
     [
       "ChatGPT reports degraded performance. Three of four components report normal operation.",
       "Degraded",
@@ -204,15 +205,31 @@ describe("the status of one provider", () => {
       "Degraded",
       ["Operational", "Degraded", "Unknown"],
     ],
+    [
+      "ChatGPT has no reading from the last 15 minutes. One of two components reports normal operation.",
+      "Unknown",
+      ["Unknown", "Operational"],
+    ],
+    ["All 14 components report degraded performance.", "Degraded", repeated(14, "Degraded")],
+    ["All 29 components are down.", "Down", repeated(29, "Down")],
+    ["Both components report normal operation.", "Operational", repeated(2, "Operational")],
+    [
+      "API reports degraded performance. One of two components reports normal operation.",
+      "Degraded",
+      ["Not listed", "Degraded", "Operational"],
+    ],
+    ["API reports normal operation.", "Operational", ["Not listed", "Operational"]],
+    ["Not listed", "Not listed", ["Not listed"]],
+    ["Not listed", "Not listed", []],
   ])("%s", (expected, state, states) => {
     expect(providerStatus(reading(state), components(...states))).toBe(expected);
   });
 
-  test("names two components that share a name once", () => {
-    const [chatgpt, api, , login] = components("Operational", "Down", "Operational", "Down");
+  test("counts two components that share a name", () => {
+    const [chatgpt, api, , login] = components("Operational", "Operational", "Unknown", "Down");
     const shared = [chatgpt, api, login, login].filter((item) => item !== undefined);
     expect(providerStatus(reading("Down"), shared)).toBe(
-      "API and Login are down. One of four components reports normal operation.",
+      "Two of four components are down. Two of four components report normal operation.",
     );
   });
 
@@ -227,7 +244,7 @@ describe("the status of one provider", () => {
     );
   });
 
-  test("says so when no component is listed", () => {
+  test("has no reading where no status page has any component", () => {
     expect(providerStatus(reading("Unknown", null), [])).toBe(
       "No reading from the last 15 minutes.",
     );

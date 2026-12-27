@@ -92,8 +92,8 @@ export function issueCount(states: readonly Rated[]): string {
 
 /** The state of one provider, by the components that its status page lists. */
 export function providerStatus(
-  { state, ageMinutes }: Omit<Subject, "name">,
-  components: readonly Named[],
+  { state, ageMinutes }: { state: State; ageMinutes: number | null },
+  components: readonly { name: string; state: State }[],
 ): string {
   const total = components.length;
   const named = (wanted: Rated) => components.filter((item) => item.state === wanted);
@@ -108,7 +108,7 @@ export function providerStatus(
       ? sentences([clause(namesOf(normal), SAYS.Operational)])
       : `${all(total)} components ${SAYS.Operational[1]}.`;
   }
-  const counted = (items: readonly Named[], says: Forms) =>
+  const counted = (items: readonly { name: string }[], says: Forms) =>
     items.length > MOST_NAMES
       ? `${capitalized(shareOf(items.length, total))} components ${plural(items.length, says)}`
       : clause(namesOf(items), says);

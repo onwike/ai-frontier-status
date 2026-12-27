@@ -164,6 +164,14 @@ describe.each(BOTH)("in the look %s", (look) => {
     );
   });
 
+  test("a limited endpoint shows its result without a figure", () => {
+    const page = drawn(look, "/openai/api", "limited");
+    expect(wordsOf(page)).toContain(
+      "Probe, every 5 minutes Secondary LIM Restricted Probe results",
+    );
+    expect(page).not.toContain('<dl class="figures-row"');
+  });
+
   test("the result that applies is the first one in view", () => {
     const first = (scenario: string) =>
       /aria-selected="true"[^>]*data-first[^>]*> ?(\w+)/.exec(

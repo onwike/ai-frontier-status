@@ -13,6 +13,17 @@ const CASCADE = sample({
   },
 });
 
+/** The data once a status page has dropped all of its components apart from the given ones. */
+const listing = (page: string, ...ids: string[]): PageData => {
+  const { catalog, readings } = QUIET;
+  const urls = catalog.pages[page]?.feeds.map(({ url }) => url) ?? [];
+  const cut = Object.entries(readings).map(([url, reading]) => {
+    if (!urls.includes(url)) return [url, reading] as const;
+    const states = reading.states.filter(([id]) => ids.includes(id));
+    return [url, { ...reading, states, unnamed: "Not listed" as const }] as const;
+  });
+  return { ...QUIET, readings: Object.fromEntries(cut) };
+};
 const found = (page: Detail | null): Detail => {
   if (page === null) throw new Error("There is no such page.");
   return page;
@@ -99,6 +110,18 @@ describe("the page of a provider", () => {
       "The latest reading is 23 minutes old.",
       "",
     ]);
+  });
+
+  test("leaves the components that the status page doesn't list out of its status", () => {
+    const data = listing("claude", "k8w3r06qmzrp");
+    expect(provider("anthropic", data)).toMatchObject({
+      state: "Operational",
+      status: "Claude API (api.anthropic.com) reports normal operation.",
+    });
+    expect(provider("anthropic", listing("claude"))).toMatchObject({
+      state: "Unknown",
+      status: "Not listed",
+    });
   });
 
   test("lists each product with its components, its dependencies and its probe", () => {
@@ -189,7 +212,7 @@ describe("the page of a product", () => {
   test("says when the status page doesn't list it", () => {
     expect(product("meta/muse")).toMatchObject({
       state: "Not listed",
-      status: "The official status page doesn’t list this product.",
+      status: "Not listed",
       month: { availability: "No data", text: "No data" },
       dependencies: {
         text: "Depends on WhatsApp.",
@@ -236,6 +259,27 @@ describe("the page of a platform", () => {
         atRisk: true,
       },
     ]);
+  });
+
+  test("shows a part that its status page doesn't list as such", () => {
+    const page = platform("cloudflare", listing("cloudflare", "4n0gb0kh02gf"));
+    expect(page).toMatchObject({
+      state: "Operational",
+      status: "Network reports normal operation.",
+    });
+    expect(page.components.shown).toContainEqual({ name: "CDN/Cache", state: "Not listed" });
+    const bare = platform("workos", listing("workos"));
+    expect(bare).toMatchObject({ state: "Not listed", status: "Not listed", change: "" });
+    expect(bare.index.entries.at(-1)).toMatchObject({ name: "WorkOS", state: "Not listed" });
+  });
+
+  test("names the region without a reading, and counts the others", () => {
+    const silent = { "aws-us-east-1": at(12, 30), "aws-us-east-1-ec2": at(12, 30) };
+    expect(platform("aws", sample({ silent }))).toMatchObject({
+      state: "Unknown",
+      status:
+        "US East (N. Virginia) has no reading from the last 15 minutes. One of two components reports normal operation.",
+    });
   });
 
   test("says what it's used for when nobody runs on it", () => {
