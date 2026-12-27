@@ -105,7 +105,6 @@ export const COPY = {
       },
     },
     incidents: { index: "Last 30 days", heading: "Incidents" },
-    notListed: "The official status page doesn’t list this product.",
   },
   data: {
     name: "Data handling",
@@ -125,7 +124,7 @@ export const COPY = {
         aws: "Per-region feed.",
         "google-cloud": "Product feed.",
         "oracle-cloud": "Product feed.",
-        workos: "Single sign-on for some providers.",
+        workos: "Single sign-on and directory sync for some providers.",
       },
     },
     rules: {

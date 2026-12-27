@@ -61,13 +61,12 @@ test("the chart grows with the slowest check, and leaves out what got no respons
   expect(chart?.points.at(-1)).toMatchObject({ value: "No data", median: null });
 });
 
-test("a limited endpoint has no response times, and one without checks has no data", () => {
-  const limited = probeCard(sample(), API, "Restricted", READER);
-  expect(limited.chart).toBeNull();
-  expect(limited.figures.map(({ name }) => name)).toEqual([
-    "checks a day",
-    "Probe checks answered over 30 days",
-  ]);
+test("a limited endpoint has its result alone, and one without checks has no data", () => {
+  expect(probeCard(sample(), API, "Restricted", READER)).toEqual({
+    result: "Restricted",
+    figures: [],
+    chart: null,
+  });
   const none = { ...answering({}), probes: {} };
   expect(card(none).figures.at(-1)?.value).toBe("No data");
 });

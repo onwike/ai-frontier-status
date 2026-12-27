@@ -4,11 +4,11 @@ import { DAY_MS, percent, quarters, responsesOf, type Responses } from "./figure
 import { COPY } from "./copy.ts";
 import { timeOf, type Reader } from "./time.ts";
 
-/** What the probe of one product found. */
+/** What the probe of one product found. A limited endpoint has its result alone. */
 export interface ProbeCard {
   result: ProbeClass | null;
   figures: readonly { value: string; name: string }[];
-  /** The response times of the last 24 hours. Null without any, or when the endpoint is limited. */
+  /** The response times of the last 24 hours, or null without any. */
   chart: ProbeChart | null;
 }
 
@@ -39,7 +39,8 @@ export function probeCard(
   result: ProbeClass | null,
   reader: Reader,
 ): ProbeCard {
-  const responses = result === "Restricted" ? null : responsesOf(data, reference, reader);
+  if (result === "Restricted") return { result, figures: [], chart: null };
+  const responses = responsesOf(data, reference, reader);
   const { asked = 0, answered = 0 } = data.probes[reference] ?? {};
   return {
     result,

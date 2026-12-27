@@ -47,8 +47,7 @@ export function headline(providers: readonly Subject[], spread: Reach | null): H
   const says = plural(normal, SAYS.Operational);
   if (normal === 0) return { lead: "No provider", marked: `${SAYS.Operational[0]}.` };
   if (total === 1) return { lead: "One provider", marked: `${says}.` };
-  const lead = normal === total ? all(total) : shareOf(normal, total);
-  return { lead, marked: `providers ${says}.` };
+  return { lead: shareOf(normal, total), marked: `providers ${says}.` };
 }
 
 /**
@@ -90,35 +89,32 @@ export function issueCount(states: readonly Rated[]): string {
   ]);
 }
 
-/** The state of one provider, by the components that its status page lists. */
+/** The state of a provider, a product or a platform, by the components that its status page lists. */
 export function providerStatus(
-  { state, ageMinutes }: Omit<Subject, "name">,
-  components: readonly Named[],
+  { state, ageMinutes }: { state: State; ageMinutes: number | null },
+  components: readonly { name: string; state: State }[],
 ): string {
-  const total = components.length;
+  if (state === "Not listed") return state;
+  const total = components.filter((item) => item.state !== "Not listed").length;
   const named = (wanted: Rated) => components.filter((item) => item.state === wanted);
-  const normal = named("Operational");
-  if (total === 0 || (state === "Unknown" && normal.length < total)) {
+  if (named("Unknown").length === total) {
     return ageMinutes === null
       ? `No reading from the last ${String(STALE_AFTER_MINUTES)} minutes.`
       : `The latest reading is ${minutes(ageMinutes)} old.`;
   }
-  if (normal.length === total) {
-    return total === 1
-      ? sentences([clause(namesOf(normal), SAYS.Operational)])
-      : `${all(total)} components ${SAYS.Operational[1]}.`;
-  }
-  const counted = (items: readonly Named[], says: Forms) =>
-    items.length > MOST_NAMES
-      ? `${capitalized(shareOf(items.length, total))} components ${plural(items.length, says)}`
+  const counted = (count: number, says: Forms) =>
+    count === 0 ? "" : `${shareOf(count, total)} components ${plural(count, says)}`;
+  // A status page can list two components under one name.
+  const told = (items: readonly { name: string }[], says: Forms) =>
+    items.length > MOST_NAMES || namesOf(items).length < items.length
+      ? counted(items.length, says)
       : clause(namesOf(items), says);
+  const normal = named("Operational");
   return sentences([
-    counted(named("Down"), IS_DOWN),
-    counted(named("Degraded"), SAYS.Degraded),
-    counted(named("Unknown"), NO_READING),
-    normal.length === 0
-      ? ""
-      : `${shareOf(normal.length, total)} components ${plural(normal.length, SAYS.Operational)}`,
+    told(named("Down"), IS_DOWN),
+    told(named("Degraded"), SAYS.Degraded),
+    told(named("Unknown"), NO_READING),
+    total === 1 ? told(normal, SAYS.Operational) : counted(normal.length, SAYS.Operational),
   ]);
 }
 
@@ -147,7 +143,7 @@ export function runsOn(platforms: readonly { name: string; purpose: string | nul
   return parts.length === 0 ? "" : `${capitalized(parts.join(" and "))}.`;
 }
 
-/** Each name once, because a status page can list two components under one name. */
+/** Each name once. */
 export const namesOf = (items: readonly { name: string }[]): string[] => [
   ...new Set(items.map(({ name }) => name)),
 ];
@@ -161,10 +157,11 @@ const sentences = (clauses: readonly string[]): string =>
     .map((text) => `${text}.`)
     .join(" ");
 
-const all = (total: number): string => (total === 2 ? "Both" : `All ${inWords(total)}`);
-
-const shareOf = (part: number, total: number): string =>
-  `${capitalized(inWords(part))} of ${inWords(total)}`;
+/** "Three of four", or "Both" or "All four" once it's all of them. */
+function shareOf(part: number, total: number): string {
+  if (part < total) return `${capitalized(inWords(part))} of ${inWords(total)}`;
+  return total === 2 ? "Both" : `All ${inWords(total)}`;
+}
 
 const minutes = (count: number): string => ageText(count, plural(count, ["minute", "minutes"]));
 

@@ -22,15 +22,18 @@ export const probe = ({ product, result, figures, chart }: NonNullable<Detail["p
         ${result && html`${code(result)}<span>${result}</span>`}
       </p>`
     }
-    <dl class="figures-row">
-      ${figures.map(
-        ({ value, name }) =>
-          html`<div>
-            <dt>${name}</dt>
-            <dd class="mono">${value}</dd>
-          </div>`,
-      )}
-    </dl>
+    ${
+      figures.length > 0 &&
+      html`<dl class="figures-row">
+        ${figures.map(
+          ({ value, name }) =>
+            html`<div>
+              <dt>${name}</dt>
+              <dd class="mono">${value}</dd>
+            </div>`,
+        )}
+      </dl>`
+    }
     ${chart && drawing(chart)}
   </div>`;
 
