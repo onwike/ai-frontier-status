@@ -29,9 +29,9 @@ async function load(show: () => void, isAsked = false): Promise<void> {
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     // Another request may have followed, and then its answer counts.
     if (turn !== turns) return;
-    // A new version of the site has files of its own.
+    // A new version of the site has files of its own. A page with a form keeps what stands in it.
     if (filesOf(page).join() !== filesOf(document).join()) {
-      location.reload();
+      if (one("[data-kept]") === null) location.reload();
       return;
     }
     answeredAt = Date.now();

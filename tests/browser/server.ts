@@ -30,6 +30,8 @@ export interface Content {
   /** What CI found out about the build. */
   build?: BuildReport;
   settings?: unknown;
+  /** Answers in place of the contact Worker. */
+  contact?: (request: Request) => Response;
   /** The time for the Worker, or nothing for the real one. */
   now?: Date;
   /** Changes an answer on its way out. Without it, the server enforces the security policy. */
@@ -71,6 +73,9 @@ export async function serveSite(folder: string, content: Content, port = 0): Pro
     ASSETS: { fetch: asset },
     ORIGIN: "",
     ROBOTS: "all",
+    get CONTACT() {
+      return content.contact && { fetch: content.contact };
+    },
     OWNER: { name: "Jane Doe", about: "I’ve kept services running for ten years." },
     VERSION: { tag: "1a2b3c4", timestamp: "2026-12-17T18:14:00Z" },
   };

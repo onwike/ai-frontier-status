@@ -18,6 +18,7 @@ const PATHS = [
   "/engineering",
   "/data",
   "/about",
+  "/contact",
   "/nowhere",
 ];
 
@@ -148,12 +149,19 @@ describe.each(BOTH)("in the look %s", (look) => {
     const words = wordsAt("/about", "quiet");
     for (const line of [
       "About One view of every frontier AI provider, and the platforms beneath them.",
-      "I’m Jane Doe, and I build and run this board. GitHub Source",
+      "I’m Jane Doe, and I build and run this board. GitHub Source Contact",
       "About me I’ve kept services running for ten years. The problem Each frontier AI provider",
       "Stack Cloudflare Workers D1 R2 KV Workers AI Resend healthchecks.io GitHub Actions",
     ]) {
       expect(words).toContain(line);
     }
+  });
+
+  test("the page about contact has the approved lines", () => {
+    const words = wordsAt("/contact", "quiet");
+    expect(words).toContain(
+      "Contact Send a message and watch it arrive. Messages run on the same pipeline as the site’s alarms.",
+    );
   });
 
   test("the result that applies is the first one in view", () => {

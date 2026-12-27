@@ -16,6 +16,7 @@
     "run_worker_first": ["/assets.json"],
   },
   "kv_namespaces": [{ "binding": "PAGES" }],
+  "services": [{ "binding": "CONTACT", "service": "ai-frontier-status-contact" }],
   "version_metadata": { "binding": "VERSION" },
   // The log holds the Worker's own messages.
   "observability": { "logs": { "enabled": true, "invocation_logs": false } },
@@ -26,6 +27,7 @@
         "ROBOTS": "noindex",
       },
       "kv_namespaces": [{ "binding": "PAGES", "id": "501f98e70b5d4ea68f428c505aafe33b" }],
+      "services": [{ "binding": "CONTACT", "service": "ai-frontier-status-contact-preview" }],
       "version_metadata": { "binding": "VERSION" },
     },
   },

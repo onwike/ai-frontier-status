@@ -12,6 +12,6 @@ export interface AboutPage {
 
 export const aboutPage = (owner: Owner): AboutPage => ({
   lead: owner.name ? COPY.about.lead(owner.name) : "",
-  links: profilesOf(owner),
+  links: [...profilesOf(owner), { href: "/contact", name: COPY.contact.name }],
   me: owner.about ?? "",
 });

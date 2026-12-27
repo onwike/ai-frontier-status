@@ -1,5 +1,6 @@
 import { DEFAULTS } from "../domain/settings.ts";
 import { document } from "../looks/document.ts";
+import { Html } from "../looks/html.ts";
 import { LOOKS } from "../looks/looks.ts";
 import { noData, type PageData } from "../pages/data.ts";
 import type { Records } from "../pages/engineering-data.ts";
@@ -7,9 +8,10 @@ import { frameOf, type Owner, type Version } from "../pages/frame.ts";
 import { currentPath } from "../pages/moved.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readAssets } from "./assets.ts";
+import { askContact, isContact } from "./contact.ts";
 import { readData, readLook, readRecord, readRecords } from "./content.ts";
 import { fileAt } from "./files.ts";
-import { FILE_HEADERS, HEADERS } from "./headers.ts";
+import { FILE_HEADERS, HEADERS, pageHeaders } from "./headers.ts";
 import { pageAt } from "./pages.ts";
 import { readerOf } from "./reader.ts";
 
@@ -21,20 +23,28 @@ export interface Env {
   ORIGIN: string;
   /** What search engines may do with the pages. */
   ROBOTS: string;
+  /** Takes the messages, and gives the page about contact its form. */
+  CONTACT?: Fetcher;
   VERSION?: Version;
   OWNER?: Owner;
 }
 
 export default {
   async fetch(request, env) {
-    if (request.method !== "GET" && request.method !== "HEAD") {
+    const url = new URL(request.url);
+    const contact = isContact(url.pathname);
+    const reads = request.method === "GET" || request.method === "HEAD";
+    if (!reads && !contact) {
       return new Response(null, { status: 405, headers: { ...HEADERS, Allow: "GET, HEAD" } });
     }
-    const url = new URL(request.url);
     const path = currentPath(url.pathname);
     if (path !== url.pathname) {
       url.pathname = path;
       return new Response(null, { status: 308, headers: { ...HEADERS, Location: url.href } });
+    }
+    if (contact && url.pathname !== "/contact") {
+      const answer = await askContact(env.CONTACT, request);
+      return answer ?? new Response(null, { status: 503, headers: HEADERS });
     }
     const reader = readerOf(request);
     const record = await readRecord(env.PAGES, env.ASSETS, url.pathname);
@@ -54,16 +64,23 @@ export default {
     const look = LOOKS[name];
     const files = assets[name];
     if (look === undefined || files === undefined) throw new Error(`No look is named ${name}.`);
+    const answer = contact ? await askContact(env.CONTACT, request, name) : null;
+    const isMarkup = answer?.headers.get("Content-Type")?.startsWith("text/html") ?? false;
+    if (answer !== null && !isMarkup) return answer;
+    const part = answer && new Html(await answer.text());
     const render = (shown: PageData, recorded: Partial<Records>): Response => {
       const from = { data: shown, origin: env.ORIGIN, now: reader.now };
       const file = fileAt(url.pathname, from);
       if (file !== null) return file;
       const site = { owner: env.OWNER ?? {}, version: env.VERSION };
-      const { address, status, draw } = pageAt(url, shown, reader, site.owner, recorded);
+      const { address, status, draw } = pageAt(url, shown, reader, site.owner, recorded, part);
       const frame = frameOf(shown, reader, site, address);
       const place = { origin: env.ORIGIN, path: address.path };
       const page = document(frame, files, place, look.frame(frame, draw(look)));
-      return new Response(page, { status, headers: { ...HEADERS, "X-Robots-Tag": env.ROBOTS } });
+      return new Response(page, {
+        status: answer?.status ?? (reads ? status : 503),
+        headers: pageHeaders(env.ROBOTS, answer?.headers),
+      });
     };
     try {
       return render(data, records);

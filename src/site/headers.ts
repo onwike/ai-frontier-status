@@ -32,3 +32,10 @@ export const FILE_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   ...COMMON,
 } as const;
+
+/** The headers of a page, with those of the contact Worker's answer on top. */
+export function pageHeaders(robots: string, own = new Headers()): Headers {
+  const headers = new Headers({ ...HEADERS, "X-Robots-Tag": robots });
+  for (const [name, value] of own) headers.set(name, value);
+  return headers;
+}

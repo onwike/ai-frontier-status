@@ -293,7 +293,14 @@ describe("when something can't be read", () => {
 });
 
 test("an address without a page says so", async () => {
-  for (const path of ["/nowhere", "/assets.json", "/openai/nothing", "/platforms", "/a/b/c"]) {
+  for (const path of [
+    "/nowhere",
+    "/assets.json",
+    "/openai/nothing",
+    "/platforms",
+    "/contacts",
+    "/a/b/c",
+  ]) {
     const response = await visit(path);
     expect(response.status).toBe(404);
     expect(await response.text()).toContain("Page not found");

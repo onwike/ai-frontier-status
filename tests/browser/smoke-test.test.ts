@@ -5,9 +5,19 @@ import { dataFor } from "../pages/scenarios.ts";
 import type { Content } from "./server.ts";
 import { openSite, type Site } from "./visit.ts";
 
+const CONTACT = {
+  "Content-Type": "text/html; charset=utf-8",
+  "Content-Security-Policy-Report-Only": "default-src 'self'",
+  "Referrer-Policy": "same-origin",
+};
+
 let site: Site;
 beforeAll(async () => {
-  site = await openSite({ data: dataFor("cascade"), settings: { look: inject("look") } });
+  site = await openSite({
+    data: dataFor("cascade"),
+    settings: { look: inject("look") },
+    contact: () => new Response("<p>One part</p>", { headers: CONTACT }),
+  });
   await drawCards(site.folder);
 });
 beforeEach(() => {

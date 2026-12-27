@@ -368,6 +368,12 @@ export const COPY = {
       ],
     },
   },
+  contact: {
+    name: "Contact",
+    heading: ["Send a message", "and watch it arrive."],
+    lead: "Messages run on the same pipeline as the site’s alarms.",
+    missing: "The contact form can’t load right now. Try again in a few minutes.",
+  },
   missing: {
     name: "Page not found",
     lead: "Search providers and pages, or start from the Live board.",
