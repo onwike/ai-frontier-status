@@ -8,8 +8,19 @@ export interface Assets {
   script: string;
 }
 
+/** Where a page stands. The path is empty for an address without a page. */
+export interface Place {
+  origin: string;
+  path: string;
+}
+
 /** A whole page. The script comes first, so that the reader's theme is there before anything shows. */
-export const document = ({ title, description, zone }: Frame, assets: Assets, body: Html): string =>
+export const document = (
+  { title, description, zone }: Frame,
+  assets: Assets,
+  { origin, path }: Place,
+  body: Html,
+): string =>
   html`<!doctype html>
     <html lang="en" data-zone="${zone}">
       <head>
@@ -17,6 +28,7 @@ export const document = ({ title, description, zone }: Frame, assets: Assets, bo
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>${title}</title>
         <meta name="description" content="${description}" />
+        ${path !== "" && html`<link rel="canonical" href="${origin}${path}" />`}
         <link rel="icon" href="${assets.icon}" type="image/svg+xml" />
         <link rel="stylesheet" href="${assets.style}" />
         <script src="${assets.script}"></script>

@@ -5,6 +5,8 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
   "preview_urls": false,
+  // The one address that search engines and shared links name.
+  "vars": { "ORIGIN": "https://ai-frontier-status.onwike.workers.dev", "ROBOTS": "all" },
   "build": { "command": "npm run build:site" },
   // The Worker answers for every page, and Cloudflare serves the assets by itself.
   "assets": {
@@ -19,6 +21,10 @@
   "observability": { "logs": { "enabled": true, "invocation_logs": false } },
   "env": {
     "preview": {
+      "vars": {
+        "ORIGIN": "https://ai-frontier-status-preview.onwike.workers.dev",
+        "ROBOTS": "noindex",
+      },
       "kv_namespaces": [{ "binding": "PAGES", "id": "501f98e70b5d4ea68f428c505aafe33b" }],
       "version_metadata": { "binding": "VERSION" },
     },
