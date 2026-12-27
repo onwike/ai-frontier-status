@@ -1,8 +1,8 @@
-import { share, type Measured } from "../domain/availability.ts";
+import { share } from "../domain/availability.ts";
 import type { ReportedState } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import type { PageData } from "./data.ts";
-import { MINUTE_MS, percent, recordOf, stretches, together, type Span } from "./figures.ts";
+import { HOUR_MS, MINUTE_MS, percent, recordOf, stretches, type Span } from "./figures.ts";
 import { listed, plural } from "./sentences.ts";
 import { dateOf, type Reader } from "./time.ts";
 
@@ -26,8 +26,9 @@ type Incident = Pick<PageData["incidents"][number], "worst" | "openedAt" | "clos
 
 interface Day {
   date: string;
-  measured: Measured;
-  /** The incidents that touch the day, if it has a reading. */
+  /** Whether it has a reading. */
+  isRead: boolean;
+  /** The incidents that touch it, if it has a reading. */
   incidents: readonly Incident[];
 }
 
@@ -39,12 +40,14 @@ export function monthOf(
   reader: Reader,
 ): Month {
   const record = recordOf(data, reference);
-  const days = lastDays(reader).map((day): Day => {
-    const measured = record(day);
-    const during = measured.known > 0 ? incidents.filter((one) => touches(one, day)) : [];
-    return { date: dateOf(day.from, reader), measured, incidents: during };
+  const spans = lastDays(reader);
+  const days = spans.map((day): Day => {
+    const isRead = record(day).known > 0;
+    const during = isRead ? incidents.filter((one) => touches(one, day)) : [];
+    return { date: dateOf(day.from, reader), isRead, incidents: during };
   });
-  const known = share(together(days.map(({ measured }) => measured)));
+  const from = spans[0]?.from ?? reader.now;
+  const known = share(record({ from, to: reader.now }));
   const troubled = days.flatMap(({ date, incidents }, day) =>
     incidents.length > 0 ? [{ day, text: date }] : [],
   );
@@ -61,8 +64,8 @@ export function monthOf(
   };
 }
 
-function stateOf({ measured, incidents }: Day): ReportedState | null {
-  if (measured.known === 0) return null;
+function stateOf({ isRead, incidents }: Day): ReportedState | null {
+  if (!isRead) return null;
   if (incidents.some(({ worst }) => worst === "Down")) return "Down";
   return incidents.length > 0 ? "Degraded" : "Operational";
 }
@@ -75,20 +78,24 @@ function textOf(days: readonly Day[]): string {
     const dates = listed(troubled.map(({ date }) => date));
     return `${plural(count, ["Incident", "Incidents"])} on ${dates}.`;
   }
-  const first = days.findLastIndex(({ measured }) => measured.known === 0) + 1;
+  const first = days.findLastIndex(({ isRead }) => !isRead) + 1;
   if (first === 0) return COPY.detail.noIncidents;
   const since = days[first];
   return since === undefined ? COPY.noData : `No incidents since ${since.date}.`;
 }
 
-/** The last 30 days from midnight to midnight, and today up to now. */
+/**
+ * The last 30 days from midnight to midnight, and today up to now. The first one begins where an
+ * hour of the record does.
+ */
 export function lastDays(reader: Reader): Span[] {
   const date = new Intl.DateTimeFormat("en-US", { dateStyle: "short", timeZone: reader.zone });
   // Every time zone changes its date on a quarter of an hour.
   const quarters = stretches(reader, 15 * MINUTE_MS, (DAYS + 1) * 24 * 4);
   const days = Map.groupBy(quarters, ({ from }) => date.format(from));
-  return [...days.values()].slice(-DAYS).flatMap((day) => {
-    const [first, last] = [day[0], day.at(-1)];
+  return [...days.values()].slice(-DAYS).flatMap((day, index) => {
+    const first = index > 0 ? day[0] : day.find(({ from }) => from.getTime() % HOUR_MS === 0);
+    const last = day.at(-1);
     return first && last ? [{ from: first.from, to: last.to }] : [];
   });
 }
