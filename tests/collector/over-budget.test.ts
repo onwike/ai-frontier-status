@@ -12,7 +12,6 @@ import {
 } from "../../src/collector/schedule.ts";
 import { TOKEN_PRICES } from "../../src/domain/prices.ts";
 import { DOLLAR } from "../../src/domain/spending.ts";
-import type { SpendingData } from "../../src/pages/spending-data.ts";
 import { savedAnswer } from "./answers.ts";
 import { DB, PAGES, rows, setting, SNAPSHOTS } from "./database.ts";
 import { MODEL_KEYS, MODEL_URLS, sampleAnswer } from "./model-apis.ts";
@@ -116,7 +115,9 @@ const spend = (day: string, cents: number) =>
     .bind(day, cents * CENT)
     .run();
 const costs = () => rows("SELECT * FROM costs ORDER BY day, source");
-const limitReached = async () => (await PAGES.get<SpendingData>("spending", "json"))?.limitReached;
+/** What the month has cost, as the pages show it. */
+const shown = async () =>
+  (await PAGES.get<{ spentDollars: number | null }>("spending", "json"))?.spentDollars;
 
 test.each([
   {},
@@ -142,30 +143,29 @@ describe("With a limit of 5 dollars", () => {
     await runEveryJob(NOON);
     expect(new Set(paid)).toEqual(EVERY_PAID_CALL);
     expect(paid.filter((call) => call !== "Workers AI").toSorted()).toEqual(MODEL_URLS.toSorted());
-    expect(await limitReached()).toBe(false);
   });
 
   const tomorrow = new Date("2026-12-28T12:00:01Z");
   const dropBill = () => DB.prepare("DELETE FROM bills").run();
-  test.each<[string, boolean | null, () => Promise<unknown>, Date?]>([
-    ["calls have reached it", true, () => spend("2026-12-03", 499.5)],
-    ["a bill has reached it", true, () => readBill(500)],
+  test.each<[string, number | null, () => Promise<unknown>, Date?]>([
+    ["calls have reached it", 5, () => spend("2026-12-03", 499.5)],
+    ["a bill has reached it", 5, () => readBill(500)],
     [
       "a bill and calls have reached it together",
-      true,
+      5,
       () => Promise.all([readBill(300), spend("2026-12-03", 199.5)]),
     ],
-    ["it is down to nothing", true, () => setting("monthly-limit", 0)],
-    ["it isn't an amount", true, () => setting("monthly-limit", "5")],
+    ["it is down to nothing", 0, () => setting("monthly-limit", 0)],
+    ["it isn't an amount", 0, () => setting("monthly-limit", "5")],
     ["nobody could read a bill for a day", null, () => readBill(null), tomorrow],
     ["nobody could ever read a bill", null, () => dropBill().then(() => readBill(null))],
-  ])("no paid call goes out once %s", async (_, reached, arrange, at = NOON) => {
+  ])("no paid call goes out once %s", async (_, spent, arrange, at = NOON) => {
     await arrange();
     const before = await costs();
     await runEveryJob(at);
     expect(paid).toEqual([]);
     expect(await costs()).toEqual(before);
-    expect(await limitReached()).toBe(reached);
+    expect(await shown()).toBe(spent);
   });
 
   test("one more call goes out for the last cent, however many runs overlap", async () => {
@@ -185,7 +185,6 @@ describe("With a limit of 5 dollars", () => {
     for (const time of ["30T23:59:59.999Z", "31T00:00:00Z", "31T23:59:59.999Z"]) {
       await runEveryJob(new Date(`2026-12-${time}`));
       expect(paid).toEqual([]);
-      expect(await limitReached()).toBe(true);
     }
     await runEveryJob(new Date("2027-01-01T00:00:00Z"));
     expect(new Set(paid)).toEqual(EVERY_PAID_CALL);

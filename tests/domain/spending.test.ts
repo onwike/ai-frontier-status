@@ -4,7 +4,6 @@ import {
   DOLLAR,
   isCurrent,
   limitFrom,
-  limitReached,
   mayRun,
   monthOf,
   type Activity,
@@ -70,15 +69,6 @@ describe("The monthly limit", () => {
   test.each([null, "5", true, -1, NaN, Infinity])("is zero when its setting is %j", (setting) => {
     expect(limitFrom(setting)).toBe(0);
   });
-});
-
-test("a limit is reached once less than a cent of it is left", () => {
-  expect(limitReached({ limit: null, spent: 9 * DOLLAR })).toBe(false);
-  expect(limitReached({ limit: DOLLAR, spent: null })).toBeNull();
-  for (const spent of [0, DOLLAR - CENT, DOLLAR - CENT + 1, DOLLAR]) {
-    expect(limitReached({ limit: DOLLAR, spent })).toBe(!mayRun(call(), { limit: DOLLAR, spent }));
-  }
-  expect(limitReached({ limit: 0, spent: 0 })).toBe(true);
 });
 
 test("a bill is current for a day after the time that its amounts reach", () => {
