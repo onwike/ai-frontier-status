@@ -1,4 +1,5 @@
 import type { Evidence } from "./catalog.ts";
+import { DOLLAR } from "./spending.ts";
 
 /** Dollars for 1,000 neurons of Workers AI past the free ones. */
 export const NEURON_PRICE: { dollars: number; source: Evidence } = {
@@ -9,4 +10,5 @@ export const NEURON_PRICE: { dollars: number; source: Evidence } = {
   },
 };
 
-export const costOfNeurons: (neurons: number) => number = () => 0;
+export const costOfNeurons = (neurons: number): number =>
+  Math.round((neurons * NEURON_PRICE.dollars * DOLLAR) / 1_000);

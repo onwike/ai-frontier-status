@@ -1,7 +1,7 @@
 /** How long single readings, probes and hourly figures stay. The daily figures and the incidents stay for good. */
 export const KEEP_DAYS = 30;
 
-/** How long the times of a poll, a cleared alarm, a digest, a disagreement or a notice that is over and the daily counts of emails and neurons stay. */
+/** How long the board's records about itself stay, and the notices that are over. */
 export const KEEP_RECORD_DAYS = 90;
 
 export async function expireRows(db: D1Database, now: Date): Promise<void> {
@@ -23,7 +23,7 @@ export async function expireRows(db: D1Database, now: Date): Promise<void> {
          AND day NOT IN (SELECT digest FROM alarms WHERE digest IS NOT NULL)`,
       )
       .bind(record),
-    ...["sends", "neurons"].map((table) =>
+    ...["sends", "neurons", "costs"].map((table) =>
       db.prepare(`DELETE FROM ${table} WHERE day < ?`).bind(record.slice(0, 10)),
     ),
   ]);
