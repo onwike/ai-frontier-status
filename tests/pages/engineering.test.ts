@@ -31,9 +31,13 @@ test("the page starts with four figures, each with the record it comes from", ()
 
 test("the figures stand out only while the target is met or a poll is missed", () => {
   const { reliability, ...others } = records();
-  const polls = { ...reliability.polls, onTimePercent: 99.4, missed: 0 };
-  const { stats } = page({ ...others, reliability: { ...reliability, polls } });
-  expect(stats.map(({ state }) => state)).toEqual([null, null, null, null]);
+  const statesAt = (onTimePercent: number) => {
+    const polls = { ...reliability.polls, onTimePercent, missed: 0 };
+    const { stats } = page({ ...others, reliability: { ...reliability, polls } });
+    return stats.map(({ state }) => state);
+  };
+  expect(statesAt(99.4)).toEqual([null, null, null, null]);
+  expect(statesAt(99.5)).toEqual(["Operational", null, null, null]);
 });
 
 describe("the reliability of the polls", () => {
@@ -63,9 +67,10 @@ describe("the reliability of the polls", () => {
       const errorBudget = { ...known.errorBudget, allowed, used, spent: used > allowed };
       return reliability({ ...others, reliability: { ...known, errorBudget } }).budget;
     };
-    expect(budgetOf(0, 0)).toMatchObject({ share: 0, state: "Degraded" });
+    expect(budgetOf(1, 0)).toMatchObject({ share: 0, state: "Degraded" });
     expect(budgetOf(43, 43)).toMatchObject({ share: 1, state: "Degraded" });
     expect(budgetOf(43, 50)).toMatchObject({ share: 1, state: "Down" });
+    expect(budgetOf(0, 1)).toBeNull();
   });
 
   test("the alarms say when each was raised and cleared", () => {

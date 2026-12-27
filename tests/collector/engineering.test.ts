@@ -15,13 +15,23 @@ const DAY = 24 * 60;
 const at = (minute: number, seconds = 0) => new Date(Date.UTC(2026, 11, 27, 0, minute, seconds));
 const iso = (minute: number, seconds = 0) => at(minute, seconds).toISOString();
 
-/** Polls that were due at the given minutes, each with its seconds until the start and the finish. */
-const saved = (polls: readonly [minute: number, start: number, finish: number | null][]) =>
+/**
+ * Polls that were due at the given minutes, each with its seconds until the start and the finish, and
+ * with the fresh minutes that it noted.
+ */
+const saved = (
+  polls: readonly [minute: number, start: number, finish: number | null, fresh?: number | null][],
+) =>
   DB.batch(
-    polls.map(([minute, start, finish]) =>
+    polls.map(([minute, start, finish, fresh = 5]) =>
       DB.prepare(
-        "INSERT INTO polls (scheduled_at, started_at, finished_at, fresh_ms) VALUES (?, ?, ?, 300000)",
-      ).bind(iso(minute), iso(minute, start), finish === null ? null : iso(minute, finish)),
+        "INSERT INTO polls (scheduled_at, started_at, finished_at, fresh_ms) VALUES (?, ?, ?, ?)",
+      ).bind(
+        iso(minute),
+        iso(minute, start),
+        finish === null ? null : iso(minute, finish),
+        fresh === null ? null : fresh * MINUTE,
+      ),
     ),
   );
 async function published(now: Date): Promise<EngineeringData> {
@@ -77,7 +87,7 @@ describe("the reliability figures", () => {
       onTimePercent: 50,
       typicalSeconds: 2,
     });
-    expect(errorBudget).toEqual({ allowed: 0, used: 3, spent: true, allowedInFullWindow: 43 });
+    expect(errorBudget).toEqual({ allowed: 0, used: 3, spent: false, allowedInFullWindow: 43 });
     expect(hours).toEqual([{ from: iso(0), late: 1, missed: 2 }]);
   });
 
@@ -260,19 +270,51 @@ describe("freshness", () => {
     );
   });
 
-  test("the share covers the time between the first and the last poll", async () => {
+  const freshness = async (minute: number) => (await reliability(at(minute))).freshness;
+
+  test("the share covers every minute since the first poll, whether one ran or not", async () => {
     await saved([
       [0, 0, 2],
       [5, 0, 2],
       [10, 0, 2],
       [30, 0, 2],
     ]);
-    expect((await reliability(at(36))).freshness).toEqual({
+    expect(await freshness(36)).toEqual({
       underMinutes: 15,
       minutes: 30,
       freshMinutes: 15,
       percent: 50,
     });
+    expect(await freshness(121)).toMatchObject({ minutes: 115, freshMinutes: 15, percent: 13.04 });
+  });
+
+  test("a gap at the start of the 30 days counts too", async () => {
+    await saved([
+      [-31 * DAY, 0, 2],
+      [-29 * DAY, 0, 2, 15],
+      [-29 * DAY + 5, 0, 2],
+    ]);
+    expect(await freshness(0)).toMatchObject({ minutes: 30 * DAY - 5, freshMinutes: 5 });
+  });
+
+  test("a poll that noted nothing counts as time without fresh sources", async () => {
+    await saved([
+      [0, 0, 2],
+      [5, 0, 2, null],
+      [10, 0, 2],
+    ]);
+    expect(await freshness(16)).toMatchObject({ minutes: 10, freshMinutes: 5 });
+  });
+
+  test("a poll that began after the next one counts its minutes only once", async () => {
+    await saved([
+      [0, 0, 2],
+      [5, 0, 2],
+      [10, 330, 332],
+      [15, 0, 2, 10],
+      [20, 0, 2],
+    ]);
+    expect(await freshness(26)).toMatchObject({ minutes: 20, freshMinutes: 20, percent: 100 });
   });
 });
 

@@ -92,8 +92,13 @@ describe("the error budget", () => {
     expect(errorBudget(200, 0).allowed).toBe(1);
   });
 
-  test("it's spent exactly when the share of polls on time is under the target", () => {
-    for (let expected = 1; expected <= 8640; expected += 37) {
+  test("it stays unspent while the polls are too few to allow a late one", () => {
+    expect(errorBudget(199, 3)).toEqual({ allowed: 0, used: 3, spent: false });
+    expect(errorBudget(200, 2)).toEqual({ allowed: 1, used: 2, spent: true });
+  });
+
+  test("from then on it's spent exactly when the share of polls on time is under the target", () => {
+    for (let expected = 200; expected <= 8640; expected += 37) {
       for (let used = 0; used <= Math.min(expected, 60); used += 1) {
         const share = percentOf(expected - used, expected, 1) ?? 0;
         expect(errorBudget(expected, used).spent).toBe(share < TARGET_PERCENT);
