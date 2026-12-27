@@ -1,11 +1,15 @@
 import { SEED_CATALOG } from "../seed-catalog.ts";
+import { saveDays } from "./days.ts";
 import { sendDigests } from "./digest.ts";
 import { poll } from "./poll.ts";
-import { POLL_CRON, WATCHDOG_CRON } from "./schedule.ts";
+import { DAILY_CRON, POLL_CRON, WATCHDOG_CRON } from "./schedule.ts";
+import { expireRows } from "./retention.ts";
+import { expireSnapshots } from "./snapshots.ts";
 import { watch } from "./watchdog.ts";
 
 export interface Env {
   DB: D1Database;
+  SNAPSHOTS: R2Bucket;
   RESEND_API_KEY: string;
   ALARM_RECIPIENT: string;
   /** The address of an outside check that raises its own alarm when the pings stop. */
@@ -17,7 +21,16 @@ export default {
     const now = () => new Date();
     const send = (url: string, init?: RequestInit) => fetch(url, init);
     if (cron === POLL_CRON) {
-      await poll(env.DB, SEED_CATALOG, new Date(scheduledTime), { fetch: send, now });
+      await poll({ db: env.DB, snapshots: env.SNAPSHOTS }, SEED_CATALOG, new Date(scheduledTime), {
+        fetch: send,
+        now,
+      });
+      return;
+    }
+    if (cron === DAILY_CRON) {
+      await saveDays(env.DB, now());
+      await expireRows(env.DB, now());
+      await expireSnapshots(env.SNAPSHOTS, now());
       return;
     }
     if (cron !== WATCHDOG_CRON) throw new Error(`No job runs on ${cron}.`);

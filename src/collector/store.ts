@@ -74,7 +74,9 @@ export async function finishPoll(
   const close = db.prepare(
     `UPDATE incidents SET closed_at = ?1 WHERE reference = ?2 AND closed_at IS NULL AND ${current}`,
   );
+  const record = db.prepare("INSERT INTO states (scheduled_at, reference, state) VALUES (?, ?, ?)");
   await db.batch([
+    ...[...states].map(([reference, state]) => record.bind(at, reference, state)),
     ...[...states].flatMap(([reference, state]) => {
       if (state === "Degraded" || state === "Down") return [open.bind(at, reference, state)];
       return state === "Unknown" ? [] : [close.bind(at, reference)];
