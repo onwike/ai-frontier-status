@@ -113,6 +113,7 @@ export const SEED_CATALOG: Catalog = {
           id: "chatgpt",
           name: "ChatGPT",
           page: "openai",
+          probe: "https://chatgpt.com/",
           components: [
             { id: "01JMXBNJXGV1T5GT2M9XA83XNG", name: "Conversations", carries: "whole" },
             { id: "01JMXBNJXG1S2D9V65P1ZZTD94", name: "Login", carries: "whole" },
@@ -147,6 +148,7 @@ export const SEED_CATALOG: Catalog = {
           id: "api",
           name: "API",
           page: "openai",
+          probe: "https://api.openai.com/v1/models",
           components: [
             { id: "01JP8CD9JR3HR6Y7G4Q75N4DVW", name: "Responses", carries: "share" },
             { id: "01JMXBRMFE6N2NNT7DG6XZQ6PW", name: "Chat Completions", carries: "share" },
@@ -192,6 +194,7 @@ export const SEED_CATALOG: Catalog = {
           id: "claude-api",
           name: "Claude API",
           page: "claude",
+          probe: "https://api.anthropic.com/v1/models",
           components: [
             { id: "k8w3r06qmzrp", name: "Claude API (api.anthropic.com)", carries: "whole" },
             { id: "0qbwn08sd68x", name: "Claude Console (platform.claude.com)" },
@@ -207,6 +210,7 @@ export const SEED_CATALOG: Catalog = {
           id: "claude-ai",
           name: "claude.ai",
           page: "claude",
+          probe: "https://claude.ai/",
           components: [{ id: "rwppv331jlwc", name: "claude.ai", carries: "whole" }],
           dependsOn: [
             {
@@ -237,6 +241,7 @@ export const SEED_CATALOG: Catalog = {
           id: "gemini-api",
           name: "Gemini API",
           page: "google-ai-studio",
+          probe: "https://generativelanguage.googleapis.com/v1beta/models",
           components: [],
           dependsOn: [
             {
@@ -249,6 +254,7 @@ export const SEED_CATALOG: Catalog = {
           id: "agent-platform",
           name: "Gemini platform",
           page: "google-cloud",
+          probe: "https://aiplatform.googleapis.com/$discovery/rest?version=v1",
           components: [
             {
               id: "Z0FZJAMvEB4j3NbCJs6B/global",
@@ -298,6 +304,7 @@ export const SEED_CATALOG: Catalog = {
           id: "grok",
           name: "Grok",
           page: "spacexsi",
+          probe: "https://grok.com/",
           components: [
             { id: "grok-com", name: "grok.com", carries: "share" },
             { id: "ios-app", name: "iOS", carries: "share" },
@@ -318,6 +325,7 @@ export const SEED_CATALOG: Catalog = {
           id: "api",
           name: "SpaceXSI API",
           page: "spacexsi",
+          probe: "https://api.x.ai/v1/models",
           components: [
             { id: "api-chat", name: "Chat", carries: "whole" },
             { id: "api-global", name: "Chat (Global, api.x.ai)", carries: "share" },
@@ -342,6 +350,7 @@ export const SEED_CATALOG: Catalog = {
           id: "chat",
           name: "DeepSeek Chat",
           page: "deepseek",
+          probe: "https://chat.deepseek.com/",
           components: [
             { id: "01KY4ND2PNYT9FY5W4ZH80VGJ4", name: "Chat Service", carries: "whole" },
             { id: "01KY4ND2PNNFFY6QKV67WFJW8N", name: "File Upload Service" },
@@ -354,6 +363,7 @@ export const SEED_CATALOG: Catalog = {
           id: "api",
           name: "DeepSeek API",
           page: "deepseek",
+          probe: "https://api.deepseek.com/models",
           components: [
             {
               id: "01KY4MVS8BM3F9JSYWACGQVG7A",
@@ -381,6 +391,7 @@ export const SEED_CATALOG: Catalog = {
           id: "command",
           name: "Command",
           page: "cohere",
+          probe: "https://api.cohere.com/v2/chat",
           components: [
             { id: "01M1ETCNNYXYNTJY9J6RMJYKWB", name: "All Endpoints", carries: "whole" },
             { id: "01M1ETCNNYSZF28T5WJ7TQZXPX", name: "All Models", carries: "whole" },
@@ -412,6 +423,7 @@ export const SEED_CATALOG: Catalog = {
           id: "embed",
           name: "Embed",
           page: "cohere",
+          probe: "https://api.cohere.com/v2/embed",
           components: [
             { id: "01M1ETCNNYXYNTJY9J6RMJYKWB", name: "All Endpoints", carries: "whole" },
             { id: "01M1ETCNNYSZF28T5WJ7TQZXPX", name: "All Models", carries: "whole" },
@@ -429,6 +441,7 @@ export const SEED_CATALOG: Catalog = {
           id: "rerank",
           name: "Rerank",
           page: "cohere",
+          probe: "https://api.cohere.com/v2/rerank",
           components: [
             { id: "01M1ETCNNYXYNTJY9J6RMJYKWB", name: "All Endpoints", carries: "whole" },
             { id: "01M1ETCNNYSZF28T5WJ7TQZXPX", name: "All Models", carries: "whole" },
@@ -451,6 +464,7 @@ export const SEED_CATALOG: Catalog = {
           id: "perplexity",
           name: "Perplexity",
           page: "perplexity",
+          probe: "https://www.perplexity.ai/",
           components: [
             { id: "01KZSFD424KQ6VQYV4R0KCA30P", name: "Website", carries: "share" },
             { id: "01KZSFD424NN3EYBS78TMVWNEK", name: "App", carries: "share" },
@@ -466,6 +480,7 @@ export const SEED_CATALOG: Catalog = {
           id: "agent-api",
           name: "Agent API",
           page: "perplexity",
+          probe: "https://api.perplexity.ai/v1/responses",
           components: [{ id: "01M2R6E5FPASTEW3A3V8TSYHJ0", name: "API", carries: "whole" }],
           dependsOn: [
             {
@@ -484,6 +499,7 @@ export const SEED_CATALOG: Catalog = {
           id: "model-api",
           name: "Meta Model API",
           page: "meta",
+          probe: "https://api.meta.ai/v1/models",
           components: [
             { id: "service_status", name: "Meta Model API", carries: "whole" },
             { id: "model_statuses", name: "Models" },

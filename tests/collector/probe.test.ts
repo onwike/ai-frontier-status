@@ -1,0 +1,71 @@
+import { expect, test } from "vitest";
+import type { GatherOptions } from "../../src/collector/gather.ts";
+import { currentProbes, probeAll } from "../../src/collector/probe.ts";
+import { probeClass } from "../../src/domain/probes.ts";
+import { SEED_CATALOG } from "../../src/seed-catalog.ts";
+import { DB, rows } from "./database.ts";
+
+const at = (minute: number) => new Date(Date.UTC(2026, 11, 27, 7, minute));
+const run = (minute: number, fetch: GatherOptions["fetch"]) =>
+  probeAll(DB, SEED_CATALOG, at(minute), { fetch, now: () => at(minute) });
+const answer =
+  (status: number, headers: Record<string, string> = {}) =>
+  () =>
+    Promise.resolve(new Response(null, { status, headers }));
+const classOf = async (reference: string, minute: number) =>
+  probeClass((await currentProbes(DB, at(minute))).get(reference) ?? []);
+
+/** What the addresses answered on December 27, 2026. */
+test.each([
+  ["openai/chatgpt", 200, { "content-type": "text/html" }, "Reachability"],
+  ["openai/api", 401, { "content-type": "application/json" }, "Authenticated"],
+  ["google/gemini-api", 403, { "content-type": "application/json" }, "Authenticated"],
+  ["anthropic/claude-ai", 403, { "cf-mitigated": "challenge" }, "Restricted"],
+  ["deepseek/chat", 403, { "content-type": "text/html" }, "Restricted"],
+])("%s answers %i and is classed by it", async (reference, status, headers, expected) => {
+  await run(1, answer(status, headers));
+  expect(await classOf(reference, 2)).toBe(expected);
+});
+
+test("two failed probes change nothing, and the third means Down", async () => {
+  await run(1, answer(200));
+  const failures = [answer(503), () => Promise.reject(new TypeError("no answer")), answer(500)];
+  const classes: unknown[] = [];
+  for (const [index, fetch] of failures.entries()) {
+    await run(6 + index * 5, fetch);
+    classes.push(await classOf("openai/api", 6 + index * 5));
+  }
+  expect(classes).toEqual(["Reachability", "Reachability", "Down"]);
+});
+
+test("results stop counting after 15 minutes", async () => {
+  await run(1, answer(200));
+  expect(await classOf("openai/api", 16)).toBe("Reachability");
+  expect(await classOf("openai/api", 17)).toBeNull();
+});
+
+test("a redirect is an answer and isn't followed", async () => {
+  const modes = new Set<string | undefined>();
+  await run(1, (_, { redirect }) => {
+    modes.add(redirect);
+    return answer(302, { location: "https://example.com/" })();
+  });
+  expect([...modes]).toEqual(["manual"]);
+  expect(await classOf("openai/api", 1)).toBe("Reachability");
+});
+
+test("each probe keeps only the headers that its class depends on", async () => {
+  await run(
+    1,
+    answer(200, { "content-type": "text/html", "set-cookie": "id=1", "x-request-id": "2" }),
+  );
+  expect(await rows("SELECT DISTINCT headers FROM probes")).toEqual([
+    { headers: '{"content-type":"text/html"}' },
+  ]);
+});
+
+test("probes change no state and open no incident", async () => {
+  await run(1, answer(500));
+  expect(await rows("SELECT * FROM states")).toEqual([]);
+  expect(await rows("SELECT * FROM incidents")).toEqual([]);
+});

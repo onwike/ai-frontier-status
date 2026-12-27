@@ -21,9 +21,9 @@ export interface GatherOptions {
 }
 
 /** A Worker can wait for six answers at a time, so a seventh request would spend its timeout in a queue. */
-const AT_ONCE = 6;
-const TIMEOUT_MS = 10_000;
-const HEADERS = {
+export const AT_ONCE = 6;
+export const TIMEOUT_MS = 10_000;
+export const HEADERS = {
   "user-agent": "ai-frontier-status (+https://github.com/onwike/ai-frontier-status)",
 };
 
@@ -34,14 +34,22 @@ export function feedsOf({ pages }: Catalog): Feed[] {
 }
 
 /** Reads every feed and returns one entry for each, in the order given. */
-export async function gatherAll(feeds: readonly Feed[], options: GatherOptions): Promise<Gather[]> {
-  const gathers: Gather[] = [];
-  const queue = feeds.entries();
-  const work = async () => {
-    for (const [index, feed] of queue) gathers[index] = await gather(feed, options);
+export const gatherAll = (feeds: readonly Feed[], options: GatherOptions): Promise<Gather[]> =>
+  inTurn(feeds, AT_ONCE, (feed) => gather(feed, options));
+
+/** Works through a list, never on more than `atOnce` entries at a time, and keeps its order. */
+export async function inTurn<T, R>(
+  entries: readonly T[],
+  atOnce: number,
+  work: (entry: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = [];
+  const queue = entries.entries();
+  const next = async () => {
+    for (const [index, entry] of queue) results[index] = await work(entry);
   };
-  await Promise.all(Array.from({ length: AT_ONCE }, work));
-  return gathers;
+  await Promise.all(Array.from({ length: atOnce }, next));
+  return results;
 }
 
 async function gather(
