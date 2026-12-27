@@ -846,6 +846,12 @@ section > .rest summary {
   .passage dd {
     padding: 10px 12px;
   }
+  .passage dl:has(a) div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .passage dl:has(a) dd {
+    padding-top: 0;
+  }
   .about .passage-in {
     font-size: 16px;
   }

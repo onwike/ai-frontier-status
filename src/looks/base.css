@@ -143,6 +143,12 @@ main {
   line-height: 1.7;
   color: var(--muted);
 }
+/* The addresses behind an entry of the data page */
+.passage dd a {
+  margin-right: 14px;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
 
 .no-issues,
 :root[data-show="issues"] .row.operational {
