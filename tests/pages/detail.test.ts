@@ -58,6 +58,24 @@ describe("the page of a provider", () => {
     );
   });
 
+  test("gives a platform its own state, not the one of a part", () => {
+    const data = sample({
+      trouble: {
+        "aws/us-east-1": ["Down", at(13)],
+        "workos/directory-sync": ["Down", at(13)],
+      },
+    });
+    expect(provider("anthropic", data).risk).toBe(
+      "Claude API, claude.ai and Claude Code are at risk while AWS and WorkOS report degraded performance.",
+    );
+    expect(product("openai/chatgpt", data)).toMatchObject({
+      risk: "ChatGPT is at risk while AWS and WorkOS report degraded performance.",
+    });
+    const [chat] = provider("openai", data).products;
+    const states = new Map(chat?.dependsOn.map(({ name, state }) => [name, state]));
+    expect([states.get("AWS"), states.get("WorkOS")]).toEqual(["Degraded", "Degraded"]);
+  });
+
   test("shows a checked summary in place of the generated status", () => {
     const polls = new Map(
       Object.entries(QUIET.readings).map(([url, { readAt, states, unnamed }]) => [

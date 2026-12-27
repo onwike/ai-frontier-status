@@ -33,6 +33,17 @@ export function providerStates(
   );
 }
 
+/** A platform in trouble, and the providers in trouble that depend on what is wrong there. */
+export interface Reach {
+  platform: Troubled;
+  providers: readonly Troubled[];
+}
+
+interface Troubled extends Named {
+  id: string;
+  state: "Degraded" | "Down";
+}
+
 /** The board's posture under "board", and each provider's under its id. One without items has none. */
 export function postures(catalog: Catalog, polls: Polls, now: Date): Map<string, Posture> {
   const board = boardPosture(catalog, officialStates(catalog, polls, now));

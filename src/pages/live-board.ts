@@ -117,7 +117,7 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
       : told.findIndex((sentence) => inTone.some((name) => sentence.includes(name)));
   return {
     time: momentOf(reader),
-    headline: { ...headline(subjects, spreadOf(reach)), mark: marked === null },
+    headline: { ...headline(subjects, reach), mark: marked === null },
     overview: told.map((sentence, index) => ({ text: sentence, mark: index === marked })),
     tone,
     counts: ORDER.map((state) => ({ state, count: states.filter((one) => one === state).length })),
@@ -145,13 +145,6 @@ const WEIGHT: readonly Rated[] = ["Operational", "Unknown", "Degraded", "Down"];
 
 const worstOf = (states: readonly Rated[]): Rated =>
   WEIGHT[Math.max(...states.map((state) => WEIGHT.indexOf(state)))] ?? "Unknown";
-
-const spreadOf = (reach: Reach | null) =>
-  reach && {
-    platform: reach.platform.name,
-    state: reach.platform.state,
-    reached: reach.providers.length,
-  };
 
 type Provider = PageData["catalog"]["providers"][number];
 type Platform = PageData["catalog"]["platforms"][number];

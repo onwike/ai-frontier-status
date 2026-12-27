@@ -30,15 +30,21 @@ describe("the posture", () => {
     expect(google?.state).toBe("Operational");
   });
 
-  test("a platform is named only while it's in trouble", () => {
+  test("holds the platforms in trouble, apart from the one that the headline names", () => {
     const states = new Map<string, State>([
       ...allUp,
-      ["cloudflare", "Degraded"],
+      ["cloudflare", "Down"],
+      ["cloudflare/network", "Down"],
       ["aws", "Unknown"],
+      ["oracle-cloud", "Degraded"],
     ]);
+    const oracle = { name: "Oracle Cloud", state: "Degraded" };
     expect(boardPosture(SEED_CATALOG, states).platforms).toEqual([
-      { name: "Cloudflare", state: "Degraded" },
+      { name: "Cloudflare", state: "Down" },
+      oracle,
     ]);
+    states.set("openai/chatgpt", "Degraded");
+    expect(boardPosture(SEED_CATALOG, states).platforms).toEqual([oracle]);
   });
 
   const postureOf = (id: string, polls = pollsWith(), now = NOW) => {

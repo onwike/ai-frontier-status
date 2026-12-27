@@ -1,17 +1,10 @@
 import { STALE_AFTER_MINUTES } from "../domain/freshness.ts";
-import { inWords, MOST_NAMES, type Named, type Rated } from "../domain/posture.ts";
+import { inWords, MOST_NAMES, type Named, type Rated, type Reach } from "../domain/posture.ts";
 
 /** A provider as the sentences speak of it. */
 export interface Subject extends Named {
   /** The age of its latest reading. */
   ageMinutes: number | null;
-}
-
-/** A platform in trouble, and how many providers in trouble depend on what is wrong there. */
-export interface Spread {
-  platform: string;
-  state: "Degraded" | "Down";
-  reached: number;
 }
 
 /** A headline in two parts. The second one names the status, and the pages mark it. */
@@ -33,9 +26,10 @@ const NO_READING: Forms = [
   `have no reading from the last ${String(STALE_AFTER_MINUTES)} minutes`,
 ];
 
-export function headline(providers: readonly Subject[], spread: Spread | null): Headline {
+export function headline(providers: readonly Subject[], spread: Reach | null): Headline {
   if (spread) {
-    const { platform, state, reached } = spread;
+    const { name: platform, state } = spread.platform;
+    const reached = spread.providers.length;
     const many = `${inWords(reached)} ${plural(reached, ["provider", "providers"])}`;
     const depend = plural(reached, ["that depends on it", "that depend on it"]);
     return state === "Degraded"
@@ -78,6 +72,9 @@ export function overview(providers: readonly Subject[], platforms: readonly Name
     clause(namesOf(normal), SAYS.Operational),
   ]);
 }
+
+/** "Three providers report issues." */
+export const issueCount = (states: readonly Rated[]): string => states.join(" ");
 
 /** The state of one provider, by the components that its status page lists. */
 export function providerStatus(
