@@ -157,9 +157,31 @@ describe("Names", () => {
       "DeepSeek API",
       "Command",
       "Agent API",
-      "Meta Model API",
+      undefined,
     ]);
-    expect(drawn.filter((product) => product?.probe === undefined)).toEqual([]);
+    expect(drawn.filter((product) => product && product.probe === undefined)).toEqual([]);
+  });
+
+  test("15 products have a probe, each at an address of its own", () => {
+    const probed = providers.flatMap(({ products }) =>
+      products.flatMap(({ probe }) => probe ?? []),
+    );
+    expect(new Set(probed).size).toBe(15);
+    expect([...new Set(probed.map((address) => new URL(address).hostname))]).toEqual([
+      "chatgpt.com",
+      "api.openai.com",
+      "api.anthropic.com",
+      "claude.ai",
+      "generativelanguage.googleapis.com",
+      "aiplatform.googleapis.com",
+      "grok.com",
+      "api.x.ai",
+      "chat.deepseek.com",
+      "api.deepseek.com",
+      "api.cohere.com",
+      "www.perplexity.ai",
+      "api.perplexity.ai",
+    ]);
   });
 });
 
