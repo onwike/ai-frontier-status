@@ -5,8 +5,10 @@ import { AT_ONCE, HEADERS, inTurn, TIMEOUT_MS, type GatherOptions } from "./gath
 /** The headers that tell a limit on public access from a sign-in. */
 const KEPT_HEADERS = ["cf-mitigated", "content-type"];
 
-/** Results older than this no longer say anything about now. */
+/** Once the newest result is older than this, the results no longer say anything about now. */
 const CURRENT_MINUTES = 15;
+/** How far back the results before the newest one may lie. */
+const RECENT_MINUTES = 30;
 
 /** Asks each product's public address once and saves the answers. */
 export async function probeAll(
@@ -67,14 +69,16 @@ async function ask(
 
 /** The newest probes of each product, oldest first, as the board reads them. */
 export async function currentProbes(db: D1Database, now: Date): Promise<Map<string, Probe[]>> {
+  const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
   const { results } = await db
     .prepare(
       `SELECT reference, status, headers FROM (
-         SELECT *, row_number() OVER (PARTITION BY reference ORDER BY scheduled_at DESC) AS place
+         SELECT *, row_number() OVER (PARTITION BY reference ORDER BY scheduled_at DESC) AS place,
+           max(scheduled_at) OVER (PARTITION BY reference) AS newest
          FROM probes WHERE scheduled_at >= ?
-       ) WHERE place <= ? ORDER BY scheduled_at`,
+       ) WHERE place <= ? AND newest >= ? ORDER BY scheduled_at`,
     )
-    .bind(new Date(now.getTime() - CURRENT_MINUTES * 60_000).toISOString(), FAILED_PROBES_FOR_DOWN)
+    .bind(before(RECENT_MINUTES), FAILED_PROBES_FOR_DOWN, before(CURRENT_MINUTES))
     .all<{ reference: string; status: number | null; headers: string }>();
   const probes = new Map<string, Probe[]>();
   for (const { reference, status, headers } of results) {
