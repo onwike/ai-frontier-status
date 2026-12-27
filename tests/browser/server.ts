@@ -9,6 +9,7 @@ const TYPES: Readonly<Record<string, string>> = {
   ".css": "text/css",
   ".js": "text/javascript",
   ".json": "application/json",
+  ".png": "image/png",
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
 };
@@ -25,6 +26,8 @@ export interface Content {
   settings?: unknown;
   /** The time for the Worker, or nothing for the real one. */
   now?: Date;
+  /** Changes an answer on its way out. Without it, the server enforces the security policy. */
+  change?: (answer: Response, path: string) => Response | Promise<Response>;
 }
 
 /** Serves the built site from a folder, with the page data that the test chooses. */
@@ -43,24 +46,26 @@ export async function serveSite(folder: string, content: Content, port = 0) {
       get: (key: string) => Promise.resolve(key === "board" ? content.data : content.settings),
     },
     ASSETS: { fetch: asset },
-    ORIGIN: "https://status.example.com",
+    ORIGIN: "",
     ROBOTS: "all",
     OWNER: { name: "Jane Doe", about: "I’ve kept services running for ten years." },
     VERSION: { tag: "1a2b3c4", timestamp: "2026-12-17T18:14:00Z" },
   };
   const server = createServer((incoming, outgoing) => {
     void (async () => {
-      const address = `http://localhost${incoming.url ?? "/"}`;
+      const address = `${env.ORIGIN}${incoming.url ?? "/"}`;
       const headers = new Headers(
         Object.entries(incoming.headers).flatMap(([name, value]) =>
           typeof value === "string" ? [[name, value] as [string, string]] : [],
         ),
       );
       const request = new Request(address, { method: incoming.method ?? "GET", headers });
-      const response = new URL(address).pathname.startsWith("/assets/")
+      const { pathname } = new URL(address);
+      const answer = pathname.startsWith("/assets/")
         ? await asset(address)
         : await at(content.now, () => worker.fetch(request, env));
-      const sent = Object.fromEntries(enforced(response.headers));
+      const response = await (content.change ?? enforced)(answer, pathname);
+      const sent = Object.fromEntries(response.headers);
       if (response.body === null) {
         outgoing.writeHead(response.status, sent).end();
         return;
@@ -80,7 +85,8 @@ export async function serveSite(folder: string, content: Content, port = 0) {
   await new Promise<void>((ready) => server.listen(port, "localhost", ready));
   const address = server.address();
   const open = typeof address === "object" && address !== null ? address.port : port;
-  return { url: `http://localhost:${String(open)}`, close: () => server.close() };
+  env.ORIGIN = `http://localhost:${String(open)}`;
+  return { url: env.ORIGIN, close: () => server.close() };
 }
 
 /** The Worker asks for the time before it waits for anything, so its answer belongs to the given one. */
@@ -102,5 +108,11 @@ function at<T>(now: Date | undefined, answer: () => T): T {
 }
 
 /** The security policy counts here already, so that a test finds whatever it would block. */
-const enforced = (headers: Headers): [string, string][] =>
-  [...headers].map(([name, value]) => [name.replace("-report-only", ""), value]);
+const enforced = ({ body, status, headers }: Response): Response =>
+  new Response(body, {
+    status,
+    headers: Array.from(headers, ([name, value]): [string, string] => [
+      name.replace("-report-only", ""),
+      value,
+    ]),
+  });
