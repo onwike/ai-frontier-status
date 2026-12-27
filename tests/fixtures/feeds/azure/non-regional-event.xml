@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:a10="http://www.w3.org/2005/Atom"
+  version="2.0">
+  <channel xmlns:slash="http://purl.org/rss/1.0/modules/slash/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <title>Azure Status</title>
+    <link>https://status.azure.com/en-us/status/</link>
+    <description>Azure Status</description>
+    <language>en-us</language>
+    <lastBuildDate>Sat, 28 Jan 2023 18:07:21 Z</lastBuildDate>
+    <item>
+      <guid
+        isPermaLink="false">azure-resource-manager-–-azurecli-error-for-version-lower-than-2-22-–-applying-mitigation</guid>
+      <link>https://status.azure.com/en-us/status/</link>
+      <category>Azure Resource Manager</category>
+      <category>Public Non-Regional</category>
+      <title>Azure Resource Manager – AzureCLI error for version lower than 2.22 – Applying Mitigation</title>
+      <description>&lt;p&gt;Starting at 18:35 UTC on 26 Jan 2023, a subset of customers using a version of AzureCLI lower than 2.22 may experience “Invalid profile is used for cloud 'AzureCloud’” errors when attempting ‘az login’. This prevents any Azure Command-line Interface commands across affected subscriptions.&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Current Status:&lt;/strong&gt; We have determined this was caused by a recent configuration change. We are continuing to roll back this change which is causing the behaviour and led to the above-mentioned errors. Customers may see signs of recovery as the roll back progresses. Full mitigation may take some time, but mitigation is progressing as expected. We expect to have an update before 23:00 UTC on 30 Jan 2023, or as events warrant.&lt;/p&gt;</description>
+      <pubDate>Thu, 26 Jan 2023 18:35:29 Z</pubDate>
+    </item>
+  </channel>
+</rss>
