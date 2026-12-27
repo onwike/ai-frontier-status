@@ -47,7 +47,7 @@ export function pageAt(
   }
   if (pathname === "/about") {
     const { name, heading } = COPY.about;
-    return shown({ path: pathname, name, description: heading }, (look) =>
+    return shown({ path: pathname, name, description: heading.join(" ") }, (look) =>
       look.about(aboutPage(owner)),
     );
   }

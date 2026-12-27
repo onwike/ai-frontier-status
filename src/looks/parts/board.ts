@@ -10,7 +10,8 @@ const { liveBoard: LINES } = COPY;
 export function title({ headline, overview, tone }: LiveBoard): Html {
   const mark = (text: string) => html`<span class="marked ${stateClass(tone)}">${text}</span>`;
   return html` <h1 id="headline">
-      ${headline.lead} ${headline.mark ? mark(headline.marked) : headline.marked}
+      ${headline.lead}
+      ${headline.mark ? mark(headline.marked) : html`<span>${headline.marked}</span>`}
     </h1>
     ${overview.length > 0 && html`<p class="lead">${overview.map((sentence, index) => html`${index > 0 && " "}${sentence.mark ? mark(sentence.text) : sentence.text}`)}</p>`}`;
 }

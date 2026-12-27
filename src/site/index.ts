@@ -1,6 +1,5 @@
-import { chart } from "../looks/chart/look.ts";
 import { document } from "../looks/document.ts";
-import type { Look } from "../looks/look.ts";
+import { LOOKS } from "../looks/looks.ts";
 import { noData, type PageData } from "../pages/data.ts";
 import { frameOf, type Owner, type Version } from "../pages/frame.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
@@ -18,7 +17,6 @@ export interface Env {
   OWNER?: Owner;
 }
 
-const LOOKS: Readonly<Record<string, Look>> = { chart };
 const DEFAULT_LOOK = "chart";
 
 export default {

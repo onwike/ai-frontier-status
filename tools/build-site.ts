@@ -1,6 +1,7 @@
 import { rm, writeFile } from "node:fs/promises";
 import { relative } from "node:path";
 import { build } from "esbuild";
+import { LOOKS } from "../src/looks/looks.ts";
 
 /** The parts of a look that a browser loads. */
 const PARTS = {
@@ -8,7 +9,7 @@ const PARTS = {
   icon: (look: string) => `src/looks/${look}/icon.svg`,
   script: (look: string) => `src/site/browser/${look}.ts`,
 };
-const LOOKS = ["chart"];
+const NAMES = Object.keys(LOOKS);
 
 /** The assets never change under their names, because each name comes from the content. */
 const HEADERS = `/assets/*
@@ -20,7 +21,7 @@ const HEADERS = `/assets/*
 export async function buildSite(folder: string): Promise<void> {
   await rm(folder, { recursive: true, force: true });
   const { metafile } = await build({
-    entryPoints: LOOKS.flatMap((look) => Object.values(PARTS).map((part) => part(look))),
+    entryPoints: NAMES.flatMap((look) => Object.values(PARTS).map((part) => part(look))),
     outdir: `${folder}/assets`,
     entryNames: "[hash]",
     assetNames: "[hash]",
@@ -28,8 +29,8 @@ export async function buildSite(folder: string): Promise<void> {
     minify: true,
     metafile: true,
     format: "iife",
-    target: ["es2023", "chrome123", "firefox120", "safari17.5"],
-    loader: { ".woff2": "file", ".svg": "copy" },
+    target: ["es2023", "chrome123", "firefox121", "safari17.5"],
+    loader: { ".woff": "file", ".woff2": "file", ".svg": "copy" },
     logLevel: "warning",
   });
   const addresses = new Map(
@@ -38,7 +39,7 @@ export async function buildSite(folder: string): Promise<void> {
     ),
   );
   const list = Object.fromEntries(
-    LOOKS.map((look) => [
+    NAMES.map((look) => [
       look,
       Object.fromEntries(
         Object.entries(PARTS).map(([name, part]) => [name, addresses.get(part(look))]),

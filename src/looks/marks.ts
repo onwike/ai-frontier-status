@@ -86,6 +86,10 @@ export function strip(states: readonly (State | null)[], label: string): Html {
 export const hatch = (fill: string | null, place: Html): Html | null =>
   fill === null ? null : html`<rect ${place} fill="${fill}" />`;
 
+/** A line in two halves, of which a look can set the second one apart. */
+export const halves = ([first, second]: readonly [string, string]): Html =>
+  html`${first} <span>${second}</span>`;
+
 /** A line through the values, broken where one is missing. */
 export function linePath(
   values: readonly (number | null)[],

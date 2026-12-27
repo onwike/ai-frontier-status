@@ -3,7 +3,7 @@ import { COPY } from "../../pages/copy.ts";
 import type { Detail } from "../../pages/detail.ts";
 import type { ProductEntry } from "../../pages/products.ts";
 import { html, type Html } from "../html.ts";
-import { atRisk, glyph, riskGlyph, runsOf, stateClass, stateLine } from "../marks.ts";
+import { atRisk, glyph, halves, riskGlyph, runsOf, stateClass, stateLine } from "../marks.ts";
 import { probe, results } from "./probe-chart.ts";
 
 const { detail: LINES } = COPY;
@@ -150,7 +150,7 @@ function official({ name, state, components, probe: card }: Detail): Html {
     </section>`;
   }
   return html` <section class="sheet official" aria-labelledby="official">
-    <div class="sheet-head"><h2 id="official">${LINES.both}</h2></div>
+    <div class="sheet-head"><h2 id="official">${halves(LINES.both)}</h2></div>
     <div class="halves">
       <div class="half">
         <div class="half-head">

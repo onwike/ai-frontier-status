@@ -4,8 +4,13 @@ import { html, type Html } from "../html.ts";
 import { atRisk, stateClass, stateLine } from "../marks.ts";
 
 const { providers: LINES } = COPY;
+type Provider = ProvidersPage["providers"][number];
 
-export const providers = ({ intro, providers: all }: ProvidersPage): Html =>
+/** The list of all providers. A look decides what an entry looks like. */
+export const providers = (
+  { intro, providers: all }: ProvidersPage,
+  entry: (provider: Provider) => Html,
+): Html =>
   html` <section class="page-head" aria-labelledby="providers">
       <p class="kicker">${LINES.kicker}</p>
       <h1 id="providers">${LINES.name}</h1>
@@ -14,35 +19,23 @@ export const providers = ({ intro, providers: all }: ProvidersPage): Html =>
     <section class="sheet long" aria-label="${LINES.list}">
       <ul class="long-in">
         ${all.map(
-          ({ id, code, name, state, count, products }) =>
-            html`<li class="provider ${stateClass(state)}">
-              <div class="provider-name">
-                <span class="tile large mono" aria-hidden="true">${code}</span>
-                <div>
-                  <h2>${name}</h2>
-                  ${stateLine(state)}
-                  <p class="mono meta">${count}</p>
-                </div>
-                <a class="key" href="/${id}" aria-label="${COPY.detailsFor(name)}"
-                  >${COPY.details}</a
-                >
-              </div>
-              <ul class="provider-products">
-                ${products.map(
-                  (product) =>
-                    html`<li>
-                      <p>
-                        <a class="name" href="${product.href}">${product.name}</a>
-                        <span class="meta">${product.kind}</span>
-                      </p>
-                      <p class="provider-needs">${product.dependsOn}</p>
-                      <p class="provider-states">
-                        ${stateLine(product.state)} ${product.atRisk && atRisk}
-                      </p>
-                    </li>`,
-                )}
-              </ul>
-            </li>`,
+          (provider) =>
+            html`<li class="provider ${stateClass(provider.state)}">${entry(provider)}</li>`,
         )}
       </ul>
     </section>`;
+
+export const productLines = (products: Provider["products"]): Html =>
+  html`<ul class="provider-products">
+    ${products.map(
+      (product) =>
+        html`<li>
+          <p>
+            <a class="name" href="${product.href}">${product.name}</a>
+            <span class="meta">${product.kind}</span>
+          </p>
+          <p class="provider-needs">${product.dependsOn}</p>
+          <p class="provider-states">${stateLine(product.state)} ${product.atRisk && atRisk}</p>
+        </li>`,
+    )}
+  </ul>`;
