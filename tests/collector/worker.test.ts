@@ -115,7 +115,7 @@ test("the summaries run on the states of the last poll", async () => {
   expect(await finished()).toEqual([{ name: "poll" }, { name: "summaries" }]);
 });
 
-test.each([POLL_CRON, PROBE_CRON, SUMMARY_CRON])(
+test.each([POLL_CRON, PROBE_CRON, SUMMARY_CRON, BILLS_CRON])(
   "the job on %s ends with the pages",
   async (cron) => {
     await run(cron);
@@ -125,6 +125,7 @@ test.each([POLL_CRON, PROBE_CRON, SUMMARY_CRON])(
     expect(await PAGES.get("engineering", "json")).toMatchObject({
       reliability: { computedAt: NOW.toISOString() },
     });
+    expect(await PAGES.get("spending", "json")).toMatchObject({ computedAt: NOW.toISOString() });
   },
 );
 
