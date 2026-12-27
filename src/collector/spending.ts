@@ -1,5 +1,4 @@
 import {
-  ceilingFor,
   isCurrent,
   limitFrom,
   mayRun,
@@ -7,7 +6,7 @@ import {
   type Activity,
   type Budget,
 } from "../domain/spending.ts";
-import { settingsIn } from "./settings.ts";
+import { currentSettings, settingsIn } from "./settings.ts";
 
 /** A call that costs money. */
 export interface PaidCall extends Omit<Activity, "on"> {
@@ -29,26 +28,22 @@ export interface Held {
 export async function setAside(
   db: D1Database,
   source: string,
-  activity: Activity | PaidCall,
+  { setting, ...call }: PaidCall,
   at: Date,
 ): Promise<Held | null> {
+  const settings: Readonly<Record<string, unknown>> = await currentSettings(db);
   const budget = await budgetAt(db, at);
-  if (!mayRun({ on: true, ...activity }, budget)) return null;
-  const held = { source, day: at.toISOString().slice(0, 10), nanos: activity.highestCost };
+  if (!mayRun({ ...call, on: settings[setting] === true }, budget)) return null;
+  const held = { source, day: at.toISOString().slice(0, 10), nanos: call.highestCost };
   const { meta } = await db
     .prepare(
       `INSERT INTO costs (day, source, nanos, tokens)
        SELECT ?1, ?2, ?3, 0
-       WHERE ?4 IS NULL OR (SELECT coalesce(sum(nanos), 0) FROM spending WHERE day >= ?5) <= ?4
+       WHERE ?4 IS NULL
+         OR (SELECT coalesce(sum(nanos), 0) FROM spending WHERE day >= ?5) + ?3 <= ?4
        ON CONFLICT (day, source) DO UPDATE SET nanos = nanos + excluded.nanos`,
     )
-    .bind(
-      held.day,
-      source,
-      held.nanos,
-      budget.limit === null ? null : ceilingFor(budget.limit, held.nanos),
-      monthOf(at),
-    )
+    .bind(held.day, source, held.nanos, budget.limit, monthOf(at))
     .run();
   return meta.changes === 1 ? held : null;
 }

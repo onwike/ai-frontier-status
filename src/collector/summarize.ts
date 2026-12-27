@@ -3,8 +3,7 @@ import { postures, type Posture } from "../domain/posture.ts";
 import { costOfNeurons } from "../domain/prices.ts";
 import { saysFacts } from "../domain/summary-check.ts";
 import { factsOf } from "../pages/sentences.ts";
-import { currentSettings } from "./settings.ts";
-import { setAside, settle } from "./spending.ts";
+import { setAside, settle, type PaidCall } from "./spending.ts";
 import { lastReadings } from "./store.ts";
 
 const WRITER = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
@@ -21,6 +20,12 @@ export const DAILY_NEURONS = 5_000;
 
 /** Set aside before each summary. No summary with its safety check can use more. */
 export const NEURONS_SET_ASIDE = 100;
+
+const SUMMARY: PaidCall = {
+  setting: "summaries",
+  capped: true,
+  highestCost: costOfNeurons(NEURONS_SET_ASIDE),
+};
 
 const REWRITE_AFTER_HOURS = 5;
 const RETRY_AFTER_HOURS = 1;
@@ -50,8 +55,6 @@ export async function summarize(
   catalog: Catalog,
   now: Date,
 ): Promise<void> {
-  const { summaries: on } = await currentSettings(db);
-  const activity = { on, capped: true, highestCost: costOfNeurons(NEURONS_SET_ASIDE) };
   const last = await lastSummaries(db);
   for (const [subject, posture] of postures(catalog, await lastReadings(db), now)) {
     if (posture.items.some(({ state }) => state === "Unknown" || state === "Not listed")) continue;
@@ -61,7 +64,7 @@ export async function summarize(
     const hours = before?.objection === NO_ANSWER ? RETRY_AFTER_HOURS : REWRITE_AFTER_HOURS;
     const due = new Date(now.getTime() - hours * 3_600_000).toISOString();
     if (before?.posture === story && before.written_at > due) continue;
-    const money = await setAside(db, "workers-ai", activity, now);
+    const money = await setAside(db, "workers-ai", SUMMARY, now);
     if (money === null) return;
     if (!(await setNeuronsAside(db, now))) {
       await settle(db, money, { nanos: 0, tokens: 0 }).run();

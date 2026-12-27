@@ -7,8 +7,7 @@ import {
 } from "../domain/model-answers.ts";
 import { costOfTokens } from "../domain/prices.ts";
 import { ask, AT_ONCE, bearer, inTurn, type GatherOptions } from "./gather.ts";
-import { settingsIn } from "./settings.ts";
-import { setAside, settle } from "./spending.ts";
+import { setAside, settle, type PaidCall } from "./spending.ts";
 
 type Secret =
   | "OPENAI_API_KEY"
@@ -120,16 +119,18 @@ export async function sendRealRequests(
   scheduledAt: Date,
   options: GatherOptions,
 ): Promise<void> {
-  const { "real-requests": on } = await settingsIn(db);
   const hour = new Date(Math.floor(scheduledAt.getTime() / HOUR_MS) * HOUR_MS).toISOString();
   await inTurn(Object.entries(TARGETS), AT_ONCE, async ([provider, target]) => {
     const key = secrets[target.secret];
     if (!key) return;
     const { model } = target;
     const now = options.now();
-    const highestCost = costOfTokens(model, MOST_TOKENS);
-    const activity = { on: on === true, capped: false, highestCost };
-    const money = await setAside(db, provider, activity, now);
+    const call: PaidCall = {
+      setting: "real-requests",
+      capped: false,
+      highestCost: costOfTokens(model, MOST_TOKENS),
+    };
+    const money = await setAside(db, provider, call, now);
     if (money === null) return;
     if (!(await takeHour(db, provider, hour, model, now))) {
       await settle(db, money, { nanos: 0, tokens: 0 }).run();
