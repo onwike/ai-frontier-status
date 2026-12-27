@@ -9,7 +9,7 @@ export interface Feed {
 }
 
 /** What one poll got from one feed. Only a reading that its reader accepts counts as gathered. */
-export type Gather = { url: string; at: Date } & (
+export type Gather = { url: string; at: Date; /** The answer as it came. */ body?: string } & (
   | { outcome: "read"; reading: FeedReading }
   | { outcome: "timeout" | "unreachable" | "refused" | "malformed"; detail: string }
 );
@@ -49,17 +49,18 @@ async function gather(
   { fetch, now, timeoutMs = TIMEOUT_MS }: GatherOptions,
 ): Promise<Gather> {
   const signal = AbortSignal.timeout(timeoutMs);
+  let body = "";
   try {
     const response = await fetch(url, { headers: HEADERS, cache: "no-store", signal });
     if (!response.ok) {
       await response.body?.cancel();
       return { url, at: now(), outcome: "refused", detail: `HTTP ${String(response.status)}` };
     }
-    const reading = FEED_READERS[format](await response.text());
-    return { url, at: now(), outcome: "read", reading };
+    body = await response.text();
+    return { url, at: now(), outcome: "read", reading: FEED_READERS[format](body), body };
   } catch (error) {
     if (error instanceof ShapeError) {
-      return { url, at: now(), outcome: "malformed", detail: error.message };
+      return { url, at: now(), outcome: "malformed", detail: error.message, body };
     }
     if (signal.aborted) {
       return { url, at: now(), outcome: "timeout", detail: `${String(timeoutMs)} ms` };

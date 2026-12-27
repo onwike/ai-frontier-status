@@ -1,17 +1,26 @@
 import type { Catalog } from "../domain/catalog.ts";
 import { officialStates } from "../domain/official.ts";
 import { feedsOf, gatherAll, type GatherOptions } from "./gather.ts";
+import { saveSnapshot } from "./snapshots.ts";
 import { finishPoll, lastReadings, saveGathers, startPoll } from "./store.ts";
+
+export interface Storage {
+  db: D1Database;
+  snapshots: R2Bucket;
+}
 
 /** One poll: reads every feed, saves what each one said and brings the incidents up to date. */
 export async function poll(
-  db: D1Database,
+  { db, snapshots }: Storage,
   catalog: Catalog,
   scheduledAt: Date,
   options: GatherOptions,
 ): Promise<void> {
   if (!(await startPoll(db, scheduledAt, options.now()))) return;
-  await saveGathers(db, scheduledAt, await gatherAll(feedsOf(catalog), options));
+  const gathers = await gatherAll(feedsOf(catalog), options);
+  await saveGathers(db, scheduledAt, gathers);
   const now = options.now();
-  await finishPoll(db, scheduledAt, officialStates(catalog, await lastReadings(db), now), now);
+  const states = officialStates(catalog, await lastReadings(db), now);
+  await finishPoll(db, scheduledAt, states, now);
+  await saveSnapshot(snapshots, scheduledAt, gathers, states);
 }

@@ -4,7 +4,7 @@ import { poll } from "../../src/collector/poll.ts";
 import { lastReadings } from "../../src/collector/store.ts";
 import type { Catalog } from "../../src/domain/catalog.ts";
 import workos from "../fixtures/feeds/statuspage/workos-all-clear.json?raw";
-import { DB, rows } from "./database.ts";
+import { DB, rows, SNAPSHOTS } from "./database.ts";
 
 const URL = "https://status.example.com/summary.json";
 const [component] = (JSON.parse(workos) as { components: { id: string; name: string }[] })
@@ -50,7 +50,7 @@ const respond =
   () =>
     Promise.resolve(new Response(body, { status }));
 const run = (minute: number, fetch: () => Promise<Response>, now = at(minute)) =>
-  poll(DB, CATALOG, at(minute), { fetch, now: () => now });
+  poll({ db: DB, snapshots: SNAPSHOTS }, CATALOG, at(minute), { fetch, now: () => now });
 const incidents = () => rows("SELECT * FROM incidents ORDER BY opened_at");
 
 test("a poll writes one entry for each feed and marks itself as finished", async () => {
@@ -93,6 +93,7 @@ describe("incidents", () => {
         opened_at: at(0).toISOString(),
         worst: "Down",
         closed_at: at(15).toISOString(),
+        source: "board",
       },
     ]);
   });

@@ -1,14 +1,20 @@
 import { createScheduledController } from "cloudflare:test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as entry from "../../src/collector/index.ts";
-import { POLL_CRON, WATCHDOG_CRON } from "../../src/collector/schedule.ts";
+import { DAILY_CRON, POLL_CRON, WATCHDOG_CRON } from "../../src/collector/schedule.ts";
 import { feedsOf } from "../../src/collector/gather.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.collector.jsonc?raw";
-import { DB, rows } from "./database.ts";
+import { DB, rows, SNAPSHOTS } from "./database.ts";
 
 const PING_URL = "https://ping.example.com/check";
-const env = { DB, RESEND_API_KEY: "test-key", ALARM_RECIPIENT: "owner@example.com", PING_URL };
+const env = {
+  DB,
+  SNAPSHOTS,
+  RESEND_API_KEY: "test-key",
+  ALARM_RECIPIENT: "owner@example.com",
+  PING_URL,
+};
 const asked: string[] = [];
 let status = 200;
 
@@ -32,7 +38,7 @@ test("the entry file exports the handler alone, because the runtime refuses anyt
 });
 
 test("the configuration schedules both jobs and keeps the Worker off the web", () => {
-  expect(config).toContain(`"crons": ["${POLL_CRON}", "${WATCHDOG_CRON}"]`);
+  expect(config).toContain(`"crons": ["${POLL_CRON}", "${WATCHDOG_CRON}", "${DAILY_CRON}"]`);
   expect(config).toContain('"workers_dev": false');
   expect(config).toContain('"preview_urls": false');
 });

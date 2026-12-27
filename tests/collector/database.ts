@@ -2,8 +2,12 @@ import { applyD1Migrations, reset, type D1Migration } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach } from "vitest";
 
-const bindings = env as unknown as { DB: D1Database; MIGRATIONS: D1Migration[] };
-export const DB = bindings.DB;
+const bindings = env as unknown as {
+  DB: D1Database;
+  SNAPSHOTS: R2Bucket;
+  MIGRATIONS: D1Migration[];
+};
+export const { DB, SNAPSHOTS } = bindings;
 
 beforeEach(async () => {
   await reset();
