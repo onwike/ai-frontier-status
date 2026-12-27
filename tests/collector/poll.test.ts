@@ -41,10 +41,13 @@ const CATALOG: Catalog = {
   platforms: [],
 };
 
-/** The saved response with the product's component in the given state. */
-const saying = (status: string): string => {
+/** The saved response with the product's component in the given state, or without it. */
+const saying = (status: string | null): string => {
   const feed = JSON.parse(workos) as { components: { id: string; status: string }[] };
-  const components = feed.components.map((c) => (c.id === id ? { ...c, status } : c));
+  const components = feed.components.flatMap((component) => {
+    if (component.id !== id) return [component];
+    return status === null ? [] : [{ ...component, status }];
+  });
   return JSON.stringify({ ...feed, components });
 };
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 27, 7, minute));
@@ -134,7 +137,20 @@ describe("incidents", () => {
     expect(await incidents()).toMatchObject([{ opened_at: at(5).toISOString(), closed_at: null }]);
   });
 
-  test("a slow run can't reopen what a later run has closed", async () => {
+  test.each([
+    ["opens nothing that a later run found over", workos, "major_outage", []],
+    ["closes nothing that a later run found", saying("major_outage"), "operational", [null]],
+  ])("a slow run %s, even with a newer answer", async (_, later, late, closed) => {
+    const slowAnswer = Promise.withResolvers<Response>();
+    const slow = run(0, () => slowAnswer.promise, at(6));
+    await run(5, respond(later));
+    slowAnswer.resolve(new Response(saying(late)));
+    await slow;
+    const found = (await incidents()) as { closed_at: string | null }[];
+    expect(found.map(({ closed_at }) => closed_at)).toEqual(closed);
+  });
+
+  test("a slow run with an older answer changes nothing", async () => {
     await run(0, respond(saying("major_outage")));
     const slowAnswer = Promise.withResolvers<Response>();
     const slow = run(5, () => slowAnswer.promise, at(9));
@@ -144,9 +160,19 @@ describe("incidents", () => {
     expect(await incidents()).toMatchObject([{ closed_at: at(10).toISOString() }]);
   });
 
-  test("a feed that goes quiet leaves an open incident open", async () => {
+  test("one stays open while its feed is quiet or its page doesn't list the product", async () => {
     await run(0, respond(saying("major_outage")));
+    await run(5, respond(saying(null)));
     await run(20, respond("", 503));
-    expect(await incidents()).toMatchObject([{ closed_at: null }]);
+    await run(25, respond(saying("major_outage")));
+    expect(await incidents()).toMatchObject([{ opened_at: at(0).toISOString(), closed_at: null }]);
+  });
+
+  test("one ends once the catalog no longer has its product", async () => {
+    await run(0, respond(saying("major_outage")));
+    const without = { ...CATALOG, providers: [] };
+    const options = { fetch: respond(workos), now: () => at(5) };
+    await poll({ db: DB, snapshots: SNAPSHOTS }, without, at(5), options);
+    expect(await incidents()).toMatchObject([{ closed_at: at(5).toISOString() }]);
   });
 });
