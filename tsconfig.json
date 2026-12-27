@@ -14,5 +14,6 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "tools", "tests", "*.config.ts"]
+  "include": ["src", "tools", "tests", "*.config.ts"],
+  "exclude": ["node_modules", "src/collector", "tests/collector"]
 }
