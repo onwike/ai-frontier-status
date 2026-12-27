@@ -179,7 +179,42 @@ main {
 }
 @media (forced-colors: active) {
   .marked,
-  .mark {
+  .mark,
+  .dot {
     forced-color-adjust: none;
+  }
+  :is(.nav, .bar-key, .siblings a, .choices > *):is(
+    [aria-current],
+    [aria-pressed="true"],
+    [aria-selected="true"]
+  ) {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  .siblings [aria-current] :is(.tile, .glyph) {
+    border-color: currentColor;
+    background: none;
+    color: inherit;
+  }
+  :root:not(.lost) :is(.live, .kicker)::before {
+    background: CanvasText;
+  }
+}
+
+/* On paper: the day's colours, and no keys */
+@media print {
+  :root {
+    color-scheme: light !important;
+    print-color-adjust: exact;
+  }
+  :root .bar {
+    position: static;
+  }
+  .scripted {
+    display: none !important;
+  }
+  :is(.row, .platform, .spread, .history, .provider, .product, .half, .incident, .passage) {
+    break-inside: avoid;
   }
 }
