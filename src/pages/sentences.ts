@@ -62,24 +62,19 @@ export function headline(providers: readonly Subject[], spread: Reach | null): H
  * name. Nothing while everything is fine.
  */
 export function overview(providers: readonly Subject[], platforms: readonly Named[]): string {
-  const named = (state: Rated) => providers.filter((provider) => provider.state === state);
-  const upstream = (["Down", "Degraded"] as const).map((state) =>
-    clause(namesOf(platforms.filter((platform) => platform.state === state)), SAYS[state]),
-  );
-  const normal = named("Operational");
-  if (normal.length === providers.length) return sentences(upstream);
-  const unknown = named("Unknown");
+  const normal = providers.filter(({ state }) => state === "Operational");
+  if (normal.length === providers.length) return sentences(troubleOf(platforms)).join(" ");
+  const unknown = providers.filter(({ state }) => state === "Unknown");
   const [first] = unknown;
   const age = unknown.length === 1 ? (first?.ageMinutes ?? null) : null;
   return sentences([
-    clause(namesOf(named("Down")), SAYS.Down),
-    clause(namesOf(named("Degraded")), SAYS.Degraded),
-    ...upstream,
+    ...troubleOf(providers),
+    ...troubleOf(platforms),
     first && age !== null
       ? `${first.name}’s latest reading is ${minutes(age)} old`
       : clause(namesOf(unknown), NO_READING),
     clause(namesOf(normal), SAYS.Operational),
-  ]);
+  ]).join(" ");
 }
 
 /** "Three providers report issues." A provider without a reading comes in a sentence of its own. */
@@ -93,7 +88,7 @@ export function issueCount(states: readonly Rated[]): string {
     unread === 0
       ? ""
       : `${capitalized(inWords(unread))} ${plural(unread, PROVIDERS)} ${plural(unread, NO_READING)}`,
-  ]);
+  ]).join(" ");
 }
 
 /** The state of a provider, a product or a platform, by the components that its status page lists. */
@@ -109,24 +104,33 @@ export function providerStatus(
       ? `No reading from the last ${String(STALE_AFTER_MINUTES)} minutes.`
       : `The latest reading is ${minutes(ageMinutes)} old.`;
   }
-  const counted = (count: number, says: Forms) =>
-    count === 0 ? "" : `${shareOf(count, total)} components ${plural(count, says)}`;
-  // A status page can list two components under one name.
-  const told = (items: readonly { name: string }[], says: Forms) =>
-    items.length > MOST_NAMES || namesOf(items).length < items.length
-      ? counted(items.length, says)
-      : clause(namesOf(items), says);
   const normal = named("Operational");
   return sentences([
-    told(named("Down"), IS_DOWN),
-    told(named("Degraded"), SAYS.Degraded),
-    told(named("Unknown"), NO_READING),
-    total === 1 ? told(normal, SAYS.Operational) : counted(normal.length, SAYS.Operational),
-  ]);
+    componentsIn(named("Down"), total, IS_DOWN),
+    componentsIn(named("Degraded"), total, SAYS.Degraded),
+    componentsIn(named("Unknown"), total, NO_READING),
+    total === 1
+      ? componentsIn(normal, total, SAYS.Operational)
+      : counted(normal.length, total, SAYS.Operational),
+  ]).join(" ");
 }
 
-/** What a summary has to say. */
-export const factsOf = ({ items }: Posture): string[] => items.map(({ name }) => name);
+/** What a summary has to say: a sentence for each state in trouble, and one for all the others. */
+export function factsOf({ kind, items, platforms }: Posture): string[] {
+  const named = (state: Rated) => items.filter((item) => item.state === state);
+  const normal = named("Operational").length;
+  const others = normal === 1 ? `The other ${kind}` : `All other ${kind}s`;
+  return sentences([
+    ...(kind === "provider"
+      ? troubleOf(items)
+      : [
+          componentsIn(named("Down"), items.length, IS_DOWN),
+          componentsIn(named("Degraded"), items.length, SAYS.Degraded),
+        ]),
+    ...troubleOf(platforms),
+    normal === 0 || normal === items.length ? "" : `${others} ${plural(normal, SAYS.Operational)}`,
+  ]);
+}
 
 /** Which products are at risk, and from what. */
 export function riskLine(
@@ -154,18 +158,31 @@ export function runsOn(platforms: readonly { name: string; purpose: string | nul
 }
 
 /** Each name once. */
-export const namesOf = (items: readonly { name: string }[]): string[] => [
+const namesOf = (items: readonly { name: string }[]): string[] => [
   ...new Set(items.map(({ name }) => name)),
 ];
 
 const clause = (names: readonly string[], says: Forms): string =>
   names.length === 0 ? "" : `${listed(names)} ${plural(names.length, says)}`;
 
-const sentences = (clauses: readonly string[]): string =>
-  clauses
-    .filter((text) => text !== "")
-    .map((text) => `${text}.`)
-    .join(" ");
+/** Providers or platforms in trouble, a clause for each state. */
+const troubleOf = (items: readonly Named[]): string[] =>
+  (["Down", "Degraded"] as const).map((state) =>
+    clause(namesOf(items.filter((item) => item.state === state)), SAYS[state]),
+  );
+
+/** Components in one state by name, or counted where the names don't fit or two of them share one. */
+const componentsIn = (items: readonly { name: string }[], total: number, says: Forms): string =>
+  items.length > MOST_NAMES || namesOf(items).length < items.length
+    ? counted(items.length, total, says)
+    : clause(namesOf(items), says);
+
+const counted = (count: number, total: number, says: Forms): string =>
+  count === 0 ? "" : `${shareOf(count, total)} components ${plural(count, says)}`;
+
+/** A sentence for each clause that says something. */
+const sentences = (clauses: readonly string[]): string[] =>
+  clauses.filter((text) => text !== "").map((text) => `${text}.`);
 
 /** "Three of four", or "Both" or "All four" once it's all of them. */
 function shareOf(part: number, total: number): string {
