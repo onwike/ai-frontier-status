@@ -56,7 +56,8 @@ describe.each(BOTH)("in the look %s", (look) => {
       "Official status page Primary",
       "Probe, every 5 minutes Secondary API UP Reachability",
       "Reachability: the public endpoint answers normally.",
-      "Last 30 days Incidents Degraded performance ChatGPT · Dec 17, 1:15 PM · Ongoing, 16 min",
+      "Last 30 days Incidents Elevated errors on ChatGPT ChatGPT · Dec 17, 1:15 PM · Ongoing, 16 min",
+      "1:14 PM Investigating elevated error rates on ChatGPT.",
       "Platforms Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.",
     ]) {
       expect(words).toContain(line);

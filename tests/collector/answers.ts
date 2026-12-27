@@ -5,6 +5,7 @@ const saved = import.meta.glob<string>("../fixtures/feeds/**/*.{json,xml}", {
 });
 /** A saved answer for each feed, by a part of its address. */
 const ANSWERS: readonly (readonly [part: string, path: string])[] = [
+  ["/api/v2/incidents.json", "statuspage/cohere-incidents.json"],
   ["status.openai.com/api/v2", "statuspage/openai-components.json"],
   ["status.openai.com/api/v1", "incident-io/openai-all-clear.json"],
   ["status.claude.com", "statuspage/claude-open-incident.json"],

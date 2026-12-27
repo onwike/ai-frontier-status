@@ -514,15 +514,29 @@ a.name:hover {
   color: var(--text2);
 }
 .incident {
-  padding: 12px 24px 12px 19px;
   border-top: 1px solid var(--line);
   border-left: 5px solid var(--state);
 }
 li.incident:first-child {
   border-top: 0;
 }
-.incident-title {
-  font-weight: 600;
+.incident :is(p, summary) {
+  min-height: 64px;
+  padding: 12px 24px 12px 19px;
+}
+.incident :is(summary:hover, [open] > *) {
+  background: var(--panel-high);
+}
+.incident summary:focus-visible {
+  outline-offset: -4px;
+}
+.incident h3 {
+  padding: 6px 24px 0 19px;
+}
+.steps {
+  padding: 6px 24px 18px 19px;
+  font-size: 15px;
+  color: var(--text2);
 }
 section > .rest summary {
   min-height: 48px;
@@ -792,8 +806,14 @@ section > .rest summary {
     padding: 0 6px;
     font-size: 14px;
   }
-  .incident {
+  .incident :is(p, summary) {
     padding: 12px 16px 12px 11px;
+  }
+  .incident h3 {
+    padding: 6px 16px 0 11px;
+  }
+  .steps {
+    padding: 6px 16px 18px 11px;
   }
   section > .rest summary {
     padding: 0 16px;

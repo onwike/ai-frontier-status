@@ -7,6 +7,8 @@ import type { Trouble } from "./trouble.ts";
 const DAYS = 30;
 
 export interface IncidentEntry {
+  /** A name that stays the same for as long as the incident is on the page. */
+  id: string;
   worst: Trouble;
   title: string;
   /** Who had it, where a page is about more than one. */
@@ -15,16 +17,18 @@ export interface IncidentEntry {
   when: string;
   /** "26 min", or "Ongoing, 16 min" */
   length: string;
+  /** What the status page wrote about it. */
+  notices: { title: string; steps: { time: string; text: string }[] }[];
 }
 
 const TITLES: Record<Trouble, string> = { Degraded: "Degraded performance", Down: "Outage" };
 
 /**
  * The incidents of the last 30 days, the newest first. What began and ended at the same time for
- * several of the references is one entry.
+ * several of the references is one entry, if the status page tells the same about them.
  */
 export function incidentsOf(
-  { incidents }: PageData,
+  { incidents, notices }: PageData,
   references: readonly { reference: string; name: string }[],
   reader: Reader,
 ): IncidentEntry[] {
@@ -34,8 +38,8 @@ export function incidentsOf(
     ({ reference, closedAt }) =>
       names.has(reference) && (closedAt === null || new Date(closedAt).getTime() > since),
   );
-  const groups = Map.groupBy(those, ({ openedAt, closedAt, worst }) =>
-    [openedAt, closedAt, worst].join(" "),
+  const groups = Map.groupBy(those, ({ openedAt, closedAt, worst, told }) =>
+    JSON.stringify([openedAt, closedAt, worst, told]),
   );
   return [...groups.values()]
     .flatMap((group) => {
@@ -45,23 +49,33 @@ export function incidentsOf(
       return [{ ...first, who: who.map(([, name]) => name) }];
     })
     .toSorted((a, b) => b.openedAt.localeCompare(a.openedAt))
-    .map(({ worst, openedAt, closedAt, who }) => {
+    .map(({ reference, worst, openedAt, closedAt, told, who }) => {
       const from = new Date(openedAt);
       const to = closedAt === null ? null : new Date(closedAt);
       const length = lengthOf((to ?? reader.now).getTime() - from.getTime());
       return {
+        id: `${reference.replace("/", "-")}-${openedAt.replace(/\D/g, "").slice(0, 12)}`,
         worst,
-        title: TITLES[worst],
+        title: told?.title || TITLES[worst],
         who: names.size > 1 ? listed(who) : "",
-        when: `${dateAndTimeOf(from, reader)}${to ? ` to ${endOf(from, to, reader)}` : ""}`,
+        when: `${dateAndTimeOf(from, reader)}${to ? ` to ${laterTime(from, to, reader)}` : ""}`,
         length: to ? length : `Ongoing, ${length}`,
+        notices: (told?.notices ?? []).flatMap((key) => {
+          const notice = notices[key];
+          if (notice === undefined) return [];
+          const steps = notice.steps.map(({ at, text }) => ({
+            time: laterTime(from, new Date(at), reader),
+            text,
+          }));
+          return [{ title: notice.title, steps }];
+        }),
       };
     });
 }
 
-/** The time alone when an incident ended on the day it began. */
-const endOf = (from: Date, to: Date, reader: Reader): string =>
-  dateOf(from, reader) === dateOf(to, reader) ? timeOf(to, reader) : dateAndTimeOf(to, reader);
+/** The time alone on the day that the incident began, and with the date on any other day. */
+const laterTime = (from: Date, at: Date, reader: Reader): string =>
+  dateOf(from, reader) === dateOf(at, reader) ? timeOf(at, reader) : dateAndTimeOf(at, reader);
 
 /** "26 min", "3 h 20 min" or "6 d 20 h" */
 export function lengthOf(ms: number): string {

@@ -1,7 +1,7 @@
 /** How long single polls and hourly figures stay. The daily figures and the incidents stay for good. */
 export const KEEP_DAYS = 30;
 
-/** How long a cleared alarm, a digest and the daily counts of emails and neurons stay. */
+/** How long a cleared alarm, a digest, a notice that is over and the daily counts of emails and neurons stay. */
 export const KEEP_RECORD_DAYS = 90;
 
 export async function expireRows(db: D1Database, now: Date): Promise<void> {
@@ -14,6 +14,7 @@ export async function expireRows(db: D1Database, now: Date): Promise<void> {
       db.prepare(`DELETE FROM ${table} WHERE scheduled_at < ?`).bind(poll),
     ),
     db.prepare("DELETE FROM alarms WHERE cleared_at < ?").bind(record),
+    db.prepare("DELETE FROM notices WHERE ended_at < ?").bind(record),
     db
       .prepare(
         `DELETE FROM digests WHERE closed_at < ?

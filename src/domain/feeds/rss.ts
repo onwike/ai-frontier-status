@@ -1,7 +1,7 @@
 import { ShapeError } from "../shape.ts";
 
 /** One item of an RSS feed, read by the names of its elements. */
-interface RssItem {
+export interface RssItem {
   /** The text of an element that every item holds once. */
   one: (element: string) => string;
   all: (element: string) => string[];
@@ -54,6 +54,6 @@ const ENTITIES: Readonly<Record<string, string>> = {
   "&amp;": "&",
 };
 
-function unescaped(markup: string): string {
+export function unescaped(markup: string): string {
   return markup.replace(/&\w+;/g, (entity) => ENTITIES[entity] ?? entity);
 }

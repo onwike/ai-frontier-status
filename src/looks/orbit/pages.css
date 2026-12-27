@@ -568,7 +568,7 @@ a.name:hover {
   position: relative;
   padding-left: 30px;
 }
-.incidents .rest ol {
+.incidents .rest > ol {
   padding-left: 0;
 }
 .incidents > :is(ol, .rest)::before {
@@ -585,11 +585,28 @@ a.name:hover {
 }
 .incident {
   position: relative;
+}
+.incident :is(p, summary) {
   min-height: 56px;
   padding: 12px 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--panel);
+}
+.incident :is(summary:hover, [open] > summary) {
+  border-color: var(--line2);
+  background: var(--panel-high);
+}
+.incident h3 {
+  margin: 12px 0 0 16px;
+}
+.incidents .steps {
+  display: block;
+  margin: 10px 0 4px;
+  padding-left: 16px;
+  border-left: 1px dashed var(--line2);
+  font-size: 14px;
+  color: var(--text2);
 }
 .incident::before {
   content: "";
@@ -601,9 +618,6 @@ a.name:hover {
   border: 2px solid var(--state);
   border-radius: 50%;
   background: var(--back);
-}
-.incident-title {
-  font-weight: 600;
 }
 .incidents > .rest summary {
   min-height: 48px;

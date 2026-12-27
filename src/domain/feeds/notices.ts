@@ -1,0 +1,137 @@
+import { each, parseJson, record, ShapeError, text, time } from "../shape.ts";
+import { componentsIn } from "./google-cloud.ts";
+import { plain, shortened } from "./plain.ts";
+import { rssItems, unescaped, type RssItem } from "./rss.ts";
+import { componentOf, isOver } from "./spacexsi.ts";
+
+/** What a status page wrote about one of its incidents. Every time is UTC text. */
+export interface Notice {
+  /** The page's own id for it. */
+  id: string;
+  title: string;
+  startedAt: string;
+  endedAt: string | null;
+  /** The ids of the components it names. It's empty when the page doesn't say. */
+  components: readonly string[];
+  /** The updates, the oldest first. */
+  steps: readonly Step[];
+}
+
+export interface Step {
+  at: string;
+  text: string;
+}
+
+/** A reader for each format in which a status page keeps its incidents. */
+export const HISTORY_READERS = {
+  "google-cloud": readGoogleCloudHistory,
+  spacexsi: readSpaceXsiHistory,
+  statuspage: readStatuspageHistory,
+} satisfies Record<string, (body: string) => Notice[]>;
+
+export type HistoryFormat = keyof typeof HISTORY_READERS;
+
+/**
+ * Reads `/api/v2/incidents.json`, which Statuspage defined and incident.io serves too. The updates say
+ * when an incident began and ended, since a page can write one up later or resolve it twice. An
+ * incident without an impact leaves every component as it is.
+ */
+function readStatuspageHistory(body: string): Notice[] {
+  return each(record(parseJson(body), "The history").incidents, "incidents", (incident, place) => {
+    const { id, name, impact, status, components = [], incident_updates } = incident;
+    if (text(impact, `${place}.impact`) === "none") return [];
+    const updates = each(incident_updates, `${place}.incident_updates`, (update, at) => ({
+      phase: update.status,
+      at: time(update.display_at ?? update.created_at, `${at}.display_at`),
+      text: update.body,
+    }));
+    // A postmortem follows days after the end.
+    const during = inOrder(updates.filter(({ phase }) => phase !== "postmortem"));
+    const [first] = during;
+    if (first === undefined) return [];
+    const over = ["resolved", "postmortem"].includes(text(status, `${place}.status`));
+    return [
+      {
+        id: text(id, `${place}.id`),
+        title: plain(text(name, `${place}.name`)),
+        startedAt: first.at,
+        endedAt: over ? (during.at(-1)?.at ?? null) : null,
+        components: each(components, `${place}.components`, (one, at) => text(one.id, `${at}.id`)),
+        steps: written(during),
+      },
+    ];
+  }).flat();
+}
+
+/** Reads Google Cloud's `incidents.json`, which keeps the incidents that are over. */
+function readGoogleCloudHistory(body: string): Notice[] {
+  return each(parseJson(body), "incidents", (incident, place) => ({
+    id: text(incident.id, `${place}.id`),
+    title: plain(text(incident.external_desc, `${place}.external_desc`)),
+    startedAt: time(incident.begin, `${place}.begin`),
+    endedAt: incident.end ? time(incident.end, `${place}.end`) : null,
+    components: componentsIn(incident, place, [
+      "currently_affected_locations",
+      "previously_affected_locations",
+    ]),
+    steps: written(
+      inOrder(
+        each(incident.updates, `${place}.updates`, (update, at) => ({
+          at: time(update.when, `${at}.when`),
+          text: update.text,
+        })),
+      ),
+    ),
+  }));
+}
+
+const UPDATE = /<strong>([^<]+)<\/strong>\s*<\/p>\s*<h3>[^<]*<\/h3>\s*<p>(.*?)<\/p>/gs;
+
+/** Reads the feed of SpaceXSI's status page, in which every component of an incident has its own item. */
+function readSpaceXsiHistory(body: string): Notice[] {
+  const items = rssItems(body).map((item, index) => {
+    const place = `item[${String(index)}]`;
+    return {
+      id: item.one("guid"),
+      title: plain(item.one("title").replace(/^\[[^\]]*\] /, "")),
+      component: componentOf(item, place),
+      over: isOver(item, place),
+      updates: updatesOf(item, place),
+    };
+  });
+  return [...Map.groupBy(items, ({ id }) => id).values()].flatMap((group) => {
+    const [first] = group;
+    const [opening] = first?.updates ?? [];
+    if (first === undefined || opening === undefined) return [];
+    const { id, title, updates } = first;
+    return [
+      {
+        id,
+        title,
+        startedAt: opening.at,
+        endedAt: group.every(({ over }) => over) ? (updates.at(-1)?.at ?? null) : null,
+        components: group.map(({ component }) => component),
+        steps: written(updates),
+      },
+    ];
+  });
+}
+
+function updatesOf(item: RssItem, place: string): Step[] {
+  const updates = [...item.one("description").matchAll(UPDATE)].map(([, at, words = ""]) => ({
+    at: time(at, `${place}.description`),
+    text: unescaped(words),
+  }));
+  if (updates.length === 0) throw new ShapeError(`${place}.description holds no update.`);
+  return inOrder(updates);
+}
+
+const inOrder = <U extends { at: string }>(updates: U[]): U[] =>
+  updates.toSorted((a, b) => a.at.localeCompare(b.at));
+
+/** The updates that say something, as they stand on a page. */
+const written = (updates: readonly { at: string; text: unknown }[]): Step[] =>
+  updates.flatMap(({ at, text: words }) => {
+    const said = typeof words === "string" ? shortened(plain(words)) : "";
+    return said === "" ? [] : [{ at, text: said }];
+  });

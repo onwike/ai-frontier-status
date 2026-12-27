@@ -4,6 +4,7 @@ import { providerStates } from "../domain/posture.ts";
 import type { State } from "../domain/state.ts";
 import { saveFigures } from "./figures.ts";
 import { feedsOf, gatherAll, type GatherOptions } from "./gather.ts";
+import { readHistories } from "./notices.ts";
 import { saveSnapshot } from "./snapshots.ts";
 import { finishPoll, lastReadings, saveGathers, startPoll } from "./store.ts";
 
@@ -28,4 +29,5 @@ export async function poll(
   await finishPoll(db, scheduledAt, states, now);
   await saveFigures(db, [...states.keys()], scheduledAt);
   await saveSnapshot(snapshots, scheduledAt, gathers, states);
+  await readHistories(db, catalog, options);
 }

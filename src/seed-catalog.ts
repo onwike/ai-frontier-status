@@ -15,6 +15,12 @@ const awsFeed = (name: string): StatusPage => ({
   feeds: [{ format: "aws", url: `https://status.aws.amazon.com/rss/${name}.rss` }],
 });
 
+/** Statuspage and incident.io keep the incidents at the same address on every page. */
+const statuspageHistory = (page: string): NonNullable<StatusPage["history"]> => ({
+  format: "statuspage",
+  url: `${page}/api/v2/incidents.json`,
+});
+
 /** The catalog a fresh environment starts with. */
 export const SEED_CATALOG: Catalog = {
   pages: {
@@ -25,11 +31,13 @@ export const SEED_CATALOG: Catalog = {
         { format: "statuspage", url: "https://status.openai.com/api/v2/components.json" },
         { format: "incident-io", url: "https://status.openai.com/api/v1/summary" },
       ],
+      history: statuspageHistory("https://status.openai.com"),
     },
     claude: {
       url: "https://status.claude.com/",
       namedBy: source("https://platform.claude.com/docs/en/api/errors"),
       feeds: [{ format: "statuspage", url: "https://status.claude.com/api/v2/summary.json" }],
+      history: statuspageHistory("https://status.claude.com"),
     },
     "google-ai-studio": {
       url: "https://aistudio.google.com/status",
@@ -40,11 +48,13 @@ export const SEED_CATALOG: Catalog = {
       url: "https://status.cloud.google.com/",
       namedBy: source("https://docs.cloud.google.com/service-health/docs/service-health-fallback"),
       feeds: [{ format: "google-cloud", url: "https://status.cloud.google.com/incidents.json" }],
+      history: { format: "google-cloud", url: "https://status.cloud.google.com/incidents.json" },
     },
     spacexsi: {
       url: "https://status.x.ai/",
       namedBy: source("https://docs.grok.com/developers/debugging"),
       feeds: [{ format: "spacexsi", url: "https://status.x.ai/feed.xml" }],
+      history: { format: "spacexsi", url: "https://status.x.ai/feed.xml" },
     },
     deepseek: {
       url: "https://status.deepseek.com/",
@@ -57,6 +67,7 @@ export const SEED_CATALOG: Catalog = {
       url: "https://status.cohere.com/",
       namedBy: source("https://docs.cohere.com/docs/cohere-faqs"),
       feeds: [{ format: "statuspage", url: "https://status.cohere.com/api/v2/components.json" }],
+      history: statuspageHistory("https://status.cohere.com"),
     },
     perplexity: {
       url: "https://status.perplexity.com/",
@@ -65,6 +76,7 @@ export const SEED_CATALOG: Catalog = {
         { format: "statuspage", url: "https://status.perplexity.com/api/v2/components.json" },
         { format: "incident-io", url: "https://status.perplexity.com/api/v1/summary" },
       ],
+      history: statuspageHistory("https://status.perplexity.com"),
     },
     meta: {
       url: "https://dev.meta.ai/status",
@@ -97,11 +109,13 @@ export const SEED_CATALOG: Catalog = {
       feeds: [
         { format: "statuspage", url: "https://www.cloudflarestatus.com/api/v2/summary.json" },
       ],
+      history: statuspageHistory("https://www.cloudflarestatus.com"),
     },
     workos: {
       url: "https://status.workos.com/",
       namedBy: source("https://workos.com/"),
       feeds: [{ format: "statuspage", url: "https://status.workos.com/api/v2/summary.json" }],
+      history: statuspageHistory("https://status.workos.com"),
     },
   },
   providers: [

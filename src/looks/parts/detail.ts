@@ -187,11 +187,30 @@ const incidentList = ({ incidents: { shown, rest }, month }: Detail): Html =>
     }
   </section>`;
 
-const incident = ({ worst, title, who, when, length }: Detail["incidents"]["shown"][number]) =>
-  html`<li class="incident ${stateClass(worst)}">
-    <p class="incident-title">${title}</p>
-    <p class="mono meta">${who !== "" && `${who} · `}${when} · ${length}</p>
+type Entry = Detail["incidents"]["shown"][number];
+
+const incident = (entry: Entry): Html => {
+  const { id, worst, title, who, when, length, notices } = entry;
+  const head = html`<span class="incident-title">${title}</span>
+    <span class="mono meta">${who !== "" && `${who} · `}${when} · ${length}</span>`;
+  return html`<li class="incident ${stateClass(worst)}" id="${id}">
+    ${
+      notices.length === 0
+        ? html`<p>${head}</p>`
+        : html`<details>
+            <summary><span>${head}</span></summary>
+            ${notices.map((notice) => updates(notice, notices.length > 1))}
+          </details>`
+    }
   </li>`;
+};
+
+/** The updates of one notice. Its title stands above them when the incident has more than one. */
+const updates = ({ title, steps }: Entry["notices"][number], titled: boolean): Html =>
+  html` ${titled && html`<h3>${title}</h3>`}
+    <ol class="steps">
+      ${steps.map(({ time, text }) => html`<li><span class="mono">${time}</span> <span>${text}</span></li>`)}
+    </ol>`;
 
 function dependencyList(
   dependencies: Dependencies,
