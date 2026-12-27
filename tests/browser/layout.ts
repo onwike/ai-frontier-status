@@ -42,8 +42,10 @@ export const layoutFaults = (page: Page): Promise<string[]> =>
       }
     }
     for (const box of document.querySelectorAll("a, button, summary, input, section, table")) {
-      const { left, right, width, height } = box.getBoundingClientRect();
+      const { left, right } = box.getBoundingClientRect();
       if (!isShown(box) || !isFree(box)) continue;
+      // A click on the label around a control counts as one on the control.
+      const { width, height } = (box.closest("label") ?? box).getBoundingClientRect();
       const name = box.getAttribute("aria-label") ?? (box.textContent.trim() || box.tagName);
       if (right > innerWidth + 0.5 || left < -0.5) faults.push(`${name} sticks out of the window`);
       const isTarget = box.matches("a, button, summary, input");

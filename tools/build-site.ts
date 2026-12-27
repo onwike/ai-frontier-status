@@ -49,3 +49,6 @@ export async function buildSite(folder: string): Promise<void> {
   await writeFile(`${folder}/assets.json`, JSON.stringify(list));
   await writeFile(`${folder}/_headers`, HEADERS);
 }
+
+/** Writes the assets of the operations console. */
+export const buildAdmin: (folder: string) => Promise<void> = () => Promise.resolve();

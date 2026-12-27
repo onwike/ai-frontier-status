@@ -5,11 +5,27 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
   "preview_urls": false,
+  "build": { "command": "npm run build:admin" },
+  // The Worker checks every request before it hands out an asset.
+  "assets": {
+    "directory": "dist/admin",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": true,
+  },
+  "vars": { "SITE": "https://ai-frontier-status.onwike.workers.dev" },
+  "d1_databases": [{ "binding": "DB", "database_name": "ai-frontier-status" }],
+  "kv_namespaces": [{ "binding": "PAGES" }],
   "secrets": { "required": ["TEAM_DOMAIN", "POLICY_AUD"] },
   // The log holds the Worker's own messages.
   "observability": { "logs": { "enabled": true, "invocation_logs": false } },
   "env": {
-    // Preview also runs without the secrets.
-    "preview": { "secrets": { "required": [] } },
+    "preview": {
+      "vars": { "SITE": "https://ai-frontier-status-preview.onwike.workers.dev" },
+      "d1_databases": [{ "binding": "DB", "database_name": "ai-frontier-status-preview" }],
+      "kv_namespaces": [{ "binding": "PAGES", "id": "501f98e70b5d4ea68f428c505aafe33b" }],
+      // Preview also runs without the secrets.
+      "secrets": { "required": [] },
+    },
   },
 }

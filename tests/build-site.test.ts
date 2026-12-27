@@ -2,7 +2,7 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { buildSite } from "../tools/build-site.ts";
+import { buildAdmin, buildSite } from "../tools/build-site.ts";
 
 let folder = "";
 beforeAll(async () => {
@@ -40,4 +40,23 @@ test("each stylesheet brings its own fonts and asks no other site for anything",
 
 test("a browser may keep the assets for good", async () => {
   expect(await readFile(join(folder, "_headers"), "utf8")).toContain("immutable");
+});
+
+test("the console has files of its own, and none of them goes to the public site", async () => {
+  const admin = await mkdtemp(join(tmpdir(), "admin-"));
+  await buildAdmin(admin);
+  const list = JSON.parse(await readFile(join(admin, "assets.json"), "utf8")) as Record<
+    string,
+    Record<string, string>
+  >;
+  expect(Object.keys(list)).toEqual(["console"]);
+  const names = Object.values(list.console ?? {}).map((address) =>
+    address.slice("/assets/".length),
+  );
+  expect(names.map((name) => name.split(".")[1])).toEqual(["css", "svg", "js"]);
+  const ofSite = await readdir(join(folder, "assets"));
+  const [style = "", , script = ""] = names;
+  expect(await readdir(join(admin, "assets"))).toEqual(expect.arrayContaining(names));
+  expect([style, script].filter((name) => ofSite.includes(name))).toEqual([]);
+  await rm(admin, { recursive: true, force: true });
 });

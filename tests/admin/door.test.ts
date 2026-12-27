@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { CHANGES } from "../../src/admin/changes.ts";
 import * as entry from "../../src/admin/index.ts";
 import config from "../../wrangler.admin.jsonc?raw";
 import {
@@ -12,6 +13,7 @@ import {
   tokenOf,
   type Key,
 } from "./access.ts";
+import { ENV, visit } from "./visit.ts";
 
 let key: Key;
 let asked: string[];
@@ -29,12 +31,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const visit = (token: string | null, path = "/", init: RequestInit = {}, door = DOOR) => {
-  const headers = new Headers(init.headers);
-  if (token !== null) headers.set("Cf-Access-Jwt-Assertion", token);
-  const request = new Request(`https://admin.example.com${path}`, { ...init, headers });
-  return entry.default.fetch(request as never, door);
-};
 const statusOf = async (...visited: Parameters<typeof visit>) => (await visit(...visited)).status;
 
 test("the entry file exports the handler alone", () => {
@@ -46,23 +42,27 @@ test("the configuration names the secrets of the door and keeps no log of single
   expect(config).toContain('"logs": { "enabled": true, "invocation_logs": false }');
 });
 
-test("a valid token opens the door", async () => {
-  expect(await statusOf(await tokenOf(key))).toBe(404);
-  expect(await statusOf(await tokenOf(key, { aud: DOOR.POLICY_AUD }))).toBe(404);
+test("the configuration sends every request through the Worker, assets included", () => {
+  expect(config).toContain('"run_worker_first": true');
 });
 
-describe("without a valid token every path answers 403 with an empty body", () => {
-  test.each(["/", "/nowhere", "/assets/style.css"])("%s", async (path) => {
-    for (const method of ["GET", "HEAD", "POST", "DELETE"]) {
-      const response = await visit(null, path, { method });
-      expect([response.status, await response.text()]).toEqual([403, ""]);
-    }
-  });
+test("a valid token opens the door", async () => {
+  expect(await statusOf(await tokenOf(key))).toBe(200);
+  expect(await statusOf(await tokenOf(key, { aud: DOOR.POLICY_AUD }))).toBe(200);
+});
 
-  test("a header that names a person changes nothing", async () => {
-    const headers = { "Cf-Access-Authenticated-User-Email": OWNER };
-    expect(await statusOf(null, "/", { headers })).toBe(403);
-    expect(asked).toEqual([]);
+describe("without a valid token every address answers 403 with an empty body", () => {
+  const ADDRESSES = ["/", "/nowhere", "/assets/console.css", ...Object.keys(CHANGES)];
+
+  test.each(ADDRESSES)("%s, also with a header that names a person", async (path) => {
+    const files = vi.spyOn(ENV.ASSETS, "fetch");
+    for (const headers of [{}, { "Cf-Access-Authenticated-User-Email": OWNER }]) {
+      for (const method of ["GET", "HEAD", "POST", "DELETE"]) {
+        const response = await visit(null, path, { method, headers });
+        expect([response.status, await response.text()]).toEqual([403, ""]);
+      }
+    }
+    expect([...asked, ...files.mock.calls]).toEqual([]);
   });
 });
 
@@ -117,8 +117,8 @@ describe("the door stays closed for", () => {
   });
 
   test.each(["", undefined])("everyone while the audience is %j", async (aud) => {
-    const door = { ...DOOR, POLICY_AUD: aud } as typeof DOOR;
-    expect(await statusOf(await tokenOf(key, { aud }), "/", {}, door)).toBe(403);
+    const env = { ...ENV, POLICY_AUD: aud } as typeof ENV;
+    expect(await statusOf(await tokenOf(key, { aud }), "/", {}, env)).toBe(403);
   });
 });
 
@@ -126,11 +126,11 @@ describe("the team's keys", () => {
   test("are read once, and again for an id that nobody knows", async () => {
     const [first, second] = [await makeKey("second"), await makeKey("third")];
     asked = await publishKeys(first);
-    for (let turn = 0; turn < 3; turn += 1) expect(await statusOf(await tokenOf(first))).toBe(404);
+    for (let turn = 0; turn < 3; turn += 1) expect(await statusOf(await tokenOf(first))).toBe(200);
     expect(asked).toEqual([`${DOOR.TEAM_DOMAIN}/cdn-cgi/access/certs`]);
     asked = await publishKeys(first, second);
-    expect(await statusOf(await tokenOf(second))).toBe(404);
-    expect(await statusOf(await tokenOf(first))).toBe(404);
+    expect(await statusOf(await tokenOf(second))).toBe(200);
+    expect(await statusOf(await tokenOf(first))).toBe(200);
     expect(asked).toHaveLength(1);
     expect(await statusOf(await tokenOf(await makeKey("fourth")))).toBe(403);
     expect(asked).toHaveLength(2);
@@ -143,21 +143,31 @@ describe("the team's keys", () => {
     vi.stubGlobal("fetch", () => Promise.reject(new Error("The connection failed.")));
     expect(await statusOf(await tokenOf(late))).toBe(403);
     await publishKeys(late);
-    expect(await statusOf(await tokenOf(late))).toBe(404);
+    expect(await statusOf(await tokenOf(late))).toBe(200);
   });
 });
 
 test("every answer has the headers of the public pages, the policy in force and no copy anywhere", async () => {
-  for (const token of [null, await tokenOf(key)]) {
-    expect(Object.fromEntries((await visit(token)).headers)).toEqual({
-      "content-type": "text/html; charset=utf-8",
+  const token = await tokenOf(key);
+  const answers = [
+    [await visit(null), 403, "text/html; charset=utf-8"],
+    [await visit(token), 200, "text/html; charset=utf-8"],
+    [await visit(token, "/assets/console.css"), 200, "text/css; charset=utf-8"],
+    [await visit(token, "/assets/nothing.css"), 404, "text/html; charset=utf-8"],
+    [await visit(token, "/nowhere"), 404, "text/html; charset=utf-8"],
+    [await visit(token, "/look", { method: "POST" }), 403, "text/html; charset=utf-8"],
+  ] as const;
+  for (const [answer, status, type] of answers) {
+    expect(answer.status).toBe(status);
+    expect(Object.fromEntries(answer.headers)).toEqual({
+      "content-type": type,
       "cache-control": "no-store",
       "content-security-policy":
         "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
       "strict-transport-security": "max-age=31536000; includeSubDomains",
       "x-content-type-options": "nosniff",
       "x-robots-tag": "noindex",
-      "referrer-policy": "no-referrer",
+      "referrer-policy": "same-origin",
       "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
       "cross-origin-opener-policy": "same-origin",
     });

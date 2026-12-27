@@ -39,7 +39,7 @@ export default defineConfig({
           include: ["tests/browser/**/*.test.ts"],
           // A look's own parts have a file under its name.
           exclude: looks.flatMap((other) =>
-            other === look ? [] : `tests/browser/${other}.test.ts`,
+            other === look ? [] : `tests/browser/${other}*.test.ts`,
           ),
           provide: { look },
           testTimeout: 60_000,

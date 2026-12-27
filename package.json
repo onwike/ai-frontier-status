@@ -13,7 +13,8 @@
     "speed": "node tests/browser/speed.ts",
     "check": "npm run typecheck && npm run lint && npm test",
     "readme": "node tools/bin/readme.ts",
-    "build:site": "node tools/bin/build-site.ts"
+    "build:site": "node tools/bin/build-site.ts",
+    "build:admin": "node tools/bin/build-admin.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.13.2",

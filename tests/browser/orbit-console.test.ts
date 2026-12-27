@@ -1,0 +1,95 @@
+import type { Page } from "playwright-core";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { OWNER } from "../admin/access.ts";
+import { openConsole, type Console } from "./console.ts";
+import { scan, spacingFaults } from "./scan.ts";
+
+let site: Console;
+beforeAll(async () => {
+  site = await openConsole();
+});
+beforeEach(async () => {
+  await site.query("DELETE FROM settings");
+  await site.query("DELETE FROM audit");
+});
+afterEach(() => site.leave());
+afterAll(() => site.close());
+
+const look = (page: Page, name: string) => page.getByRole("radio", { name });
+const confirmation = (page: Page) => page.getByRole("status");
+const CONFIRMED = "Orbit is on, and visitors will see it in about two minutes.";
+const changes = () => site.query("SELECT who, name, new FROM audit");
+const TO_ORBIT = [{ who: OWNER, name: "look", new: '"orbit"' }];
+
+test("a scan finds no fault at any width in either theme", async () => {
+  const { page, problems } = await site.visit({ reducedMotion: "reduce" });
+  await look(page, "Orbit").check();
+  await page.getByText(CONFIRMED).waitFor();
+  expect([...(await scan(page)), ...problems]).toEqual([]);
+});
+
+test("the console still fits when a reader spaces the text out", async () => {
+  const { page } = await site.visit({ reducedMotion: "reduce" });
+  expect(await spacingFaults(page)).toEqual([]);
+});
+
+describe("the look", () => {
+  test("changes in place, and a screen reader hears it", async () => {
+    const { page, problems } = await site.visit();
+    await page.evaluate(() => void Object.assign(window, { marked: true }));
+    expect(await look(page, "Chart").isChecked()).toBe(true);
+    expect(await confirmation(page).textContent()).toBe("");
+
+    await look(page, "Chart").press("ArrowRight");
+
+    await expect.poll(() => confirmation(page).textContent()).toBe(CONFIRMED);
+    expect(await look(page, "Orbit").isChecked()).toBe(true);
+    expect(await page.evaluate(() => document.activeElement?.getAttribute("value"))).toBe("orbit");
+    expect(await page.evaluate(() => "marked" in window)).toBe(true);
+    expect(await changes()).toEqual(TO_ORBIT);
+    expect(problems).toEqual([]);
+  });
+
+  test("goes back to the one that is on when a change doesn't go through", async () => {
+    const { page } = await site.visit();
+    await page.route("**/look", (route) => route.fulfill({ status: 500 }));
+    await look(page, "Orbit").check();
+    await expect.poll(() => look(page, "Chart").isChecked()).toBe(true);
+    expect(await changes()).toEqual([]);
+  });
+
+  test("changes without a script, with a key", async () => {
+    const { page } = await site.visit({ javaScriptEnabled: false });
+    await look(page, "Orbit").check();
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByText(CONFIRMED).waitFor();
+    expect(new URL(page.url()).hash).toBe("#look");
+    expect(await look(page, "Orbit").isChecked()).toBe(true);
+    expect(await changes()).toEqual(TO_ORBIT);
+  });
+});
+
+test("the console gives its times in the reader's own zone", async () => {
+  await site.query(
+    `INSERT INTO audit (at, who, name, old, new)
+     VALUES ('2026-12-17T18:00:00.000Z', 'x', 'look', '"orbit"', '"chart"')`,
+  );
+  const { page } = await site.visit({ timezoneId: "Asia/Tokyo" });
+  await page.getByText("Last changed Dec 18 at 3:00 AM, from Orbit to Chart.").waitFor();
+});
+
+test("with a script the console needs no key, and without one it has no theme to choose", async () => {
+  const keys = async (javaScriptEnabled: boolean) => {
+    const { page } = await site.visit({ javaScriptEnabled, colorScheme: "light" });
+    return { page, names: await page.getByRole("button").evaluateAll(namesOf) };
+  };
+  const namesOf = (all: Element[]) =>
+    all.map((one) => one.getAttribute("aria-label") ?? one.textContent.trim());
+  expect((await keys(false)).names).toEqual(["Save"]);
+  const { page, names } = await keys(true);
+  expect(names).toEqual(["Day theme", "Night theme", "System theme"]);
+  await page.getByRole("button", { name: "Night theme" }).click();
+  await page.reload();
+  const scheme = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+  expect(scheme).toBe("dark");
+});
