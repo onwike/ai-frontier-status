@@ -1,8 +1,8 @@
-import type { SendClass } from "../domain/sends.ts";
-import type { Settings } from "../domain/settings.ts";
+import { DAILY_BUDGET, type SendClass } from "../domain/sends.ts";
+import { DIGEST_HOURS, type Settings } from "../domain/settings.ts";
 import { COPY } from "./copy.ts";
-import { MINUTE_MS } from "./figures.ts";
-import { dateOf, timeOf, type Reader } from "./time.ts";
+import { HOUR_MS, MINUTE_MS } from "./figures.ts";
+import { atOf, dateOf, timeOf, type Reader } from "./time.ts";
 
 /** A change of a setting, as the audit has it. */
 export interface SettingChange {
@@ -82,16 +82,7 @@ export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => (
     on: data.settings[id],
     locked: id === "real-requests",
   })),
-  email: {
-    testAlarm: "",
-    rules: "",
-    digestHours: [],
-    sent: 0,
-    limit: 0,
-    line: "",
-    budgets: [],
-    lastPing: "",
-  },
+  email: emailOf(data, reader),
 });
 
 function lookOf(
@@ -112,5 +103,43 @@ function lookOf(
       nameOf(lookChange.old),
       nameOf(lookChange.new),
     ),
+  };
+}
+
+/** The classes of emails in the order of their table, each budget with everything that comes out of it. */
+const BUDGETS: readonly (readonly [keyof typeof DAILY_BUDGET, ...SendClass[]])[] = [
+  ["alarm"],
+  ["contact", "test alarm"],
+  ["held contact"],
+  ["catalog"],
+  ["log scan"],
+];
+
+const sum = (counts: readonly number[]): number => counts.reduce((all, count) => all + count, 0);
+
+function emailOf(
+  { settings, testAlarm, sent, pingedAt }: ConsoleData,
+  reader: Reader,
+): ConsolePage["email"] {
+  const { email } = WORDS;
+  const when = (time: string) => atOf(new Date(time), reader);
+  const today = sum(Object.values(sent));
+  const limit = sum(Object.values(DAILY_BUDGET));
+  return {
+    testAlarm: testAlarm === null ? "" : email.testAlarm(when(testAlarm.at), testAlarm.outcome),
+    rules: email.rules(limit),
+    digestHours: DIGEST_HOURS.map((hour) => ({
+      hour,
+      name: email.hour(timeOf(new Date(hour * HOUR_MS), { ...reader, zone: "UTC" })),
+      on: hour === settings["digest-hour"],
+    })),
+    sent: today,
+    limit,
+    line: email.sent(today, limit),
+    budgets: BUDGETS.map((classes) => ({
+      budget: DAILY_BUDGET[classes[0]],
+      classes: classes.map((kind) => ({ name: email.classes[kind], sent: sent[kind] ?? 0 })),
+    })),
+    lastPing: pingedAt === null ? "" : email.lastPing(when(pingedAt)),
   };
 }

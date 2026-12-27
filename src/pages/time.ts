@@ -51,6 +51,10 @@ export const sinceOf = (at: Date, reader: Reader): string =>
 export const whenOf = (at: Date, reader: Reader): string =>
   isToday(at, reader) ? `${timeOf(at, reader)} today` : dateAndTimeOf(at, reader);
 
+/** "at 1:14 PM", or "Dec 3 at 11:05 AM" when that isn't today. */
+export const atOf = (at: Date, reader: Reader): string =>
+  `${isToday(at, reader) ? "" : `${dateOf(at, reader)} `}at ${timeOf(at, reader)}`;
+
 const isToday = (at: Date, reader: Reader): boolean =>
   fullDate(at, reader) === fullDate(reader.now, reader);
 const fullDate = inWords({ year: "numeric", month: "numeric", day: "numeric" });

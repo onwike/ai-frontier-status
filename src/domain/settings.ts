@@ -4,10 +4,12 @@ export const DEFAULTS = {
   summaries: true,
   "real-requests": false,
   "alarm-emails": true,
+  /** In New York. */
   "digest-hour": 8,
 };
 
-export const DIGEST_HOURS: readonly number[] = [];
+/** The hours that the digest can go out at. After the last one, the mail service has the next day. */
+export const DIGEST_HOURS = Array.from({ length: 19 }, (_, hour) => hour);
 
 export type Settings = typeof DEFAULTS;
 export type Setting = keyof Settings;

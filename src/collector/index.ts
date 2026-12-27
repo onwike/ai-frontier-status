@@ -22,6 +22,7 @@ import { expireRows } from "./retention.ts";
 import { expireSnapshots } from "./snapshots.ts";
 import { publishSpending } from "./spending-figures.ts";
 import { summarize, type Models } from "./summarize.ts";
+import { sendTestAlarm } from "./test-alarm.ts";
 import { watch } from "./watchdog.ts";
 
 export interface Env extends BillSecrets, ModelSecrets {
@@ -78,18 +79,21 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
   ],
 };
 
+const options: GatherOptions = {
+  fetch: (url, init) => fetch(url, init),
+  now: () => new Date(),
+};
+
+/** What the operations console calls, over a service binding. */
 export class Alarms extends WorkerEntrypoint<Env> {
-  sendTestAlarm(): Promise<void> {
-    return Promise.resolve();
+  async sendTestAlarm(): Promise<void> {
+    const { DB, RESEND_API_KEY: apiKey, CONTACT_TO: recipient } = this.env;
+    await sendTestAlarm(DB, { fetch: options.fetch, apiKey, recipient }, options.now());
   }
 }
 
 export default {
   async scheduled({ cron, scheduledTime }, env) {
-    const options = {
-      fetch: (url: string, init: RequestInit) => fetch(url, init),
-      now: () => new Date(),
-    };
     if (cron === WATCHDOG_CRON) {
       await runWatchdog(env, options);
       return;

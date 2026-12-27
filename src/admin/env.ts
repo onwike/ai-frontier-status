@@ -8,4 +8,6 @@ export interface Env extends Door {
   ASSETS: Fetcher;
   /** The address of the public site. */
   SITE: string;
+  /** The part of the collector that sends a test alarm. */
+  COLLECTOR: { sendTestAlarm: () => Promise<void> };
 }
