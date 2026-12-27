@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { saveDays } from "../../src/collector/days.ts";
 import type { Gather } from "../../src/collector/gather.ts";
-import { expireRows, KEEP_DAYS } from "../../src/collector/retention.ts";
+import { expireRows } from "../../src/collector/retention.ts";
 import { expireSnapshots, saveSnapshot } from "../../src/collector/snapshots.ts";
 import { finishPoll, startPoll } from "../../src/collector/store.ts";
 import type { State } from "../../src/domain/state.ts";
@@ -62,27 +62,63 @@ test("the history of one product is read without the others", async () => {
 });
 
 describe("the record of single polls", () => {
-  const left = () =>
-    rows("SELECT (SELECT count(*) FROM polls) AS polls, (SELECT count(*) FROM states) AS states");
-  const late = after((KEEP_DAYS + 1) * DAY);
+  const left = async () => {
+    const tables = ["polls", "gathers", "states", "probes"];
+    const counts = tables.map((table) => `(SELECT count(*) FROM ${table}) AS ${table}`);
+    return (await rows(`SELECT ${counts.join(", ")}`))[0];
+  };
+  const late = after(31 * DAY);
 
   test("goes after 30 days, and the day's figures stay", async () => {
     await pollsOf(0, 10, () => "Operational");
+    await DB.batch(
+      [
+        "INSERT INTO gathers SELECT scheduled_at, 'https://example.com', scheduled_at, 'read', '' FROM polls",
+        "INSERT INTO probes SELECT scheduled_at, 'acme/api', 200, '{}', 12 FROM polls",
+      ].map((query) => DB.prepare(query)),
+    );
     await saveDays(DB, late);
-    await expireRows(DB, after(KEEP_DAYS * DAY));
-    expect(await left()).toEqual([{ polls: 2, states: 2 }]);
+    await expireRows(DB, after(30 * DAY));
+    expect(await left()).toEqual({ polls: 2, gathers: 2, states: 2, probes: 2 });
     await expireRows(DB, late);
-    expect(await left()).toEqual([{ polls: 0, states: 0 }]);
+    expect(await left()).toEqual({ polls: 0, gathers: 0, states: 0, probes: 0 });
     expect(await days()).toHaveLength(1);
   });
 
   test("keeps the states of a day that has no figures yet", async () => {
     await pollsOf(0, 10, () => "Operational");
     await expireRows(DB, late);
-    expect(await left()).toMatchObject([{ states: 2 }]);
+    expect(await left()).toMatchObject({ states: 2 });
     await saveDays(DB, late);
     expect(await days()).toEqual([{ day: "2026-12-27", normal: 20, known: 20 }]);
   });
+});
+
+test("the record of alarms, digests, emails and neurons goes after 90 days", async () => {
+  const day = "2026-12-27";
+  await DB.batch(
+    [
+      `INSERT INTO digests (day, closed_at) VALUES ('${day}', '${day}T13:00:00.000Z'), ('2026-12-28', '2026-12-28T13:00:00.000Z')`,
+      `INSERT INTO alarms VALUES ('stale source', 'cleared', '${day}T07:00:00.000Z', '${day}T08:00:00.000Z', '${day}')`,
+      `INSERT INTO alarms VALUES ('stale source', 'open', '${day}T07:00:00.000Z', NULL, '2026-12-28')`,
+      `INSERT INTO sends VALUES ('${day}', 'alarm', 1)`,
+      `INSERT INTO neurons VALUES ('${day}', 10)`,
+    ].map((query) => DB.prepare(query)),
+  );
+  const left = async () => {
+    const queries = [
+      "day FROM digests",
+      "subject FROM alarms",
+      "day FROM sends",
+      "day FROM neurons",
+    ];
+    const found = await Promise.all(queries.map((query) => rows<object>(`SELECT ${query}`)));
+    return found.map((entries) => entries.map((entry) => Object.values(entry)[0] as string));
+  };
+  await expireRows(DB, after(90 * DAY));
+  expect(await left()).toEqual([[day, "2026-12-28"], ["cleared", "open"], [day], [day]]);
+  await expireRows(DB, after(92 * DAY));
+  expect(await left()).toEqual([["2026-12-28"], ["open"], [], []]);
 });
 
 describe("snapshots", () => {
@@ -115,7 +151,7 @@ describe("snapshots", () => {
     await save(midnight, "Operational");
     await save(after(5 * MINUTE), "Down");
     await save(after(DAY), "Operational");
-    await expireSnapshots(SNAPSHOTS, after(KEEP_DAYS * DAY + 10 * MINUTE));
+    await expireSnapshots(SNAPSHOTS, after(30 * DAY + 10 * MINUTE));
     expect(await keys()).toEqual([
       "quiet/2026-12-28T00:00:00.000Z.json.gz",
       "trouble/2026-12-27T00:05:00.000Z.json.gz",
