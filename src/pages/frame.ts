@@ -1,4 +1,4 @@
-import type { Rated } from "../domain/posture.ts";
+import type { State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import { boardAt, type PageData } from "./data.ts";
 import { dateAndTimeOf, pollLine, type Reader } from "./time.ts";
@@ -22,7 +22,7 @@ export interface Frame {
     code: string;
     name: string;
     hint: string;
-    state: Rated | null;
+    state: State | null;
   }[];
   /** "Jane Doe builds and runs this board.", or nothing without a name. */
   builder: string;
@@ -77,19 +77,15 @@ export const PAGES: readonly {
   { href: "/contact", name: COPY.contact.name, code: "CT", places: ["bar", "search", "foot"] },
 ];
 
+const linked = (place: (typeof PAGES)[number]["places"][number]) =>
+  PAGES.filter(({ places }) => places.includes(place));
+
 export function frameOf(
   data: PageData,
   reader: Reader,
   site: { owner: Owner; version: Version | undefined },
   page: Address,
 ): Frame {
-  const board = boardAt(data, reader.now);
-  const providers = data.catalog.providers.map(({ id, code, name }) => {
-    const state = board.providers.get(id) ?? "Unknown";
-    return { href: `/${id}`, code, name, hint: state, state };
-  });
-  const linked = (place: (typeof PAGES)[number]["places"][number]) =>
-    PAGES.filter(({ places }) => places.includes(place));
   return {
     title: `${COPY.site}: ${page.name}`,
     zone: reader.zone,
@@ -101,21 +97,40 @@ export function frameOf(
       name,
       current: href === page.path ? "page" : href === page.section ? "true" : null,
     })),
-    search: [
-      ...providers,
-      ...linked("search").map(({ href, code, name }) => ({
-        href,
-        code,
-        name,
-        hint: "Page",
-        state: null,
-      })),
-    ],
+    search: everyPage(data, reader),
     builder: site.owner.name ? COPY.builder(site.owner.name) : "",
     links: [...linked("foot").map(({ href, name }) => ({ href, name })), ...profilesOf(site.owner)],
     documents: linked("documents").map(({ href, name }) => ({ href, name })),
     build: buildLines(site.version, reader),
   };
+}
+
+/** Every page of the site for the search, first the providers and the pages with a place in it. */
+function everyPage(data: PageData, reader: Reader): Frame["search"] {
+  const { providers, platforms } = data.catalog;
+  const board = boardAt(data, reader.now);
+  const pages = [...linked("search"), ...PAGES.filter(({ places }) => !places.includes("search"))];
+  const entry = (path: string, code: string, name: string, state: State = "Unknown") => ({
+    href: `/${path}`,
+    code,
+    name,
+    hint: state,
+    state,
+  });
+  return [
+    ...providers.map(({ id, code, name }) => entry(id, code, name, board.providers.get(id))),
+    ...pages.map(({ href, code, name }) => ({ href, code, name, hint: "Page", state: null })),
+    ...providers.flatMap(({ id, code, name, products }) =>
+      products.map((product) => {
+        const reference = `${id}/${product.id}`;
+        const { state } = board.products.get(reference) ?? {};
+        return entry(reference, code, `${name} / ${product.name}`, state);
+      }),
+    ),
+    ...platforms.map(({ id, code, name }) =>
+      entry(`platforms/${id}`, code, name, board.platforms.get(id)),
+    ),
+  ];
 }
 
 /** Where the owner and the code can be found. */
