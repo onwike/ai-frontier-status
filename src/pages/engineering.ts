@@ -1,9 +1,11 @@
 import type { Catalog } from "../domain/catalog.ts";
+import { WINDOW_DAYS } from "../domain/reliability.ts";
 import type { ReportedState } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
-import type { EngineeringData, Run } from "./engineering-data.ts";
-import { MINUTE_MS } from "./figures.ts";
-import { sinceOf, type Reader } from "./time.ts";
+import type { Accuracy, EngineeringData, Reliability, Run } from "./engineering-data.ts";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "./figures.ts";
+import { capitalized, listed } from "./sentences.ts";
+import { dateAndTimeOf, sinceOf, type Reader } from "./time.ts";
 
 const LINES = COPY.engineering;
 
@@ -89,7 +91,19 @@ const lineOf = (text: string, record: keyof EngineeringData | null): Line =>
       record !== null && index % 2 === 1 ? { text: part, source: recordAt(record) } : part,
     );
 
+const statOf = (
+  name: string,
+  text: string | null,
+  record: keyof EngineeringData,
+  state: ReportedState | null = null,
+): Stat => ({
+  name,
+  value: text === null ? COPY.noData : { text, source: recordAt(record) },
+  state,
+});
+
 const counted = (count: number): string => count.toLocaleString("en-US");
+const inPercent = (value: number, decimals: number): string => `${value.toFixed(decimals)}%`;
 
 export function engineeringPage(
   data: EngineeringData | null,
@@ -97,14 +111,101 @@ export function engineeringPage(
   reader: Reader,
 ): EngineeringPage {
   return {
-    stats: [],
-    reliability: null,
+    stats: data === null ? [] : statsOf(data.reliability),
+    reliability: data && reliabilityOf(data.reliability, reader),
     stages: stagesOf(data?.runs.parts ?? {}, catalog, reader),
     rules: LINES.handling.rules.map(({ title, text }) => ({
       title,
       text: lineOf(text, data && "runs"),
     })),
-    accuracy: null,
+    accuracy: data && accuracyOf(data.accuracy, reader),
+  };
+}
+
+function statsOf({ polls, targetPercent }: Reliability): Stat[] {
+  const { onTimePercent: onTime, typicalSeconds: typical, run, missed } = polls;
+  const { stats } = LINES;
+  const isMet = onTime !== null && onTime >= targetPercent;
+  return [
+    statOf(
+      stats.onTime,
+      onTime === null ? null : inPercent(onTime, 1),
+      "reliability",
+      isMet ? "Operational" : null,
+    ),
+    statOf(stats.run, counted(run), "reliability"),
+    statOf(stats.typical, typical === null ? null : `${typical.toFixed(1)} s`, "reliability"),
+    statOf(stats.missed, counted(missed), "reliability", missed > 0 ? "Down" : null),
+  ];
+}
+
+function reliabilityOf(data: Reliability, reader: Reader): ReliabilityPart {
+  const { errorBudget: budget, freshness, polls } = data;
+  const target = `${String(data.targetPercent)}%`;
+  const { reliability: lines } = LINES;
+  return {
+    target: lineOf(lines.target(target), "reliability"),
+    timing: polls.expected === 0 ? null : timingOf(data, reader),
+    budget:
+      polls.expected === 0
+        ? null
+        : {
+            share: budget.spent ? 1 : budget.used / Math.max(1, budget.allowed),
+            state: budget.spent ? "Down" : "Degraded",
+            line: lineOf(lines.used(counted(budget.used), counted(budget.allowed)), "reliability"),
+          },
+    policy: lineOf(lines.policy(target, counted(budget.allowedInFullWindow)), "reliability"),
+    freshness:
+      freshness.percent === null
+        ? null
+        : {
+            share: freshness.percent / 100,
+            state: "Operational",
+            line: lineOf(lines.fresh(inPercent(freshness.percent, 2)), "reliability"),
+          },
+    alarms: data.alarms.map(({ kind, subject, raisedAt, clearedAt }) => ({
+      kind: capitalized(kind),
+      subject,
+      raised: dateAndTimeOf(new Date(raisedAt), reader),
+      cleared: clearedAt === null ? lines.open : dateAndTimeOf(new Date(clearedAt), reader),
+    })),
+  };
+}
+
+function timingOf({ window, hours, polls }: Reliability, reader: Reader): Timing {
+  const troubled = new Map(hours.map((hour) => [Date.parse(hour.from), hour]));
+  const clock = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    hourCycle: "h23",
+    timeZone: reader.zone,
+  });
+  const [from, to] = [Date.parse(window.from), Date.parse(window.to)];
+  const dates: string[] = [];
+  const cells: Record<Outcome, { day: number; hour: number }[]> = {
+    onTime: [],
+    late: [],
+    missed: [],
+  };
+  const start = Math.floor((to - WINDOW_DAYS * DAY_MS) / HOUR_MS) * HOUR_MS;
+  for (let at = start; at < to; at += HOUR_MS) {
+    const [date = "", hour] = clock.format(at).split(", ");
+    if (dates.at(-1) !== date) dates.push(date);
+    if (at + HOUR_MS <= from) continue;
+    const { late = 0, missed = 0 } = troubled.get(at) ?? {};
+    const outcome = missed > 0 ? "missed" : late > 0 ? "late" : "onTime";
+    cells[outcome].push({ day: dates.length - 1, hour: Number(hour) });
+  }
+  return {
+    days: dates.length,
+    cells,
+    dates: [0, 0.5, 1].map((share) => dates[Math.floor(share * (dates.length - 1))] ?? ""),
+    summary: LINES.reliability.timingSummary(counted(polls.late), counted(polls.missed)),
+    rows: hours.map(({ from: hour, late, missed }) => ({
+      time: dateAndTimeOf(new Date(hour), reader),
+      value: LINES.reliability.troubled(counted(late), counted(missed)),
+    })),
   };
 }
 
@@ -151,4 +252,25 @@ function runOf({ succeededAt, limitMinutes, off }: Run, reader: Reader) {
     ? (["Degraded", lines.overdue] as const)
     : (["Operational", lines.succeeded] as const);
   return { state, text: { text: `${sinceOf(at, reader)} · ${word}`, source: recordAt("runs") } };
+}
+
+function accuracyOf({ probes, cascades }: Accuracy, reader: Reader) {
+  const { accuracy: lines } = LINES;
+  const { agreementPercent: agreement, disagreements } = probes;
+  const said = (confirmed: boolean | null) =>
+    confirmed === null ? COPY.noData : confirmed ? lines.yes : lines.no;
+  return {
+    stats: [
+      statOf(lines.agreement, agreement === null ? null : inPercent(agreement, 2), "accuracy"),
+      statOf(lines.flagged, counted(cascades.flagged), "accuracy"),
+      statOf(lines.confirmed, counted(cascades.confirmed), "accuracy"),
+      statOf(lines.disagreements, counted(disagreements), "accuracy"),
+    ],
+    cascades: cascades.list.map(({ startedAt, platform, providers, confirmed }) => [
+      dateAndTimeOf(new Date(startedAt), reader),
+      platform,
+      listed(providers),
+      said(confirmed),
+    ]),
+  };
 }
