@@ -1,0 +1,4 @@
+/.github/ @onwike
+/config/pii-allowlist.json @onwike
+wrangler.jsonc @onwike
+wrangler.*.jsonc @onwike
