@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { costOfNeurons, costOfTokens, TOKEN_PRICES } from "../../src/domain/prices.ts";
+import { costOfNeurons, costOfTokens, highestCost, TOKEN_PRICES } from "../../src/domain/prices.ts";
 import {
   DOLLAR,
   isCurrent,
@@ -103,6 +103,14 @@ describe("The tokens of a model", () => {
 
   test("cost Infinity without a price", () => {
     expect(costOfTokens("another-model", { in: 1, out: 1 })).toBe(Infinity);
+  });
+
+  test("cost at the most their price, or the fee for a request that breaks the rules", () => {
+    const tokens = { in: 1_000, out: 256 };
+    expect(highestCost("gpt-6-luna", tokens)).toBe(228_000);
+    expect(highestCost("grok-4.3", tokens)).toBe(5 * CENT);
+    expect(highestCost("grok-4.3", { in: 1_000_000, out: 0 })).toBe(125 * CENT);
+    expect(highestCost("another-model", tokens)).toBe(Infinity);
   });
 
   test("have prices above zero, from a page that lists them", () => {

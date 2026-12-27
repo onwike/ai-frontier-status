@@ -5,27 +5,37 @@ import { each, parseJson, record, type Fields } from "./shape.ts";
 export interface ModelAnswer {
   text: string;
   tokens: Tokens | null;
+  /** What the answer says that it cost, in billionths of a dollar, or null when it doesn't. */
+  nanos: number | null;
 }
 
 /** Reads an answer of the Responses API, which several providers share. */
 export function readResponse(body: string): ModelAnswer {
   const { output, usage } = answerIn(body);
   const { input_tokens: input, total_tokens: total } = fieldsOf(usage);
-  return { text: textOf(output, "output", "message"), tokens: tokensUpTo(total, input) };
+  return {
+    text: textOf(output, "output", "message"),
+    tokens: tokensUpTo(total, input),
+    nanos: null,
+  };
 }
 
 /** Reads an answer of Google's Interactions API. */
 export function readInteraction(body: string): ModelAnswer {
   const { steps, usage } = answerIn(body);
   const { total_input_tokens: input, total_tokens: total } = fieldsOf(usage);
-  return { text: textOf(steps, "steps", "model_output"), tokens: tokensUpTo(total, input) };
+  return {
+    text: textOf(steps, "steps", "model_output"),
+    tokens: tokensUpTo(total, input),
+    nanos: null,
+  };
 }
 
 /** Reads an answer of Anthropic's Messages API. */
 export function readMessage(body: string): ModelAnswer {
   const { content, usage } = answerIn(body);
   const { input_tokens: input, output_tokens: output } = fieldsOf(usage);
-  return { text: textIn(content, "content"), tokens: tokensOf(input, output) };
+  return { text: textIn(content, "content"), tokens: tokensOf(input, output), nanos: null };
 }
 
 /** Reads an answer of Cohere's chat API, which names the tokens that it bills. */
@@ -33,7 +43,7 @@ export function readChat(body: string): ModelAnswer {
   const { message, usage } = answerIn(body);
   const { content } = record(message, "message");
   const { input_tokens: input, output_tokens: output } = fieldsOf(fieldsOf(usage)["billed_units"]);
-  return { text: textIn(content, "message.content"), tokens: tokensOf(input, output) };
+  return { text: textIn(content, "message.content"), tokens: tokensOf(input, output), nanos: null };
 }
 
 const answerIn = (body: string): Fields => record(parseJson(body), "The answer");

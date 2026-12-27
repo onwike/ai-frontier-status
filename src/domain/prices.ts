@@ -69,3 +69,6 @@ export function costOfTokens(model: string, tokens: Tokens): number {
   if (price === undefined) return Infinity;
   return Math.round((tokens.in * price.in + tokens.out * price.out) * (DOLLAR / 1_000_000));
 }
+
+/** The most that a request can cost which takes no more than the given tokens. */
+export const highestCost = costOfTokens;
