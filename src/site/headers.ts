@@ -33,6 +33,12 @@ export const FILE_HEADERS = {
   ...COMMON,
 } as const;
 
+/** The headers of the sitemap. Chrome shows an XML file with styles and pictures that it adds. */
+export const SITEMAP_HEADERS = {
+  ...FILE_HEADERS,
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+} as const;
+
 /** The headers of a page, with those of the contact Worker's answer on top. */
 export function pageHeaders(robots: string, own = new Headers()): Headers {
   const headers = new Headers({ ...HEADERS, "X-Robots-Tag": robots });

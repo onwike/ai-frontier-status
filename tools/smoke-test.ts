@@ -4,7 +4,7 @@ import { isFresh } from "../src/domain/freshness.ts";
 import { COPY } from "../src/pages/copy.ts";
 import type { incidentData } from "../src/pages/incident-data.ts";
 import { MOVED } from "../src/pages/moved.ts";
-import { FILE_HEADERS, HEADERS } from "../src/site/headers.ts";
+import { FILE_HEADERS, HEADERS, SITEMAP_HEADERS } from "../src/site/headers.ts";
 
 /** Runs the checks until one fails. The lines say how each one went, and why the last one failed. */
 export async function smokeTest(
@@ -57,7 +57,8 @@ const CHECKS: Readonly<Record<string, (origin: string, browser: Browser) => Prom
     origin,
     browser,
   ) => {
-    const sitemap = await read(`${origin}/sitemap.xml`, "application/xml; charset=utf-8");
+    const xml = "application/xml; charset=utf-8";
+    const sitemap = await read(`${origin}/sitemap.xml`, xml, SITEMAP_HEADERS);
     const addresses = Array.from(sitemap.matchAll(/<loc>([^<]+)</g), ([, address = ""]) => address);
     assert(addresses.length > 0, "The sitemap lists no page.");
     for (const address of addresses) await visit(address, browser);
@@ -65,9 +66,13 @@ const CHECKS: Readonly<Record<string, (origin: string, browser: Browser) => Prom
 };
 
 /** The text of a file beside the pages. */
-async function read(address: string, type: string): Promise<string> {
+async function read(
+  address: string,
+  type: string,
+  headers: Readonly<Record<string, string>> = FILE_HEADERS,
+): Promise<string> {
   const answer = await fetch(address);
-  compare(answer, 200, { ...FILE_HEADERS, "Content-Type": type });
+  compare(answer, 200, { ...headers, "Content-Type": type });
   return answer.text();
 }
 
