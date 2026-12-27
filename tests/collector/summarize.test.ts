@@ -27,9 +27,12 @@ const CATALOG: Catalog = {
     {
       id: "acme",
       name: "Acme",
+      code: "AC",
+      drawn: "api",
       products: ["API", "Chat"].map((name) => ({
         id: name.toLowerCase(),
         name,
+        kind: "Consumer app",
         page: "acme",
         components: [{ id: name, name, carries: "whole" as const }],
         dependsOn: [],
@@ -66,17 +69,14 @@ function models(text: string, verdict: unknown = "safe") {
 const run = (minute: number, ai: Models) => summarize(DB, ai, CATALOG, after(minute));
 const shown = async (minute: number) => [...(await currentSummaries(DB, CATALOG, after(minute)))];
 const NORMAL = "The API and Chat are operating normally.";
-const PLAIN = "All two products report normal operation.";
 
 beforeEach(() => read(0, "operational"));
 
 test("a checked summary goes out for the provider it describes", async () => {
   const { ai } = models(NORMAL);
   await run(1, ai);
-  expect(await shown(1)).toEqual([
-    ["board", "Acme reports normal operation."],
-    ["acme", NORMAL],
-  ]);
+  // The board's one provider goes by another name, so the same text fails there.
+  expect(await shown(1)).toEqual([["acme", NORMAL]]);
 });
 
 test.each([
@@ -88,14 +88,14 @@ test.each([
   ["an unsafe verdict", NORMAL, "unsafe\nS2"],
   ["an unsafe verdict as an object", NORMAL, { safe: false }],
   ["a verdict that says nothing", NORMAL, null],
-])("%s brings the plain summary", async (_, text, verdict) => {
+])("%s keeps the summary back", async (_, text, verdict) => {
   await run(1, models(text, verdict).ai);
-  expect(new Map(await shown(1)).get("acme")).toBe(PLAIN);
+  expect(await shown(1)).toEqual([]);
 });
 
-test("a model that fails brings the plain summary, and the next subject still gets its turn", async () => {
+test("a model that fails leaves no summary, and the next subject still gets its turn", async () => {
   await run(1, { run: () => Promise.reject(new Error("The model is busy.")) });
-  expect(new Map(await shown(1)).get("acme")).toBe(PLAIN);
+  expect(await shown(1)).toEqual([]);
   expect(await rows("SELECT subject, objection FROM summaries ORDER BY subject")).toEqual([
     { subject: "acme", objection: "no answer" },
     { subject: "board", objection: "no answer" },
@@ -117,9 +117,7 @@ describe("a summary is written again", () => {
   test("once a state changes, and the old one is gone from that moment", async () => {
     await run(1, models(NORMAL).ai);
     await read(5, "major_outage");
-    expect(new Map(await shown(5)).get("acme")).toBe(
-      "API is down. One of two products reports normal operation.",
-    );
+    expect(await shown(5)).toEqual([]);
     const { ai } = models("The API is down, while Chat reports normal operation.");
     await run(6, ai);
     expect(new Map(await shown(6)).get("acme")).toBe(
@@ -137,7 +135,6 @@ describe("the daily cap", () => {
     const { ai, asked } = models(NORMAL);
     await run(1, ai);
     expect(asked).toEqual([]);
-    expect(new Map(await shown(1)).get("acme")).toBe(PLAIN);
   });
 
   test("starts again on the next day", async () => {

@@ -24,10 +24,13 @@ const CATALOG: Catalog = {
     {
       id: "acme",
       name: "Acme",
+      code: "AC",
+      drawn: "api",
       products: [
         {
           id: "api",
           name: "API",
+          kind: "Consumer app",
           page: "page",
           components: [{ id, name, carries: "whole" }],
           dependsOn: [],

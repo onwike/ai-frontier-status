@@ -108,10 +108,13 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "openai",
       name: "OpenAI",
+      code: "OA",
+      drawn: "api",
       products: [
         {
           id: "chatgpt",
           name: "ChatGPT",
+          kind: "Consumer app",
           page: "openai",
           probe: "https://chatgpt.com/",
           components: [
@@ -147,6 +150,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "api",
           name: "API",
+          kind: "Developer platform",
           page: "openai",
           probe: "https://api.openai.com/v1/models",
           components: [
@@ -175,6 +179,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "dots",
           name: "dots",
+          kind: "Inside ChatGPT",
           page: "openai",
           components: [{ id: "01M3Q6NERHVE2WPPAQRHBAC6XB", name: "Dots", carries: "whole" }],
           dependsOn: [
@@ -189,10 +194,13 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "anthropic",
       name: "Anthropic",
+      code: "AN",
+      drawn: "claude-api",
       products: [
         {
           id: "claude-api",
           name: "Claude API",
+          kind: "Developer platform",
           page: "claude",
           probe: "https://api.anthropic.com/v1/models",
           components: [
@@ -201,7 +209,7 @@ export const SEED_CATALOG: Catalog = {
           ],
           dependsOn: [
             {
-              on: ["aws", "google-cloud", "azure", "cloudflare", "workos"],
+              on: ["cloudflare", "aws", "google-cloud", "azure", "workos"],
               evidence: source("https://trust.anthropic.com/subprocessors"),
             },
           ],
@@ -209,12 +217,13 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "claude-ai",
           name: "claude.ai",
+          kind: "Consumer app",
           page: "claude",
           probe: "https://claude.ai/",
           components: [{ id: "rwppv331jlwc", name: "claude.ai", carries: "whole" }],
           dependsOn: [
             {
-              on: ["aws", "google-cloud", "azure", "cloudflare", "workos"],
+              on: ["cloudflare", "aws", "google-cloud", "azure", "workos"],
               evidence: source("https://trust.anthropic.com/subprocessors"),
             },
           ],
@@ -222,11 +231,12 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "claude-code",
           name: "Claude Code",
+          kind: "CLI and SDK",
           page: "claude",
           components: [{ id: "yyzkbfz2thpt", name: "Claude Code", carries: "whole" }],
           dependsOn: [
             {
-              on: ["aws", "google-cloud", "azure", "cloudflare"],
+              on: ["cloudflare", "aws", "google-cloud", "azure"],
               evidence: source("https://trust.anthropic.com/subprocessors"),
             },
           ],
@@ -236,10 +246,13 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "google",
       name: "Google Gemini",
+      code: "GG",
+      drawn: "gemini-api",
       products: [
         {
           id: "gemini-api",
           name: "Gemini API",
+          kind: "Developer platform",
           page: "google-ai-studio",
           probe: "https://generativelanguage.googleapis.com/v1beta/models",
           components: [],
@@ -253,6 +266,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "agent-platform",
           name: "Gemini platform",
+          kind: "Agent platform",
           page: "google-cloud",
           probe: "https://aiplatform.googleapis.com/$discovery/rest?version=v1",
           components: [
@@ -299,10 +313,13 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "spacexsi",
       name: "SpaceXSI",
+      code: "SX",
+      drawn: "api",
       products: [
         {
           id: "grok",
           name: "Grok",
+          kind: "Consumer app",
           page: "spacexsi",
           probe: "https://grok.com/",
           components: [
@@ -316,7 +333,7 @@ export const SEED_CATALOG: Catalog = {
           ],
           dependsOn: [
             {
-              on: ["aws", "google-cloud", "oracle-cloud", "cloudflare", "workos"],
+              on: ["cloudflare", "aws", "google-cloud", "oracle-cloud", "workos"],
               evidence: source("https://spacexsi.com/legal/subprocessor-list"),
             },
           ],
@@ -324,6 +341,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "api",
           name: "SpaceXSI API",
+          kind: "Developer platform",
           page: "spacexsi",
           probe: "https://api.x.ai/v1/models",
           components: [
@@ -335,7 +353,7 @@ export const SEED_CATALOG: Catalog = {
           ],
           dependsOn: [
             {
-              on: ["aws", "google-cloud", "oracle-cloud", "cloudflare", "workos"],
+              on: ["cloudflare", "aws", "google-cloud", "oracle-cloud", "workos"],
               evidence: source("https://spacexsi.com/legal/subprocessor-list"),
             },
           ],
@@ -345,10 +363,13 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "deepseek",
       name: "DeepSeek",
+      code: "DS",
+      drawn: "api",
       products: [
         {
           id: "chat",
           name: "DeepSeek Chat",
+          kind: "Consumer app",
           page: "deepseek",
           probe: "https://chat.deepseek.com/",
           components: [
@@ -362,6 +383,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "api",
           name: "DeepSeek API",
+          kind: "Developer platform",
           page: "deepseek",
           probe: "https://api.deepseek.com/models",
           components: [
@@ -386,10 +408,13 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "cohere",
       name: "Cohere",
+      code: "CO",
+      drawn: "command",
       products: [
         {
           id: "command",
           name: "Command",
+          kind: "Developer platform",
           page: "cohere",
           probe: "https://api.cohere.com/v2/chat",
           components: [
@@ -422,6 +447,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "embed",
           name: "Embed",
+          kind: "Developer platform",
           page: "cohere",
           probe: "https://api.cohere.com/v2/embed",
           components: [
@@ -440,6 +466,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "rerank",
           name: "Rerank",
+          kind: "Developer platform",
           page: "cohere",
           probe: "https://api.cohere.com/v2/rerank",
           components: [
@@ -459,10 +486,13 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "perplexity",
       name: "Perplexity",
+      code: "PX",
+      drawn: "agent-api",
       products: [
         {
           id: "perplexity",
           name: "Perplexity",
+          kind: "Consumer app",
           page: "perplexity",
           probe: "https://www.perplexity.ai/",
           components: [
@@ -479,6 +509,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "agent-api",
           name: "Agent API",
+          kind: "Developer platform",
           page: "perplexity",
           probe: "https://api.perplexity.ai/v1/responses",
           components: [{ id: "01M2R6E5FPASTEW3A3V8TSYHJ0", name: "API", carries: "whole" }],
@@ -494,10 +525,13 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "meta",
       name: "Meta",
+      code: "ME",
+      drawn: "model-api",
       products: [
         {
           id: "model-api",
           name: "Meta Model API",
+          kind: "Developer platform",
           page: "meta",
           probe: "https://api.meta.ai/v1/models",
           components: [
@@ -509,6 +543,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "muse",
           name: "Muse",
+          kind: "Personal agent",
           page: "meta",
           components: [],
           dependsOn: [
@@ -527,6 +562,7 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "azure",
       name: "Azure",
+      code: "AZ",
       parts: [
         {
           id: "east-us-2",
@@ -560,6 +596,7 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "cloudflare",
       name: "Cloudflare",
+      code: "CF",
       main: "network",
       parts: [
         {
@@ -579,6 +616,7 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "aws",
       name: "AWS",
+      code: "AW",
       parts: [
         {
           id: "us-east-1",
@@ -621,6 +659,7 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "google-cloud",
       name: "Google Cloud",
+      code: "GC",
       parts: [
         {
           id: "us-central1",
@@ -644,6 +683,7 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "oracle-cloud",
       name: "Oracle Cloud",
+      code: "OC",
       parts: [
         {
           id: "us-ashburn-1",
@@ -662,6 +702,8 @@ export const SEED_CATALOG: Catalog = {
     {
       id: "workos",
       name: "WorkOS",
+      code: "WO",
+      purpose: "single sign-on",
       parts: [
         {
           id: "sso",
@@ -672,6 +714,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "directory-sync",
           name: "Directory Sync",
+          purpose: "directory sync",
           page: "workos",
           components: [{ id: "403ts209pj59", name: "Directory Sync", carries: "whole" }],
         },

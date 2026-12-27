@@ -13,8 +13,8 @@ const CLAIMS: readonly [RegExp, Rated][] = [
 
 /** Every other word a summary may use, apart from names and numbers. */
 const PLAIN_WORDS = new Set(
-  `a all and are as both current currently has have is its latest now of official operate operates other
-   page pages platform platforms product products provider providers report reporting reports show showing
+  `a all and are as both component components current currently has have is its latest now of official operate
+   operates other page pages platform platforms provider providers report reporting reports show showing
    shows state status the their while with s`.split(/\s+/),
 );
 
