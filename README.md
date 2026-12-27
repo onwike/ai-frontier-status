@@ -4,7 +4,19 @@
 
 An independent status board for frontier AI providers.
 
-Frontier AI providers publish their own status pages, and many of them run on the same few cloud platforms, so one outage at a platform such as Cloudflare can reach several providers at once. A catalog maps each product to the platforms it runs on, and the status rules find the products that depend on a platform in trouble.
+Frontier AI providers publish their own status pages, and many of them run on the same few cloud platforms, so one outage at a platform such as Cloudflare can reach several providers at once. A collector reads the official pages every 5 minutes, and a catalog maps each product to the platforms it runs on, so a single view shows which products are up and which ones depend on a platform in trouble.
+
+## How it fits together
+
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+flowchart TB
+  pages[Official status pages] --> collector[Collector]
+  endpoints[Provider endpoints] --> collector
+  collector --> storage[(D1, R2 and KV)]
+  storage --> public[Public Worker]
+  public --> visitors[Visitors]
+```
 
 ## Three rules behind the board
 
