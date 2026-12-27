@@ -11,8 +11,9 @@ import {
 } from "../../src/collector/summarize.ts";
 import type { Catalog } from "../../src/domain/catalog.ts";
 import type { Posture, Rated } from "../../src/domain/posture.ts";
+import { DOLLAR } from "../../src/domain/spending.ts";
 import { summariesAt } from "../../src/pages/data.ts";
-import { DB, rows } from "./database.ts";
+import { DB, rows, setting } from "./database.ts";
 
 const START = new Date("2026-12-27T08:00:00Z");
 const after = (minutes: number) => new Date(START.getTime() + minutes * 60_000);
@@ -314,4 +315,67 @@ describe("the daily cap", () => {
       { used: Math.ceil(writer) + Math.ceil(writer + guard) },
     ]);
   });
+});
+
+describe("the cost", () => {
+  const costs = () => rows("SELECT day, source, nanos, tokens FROM costs");
+  const spend = (dollars: number) =>
+    DB.prepare("INSERT INTO costs (day, source, nanos, tokens) VALUES ('2026-12-01', 'acme', ?, 0)")
+      .bind(dollars * DOLLAR)
+      .run();
+
+  test("of the summaries is the price of their neurons", async () => {
+    await run(1, models(OUTAGE).ai);
+    const [neurons] = await rows<{ used: number }>("SELECT used FROM neurons");
+    // The two summaries take three calls, because the board's text never reaches the guard.
+    expect(await costs()).toEqual([
+      {
+        day: "2026-12-27",
+        source: "workers-ai",
+        nanos: (neurons?.used ?? 0) * 11_000,
+        tokens: 3 * 320,
+      },
+    ]);
+  });
+
+  test("of a call without a count is all that was set aside for it", async () => {
+    await run(1, { run: () => Promise.reject(new Error("The model is busy.")) });
+    expect(await costs()).toEqual([
+      {
+        day: "2026-12-27",
+        source: "workers-ai",
+        nanos: 2 * NEURONS_SET_ASIDE * 11_000,
+        tokens: 0,
+      },
+    ]);
+  });
+
+  test("is zero when the daily cap keeps the summary back", async () => {
+    await DB.prepare("INSERT INTO neurons VALUES ('2026-12-27', ?)").bind(DAILY_NEURONS).run();
+    await run(1, models(OUTAGE).ai);
+    expect(await costs()).toEqual([
+      { day: "2026-12-27", source: "workers-ai", nanos: 0, tokens: 0 },
+    ]);
+  });
+
+  test("stays within the monthly limit once there is one", async () => {
+    await spend(4.995);
+    await setting("monthly-limit", 5);
+    const { ai, asked } = models(OUTAGE);
+    await run(1, ai);
+    expect(asked).toEqual([]);
+    await setting("monthly-limit", 6);
+    await run(2, ai);
+    expect(asked).toHaveLength(3);
+  });
+});
+
+test("no model is asked while the switch for summaries is off", async () => {
+  const { ai, asked } = models(OUTAGE);
+  await setting("summaries", false);
+  await run(1, ai);
+  expect(asked).toEqual([]);
+  await setting("summaries", true);
+  await run(2, ai);
+  expect(asked).toHaveLength(3);
 });

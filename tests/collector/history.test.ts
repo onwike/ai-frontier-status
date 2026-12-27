@@ -90,7 +90,7 @@ describe("the record of single polls", () => {
   });
 });
 
-test("the record of poll times, alarms, digests, disagreements, emails and neurons goes after 90 days", async () => {
+test("the board’s records about itself go after 90 days", async () => {
   const day = "2026-12-27";
   await DB.batch(
     [
@@ -102,6 +102,7 @@ test("the record of poll times, alarms, digests, disagreements, emails and neuro
       `INSERT INTO disagreements VALUES ('open', '${day}T07:00:00.000Z', NULL)`,
       `INSERT INTO sends VALUES ('${day}', 'alarm', 1)`,
       `INSERT INTO neurons VALUES ('${day}', 10)`,
+      `INSERT INTO costs (day, source, nanos, tokens) VALUES ('${day}', 'workers-ai', 110000, 40)`,
     ].map((query) => DB.prepare(query)),
   );
   const left = async () => {
@@ -112,6 +113,7 @@ test("the record of poll times, alarms, digests, disagreements, emails and neuro
       "reference FROM disagreements ORDER BY 1 DESC",
       "day FROM sends",
       "day FROM neurons",
+      "day FROM costs",
     ];
     const found = await Promise.all(queries.map((query) => rows<object>(`SELECT ${query}`)));
     return found.map((entries) => entries.map((entry) => Object.values(entry)[0] as string));
@@ -124,9 +126,10 @@ test("the record of poll times, alarms, digests, disagreements, emails and neuro
     ["over", "open"],
     [day],
     [day],
+    [day],
   ]);
   await expireRows(DB, after(92 * DAY));
-  expect(await left()).toEqual([["2026-12-28"], ["open"], [], ["open"], [], []]);
+  expect(await left()).toEqual([["2026-12-28"], ["open"], [], ["open"], [], [], []]);
 });
 
 describe("snapshots", () => {

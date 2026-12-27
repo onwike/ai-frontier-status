@@ -7,8 +7,11 @@ import {
   type Posture,
   type Rated,
 } from "../domain/posture.ts";
+import { costOfNeurons } from "../domain/prices.ts";
 import { objection } from "../domain/summary-check.ts";
 import { capitalized, listed, namesOf, plural } from "../pages/sentences.ts";
+import { settingsIn } from "./settings.ts";
+import { setAside, settle } from "./spending.ts";
 import { lastReadings } from "./store.ts";
 
 const WRITER = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
@@ -54,6 +57,12 @@ export async function summarize(
   catalog: Catalog,
   now: Date,
 ): Promise<void> {
+  const { summaries: on = true } = await settingsIn(db);
+  const activity = {
+    on: on === true,
+    capped: true,
+    highestCost: costOfNeurons(NEURONS_SET_ASIDE),
+  };
   const last = await lastSummaries(db);
   for (const [subject, posture] of postures(catalog, await lastReadings(db), now)) {
     if (posture.items.some(({ state }) => state === "Unknown")) continue;
@@ -63,12 +72,19 @@ export async function summarize(
     const hours = before?.objection === NO_ANSWER ? RETRY_AFTER_HOURS : REWRITE_AFTER_HOURS;
     const due = new Date(now.getTime() - hours * 3_600_000).toISOString();
     if (before?.posture === story && before.written_at > due) continue;
-    if (!(await setNeuronsAside(db, now))) return;
-    const { text, refused, used } = await write(ai, posture);
+    const money = await setAside(db, "workers-ai", activity, now);
+    if (money === null) return;
+    if (!(await setNeuronsAside(db, now))) {
+      await settle(db, money, { nanos: 0, tokens: 0 }).run();
+      return;
+    }
+    const { text, refused, used, tokens } = await write(ai, posture);
+    const neurons = Math.ceil(used);
     await db.batch([
+      settle(db, money, { nanos: costOfNeurons(neurons), tokens }),
       db
         .prepare("UPDATE neurons SET used = used + ? WHERE day = ?")
-        .bind(Math.ceil(used) - NEURONS_SET_ASIDE, now.toISOString().slice(0, 10)),
+        .bind(neurons - NEURONS_SET_ASIDE, now.toISOString().slice(0, 10)),
       db
         .prepare(
           `INSERT INTO summaries (subject, posture, text, objection, written_at)
@@ -144,8 +160,9 @@ Add nothing: no introduction, advice, causes, times or opinions.`;
 async function write(
   ai: Models,
   posture: Posture,
-): Promise<{ text: string; refused: string | null; used: number }> {
+): Promise<{ text: string; refused: string | null; used: number; tokens: number }> {
   let used = 0;
+  let tokens = 0;
   const ask = async (
     model: keyof typeof NEURONS,
     messages: { role: string; content: string }[],
@@ -160,6 +177,7 @@ async function write(
       read === undefined || written === undefined
         ? NEURONS_SET_ASIDE / 2
         : read * NEURONS[model].in + written * NEURONS[model].out;
+    tokens += (read ?? 0) + (written ?? 0);
     return answer.response;
   };
   const facts = factsOf(posture).join("\n");
@@ -170,14 +188,14 @@ async function write(
     ]);
     const text = typeof answer === "string" ? answer.trim() : "";
     const refused = objection(text, posture);
-    if (refused !== null) return { text, refused, used };
+    if (refused !== null) return { text, refused, used, tokens };
     const verdict = await ask(GUARD, [
       { role: "user", content: facts },
       { role: "assistant", content: text },
     ]);
-    return { text, refused: isSafe(verdict) ? null : "unsafe", used };
+    return { text, refused: isSafe(verdict) ? null : "unsafe", used, tokens };
   } catch {
-    return { text: "", refused: NO_ANSWER, used: NEURONS_SET_ASIDE };
+    return { text: "", refused: NO_ANSWER, used: NEURONS_SET_ASIDE, tokens };
   }
 }
 
