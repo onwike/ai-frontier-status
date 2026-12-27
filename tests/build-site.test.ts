@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { buildAdmin, buildSite } from "../tools/build-site.ts";
+import { git } from "../tools/gates/git.ts";
 
 let folder = "";
 beforeAll(async () => {
@@ -77,13 +78,16 @@ test("the console has files of its own, and none of them goes to the public site
   await rm(admin, { recursive: true, force: true });
 });
 
-test("the report of the build comes along when there is one", async () => {
+test("the report of this commit comes along when there is one, and any other stops the build", async () => {
   const place = await mkdtemp(join(tmpdir(), "site-"));
   const [site, report] = [join(place, "site"), join(place, "build.json")];
   await buildSite(site, report);
   expect(await readdir(site)).not.toContain("build.json");
-  await writeFile(report, '{"commit":"1a2b3c4"}');
+  const own = JSON.stringify({ commit: git(".", ["rev-parse", "HEAD"]).toString().trim() });
+  await writeFile(report, own);
   await buildSite(site, report);
-  expect(await readFile(join(site, "build.json"), "utf8")).toBe('{"commit":"1a2b3c4"}');
+  expect(await readFile(join(site, "build.json"), "utf8")).toBe(own);
+  await writeFile(report, '{"commit":"1a2b3c4"}');
+  await expect(buildSite(site, report)).rejects.toThrow("is about commit 1a2b3c4");
   await rm(place, { recursive: true, force: true });
 });
