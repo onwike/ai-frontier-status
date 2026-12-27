@@ -127,9 +127,11 @@ describe("the history", () => {
   test("changes its range in place", async () => {
     const { page } = await site.visit();
     await mark(page);
+    await button(page, "Earlier point").click();
     const week = page.getByRole("link", { name: "7 days" });
     await week.click();
     await page.locator("a[aria-current=true]", { hasText: "7 days" }).waitFor();
+    expect(await textOf(page, "[data-time]")).toBe("Dec 17, 2026, 1:31 PM");
     expect(
       await page.getByRole("img", { name: /^Availability across/ }).getAttribute("aria-label"),
     ).toMatch(/last 7 days/);
@@ -164,6 +166,57 @@ describe("the history", () => {
     expect(time).toBe("Dec 17, 2026, 2:00 AM");
     await pass(page, 61);
     expect(await textOf(page, "[data-time]")).toBe(time);
+  });
+
+  test("goes back and forth through the hour that comes twice when the clocks go back", async () => {
+    const now = new Date("2026-11-01T07:01:20Z");
+    site.content.now = now;
+    site.content.data = dataFor("quiet", now);
+    const { page } = await site.visit();
+    const time = () => textOf(page, "[data-time]");
+    await expect.poll(time).toBe("Nov 1, 2026, 2:01 AM");
+    const walk = async (name: string) => {
+      const times: string[] = [];
+      for (let steps = 0; steps < 10; steps += 1) {
+        await button(page, name).click();
+        times.push((await time()).replace("Nov 1, 2026, ", ""));
+      }
+      return times;
+    };
+    const quarters = ["1:45 AM", "1:30 AM", "1:15 AM", "1:00 AM"];
+    const back = ["2:00 AM", ...quarters, ...quarters, "12:45 AM"];
+    expect(await walk("Earlier point")).toEqual(back);
+    expect(await walk("Later point")).toEqual([...back.slice(0, -1).toReversed(), "2:01 AM"]);
+  });
+
+  test("follows a finger that taps or goes sideways, and stays when one scrolls the page", async () => {
+    const { page } = await site.visit({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    const plot = page.locator(".plot.narrow svg");
+    await plot.scrollIntoViewIfNeeded();
+    const { x = 0, y = 0, width = 0 } = (await plot.boundingBox()) ?? {};
+    const finger = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", across = 0, down = 0) =>
+      finger.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: x + across * width, y: y + down }],
+      });
+    const time = () => textOf(page, "[data-time]");
+
+    await plot.tap({ position: { x: 0.2 * width, y: 150 } });
+    expect(await time()).toBe("Dec 16, 2026, 6:30 PM");
+
+    await touch("touchStart", 0.2, 150);
+    for (const across of [0.3, 0.4, 0.5]) await touch("touchMove", across, 150);
+    await expect.poll(time).toBe("Dec 17, 2026, 2:00 AM");
+    await touch("touchEnd");
+
+    const scrolled = () => page.evaluate(() => scrollY);
+    const before = await scrolled();
+    await touch("touchStart", 0.8, 50);
+    for (const down of [90, 130, 170]) await touch("touchMove", 0.8, down);
+    await touch("touchEnd");
+    await expect.poll(scrolled).toBeLessThan(before);
+    expect(await time()).toBe("Dec 17, 2026, 2:00 AM");
   });
 });
 

@@ -72,15 +72,18 @@ export function start(arrange: () => void): void {
     }
   });
 
-  for (const type of ["pointermove", "pointerdown"] as const) {
-    document.addEventListener(type, ({ target, clientX }) => {
-      const plot =
-        target instanceof Element ? target.closest<SVGSVGElement>("[data-points]") : null;
-      if (plot === null) return;
-      pointAt(plot, clientX);
-      showReading();
-    });
-  }
+  const read = ({ target, clientX }: PointerEvent): void => {
+    const plot = target instanceof Element ? target.closest<SVGSVGElement>("[data-points]") : null;
+    if (plot === null) return;
+    pointAt(plot, clientX);
+    showReading();
+  };
+  document.addEventListener("pointerup", read);
+  document.addEventListener("pointermove", (event) => {
+    // A finger that goes up or down scrolls the page.
+    const isSideways = Math.abs(event.movementX) > Math.abs(event.movementY);
+    if (event.pointerType !== "touch" || isSideways) read(event);
+  });
 }
 
 let menuIsOpen = false;

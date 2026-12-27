@@ -1,7 +1,7 @@
 import { all, one, say } from "./dom.ts";
 
-/** The time of the bar that the reader looks at, or null for the last one. */
-let chosen: string | null = null;
+/** The reader's place, and how many bars its chart has. Any other chart starts at its last bar. */
+let chosen = { place: 0, bars: 0 };
 
 interface Point {
   time: string;
@@ -18,15 +18,13 @@ function pointsOf(plot: SVGSVGElement): Point[] {
   });
 }
 
-const placeIn = (points: readonly Point[]): number => {
-  const place = points.findIndex(({ time }) => time === chosen);
-  return place < 0 ? points.length - 1 : place;
-};
+const placeIn = ({ length }: readonly Point[]): number =>
+  chosen.bars === length ? chosen.place : length - 1;
 
-function choose(points: readonly Point[], place: number): Point | undefined {
-  const point = points[Math.max(0, Math.min(points.length - 1, place))];
-  chosen = point === undefined || point === points.at(-1) ? null : point.time;
-  return point;
+function choose(points: readonly Point[], wanted: number): Point | undefined {
+  const place = Math.max(0, Math.min(points.length - 1, wanted));
+  chosen = { place, bars: points.length };
+  return points[place];
 }
 
 /** Moves to an earlier or a later bar, or to either end. */
