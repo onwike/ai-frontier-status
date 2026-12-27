@@ -1,0 +1,4 @@
+{
+  "emailDomains": ["example.com", "users.noreply.github.com"],
+  "emailAddresses": ["noreply@github.com", "support@github.com"]
+}

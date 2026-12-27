@@ -1,0 +1,87 @@
+name: Gates for forks
+
+on:
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Pull request number
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  gates:
+    name: Gates from dev
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      head: ${{ steps.pull.outputs.head }}
+      pii: ${{ steps.pii.outcome }}
+      terms: ${{ steps.terms.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Read the pull request as text
+        id: pull
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ inputs.pull_request }}
+        run: |
+          case "$NUMBER" in '' | *[!0-9]*) echo "Give the pull request's number."; exit 1 ;; esac
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" > "$RUNNER_TEMP/pull.json"
+          head=$(jq --exit-status --raw-output .head.sha "$RUNNER_TEMP/pull.json")
+          git init --quiet --bare "$RUNNER_TEMP/pull.git"
+          git -C "$RUNNER_TEMP/pull.git" fetch --quiet \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/pull/$NUMBER/head:refs/heads/pull"
+          git -C "$RUNNER_TEMP/pull.git" symbolic-ref HEAD refs/heads/pull
+          if [ "$(git -C "$RUNNER_TEMP/pull.git" rev-parse HEAD)" != "$head" ]; then
+            echo "The pull request changed while this run read it. Start the run again."
+            exit 1
+          fi
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+      - id: pii
+        if: "!cancelled() && steps.pull.outcome == 'success'"
+        run: node tools/bin/gate.ts pii --repo "$RUNNER_TEMP/pull.git" --pull-request "$RUNNER_TEMP/pull.json"
+        env:
+          GATE_LIST: ${{ secrets.PII_GATE_HASHES }}
+      - id: terms
+        if: "!cancelled() && steps.pull.outcome == 'success'"
+        run: node tools/bin/gate.ts terms --repo "$RUNNER_TEMP/pull.git" --pull-request "$RUNNER_TEMP/pull.json"
+        env:
+          GATE_LIST: ${{ secrets.TERM_GATE_HASHES }}
+          GATE_NEEDS_LIST: "true"
+
+  verdicts:
+    name: Pull request statuses
+    needs: gates
+    if: "!cancelled() && needs.gates.outputs.head != ''"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Set gate/pii and gate/terms
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ needs.gates.outputs.head }}
+          PII: ${{ needs.gates.outputs.pii }}
+          TERMS: ${{ needs.gates.outputs.terms }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set_status() {
+            state=failure
+            if [ "$2" = success ]; then state=success; fi
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" --silent \
+              -f context="$1" -f state="$state" -f target_url="$RUN_URL"
+          }
+          set_status gate/pii "$PII"
+          set_status gate/terms "$TERMS"

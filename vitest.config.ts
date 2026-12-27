@@ -10,6 +10,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts", "tools/**/*.ts"],
+      // The files in tools/bin are short commands around the code in tools/, which the tests cover.
+      exclude: ["tools/bin/**"],
       reporter: ["text", "json-summary"],
       thresholds: {
         ...all(targets.overall),
