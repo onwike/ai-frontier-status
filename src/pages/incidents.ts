@@ -1,10 +1,9 @@
 import type { PageData } from "./data.ts";
-import { DAY_MS, MINUTE_MS } from "./figures.ts";
+import { MINUTE_MS } from "./figures.ts";
+import { lastDays, touches } from "./month.ts";
 import { listed } from "./sentences.ts";
 import { dateAndTimeOf, dateOf, timeOf, type Reader } from "./time.ts";
 import type { Trouble } from "./trouble.ts";
-
-const DAYS = 30;
 
 export interface IncidentEntry {
   /** A name that stays the same for as long as the incident is on the page. */
@@ -32,11 +31,10 @@ export function incidentsOf(
   references: readonly { reference: string; name: string }[],
   reader: Reader,
 ): IncidentEntry[] {
-  const since = reader.now.getTime() - DAYS * DAY_MS;
+  const days = lastDays(reader);
   const names = new Map(references.map(({ reference, name }) => [reference, name]));
   const those = incidents.filter(
-    ({ reference, closedAt }) =>
-      names.has(reference) && (closedAt === null || new Date(closedAt).getTime() > since),
+    (incident) => names.has(incident.reference) && days.some((day) => touches(incident, day)),
   );
   const groups = Map.groupBy(those, ({ openedAt, closedAt, worst, told }) =>
     JSON.stringify([openedAt, closedAt, worst, told]),

@@ -120,11 +120,11 @@ describe("what the status page wrote", () => {
   });
 });
 
-test("an incident leaves the list 30 days after its end", () => {
+test("the list goes back to the midnight before the first of the 30 days", () => {
   const ended = (closedAt: string) =>
     list([incident("openai/api", "2026-10-01T00:00:00Z", closedAt)]);
-  expect(ended("2026-11-17T18:31:00.000Z")).toEqual([]);
-  expect(ended("2026-11-17T18:32:00.000Z")).toHaveLength(1);
+  expect(ended("2026-11-18T05:00:00.000Z")).toEqual([]);
+  expect(ended("2026-11-18T05:01:00.000Z")).toHaveLength(1);
 });
 
 test.each([

@@ -1,10 +1,14 @@
 import { expect, test } from "vitest";
-import type { PageData } from "../../src/pages/data.ts";
-import { monthOf } from "../../src/pages/month.ts";
+import { noData, type PageData } from "../../src/pages/data.ts";
+import { incidentsOf } from "../../src/pages/incidents.ts";
+import { lastDays, monthOf } from "../../src/pages/month.ts";
+import { dateAndTimeOf } from "../../src/pages/time.ts";
+import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { at, READER, sample } from "./sample.ts";
 
 type Incident = PageData["incidents"][number];
 const NEW_YORK = "America/New_York";
+const HOUR = 3_600_000;
 const incident = (
   openedAt: string,
   closedAt: string | null,
@@ -21,7 +25,7 @@ const letters = ({ days }: ReturnType<typeof month>) =>
   days.map((state) => state?.charAt(0) ?? "-").join("");
 
 test("a month without trouble is 30 short marks", () => {
-  const quiet = month([]);
+  const quiet = month([{ ...incident("2026-12-10T15:00:00.000Z", null), reference: "cohere" }]);
   expect(letters(quiet)).toBe("O".repeat(30));
   expect(quiet).toMatchObject({
     availability: "100.00%",
@@ -55,18 +59,80 @@ test("an open incident reaches today, and dates that would touch are left out", 
   expect(several.dates.map(({ text }) => text)).toEqual(["Nov 29", "Dec 17"]);
 });
 
-test("a day without a reading is blank, and nothing at all is no data", () => {
-  const figures = sample().months.openai;
-  if (figures === undefined) throw new Error("The sample has no figures for OpenAI.");
-  const silent = ["2026-12-10", "2026-12-11"];
-  const gap = month([], READER, { months: { openai: { ...figures, silent } } });
-  expect(letters(gap)).toBe(`${"O".repeat(22)}--${"O".repeat(6)}`);
-  const none = month([], READER, { months: {} });
+test("the line counts incidents, and one from midnight to midnight touches the days between", () => {
+  const long = incident("2026-12-14T05:00:00.000Z", "2026-12-16T05:00:00.000Z");
+  expect(month([long]).text).toBe("Incident on Dec 14 and Dec 15.");
+  const morning = incident("2026-12-15T13:00:00.000Z", "2026-12-15T13:30:00.000Z");
+  const evening = incident("2026-12-15T23:00:00.000Z", "2026-12-15T23:30:00.000Z");
+  expect(month([evening, morning]).text).toBe("Incidents on Dec 15.");
+});
+
+/** Whole hours without trouble, from one time to another. */
+const calm = (from: Date, to: Date) => ({
+  from: from.toISOString(),
+  hours: (to.getTime() - from.getTime()) / HOUR,
+  normal: HOUR,
+  down: 0,
+  known: HOUR,
+});
+
+test("a day without a reading is blank, also inside an incident", () => {
+  // Nobody could read the page from December 12 to December 14.
+  const hours = { openai: [calm(at(-30 * 24), at(-5 * 24)), calm(at(-2 * 24), at(13))] };
+  const open = incident(at(-6 * 24 + 9).toISOString(), at(-2 * 24 + 9).toISOString());
+  const gap = month([open], READER, { hours });
+  expect(letters(gap)).toBe(`${"O".repeat(23)}D---DOO`);
+  expect(gap.text).toBe("Incident on Dec 11 and Dec 15.");
+  expect(month([], READER, { hours }).text).toBe("No incidents since Dec 15.");
+});
+
+test("a record that began today or ended yesterday speaks for no other day", () => {
+  const young = month([], READER, { hours: { openai: [calm(at(11), at(13))] } });
+  expect([letters(young), young.text]).toEqual([
+    `${"-".repeat(29)}O`,
+    "No incidents since Dec 17.",
+  ]);
+  const later = { ...READER, now: at(24 + 9) };
+  const old = monthOf(sample(), "openai", later);
+  expect([letters(old), old.text]).toEqual([`${"O".repeat(29)}-`, "No data"]);
+  const none = monthOf(noData(SEED_CATALOG, READER.now), "openai", READER);
   expect([letters(none), none.availability, none.text]).toEqual([
     "-".repeat(30),
     "No data",
     "No data",
   ]);
+});
+
+test.each([
+  ["before", at(-29 * 24 - 1), "100.00%", "No incidents in 30 days.", 0],
+  ["after", at(-29 * 24), "99.85%", "Incident on Nov 18.", 1],
+])(
+  "an hour of trouble right %s the first midnight is the same to the figure, the line and the list",
+  (_, from, availability, text, entries) => {
+    const to = new Date(from.getTime() + HOUR);
+    const trouble = { ...calm(from, to), normal: 0 };
+    const data = sample({
+      more: {
+        hours: { openai: [calm(at(-31 * 24), from), trouble, calm(to, at(13))] },
+        incidents: [incident(from.toISOString(), to.toISOString())],
+      },
+    });
+    expect(monthOf(data, "openai", READER)).toMatchObject({ availability, text });
+    const list = incidentsOf(data, [{ reference: "openai", name: "OpenAI" }], READER);
+    expect(list).toHaveLength(entries);
+  },
+);
+
+test.each([
+  ["America/Havana", new Date("2026-11-10T17:00:00.000Z")],
+  ["Atlantic/Azores", new Date("2026-11-11T00:40:00.000Z")],
+  ["Asia/Kathmandu", READER.now],
+])("in %s each date fills one day from midnight to midnight", (zone, now) => {
+  const days = lastDays({ now, zone });
+  const starts = days.map(({ from }) => dateAndTimeOf(from, { now, zone }));
+  expect(new Set(starts).size).toBe(30);
+  expect(starts.filter((start) => !start.endsWith(", 12:00 AM"))).toEqual([]);
+  expect(days.map(({ to }) => to)).toEqual([...days.slice(1).map(({ from }) => from), now]);
 });
 
 test.each([
@@ -77,10 +143,10 @@ test.each([
   const closed = new Date(new Date(opened).getTime() + 60_000).toISOString();
   const { days, text } = month([incident(opened, closed)], { now, zone: NEW_YORK });
   expect(days).toHaveLength(30);
-  expect(text).toBe(`Incidents on ${day}.`);
+  expect(text).toBe(`Incident on ${day}.`);
 });
 
 test("availability counts the share of normal operation", () => {
   const data = sample({ trouble: { "openai/api": ["Down", at(6)] } });
-  expect(monthOf(data, "openai/api", READER).availability).toBe("98.95%");
+  expect(monthOf(data, "openai/api", READER).availability).toBe("98.93%");
 });

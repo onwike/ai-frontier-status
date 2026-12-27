@@ -58,7 +58,7 @@ async function poll(minute: number, states: Record<string, State>): Promise<void
 const data = () => pageData(DB, CATALOG, NOW);
 
 test("before the first poll the data names what the board covers and nothing else", async () => {
-  const { catalog, polledAt, readings, slots, hours, days, months, incidents } = await data();
+  const { catalog, polledAt, readings, slots, hours, days, incidents } = await data();
   expect(catalog).toEqual(CATALOG);
   expect([polledAt, readings, slots.states, hours, days, incidents]).toEqual([
     null,
@@ -68,15 +68,6 @@ test("before the first poll the data names what the board covers and nothing els
     [],
     [],
   ]);
-  expect(Object.keys(months)).toEqual([
-    "acme",
-    "acme/api",
-    "other",
-    "other/api",
-    "cloud",
-    "cloud/east",
-  ]);
-  expect(months.acme?.silent).toHaveLength(31);
 });
 
 test("the entry holds the data as JSON", async () => {
@@ -162,18 +153,6 @@ describe("the figures", () => {
       "2026-11-27",
       "2026-12-26",
     ]);
-  });
-
-  test("of a month count its last 30 days and name the days without a reading", async () => {
-    await poll(690, { acme: "Operational" });
-    await poll(690 - DAY, { acme: "Unknown" });
-    await poll(690 - 29 * DAY, { acme: "Down" });
-    await poll(690 - 30 * DAY, { acme: "Down" });
-    const { acme } = (await data()).months;
-    expect(acme).toMatchObject({ normal: 900_000, down: 900_000, known: 1_800_000 });
-    expect(acme?.silent).toHaveLength(28);
-    expect(acme?.silent).toContain("2026-12-26");
-    expect(acme?.silent).not.toContain("2026-11-27");
   });
 });
 

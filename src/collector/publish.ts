@@ -1,4 +1,3 @@
-import type { Measured } from "../domain/availability.ts";
 import type { Catalog } from "../domain/catalog.ts";
 import { componentsBehind, noticesOn } from "../domain/notices.ts";
 import type { State } from "../domain/state.ts";
@@ -44,7 +43,6 @@ export async function pageData(db: D1Database, catalog: Catalog, now: Date): Pro
     probes: await probeRecords(db, now),
     hours: await finishedHours(db, references, now),
     days: await finishedDays(db, catalog, now),
-    months: await lastMonths(db, references, now),
     ...(await lastIncidents(db, catalog, now)),
     ended: await lastEnds(db),
   };
@@ -214,39 +212,6 @@ async function finishedDays(db: D1Database, catalog: Catalog, now: Date): Promis
     )
     .all<Stretch>();
   return results;
-}
-
-/** The last 30 days of each reference, and the days without a reading. */
-async function lastMonths(
-  db: D1Database,
-  references: readonly string[],
-  now: Date,
-): Promise<PageData["months"]> {
-  const days = Array.from({ length: 31 }, (_, index) => dayBefore(now, 30 - index));
-  const { results } = await db
-    .prepare(
-      `SELECT reference, day, normal_ms AS normal, down_ms AS down, known_ms AS known FROM days
-       WHERE reference IN (SELECT value FROM json_each(?)) AND day >= ? AND known_ms > 0`,
-    )
-    .bind(JSON.stringify(references), dayBefore(now, 30))
-    .all<Measured & { reference: string; day: string }>();
-  const read = Map.groupBy(results, ({ reference }) => reference);
-  return Object.fromEntries(
-    references.map((reference) => {
-      const found = read.get(reference) ?? [];
-      const month = found.filter(({ day }) => day >= dayBefore(now, 29));
-      const total = (key: keyof Measured) => month.reduce((sum, entry) => sum + entry[key], 0);
-      return [
-        reference,
-        {
-          normal: total("normal"),
-          down: total("down"),
-          known: total("known"),
-          silent: days.filter((day) => !found.some((entry) => entry.day === day)),
-        },
-      ];
-    }),
-  );
 }
 
 /** The incidents, and what the status pages wrote about them. */

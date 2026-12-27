@@ -65,18 +65,10 @@ export function sample(
       }),
     ),
     hours: Object.fromEntries(
+      // Nobody reports on a product without components, so it has no figures.
       references.map((reference) => [reference, hoursOf(troubleOf(reference, trouble), now)]),
     ),
     days: finishedDays(now),
-    months: Object.fromEntries(
-      // Nobody reports on a product without components, so it has no figures.
-      references.map((reference) => {
-        const [state, since] = troubleOf(reference, trouble);
-        const lasted = since === undefined ? 0 : now.getTime() - since.getTime();
-        const down = state === "Down" ? lasted : 0;
-        return [reference, { normal: 30 * DAY - lasted, down, known: 30 * DAY, silent: [] }];
-      }),
-    ),
     incidents: Object.entries(trouble)
       .flatMap(([reference, [worst, since]]) =>
         [reference, reference.split("/")[0] ?? ""].map((name) => ({

@@ -50,8 +50,6 @@ export interface PageData {
   hours: Record<string, Hours[]>;
   /** The finished days of the last 12 months, all providers together. */
   days: Stretch[];
-  /** The last 30 days of each reference, and the days (UTC) among the last 31 without a reading. */
-  months: Record<string, Measured & { silent: string[] }>;
   /** The incidents that are open or ended within the last 31 days, the newest first. */
   incidents: Incident[];
   /** What the status pages wrote about these incidents. */
@@ -102,7 +100,6 @@ export const noData = (catalog: Catalog, now: Date): PageData => ({
   probes: {},
   hours: {},
   days: [],
-  months: {},
   incidents: [],
   notices: {},
   ended: {},

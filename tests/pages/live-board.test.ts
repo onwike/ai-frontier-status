@@ -335,7 +335,6 @@ test("a board without any data shows every provider as Unknown", () => {
     probes: {},
     hours: {},
     days: [],
-    months: {},
     incidents: [],
   };
   const { counts, timeline } = board(empty);
