@@ -88,6 +88,9 @@ function compare(
   }
 }
 
+/** The contact Worker sets these for its page itself. */
+const OF_CONTACT = ["Content-Security-Policy-Report-Only", "Referrer-Policy"];
+
 /** Opens a page in Chrome, and checks it and its picture for shared links. */
 async function visit(address: string, browser: Browser): Promise<void> {
   const page = await browser.newPage();
@@ -107,7 +110,11 @@ async function visit(address: string, browser: Browser): Promise<void> {
   })`);
   await page.close();
 
-  compare({ url: address, status: answer?.status() ?? 0, headers }, 200, HEADERS);
+  const expected = Object.entries(HEADERS).filter(
+    ([name]) => !address.endsWith("/contact") || !OF_CONTACT.includes(name),
+  );
+  const found = { url: address, status: answer?.status() ?? 0, headers };
+  compare(found, 200, Object.fromEntries(expected));
   assert(canonical === address, `${address} names ${String(canonical)} as its address.`);
   assert(footer?.includes(COPY.purpose), `${address} has no footer.`);
   assert(errors.length === 0, `${address} logs "${errors.join('", "')}"`);

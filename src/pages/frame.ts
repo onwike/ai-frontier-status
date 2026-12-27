@@ -74,6 +74,7 @@ export const PAGES: readonly {
   },
   { href: "/data", name: COPY.data.name, code: "DH", places: ["search", "documents"] },
   { href: "/about", name: COPY.about.name, code: "AB", places: ["bar", "search", "foot"] },
+  { href: "/contact", name: COPY.contact.name, code: "CT", places: ["bar", "search", "foot"] },
 ];
 
 export function frameOf(

@@ -3,6 +3,7 @@
 @import "../base.css";
 @import "./pages.css";
 @import "./engineering.css";
+@import "./contact.css";
 
 /* Colours: day first, then night */
 :root {

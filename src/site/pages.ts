@@ -27,6 +27,7 @@ export function pageAt(
   reader: Reader,
   owner: Owner,
   records: Partial<Records>,
+  contact: Html | null = null,
 ): Page {
   const parts = pathname.split("/").slice(1);
   const [first = "", second, ...more] = parts;
@@ -58,6 +59,12 @@ export function pageAt(
     const { name, heading } = COPY.about;
     return shown({ path: pathname, name, description: heading.join(" ") }, (look) =>
       look.about(aboutPage(owner)),
+    );
+  }
+  if (pathname === "/contact") {
+    const { name, heading } = COPY.contact;
+    return shown({ path: pathname, name, description: heading.join(" ") }, (look) =>
+      look.contact(contact),
     );
   }
   const page =

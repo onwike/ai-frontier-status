@@ -1,5 +1,6 @@
 import type { Look } from "../look.ts";
 import { about } from "../parts/about.ts";
+import { contact } from "../parts/contact.ts";
 import { dataHandling } from "../parts/data-handling.ts";
 import { engineering } from "../parts/engineering.ts";
 import { missing } from "../parts/missing.ts";
@@ -16,6 +17,7 @@ export const orbit: Look = {
   engineering,
   about,
   dataHandling,
+  contact,
   missing,
   card,
 };

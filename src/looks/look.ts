@@ -17,6 +17,8 @@ export interface Look {
   engineering: (page: EngineeringPage) => Html;
   about: (page: AboutPage) => Html;
   dataHandling: (sections: readonly DataSection[]) => Html;
+  /** Takes what the contact Worker puts on the page, or null when it has no answer. */
+  contact: (part: Html | null) => Html;
   /** What an address without a page shows. */
   missing: Html;
   /** The picture for shared links to the page with this name. */

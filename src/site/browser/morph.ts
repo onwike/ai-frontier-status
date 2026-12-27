@@ -4,6 +4,8 @@
  */
 export function morph(from: Element, to: Element): void {
   copyAttributes(from, to);
+  // This part has a script of its own.
+  if (from.hasAttribute("data-kept")) return;
   let place = from.firstChild;
   for (const wanted of [...to.childNodes]) {
     const found = findMatch(place, wanted);
