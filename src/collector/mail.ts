@@ -17,8 +17,11 @@ export interface Email {
   text: string;
 }
 
-/** Hands an email to the mail service, which sends one for a key, however often a failed run tries again. */
-export async function send(mail: Mail, key: string, email: Email): Promise<void> {
+/**
+ * Hands an email to the mail service and returns its id there. The service sends one email for a key,
+ * however often a failed run tries again.
+ */
+export async function send(mail: Mail, key: string, email: Email): Promise<string> {
   const response = await mail.fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -33,6 +36,10 @@ export async function send(mail: Mail, key: string, email: Email): Promise<void>
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  await response.body?.cancel();
-  if (!response.ok) throw new Error(`The mail service answered HTTP ${String(response.status)}.`);
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`The mail service answered HTTP ${String(response.status)}.`);
+  }
+  const { id } = await response.json<{ id: string }>();
+  return id;
 }

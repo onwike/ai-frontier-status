@@ -10,6 +10,7 @@ import { CHANGES } from "./changes.ts";
 import { readConsole } from "./content.ts";
 import type { Env } from "./env.ts";
 import { HEADERS } from "./headers.ts";
+import { sendHeld } from "./held.ts";
 
 export default {
   async fetch(request, env) {
@@ -23,9 +24,7 @@ export default {
     if (url.pathname.startsWith("/assets/")) return asset(url, env);
     return url.pathname === "/" ? page(url, reader, env) : answer(404);
   },
-  scheduled: async (_, { DB }) => {
-    await DB.prepare("SELECT 1").run();
-  },
+  scheduled: (_, env) => sendHeld(env, (address, init) => fetch(address, init), new Date()),
 } satisfies ExportedHandler<Env>;
 
 const answer = (status: number, headers: Record<string, string> = {}): Response =>

@@ -414,6 +414,11 @@ export const COPY = {
       remove: (name: string) => `Delete the message from ${name}`,
       older: "Older submissions",
     },
+    held: {
+      subject: (count: number, days: string) =>
+        `${String(count)} held message${count === 1 ? "" : "s"}, ${days}`,
+      more: (count: number) => `${String(count)} more`,
+    },
     spending: {
       heading: "Spending",
       switches: "Spending switches",
