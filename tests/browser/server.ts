@@ -10,6 +10,7 @@ const TYPES: Readonly<Record<string, string>> = {
   ".css": "text/css",
   ".js": "text/javascript",
   ".json": "application/json",
+  ".png": "image/png",
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
 };
@@ -26,6 +27,8 @@ export interface Content {
   settings?: unknown;
   /** The time for the Worker, or nothing for the real one. */
   now?: Date;
+  /** Changes an answer on its way out. Without it, the server enforces the security policy. */
+  change?: (answer: Response, path: string) => Response | Promise<Response>;
 }
 
 /** A server on this computer. */
@@ -53,18 +56,20 @@ export async function serveSite(folder: string, content: Content, port = 0): Pro
       get: (key: string) => Promise.resolve(key === "board" ? content.data : content.settings),
     },
     ASSETS: { fetch: asset },
-    ORIGIN: "https://status.example.com",
+    ORIGIN: "",
     ROBOTS: "all",
     OWNER: { name: "Jane Doe", about: "I’ve kept services running for ten years." },
     VERSION: { tag: "1a2b3c4", timestamp: "2026-12-17T18:14:00Z" },
   };
-  return serve(
-    (request) =>
-      new URL(request.url).pathname.startsWith("/assets/")
-        ? asset(request.url)
-        : at(content.now, () => worker.fetch(request, env)),
-    port,
-  );
+  const site = await serve(async (request) => {
+    const { pathname } = new URL(request.url);
+    const answer = pathname.startsWith("/assets/")
+      ? await asset(request.url)
+      : await at(content.now, () => worker.fetch(request, env));
+    return (content.change ?? enforced)(answer, pathname);
+  }, port);
+  env.ORIGIN = site.url;
+  return site;
 }
 
 /** Answers every request of a browser with what the function makes of it. */
@@ -83,7 +88,7 @@ export async function serve(
       const { method = "GET" } = incoming;
       const form = method === "POST" ? await buffer(incoming) : null;
       const response = await answer(new Request(address, { method, headers, body: form }));
-      const sent = Object.fromEntries(enforced(response.headers));
+      const sent = Object.fromEntries(response.headers);
       if (response.body === null) {
         outgoing.writeHead(response.status, sent).end();
         return;
@@ -125,5 +130,11 @@ export function at<T>(now: Date | undefined, answer: () => T): T {
 }
 
 /** The security policy counts here already, so that a test finds whatever it would block. */
-const enforced = (headers: Headers): [string, string][] =>
-  [...headers].map(([name, value]) => [name.replace("-report-only", ""), value]);
+const enforced = ({ body, status, headers }: Response): Response =>
+  new Response(body, {
+    status,
+    headers: Array.from(headers, ([name, value]): [string, string] => [
+      name.replace("-report-only", ""),
+      value,
+    ]),
+  });
