@@ -28,14 +28,31 @@ export async function publishEngineering(
   catalog: Catalog,
   now: Date,
 ): Promise<void> {
-  const last = await pages.get<EngineeringData>(ENGINEERING_KEY, "json");
-  const recent = last !== null && hourOf(last.reliability.computedAt) === hourOf(now.toISOString());
-  const data: EngineeringData = {
-    reliability: recent ? last.reliability : await reliabilityOf(db, now),
-    accuracy: recent ? last.accuracy : await accuracyOf(db, catalog, now),
-    runs: await lastRuns(db, catalog, now),
+  const figures = (await figuresOfThisHour(pages, now)) ?? {
+    reliability: await reliabilityOf(db, now),
+    accuracy: await accuracyOf(db, catalog, now),
   };
+  const data: EngineeringData = { ...figures, runs: await lastRuns(db, catalog, now) };
   await pages.put(ENGINEERING_KEY, JSON.stringify(data));
+}
+
+/** The figures of the last entry, or null once the hour is over or while there are none to read. */
+async function figuresOfThisHour(
+  pages: KVNamespace,
+  now: Date,
+): Promise<Omit<EngineeringData, "runs"> | null> {
+  try {
+    const last = await pages.get<EngineeringData>(ENGINEERING_KEY, "json");
+    if (last === null) return null;
+    const { reliability, accuracy } = last;
+    const isOfThisHour = [reliability, accuracy].every(
+      ({ computedAt }) => hourOf(computedAt) === hourOf(now.toISOString()),
+    );
+    return isOfThisHour ? { reliability, accuracy } : null;
+  } catch (error) {
+    console.error("The last records can't be read.", error);
+    return null;
+  }
 }
 
 const hourOf = (time: string): string => time.slice(0, 13);

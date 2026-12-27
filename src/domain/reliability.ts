@@ -8,6 +8,7 @@ export const WINDOW_DAYS = 30;
 const ON_TIME_MS = 60_000;
 const HOUR_MS = 3_600_000;
 const WINDOW_MS = WINDOW_DAYS * 24 * HOUR_MS;
+const FIGURES_COUNT_MS = 2 * HOUR_MS;
 
 /** When a poll was due, when it began and when it finished, in milliseconds. */
 export interface PollTimes {
@@ -81,7 +82,7 @@ export function errorBudget(
 
 /** Whether figures from that time still count. They change once an hour. */
 export const isUpToDate = (computedAt: string, now: Date): boolean =>
-  computedAt === now.toISOString();
+  now.getTime() - Date.parse(computedAt) <= FIGURES_COUNT_MS;
 
 /** A share in percent, rounded down, or null without anything to share. */
 export function percentOf(part: number, whole: number, decimals: number): number | null {

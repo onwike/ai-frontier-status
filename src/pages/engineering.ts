@@ -1,6 +1,6 @@
 import type { Catalog } from "../domain/catalog.ts";
 import { inWords } from "../domain/posture.ts";
-import { WINDOW_DAYS } from "../domain/reliability.ts";
+import { isUpToDate, WINDOW_DAYS } from "../domain/reliability.ts";
 import type { ReportedState } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import type { Accuracy, BuildReport, Records, Reliability, Run } from "./engineering-data.ts";
@@ -116,11 +116,17 @@ const statOf = (
 const counted = (count: number): string => count.toLocaleString("en-US");
 const inPercent = (value: number, decimals: number): string => `${value.toFixed(decimals)}%`;
 
+/** Figures of 30 days, or null once they're too old to count. */
+const upToDate = <T extends Reliability | Accuracy>(figures: T | undefined, { now }: Reader) =>
+  figures && isUpToDate(figures.computedAt, now) ? figures : null;
+
 export function engineeringPage(
-  { reliability, accuracy, runs, build }: Partial<Records>,
+  { runs, build, ...figures }: Partial<Records>,
   catalog: Catalog,
   reader: Reader,
 ): EngineeringPage {
+  const reliability = upToDate(figures.reliability, reader);
+  const accuracy = upToDate(figures.accuracy, reader);
   return {
     stats: reliability ? statsOf(reliability) : [],
     reliability: reliability ? reliabilityOf(reliability, reader) : null,

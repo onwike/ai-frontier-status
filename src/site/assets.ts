@@ -13,6 +13,11 @@ export async function readAssets(files: Fetcher): Promise<Record<string, Assets>
 
 /** What CI found out about this version, or null when the site was built without a report. */
 export async function readBuild(files: Fetcher): Promise<BuildReport | null> {
-  const response = await files.fetch("https://assets.local/build.json");
-  return response.ok ? response.json<BuildReport>() : null;
+  try {
+    const response = await files.fetch("https://assets.local/build.json");
+    return response.ok ? await response.json<BuildReport>() : null;
+  } catch (error) {
+    console.error("The report of the build can't be read.", error);
+    return null;
+  }
 }
