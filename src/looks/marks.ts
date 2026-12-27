@@ -111,4 +111,21 @@ export function linePath(
     .join("");
 }
 
+/** What lies between such a line and its base. */
+export const areaPath = (
+  values: readonly (number | null)[],
+  x: (index: number) => number,
+  y: (value: number) => number,
+  base: number,
+): string =>
+  runsOf(values.map((value) => value !== null))
+    .map(({ value: isKnown, from, length }) => {
+      if (!isKnown) return "";
+      const points = values
+        .slice(from, from + length)
+        .map((value, index) => `L${tenth(x(from + index))} ${tenth(y(value ?? 0))}`);
+      return `M${tenth(x(from))} ${String(base)}${points.join("")}V${String(base)}Z`;
+    })
+    .join("");
+
 export const tenth = (value: number): string => String(Math.round(value * 10) / 10);

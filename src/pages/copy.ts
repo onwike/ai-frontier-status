@@ -40,6 +40,7 @@ export const COPY = {
       index: "02 · Platforms",
       heading: "What they run on",
       column: "Upstream Services",
+      group: "Cloud platforms",
     },
     map: "Dependency map",
     select: "Select a provider to see what it runs on and what runs on it.",

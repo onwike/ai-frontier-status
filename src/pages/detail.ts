@@ -51,7 +51,7 @@ export interface Detail {
     text: string;
     /** The one that the page is about, in the middle of the others. */
     from: { code: string; platform: boolean };
-    entries: readonly (Entry & { note: string; atRisk: boolean })[];
+    entries: readonly (Entry & { code: string; note: string; atRisk: boolean })[];
   } | null;
 }
 
@@ -203,6 +203,7 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
             ?.atRiskFrom.some((cause) => cause.split("/")[0] === id),
         );
         return {
+          code: provider.code,
           name: provider.name,
           href: `/${provider.id}`,
           state: own,
@@ -275,10 +276,18 @@ function dependenciesOf(
     from: { code, platform: false },
     entries: entriesOf(board, shown).map((entry, index) => ({
       ...entry,
+      code: codeOf(data, entry.name, shown[index]),
       note: partsOf(data, shown[index]),
       atRisk: false,
     })),
   };
+}
+
+/** The code of a platform or of a product's provider. Something else goes by its first letters. */
+function codeOf({ catalog }: PageData, name: string, link: Link | undefined): string {
+  const id = link?.reference?.split("/")[0];
+  const known = [...catalog.platforms, ...catalog.providers].find((one) => one.id === id);
+  return known?.code ?? name.slice(0, 2).toUpperCase();
 }
 
 /** "US East (N. Virginia) and US West (Oregon)" */
