@@ -270,7 +270,7 @@ function packet(from: string, to: string, path: string, index: number): Html {
 
 /** What the foot says: the legend, or the row that the reader has selected. */
 function panels(providers: readonly ProviderRow[], platforms: readonly PlatformRow[]): Html {
-  const one = ({ id, name, state, panel }: ProviderRow | PlatformRow, details: boolean) =>
+  const one = ({ id, name, state, panel }: ProviderRow | PlatformRow, href: string) =>
     html` <div
       class="panel"
       data-panel="${id}"
@@ -279,27 +279,22 @@ function panels(providers: readonly ProviderRow[], platforms: readonly PlatformR
     >
       <strong>${name}</strong>${stateLine(state)}
       <p>${panel.text}</p>
-      ${details && html`<a class="key" href="/${id}" aria-label="${COPY.detailsFor(name)}">${COPY.details}</a>`}<button
-        class="key"
-        type="button"
-        data-clear
-      >
-        ${LINES.clear}
-      </button>
+      <a class="key" href="${href}" aria-label="${COPY.detailsFor(name)}">${COPY.details}</a
+      ><button class="key" type="button" data-clear>${LINES.clear}</button>
     </div>`;
   return html` <div class="panel" data-panel="">
       <p class="scripted">${LINES.select}</p>
       ${legend}
     </div>
-    ${providers.map((provider) => one(provider, true))}
-    ${platforms.map((platform) => one(platform, false))}`;
+    ${providers.map((provider) => one(provider, `/${provider.id}`))}
+    ${platforms.map((platform) => one(platform, `/platforms/${platform.id}`))}`;
 }
 
 const legend = html`<ul class="legend">
   ${(["Operational", "Degraded", "Down", "Unknown"] as const).map((state) => html`<li>${stateLine(state)}</li>`)}
   <li class="legend-wire">
     <svg width="20" height="8" aria-hidden="true"><path class="wire" d="M0 4h20" /></svg
-    >${LINES.dependsOn}
+    >${COPY.dependsOn}
   </li>
   <li>
     <svg class="legend-probe" width="22" height="14" aria-hidden="true">

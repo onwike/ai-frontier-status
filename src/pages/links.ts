@@ -15,14 +15,24 @@ export function linksOf(
   catalog: Catalog,
   products: readonly { dependsOn: readonly Dependency[] }[],
 ): Link[] {
+  const names = products
+    .flatMap(({ dependsOn }) => dependsOn)
+    .flatMap((dependency) => ("on" in dependency ? dependency.on : [dependency.text]));
+  return linksTo(catalog, names);
+}
+
+/** The things that the given references name, each of them once. */
+export function linksTo(catalog: Catalog, references: readonly string[]): Link[] {
   const known = entries(catalog);
-  const links = new Map<string, Link>();
-  for (const dependency of products.flatMap(({ dependsOn }) => dependsOn)) {
-    for (const name of "on" in dependency ? dependency.on : [dependency.text]) {
-      links.set(name, known.get(name) ?? { kind: "other", name, reference: null, purpose: null });
-    }
-  }
-  return [...links.values()];
+  return [...new Set(references)].map(
+    (name) => known.get(name) ?? { kind: "other", name, reference: null, purpose: null },
+  );
+}
+
+/** The page of what a link names. A part has none of its own, so its platform's page stands in. */
+export function pageOf({ kind, reference }: Link): string | null {
+  if (reference === null) return null;
+  return kind === "platform" ? `/platforms/${reference.split("/")[0] ?? ""}` : `/${reference}`;
 }
 
 /** Every platform, part and product that a dependency can name. A part goes by its platform's name. */

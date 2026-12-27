@@ -58,7 +58,9 @@ const bar = ({ navigation, poll }: Frame): Html =>
             ${navigation.map(
               ({ href, name, current }) =>
                 html`<li>
-                  <a class="nav" href="${href}" ${current && html` aria-current="page"`}>${name}</a>
+                  <a class="nav" href="${href}" ${current && html` aria-current="${current}"`}
+                    >${name}</a
+                  >
                 </li>`,
             )}
           </ul>

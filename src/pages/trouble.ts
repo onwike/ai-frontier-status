@@ -1,4 +1,5 @@
 import type { Board } from "../domain/board.ts";
+import type { Tracked } from "../domain/catalog.ts";
 import { isFresh, STALE_AFTER_MINUTES } from "../domain/freshness.ts";
 import { trustedFeeds } from "../domain/official.ts";
 import { inWords } from "../domain/posture.ts";
@@ -6,7 +7,7 @@ import type { State } from "../domain/state.ts";
 import { historyOf, type PageData } from "./data.ts";
 import { DAY_MS, MINUTE_MS } from "./figures.ts";
 import { capitalized, listed, plural } from "./sentences.ts";
-import { timeOf, type Reader } from "./time.ts";
+import { timeOf, whenOf, type Reader } from "./time.ts";
 
 export type Trouble = "Degraded" | "Down";
 
@@ -45,13 +46,13 @@ export function changeOf(data: PageData, reference: string, state: State): Date 
 const dateFrom = (text: string | undefined): Date | null =>
   text === undefined ? null : new Date(text);
 
-/** When a provider whose readings have gone stale was last read. */
+/** When the feeds that have gone stale were last read, the newest reading among them. */
 export function lastReadingOf(
   { catalog: { pages }, readings }: PageData,
-  { products }: PageData["catalog"]["providers"][number],
+  tracked: readonly Tracked[],
   { now }: Reader,
 ): Date | null {
-  const feeds = products.flatMap(({ page, components }) =>
+  const feeds = tracked.flatMap(({ page, components }) =>
     [page, ...components.flatMap((component) => component.page ?? [])].flatMap((key) =>
       trustedFeeds(pages[key]),
     ),
@@ -60,6 +61,27 @@ export function lastReadingOf(
     .flatMap(({ url }) => dateFrom(readings[url]?.readAt) ?? [])
     .filter((readAt) => !isFresh(readAt, now));
   return stale.length === 0 ? null : new Date(Math.max(...stale.map((at) => at.getTime())));
+}
+
+/** How many minutes ago that was. */
+export function ageOf(data: PageData, tracked: readonly Tracked[], reader: Reader): number | null {
+  const at = lastReadingOf(data, tracked, reader);
+  return at === null ? null : Math.ceil((reader.now.getTime() - at.getTime()) / MINUTE_MS);
+}
+
+/** "Changed 1:14 PM today", or "Last reading 22 min ago" */
+export function changeText(
+  data: PageData,
+  tracked: readonly Tracked[],
+  state: State,
+  since: Date | null,
+  reader: Reader,
+): string {
+  if (state === "Unknown") {
+    const age = ageOf(data, tracked, reader);
+    return age === null ? "" : `Last reading ${String(age)} min ago`;
+  }
+  return since === null ? "" : `Changed ${whenOf(since, reader)}`;
 }
 
 /** A platform in trouble with the providers in trouble that depend on what is wrong there. */

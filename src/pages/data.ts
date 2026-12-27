@@ -3,9 +3,11 @@ import { readBoard, type Board } from "../domain/board.ts";
 import type { Catalog } from "../domain/catalog.ts";
 import type { FeedReading } from "../domain/feeds/reading.ts";
 import type { Polls } from "../domain/official.ts";
-import { postures } from "../domain/posture.ts";
-import type { Probe } from "../domain/probes.ts";
+import { postures, providerPosture, type Named } from "../domain/posture.ts";
+import type { Probe, ProbeClass } from "../domain/probes.ts";
 import type { ReportedState, State } from "../domain/state.ts";
+
+export type { ProbeClass };
 
 /** The name of the entry that holds the page data. */
 export const BOARD_KEY = "board";
@@ -101,6 +103,13 @@ export function boardAt(data: PageData, now: Date): Board {
   );
   return readBoard(data.catalog, { polls: pollsOf(data), probes: new Map(probes) }, now);
 }
+
+/** What a provider's status pages say about each component. One that products share counts once. */
+export const componentsAt = (
+  data: PageData,
+  provider: PageData["catalog"]["providers"][number],
+  now: Date,
+): readonly Named[] => providerPosture(data.catalog, provider, pollsOf(data), now).items;
 
 /** The summaries that hold at the given time: each one was written for exactly the current states. */
 export function summariesAt(data: PageData, now: Date): Map<string, string> {

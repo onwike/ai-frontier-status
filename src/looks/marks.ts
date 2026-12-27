@@ -1,4 +1,5 @@
 import type { State } from "../domain/state.ts";
+import { COPY } from "../pages/copy.ts";
 import { html, type Html } from "./html.ts";
 
 /** A class that gives an element the colours of a state. Not listed looks like Unknown. */
@@ -21,6 +22,14 @@ export const glyph = (state: State): Html =>
 /** A state with its sign, so that it never rests on its colour alone. */
 export const stateLine = (state: State, text: string = state): Html =>
   html`<span class="state ${stateClass(state)}">${glyph(state)}${text}</span>`;
+
+/** An exclamation mark in a circle. */
+export const riskGlyph: Html = html`<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M8 1.8a6.2 6.2 0 1 0 .01 0 M8 4.8v4 M8 11.2v.2" />
+</svg>`;
+
+/** Stands beside the state of a product that something else puts at risk. */
+export const atRisk: Html = html`<span class="state degraded">${riskGlyph}${COPY.atRisk}</span>`;
 
 /** The ids of the patterns that tell Degraded and Down apart without their colours. */
 const HATCHES: Partial<Record<State, string>> = { Degraded: "hatch-degraded", Down: "hatch-down" };

@@ -25,10 +25,13 @@ export function stretches({ now }: Pick<Reader, "now">, stepMs: number, count: n
   });
 }
 
+/** The last 24 hours in quarters of an hour. */
+export const quarters = (reader: Reader) => stretches(reader, QUARTER_MS, QUARTERS);
+
 /** The last 24 hours of one reference in quarters of an hour. */
 export function quartersOf(data: PageData, reference: string, reader: Reader): Bucket[] {
   const history = historyOf(data, reference);
-  return stretches(reader, QUARTER_MS, QUARTERS).map(({ from, to }) => ({
+  return quarters(reader).map(({ from, to }) => ({
     from,
     to,
     ...measure(history, from, to),
@@ -64,10 +67,17 @@ export const percent = (value: number): string =>
 export interface Responses {
   /** The median of each quarter of an hour, or null without a response. */
   quarters: (number | null)[];
+  /** The slowest response in each quarter of an hour that had a slow one. */
+  slow: (number | null)[];
+  /** How many responses were slow. */
+  slowCount: number;
   nominal: number;
   highest: number;
   latest: number;
 }
+
+/** A response that takes longer than this is slow. */
+const SLOW_MS = 500;
 
 export function responsesOf(data: PageData, reference: string, reader: Reader): Responses | null {
   const since = new Date(data.slots.since).getTime();
@@ -76,14 +86,22 @@ export function responsesOf(data: PageData, reference: string, reader: Reader): 
   );
   const between = (from: number, to: number) =>
     answers.filter(({ at }) => at >= from && at < to).map(({ ms }) => ms);
-  const quarters = stretches(reader, QUARTER_MS, QUARTERS).map(({ from }) =>
-    median(between(from.getTime(), from.getTime() + QUARTER_MS)),
+  const parts = quarters(reader).map(({ from }) =>
+    between(from.getTime(), from.getTime() + QUARTER_MS),
   );
   const day = between(reader.now.getTime() - DAY_MS, Infinity);
   const nominal = median(day);
   const latest = day.at(-1);
   if (nominal === null || latest === undefined) return null;
-  return { quarters, nominal, highest: Math.max(...day), latest };
+  const isSlow = (ms: number) => ms > SLOW_MS;
+  return {
+    quarters: parts.map(median),
+    slow: parts.map((part) => (part.some(isSlow) ? Math.max(...part) : null)),
+    slowCount: day.filter(isSlow).length,
+    nominal,
+    highest: Math.max(...day),
+    latest,
+  };
 }
 
 function median(values: readonly number[]): number | null {

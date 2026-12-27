@@ -1,11 +1,29 @@
+import type { Board } from "../domain/board.ts";
+import type { Tracked } from "../domain/catalog.ts";
 import type { Rated } from "../domain/posture.ts";
 import type { State } from "../domain/state.ts";
-import type { PageData } from "./data.ts";
-import type { IncidentEntry } from "./incidents.ts";
-import type { Month } from "./month.ts";
-import type { ProbeCard } from "./probe-card.ts";
-import type { Entry, Folded, ProductEntry } from "./products.ts";
-import type { Reader } from "./time.ts";
+import { COPY } from "./copy.ts";
+import { boardAt, componentsAt, summariesAt, type PageData } from "./data.ts";
+import { isOf, useLines, usersOf, whereItRuns } from "./dependencies.ts";
+import { incidentsOf, type IncidentEntry } from "./incidents.ts";
+import { linksOf, type Link } from "./links.ts";
+import { monthOf, type Month } from "./month.ts";
+import { probeCard, type ProbeCard } from "./probe-card.ts";
+import {
+  causesOf,
+  componentList,
+  entriesOf,
+  folded,
+  productsOf,
+  type Entry,
+  type Folded,
+  type ProductEntry,
+} from "./products.ts";
+import { listed, providerStatus, riskLine } from "./sentences.ts";
+import { agoOf, type Reader } from "./time.ts";
+import { ageOf, changeOf, changeText } from "./trouble.ts";
+
+const { detail: LINES } = COPY;
 
 /** The page about one provider, one of its products or one platform. */
 export interface Detail {
@@ -46,12 +64,228 @@ interface IndexEntry {
   current: "page" | "true" | null;
 }
 
-type PageOf<Names extends string[]> = (
+type Provider = PageData["catalog"]["providers"][number];
+
+const PROVIDERS = { href: "/providers", name: COPY.providers.name };
+const INCIDENTS_SHOWN = 5;
+
+export function providerPage(data: PageData, reader: Reader, id: string): Detail | null {
+  const provider = data.catalog.providers.find((one) => one.id === id);
+  if (provider === undefined) return null;
+  const board = boardAt(data, reader.now);
+  const { name, products, drawn } = provider;
+  const state = board.providers.get(id) ?? "Unknown";
+  const components = componentsAt(data, provider, reader.now);
+  const entries = productsOf(data, board, provider, reader);
+  const shown = products.find((product) => product.id === drawn);
+  const references = products.map((product) => `${id}/${product.id}`);
+  return {
+    ...headOf(data, reader, { reference: id, name, state, tracked: products }),
+    trail: [PROVIDERS],
+    kind: LINES.provider,
+    status:
+      summariesAt(data, reader.now).get(id) ??
+      providerStatus({ state, ageMinutes: ageOf(data, products, reader) }, components),
+    risk: riskLine(
+      entries.filter(({ atRisk }) => atRisk).map((entry) => entry.name),
+      causesOf(data, board, references),
+    ),
+    index: providerIndex(data, board, id, "page"),
+    products: entries,
+    components: componentList(components),
+    probe: shown
+      ? {
+          ...probeOf(data, board, `${id}/${shown.id}`, reader),
+          product: { name: shown.name, href: `/${id}/${shown.id}` },
+        }
+      : null,
+    incidents: folded(
+      incidentsOf(
+        data,
+        products.map((product) => ({ reference: `${id}/${product.id}`, name: product.name })),
+        reader,
+      ),
+      INCIDENTS_SHOWN,
+    ),
+    dependencies: dependenciesOf(data, board, provider, products),
+  };
+}
+
+export function productPage(
   data: PageData,
   reader: Reader,
-  ...names: Names
-) => Detail | null;
+  providerId: string,
+  id: string,
+): Detail | null {
+  const provider = data.catalog.providers.find((one) => one.id === providerId);
+  const product = provider?.products.find((one) => one.id === id);
+  if (provider === undefined || product === undefined) return null;
+  const board = boardAt(data, reader.now);
+  const reference = `${providerId}/${id}`;
+  const { name } = product;
+  const {
+    state = "Unknown",
+    components = [],
+    atRiskFrom = [],
+  } = board.products.get(reference) ?? {};
+  const listedOnes = components.flatMap(({ name: component, state: one }) =>
+    one === "Not listed" ? [] : [{ name: component, state: one }],
+  );
+  return {
+    ...headOf(data, reader, { reference, name, state, tracked: [product] }),
+    trail: [PROVIDERS, { href: `/${providerId}`, name: provider.name }],
+    kind: product.kind,
+    status:
+      state === "Not listed"
+        ? LINES.notListed
+        : providerStatus({ state, ageMinutes: ageOf(data, [product], reader) }, listedOnes),
+    risk: riskLine(atRiskFrom.length > 0 ? [name] : [], causesOf(data, board, [reference])),
+    index: providerIndex(data, board, providerId, "true"),
+    products: [],
+    components: componentList(components),
+    probe:
+      product.probe === undefined
+        ? null
+        : { ...probeOf(data, board, reference, reader), product: null },
+    incidents: folded(incidentsOf(data, [{ reference, name }], reader), INCIDENTS_SHOWN),
+    dependencies: dependenciesOf(data, board, provider, [product]),
+  };
+}
 
-export const providerPage: PageOf<[id: string]> = () => null;
-export const productPage: PageOf<[provider: string, id: string]> = () => null;
-export const platformPage: PageOf<[id: string]> = () => null;
+export function platformPage(data: PageData, reader: Reader, id: string): Detail | null {
+  const platform = data.catalog.platforms.find((one) => one.id === id);
+  if (platform === undefined) return null;
+  const board = boardAt(data, reader.now);
+  const { name, code, parts } = platform;
+  const stateOf = (reference: string): Rated => ratedOf(board.platforms.get(reference));
+  const state = stateOf(id);
+  const components = parts.map((part) => ({ name: part.name, state: stateOf(`${id}/${part.id}`) }));
+  const users = usersOf(data.catalog, id);
+  return {
+    ...headOf(data, reader, { reference: id, name, state, tracked: parts }),
+    trail: [{ href: "/", name: COPY.liveBoard.name }],
+    kind: LINES.platform,
+    status: providerStatus({ state, ageMinutes: ageOf(data, parts, reader) }, components),
+    risk: "",
+    index: {
+      name: LINES.platforms,
+      entries: data.catalog.platforms.map((one) => ({
+        href: `/platforms/${one.id}`,
+        code: one.code,
+        name: one.name,
+        state: stateOf(one.id),
+        current: one.id === id ? "page" : null,
+      })),
+    },
+    products: [],
+    components: componentList(components),
+    probe: null,
+    incidents: folded(
+      incidentsOf(
+        data,
+        parts.map((part) => ({ reference: `${id}/${part.id}`, name: part.name })),
+        reader,
+      ),
+      INCIDENTS_SHOWN,
+    ),
+    dependencies: {
+      kind: COPY.providers.name,
+      text: useLines(users).text,
+      from: { code, platform: true },
+      entries: users.map((provider) => {
+        const using = provider.products.filter((product) =>
+          linksOf(data.catalog, [product]).some((link) => isOf(link, id)),
+        );
+        const own = board.providers.get(provider.id) ?? "Unknown";
+        const isExposed = using.some((product) =>
+          board.products
+            .get(`${provider.id}/${product.id}`)
+            ?.atRiskFrom.some((cause) => cause.split("/")[0] === id),
+        );
+        return {
+          name: provider.name,
+          href: `/${provider.id}`,
+          state: own,
+          note: listed(using.map((product) => product.name)),
+          atRisk: isExposed && own === "Operational",
+        };
+      }),
+    },
+  };
+}
+
+const ratedOf = (state: State | undefined): Rated =>
+  state === undefined || state === "Not listed" ? "Unknown" : state;
+
+/** What the head of every page says. */
+function headOf(
+  data: PageData,
+  reader: Reader,
+  about: { reference: string; name: string; state: State; tracked: readonly Tracked[] },
+): Pick<Detail, "polled" | "name" | "state" | "change" | "month"> {
+  const { reference, name, state, tracked } = about;
+  const { polledAt } = data;
+  return {
+    polled: polledAt === null ? null : { at: polledAt, ago: agoOf(new Date(polledAt), reader) },
+    name,
+    state,
+    // The status gives the age of a stale reading already.
+    change:
+      state === "Unknown"
+        ? ""
+        : changeText(data, tracked, state, changeOf(data, reference, state), reader),
+    month: monthOf(data, reference, reader),
+  };
+}
+
+const providerIndex = (
+  { catalog }: PageData,
+  board: Board,
+  own: string,
+  current: "page" | "true",
+): Detail["index"] => ({
+  name: COPY.providers.name,
+  entries: catalog.providers.map(({ id, code, name }) => ({
+    href: `/${id}`,
+    code,
+    name,
+    state: board.providers.get(id) ?? "Unknown",
+    current: id === own ? current : null,
+  })),
+});
+
+const probeOf = (data: PageData, board: Board, reference: string, reader: Reader): ProbeCard =>
+  probeCard(data, reference, board.products.get(reference)?.probe ?? null, reader);
+
+/** What the products run on. Each platform comes with the parts of it that the board reads. */
+function dependenciesOf(
+  data: PageData,
+  board: Board,
+  { code }: Provider,
+  products: Provider["products"],
+): Detail["dependencies"] {
+  const links = linksOf(data.catalog, products);
+  const platforms = links.filter(({ kind }) => kind === "platform");
+  const shown = platforms.length > 0 ? platforms : products.length === 1 ? links : [];
+  const text = whereItRuns(products, links);
+  if (text === "" && shown.length === 0) return null;
+  return {
+    kind: text === "" ? "" : LINES.platforms,
+    text: text === "" ? `${COPY.dependsOn} ${listed(shown.map(({ name }) => name))}.` : text,
+    from: { code, platform: false },
+    entries: entriesOf(board, shown).map((entry, index) => ({
+      ...entry,
+      note: partsOf(data, shown[index]),
+      atRisk: false,
+    })),
+  };
+}
+
+/** "US East (N. Virginia) and US West (Oregon)" */
+function partsOf({ catalog }: PageData, link: Link | undefined): string {
+  const [id, part] = link?.reference?.split("/") ?? [];
+  const parts = catalog.platforms.find((platform) => platform.id === id)?.parts ?? [];
+  return listed(
+    parts.filter((one) => part === undefined || one.id === part).map(({ name }) => name),
+  );
+}

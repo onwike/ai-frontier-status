@@ -14,6 +14,11 @@ export const COPY = {
   details: "Details",
   detailsFor: (name: string) => `Details for ${name}`,
   noData: "No data",
+  atRisk: "At risk",
+  ownInfrastructure: "Own infrastructure",
+  dependsOn: "Depends on",
+  table: "Show as a table",
+  columns: { time: "Time", availability: "Availability" },
   /** What an open page says while the site is out of reach. The script fills in the time. */
   lost: "This page lost its connection at {time} and shows the states from then.",
   search: {
@@ -38,7 +43,6 @@ export const COPY = {
     },
     map: "Dependency map",
     select: "Select a provider to see what it runs on and what runs on it.",
-    dependsOn: "Depends on",
     clear: "Clear",
     history: { index: "03 · History", heading: "Availability across all providers" },
     range: "Time range",
@@ -46,7 +50,64 @@ export const COPY = {
     later: { name: "Later", label: "Later point" },
     reading:
       "Hover over, tap, or use Earlier and Later to read a bar’s capture time in your time zone.",
-    table: "Show as a table",
-    columnsOfTable: { time: "Time", availability: "Availability" },
+  },
+  providers: {
+    name: "Providers",
+    kicker: "Catalog",
+    list: "Provider list",
+  },
+  detail: {
+    description: (name: string) =>
+      `Live status for ${name}: components, dependencies and incidents.`,
+    trail: "Breadcrumb",
+    provider: "Provider",
+    platform: "Platform",
+    platforms: "Platforms",
+    availability: "Official availability, 30 days",
+    noIncidents: "No incidents in 30 days.",
+    products: "Products",
+    components: "Components",
+    more: (count: number) => `${String(count)} more`,
+    both: "Official status and probe",
+    official: { heading: "Official status page", tag: "Primary" },
+    probe: {
+      heading: "Probe, every 5 minutes",
+      tag: "Secondary",
+      slowest: "slowest check",
+      checks: "checks a day",
+      answered: "Probe checks answered over 30 days",
+      earlier: "Earlier check",
+      later: "Later check",
+      results: "Probe results",
+      list: "Probe result classes",
+      classes: {
+        Reachability: {
+          code: "UP",
+          word: "reachable",
+          text: "Reachability: the public endpoint answers normally.",
+        },
+        Authenticated: {
+          code: "AUTH",
+          word: "authenticated",
+          text: "Authenticated: the provider serves this endpoint to signed-in users.",
+        },
+        Restricted: {
+          code: "LIM",
+          word: "restricted",
+          text: "Restricted: the provider limits public access to this endpoint.",
+        },
+        Down: {
+          code: "DOWN",
+          word: "down",
+          text: "Down: the endpoint returns errors or no response.",
+        },
+      },
+    },
+    incidents: { index: "Last 30 days", heading: "Incidents" },
+    notListed: "The official status page doesn’t list this product.",
+  },
+  missing: {
+    name: "Page not found",
+    lead: "Search providers and pages, or start from the Live board.",
   },
 } as const;
