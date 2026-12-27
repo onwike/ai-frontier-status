@@ -42,16 +42,16 @@ const CHECKS: Readonly<Record<string, (origin: string, browser: Browser) => Prom
   },
   "the last poll is no older than 15 minutes": async (origin) => {
     const { polled_at } = await incidentsAt(origin);
-    const isRecent = polled_at !== null && isFresh(new Date(polled_at), new Date());
-    assert(isRecent, `The last poll finished at ${String(polled_at)}.`);
+    assert(polled_at !== null, "No poll has finished.");
+    assert(isFresh(new Date(polled_at), new Date()), `The last poll finished at ${polled_at}.`);
   },
   "an earlier address leads to its page": async (origin) => {
     const [from = "", to = ""] = Object.entries(MOVED)[0] ?? [];
-    const answer = await fetch(`${origin}${from}?range=7d`, { redirect: "manual" });
+    const answer = await ask(`${origin}${from}?range=7d`, { redirect: "manual" });
     compare(answer, 308, { ...HEADERS, Location: `${origin}${to}?range=7d` });
   },
   "an unknown address answers 404": async (origin) => {
-    compare(await fetch(`${origin}/nowhere`), 404, HEADERS);
+    compare(await ask(`${origin}/nowhere`), 404, HEADERS);
   },
   "every page has its address, headers, footer and picture, and logs no error": async (
     origin,
@@ -65,20 +65,36 @@ const CHECKS: Readonly<Record<string, (origin: string, browser: Browser) => Prom
   },
 };
 
+/** Asks for an address, and waits for half a minute at most. */
+async function ask(address: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(address, { ...init, signal: AbortSignal.timeout(30_000) });
+  } catch (error) {
+    // The cause holds the reason that the network gives, now and then as a code alone.
+    const { message, cause } = error as Error & { cause?: NodeJS.ErrnoException };
+    const reason = cause?.message || cause?.code || message;
+    throw new Error(`${address} doesn't answer: ${reason}`, { cause: error });
+  }
+}
+
 /** The text of a file beside the pages. */
 async function read(
   address: string,
   type: string,
   headers: Readonly<Record<string, string>> = FILE_HEADERS,
 ): Promise<string> {
-  const answer = await fetch(address);
+  const answer = await ask(address);
   compare(answer, 200, { ...headers, "Content-Type": type });
   return answer.text();
 }
 
 type Incidents = ReturnType<typeof incidentData>;
-const incidentsAt = async (origin: string): Promise<Incidents> =>
-  JSON.parse(await read(`${origin}/api/incidents`, "application/json")) as Incidents;
+async function incidentsAt(origin: string): Promise<Incidents> {
+  const answer = await ask(`${origin}/api/incidents`);
+  assert(answer.status !== 503, `${answer.url} answers 503, as it does before the first poll.`);
+  compare(answer, 200, { ...FILE_HEADERS, "Content-Type": "application/json" });
+  return (await answer.json()) as Incidents;
+}
 
 /** Compares the status and the headers of an answer with the expected ones. */
 function compare(
@@ -120,9 +136,9 @@ async function visit(address: string, browser: Browser): Promise<void> {
   );
   const found = { url: address, status: answer?.status() ?? 0, headers };
   compare(found, 200, Object.fromEntries(expected));
-  assert(canonical === address, `${address} names ${String(canonical)} as its address.`);
+  assert(canonical === address, `${address} names ${canonical ?? "nothing"} as its address.`);
   assert(footer?.includes(COPY.purpose), `${address} has no footer.`);
   assert(errors.length === 0, `${address} logs "${errors.join('", "')}"`);
   assert(picture !== undefined, `${address} names no picture.`);
-  compare(await fetch(picture), 200, { "Content-Type": "image/png" });
+  compare(await ask(picture), 200, { "Content-Type": "image/png" });
 }
