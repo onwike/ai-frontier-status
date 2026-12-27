@@ -1,26 +1,22 @@
 import type { Board } from "../domain/board.ts";
-import type { Named, Rated } from "../domain/posture.ts";
-import type { ReportedState, State } from "../domain/state.ts";
+import { othersOf, spreadOf, type Rated } from "../domain/posture.ts";
+import { isTrouble, type ReportedState, type State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import { boardAt, summariesAt, type PageData } from "./data.ts";
 import { useLines, usersOf, whereItRuns } from "./dependencies.ts";
 import { dayShare, percent, quartersOf, responsesOf, worstIn } from "./figures.ts";
 import { historyChart, type HistoryChart, type Range } from "./history-chart.ts";
 import { linksOf, type Link } from "./links.ts";
-import { headline, overview, type Headline, type Subject } from "./sentences.ts";
+import { headline, issueCount, overview, type Headline, type Subject } from "./sentences.ts";
 import { momentOf, sinceOf, type Reader } from "./time.ts";
 import {
   ageOf,
   changeOf,
   changeText,
   currentRun,
-  isTrouble,
-  issueCount,
   lastReadingOf,
   stateSince,
-  reachesOf,
   timelineOf,
-  type Reach,
   type Timeline,
 } from "./trouble.ts";
 
@@ -100,43 +96,37 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
       ageMinutes: ageOf(data, provider.products, reader),
     };
   });
-  const reaches = reachesOf(data, board);
-  const reach = reaches[0] ?? null;
-  const others = catalog.platforms.flatMap(({ id, name }): Named[] => {
-    const state = board.platforms.get(id);
-    return isTrouble(state) && id !== reach?.platform.id ? [{ name, state }] : [];
-  });
-  const text = summariesAt(data, reader.now).get("board") ?? overview(subjects, others);
+  const spread = spreadOf(board.reaches);
+  const text =
+    summariesAt(data, reader.now).get("board") ?? overview(subjects, othersOf(board.reaches));
   const states = subjects.map(({ state }) => state);
-  const tone = boardState(data, board);
+  const tone = boardState(board);
   const inTone = subjects.filter(({ state }) => state === tone).map(({ name }) => name);
   const told = text === "" ? [] : text.split(/(?<=\.) /);
   const marked =
-    reach !== null || tone === "Operational"
+    spread !== null || tone === "Operational"
       ? null
       : told.findIndex((sentence) => inTone.some((name) => sentence.includes(name)));
   return {
     time: momentOf(reader),
-    headline: { ...headline(subjects, spreadOf(reach)), mark: marked === null },
+    headline: { ...headline(subjects, spread), mark: marked === null },
     overview: told.map((sentence, index) => ({ text: sentence, mark: index === marked })),
     tone,
     counts: ORDER.map((state) => ({ state, count: states.filter((one) => one === state).length })),
-    issues: issueCount(states.filter((state) => state !== "Operational").length),
-    providers: catalog.providers.map((provider) =>
-      providerRow(data, board, reaches, provider, reader),
-    ),
+    issues: issueCount(states),
+    providers: catalog.providers.map((provider) => providerRow(data, board, provider, reader)),
     platforms: catalog.platforms.map((platform) => platformRow(data, board, platform, reader)),
-    timeline: reach && timelineOf(data, reach, reader),
+    timeline: spread && timelineOf(data, spread, reader),
     history: historyChart(data, reader, range),
   };
 }
 
 /**
- * The state of the whole board, in the headline and on the badge: that of a platform whose trouble
- * reaches providers, or else the worst one of a provider.
+ * The state of the whole board, in the headline and on the badge: that of the platform which the
+ * headline names, or else the worst one of a provider.
  */
-export const boardState = (data: PageData, board: Board): Rated =>
-  reachesOf(data, board)[0]?.platform.state ?? worstOf([...board.providers.values()]);
+export const boardState = ({ reaches, providers }: Board): Rated =>
+  spreadOf(reaches)?.platform.state ?? worstOf([...providers.values()]);
 
 /** The order in which the board counts the states. */
 const ORDER: readonly Rated[] = ["Operational", "Degraded", "Down", "Unknown"];
@@ -146,20 +136,12 @@ const WEIGHT: readonly Rated[] = ["Operational", "Unknown", "Degraded", "Down"];
 const worstOf = (states: readonly Rated[]): Rated =>
   WEIGHT[Math.max(...states.map((state) => WEIGHT.indexOf(state)))] ?? "Unknown";
 
-const spreadOf = (reach: Reach | null) =>
-  reach && {
-    platform: reach.platform.name,
-    state: reach.platform.state,
-    reached: reach.providers.length,
-  };
-
 type Provider = PageData["catalog"]["providers"][number];
 type Platform = PageData["catalog"]["platforms"][number];
 
 function providerRow(
   data: PageData,
   board: Board,
-  reaches: readonly Reach[],
   provider: Provider,
   reader: Reader,
 ): ProviderRow {
@@ -187,7 +169,7 @@ function providerRow(
       id: platform.id,
       code: platform.code,
       troubled: isTrouble(board.platforms.get(platform.id)),
-      reached: reaches.some(
+      reached: board.reaches.some(
         (reach) =>
           reach.platform.id === platform.id && reach.providers.some((reached) => reached.id === id),
       ),

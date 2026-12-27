@@ -1,6 +1,7 @@
+import { cascades } from "./cascade.ts";
 import type { Catalog } from "./catalog.ts";
 import { officialStates, ratedComponents, trustedFeeds, type Polls } from "./official.ts";
-import type { State } from "./state.ts";
+import { isTrouble, type State, type Trouble } from "./state.ts";
 
 export type Rated = "Operational" | "Unknown" | "Degraded" | "Down";
 
@@ -13,7 +14,7 @@ export interface Named {
 export interface Posture {
   kind: "provider" | "component";
   items: readonly Named[];
-  /** The platforms in trouble. */
+  /** The platforms in trouble that the headline doesn't name. */
   platforms: readonly Named[];
 }
 
@@ -33,6 +34,61 @@ export function providerStates(
   );
 }
 
+/** A platform in trouble, and the providers in trouble that depend on what is wrong there. */
+export interface Reach {
+  platform: Troubled;
+  providers: readonly Troubled[];
+}
+
+interface Troubled extends Named {
+  id: string;
+  state: Trouble;
+}
+
+/** Every platform in trouble, in the order of the catalog. */
+export function reachesOf(catalog: Catalog, states: ReadonlyMap<string, State>): Reach[] {
+  const rated = providerStates(catalog, states);
+  const spreading = cascades(catalog, states);
+  return catalog.platforms.flatMap(({ id, name }) => {
+    const state = states.get(id);
+    if (!isTrouble(state)) return [];
+    const dependents = spreading
+      .filter(({ cause }) => cause.startsWith(`${id}/`))
+      .flatMap((cascade) => cascade.dependents)
+      .filter((product) => isTrouble(states.get(product)));
+    const providers = catalog.providers.flatMap((provider) => {
+      const now = rated.get(provider.id);
+      const reached = dependents.some((product) => product.startsWith(`${provider.id}/`));
+      return reached && isTrouble(now)
+        ? [{ id: provider.id, name: provider.name, state: now }]
+        : [];
+    });
+    return [{ platform: { id, name, state }, providers }];
+  });
+}
+
+/**
+ * What the headline says about a platform: the one that the most providers with degraded performance
+ * depend on, and these providers. Null while a platform in trouble has none of them.
+ */
+export function spreadOf(reaches: readonly Reach[]): Reach | null {
+  const [widest] = reaches
+    .map(({ platform, providers }) => ({
+      platform,
+      providers: providers.filter(({ state }) => state === "Degraded"),
+    }))
+    .toSorted((a, b) => b.providers.length - a.providers.length);
+  return widest && widest.providers.length > 0 ? widest : null;
+}
+
+/** The platforms in trouble that the headline doesn't name. */
+export function othersOf(reaches: readonly Reach[]): Named[] {
+  const named = spreadOf(reaches)?.platform;
+  return reaches
+    .filter(({ platform }) => platform !== named)
+    .map(({ platform: { name, state } }) => ({ name, state }));
+}
+
 /** The board's posture under "board", and each provider's under its id. One without items has none. */
 export function postures(catalog: Catalog, polls: Polls, now: Date): Map<string, Posture> {
   const board = boardPosture(catalog, officialStates(catalog, polls, now));
@@ -50,10 +106,7 @@ export function boardPosture(catalog: Catalog, states: ReadonlyMap<string, State
   return {
     kind: "provider",
     items: catalog.providers.map(({ id, name }) => ({ name, state: rated.get(id) ?? "Unknown" })),
-    platforms: catalog.platforms.flatMap(({ id, name }) => {
-      const state = states.get(id);
-      return state === "Degraded" || state === "Down" ? [{ name, state }] : [];
-    }),
+    platforms: othersOf(reachesOf(catalog, states)),
   };
 }
 

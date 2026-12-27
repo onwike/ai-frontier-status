@@ -1,7 +1,7 @@
-import { cascades, type Cascade } from "./cascade.ts";
+import { cascades } from "./cascade.ts";
 import type { Catalog } from "./catalog.ts";
 import { officialStates, ratedComponents, type Polls } from "./official.ts";
-import { providerStates, type Rated } from "./posture.ts";
+import { providerStates, reachesOf, type Rated, type Reach } from "./posture.ts";
 import { currentClass, type LatestProbes, type ProbeClass } from "./probes.ts";
 import type { State } from "./state.ts";
 
@@ -11,7 +11,7 @@ export interface Board {
   products: ReadonlyMap<string, ProductReading>;
   /** The state of each platform and of each of its parts, such as "aws" and "aws/us-east-1". */
   platforms: ReadonlyMap<string, State>;
-  cascades: readonly Cascade[];
+  reaches: readonly Reach[];
 }
 
 interface ProductReading {
@@ -60,6 +60,6 @@ export function readBoard(catalog: Catalog, { polls, probes }: Readings, now: Da
     providers: providerStates(catalog, states),
     products,
     platforms: new Map([...states].filter(([reference]) => !products.has(reference))),
-    cascades: spreading,
+    reaches: reachesOf(catalog, states),
   };
 }

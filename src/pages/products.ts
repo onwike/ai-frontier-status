@@ -52,28 +52,22 @@ export const productsOf = (
 export const entriesOf = (board: Board, links: readonly Link[]): Entry[] =>
   links.map((link) => ({
     name: link.name,
-    state: stateOf(board, link.reference),
+    state: stateOf(board, link.reference ?? ""),
     href: pageOf(link),
   }));
 
-const stateOf = ({ platforms, products }: Board, reference: string | null): State =>
-  platforms.get(reference ?? "") ?? products.get(reference ?? "")?.state ?? "Unknown";
+/** A link to a part of a platform has the platform's name, so it has the platform's state too. */
+const stateOf = ({ platforms, products }: Board, reference: string): State =>
+  platforms.get(reference.split("/")[0] ?? "") ?? products.get(reference)?.state ?? "Unknown";
 
-/** What puts products at risk. A platform in trouble counts once, with the worst of its parts. */
+/** What puts products at risk. */
 export function causesOf(
   { catalog }: PageData,
   board: Board,
   references: readonly string[],
-): { name: string; state: "Degraded" | "Down" }[] {
+): Entry[] {
   const causes = references.flatMap((reference) => board.products.get(reference)?.atRiskFrom ?? []);
-  const states = new Map<string, "Degraded" | "Down">();
-  for (const { name, reference } of linksTo(catalog, causes)) {
-    const state = stateOf(board, reference);
-    if (state === "Down" || states.get(name) !== "Down") {
-      states.set(name, state === "Down" ? "Down" : "Degraded");
-    }
-  }
-  return [...states].map(([name, state]) => ({ name, state }));
+  return entriesOf(board, linksTo(catalog, causes));
 }
 
 /** A list that shows its first entries, and the rest of them on request. */

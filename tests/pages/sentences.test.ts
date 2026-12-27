@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { Named, Rated } from "../../src/domain/posture.ts";
+import type { Named, Rated, Reach } from "../../src/domain/posture.ts";
 import {
   headline,
+  issueCount,
   overview,
   providerStatus,
   riskLine,
@@ -32,6 +33,10 @@ const providers = (...states: Rated[]): Subject[] =>
 const repeated = (count: number, state: Rated): Rated[] =>
   Array.from({ length: count }, () => state);
 const whole = ({ lead, marked }: { lead: string; marked: string }) => `${lead} ${marked}`;
+const spread = (state: "Degraded" | "Down", count: number): Reach => ({
+  platform: { id: "cloudflare", name: "Cloudflare", state },
+  providers: NAMES.slice(0, count).map((name) => ({ id: name, name, state: "Degraded" })),
+});
 
 describe("the headline", () => {
   test.each<[string, Rated[]]>([
@@ -53,18 +58,18 @@ describe("the headline", () => {
   test.each([
     [
       "Cloudflare and three providers that depend on it report degraded performance.",
-      { platform: "Cloudflare", state: "Degraded" as const, reached: 3 },
+      spread("Degraded", 3),
     ],
     [
       "Cloudflare and one provider that depends on it report degraded performance.",
-      { platform: "Cloudflare", state: "Degraded" as const, reached: 1 },
+      spread("Degraded", 1),
     ],
     [
       "Cloudflare reports an outage, and 10 providers that depend on it report degraded performance.",
-      { platform: "Cloudflare", state: "Down" as const, reached: 10 },
+      spread("Down", 10),
     ],
-  ])("names the platform behind it: %s", (expected, spread) => {
-    expect(whole(headline(providers("Degraded", "Operational"), spread))).toBe(expected);
+  ])("names the platform behind it: %s", (expected, reach) => {
+    expect(whole(headline(providers("Degraded", "Operational"), reach))).toBe(expected);
   });
 
   test("marks the part that names the status", () => {
@@ -72,8 +77,7 @@ describe("the headline", () => {
       lead: "One of two",
       marked: "providers reports normal operation.",
     });
-    const spread = { platform: "Cloudflare", state: "Degraded" as const, reached: 3 };
-    expect(headline(providers("Degraded"), spread).marked).toBe(
+    expect(headline(providers("Degraded"), spread("Degraded", 3)).marked).toBe(
       "that depend on it report degraded performance.",
     );
   });
@@ -138,6 +142,24 @@ describe("the overview", () => {
         expect(text).not.toMatch(/\.\.|, \.|^ | $| {2}/);
       }
     }
+  });
+});
+
+describe("the number of issues", () => {
+  test.each<[string, Rated[]]>([
+    ["No provider reports an issue.", repeated(8, "Operational")],
+    ["One provider reports an issue.", ["Down", "Operational"]],
+    ["Three providers report issues.", ["Down", "Degraded", "Degraded", "Operational"]],
+    [
+      "One provider reports an issue. Two providers have no reading from the last 15 minutes.",
+      ["Unknown", "Degraded", "Unknown"],
+    ],
+    [
+      "No provider reports an issue. One provider has no reading from the last 15 minutes.",
+      ["Unknown", "Operational"],
+    ],
+  ])("%s", (expected, states) => {
+    expect(issueCount(states)).toBe(expected);
   });
 });
 

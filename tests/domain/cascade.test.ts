@@ -2,12 +2,16 @@ import { describe, expect, test } from "vitest";
 import { readBoard } from "../../src/domain/board.ts";
 import type { Catalog, Tracked } from "../../src/domain/catalog.ts";
 import { cascades, flaggedCascades, type Incident } from "../../src/domain/cascade.ts";
+import { officialStates } from "../../src/domain/official.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { capture, edited, googleIncident } from "./feeds/captures.ts";
 import { FEED, NOW, pollsWith, withComponents } from "./polls.ts";
 
-const board = (answers: Record<string, string> = {}) =>
-  readBoard(SEED_CATALOG, { polls: pollsWith(answers), probes: new Map() }, NOW);
+const boardOf = (polls: ReturnType<typeof pollsWith>) => ({
+  ...readBoard(SEED_CATALOG, { polls, probes: new Map() }, NOW),
+  cascades: cascades(SEED_CATALOG, officialStates(SEED_CATALOG, polls, NOW)),
+});
+const board = (answers: Record<string, string> = {}) => boardOf(pollsWith(answers));
 
 const DEPEND_ON_CLOUDFLARE = [
   "openai/chatgpt",
@@ -184,7 +188,7 @@ describe("Cascades", () => {
   test("a platform whose state is unknown starts none", () => {
     const polls = pollsWith();
     polls.delete(FEED.azure);
-    const { platforms, cascades } = readBoard(SEED_CATALOG, { polls, probes: new Map() }, NOW);
+    const { platforms, cascades } = boardOf(polls);
     expect(platforms.get("azure")).toBe("Unknown");
     expect(cascades).toEqual([]);
   });
