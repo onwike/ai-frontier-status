@@ -5,7 +5,7 @@ import {
   readResponse,
   type ModelAnswer,
 } from "../domain/model-answers.ts";
-import { costOfTokens } from "../domain/prices.ts";
+import { costOfTokens, highestCost } from "../domain/prices.ts";
 import { ask, AT_ONCE, bearer, inTurn, type GatherOptions } from "./gather.ts";
 import { setAside, settle, type PaidCall } from "./spending.ts";
 
@@ -128,7 +128,7 @@ export async function sendRealRequests(
     const call: PaidCall = {
       setting: "real-requests",
       capped: false,
-      highestCost: costOfTokens(model, MOST_TOKENS),
+      highestCost: highestCost(model, MOST_TOKENS),
     };
     const money = await setAside(db, provider, call, now);
     if (money === null) return;
@@ -177,11 +177,11 @@ async function takeHour(
 }
 
 interface Result {
-  /** Whether text came back, or null when nobody can tell. */
+  /** Whether the model answers, or null when nobody can tell. */
   answered: boolean | null;
   ms: number | null;
   tokens: number | null;
-  /** What the request cost, or null when nobody can tell. */
+  /** What the request cost, or null when nobody can tell. Then all that was set aside for it counts. */
   nanos: number | null;
   problem: string | null;
 }
@@ -203,23 +203,24 @@ async function send(
     },
   );
   if (answer.outcome !== "read") {
-    // A provider bills nothing for a request that it turns down, and its model never saw it.
+    // A request that the provider turns down says nothing on its model.
     const turnedDown = answer.outcome === "refused" && answer.status < 500;
     return {
       answered: turnedDown || answer.outcome === "malformed" ? null : false,
       ms: null,
       tokens: null,
-      nanos: turnedDown ? 0 : null,
+      nanos: null,
       problem: `${answer.outcome}: ${answer.detail}`,
     };
   }
-  const { text, tokens } = answer.reading;
-  const answered = text.trim() !== "";
+  const { text, tokens, nanos } = answer.reading;
+  const hasText = text.trim() !== "";
   return {
-    answered,
+    // A model can reach the most tokens that it may write before it comes to its text.
+    answered: hasText || (tokens?.out === 0 ? false : null),
     ms: answer.at.getTime() - start,
     tokens: tokens && tokens.in + tokens.out,
-    nanos: tokens && costOfTokens(model, tokens),
-    problem: answered ? null : "no text",
+    nanos: nanos ?? (tokens && costOfTokens(model, tokens)),
+    problem: hasText ? null : "no text",
   };
 }

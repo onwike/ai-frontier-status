@@ -1,5 +1,6 @@
 import type { Tokens } from "./prices.ts";
 import { each, parseJson, record, type Fields } from "./shape.ts";
+import { DOLLAR } from "./spending.ts";
 
 /** What a model answered. The tokens are null when the answer holds no plain count of them. */
 export interface ModelAnswer {
@@ -12,11 +13,11 @@ export interface ModelAnswer {
 /** Reads an answer of the Responses API, which several providers share. */
 export function readResponse(body: string): ModelAnswer {
   const { output, usage } = answerIn(body);
-  const { input_tokens: input, total_tokens: total } = fieldsOf(usage);
+  const counts = fieldsOf(usage);
   return {
     text: textOf(output, "output", "message"),
-    tokens: tokensUpTo(total, input),
-    nanos: null,
+    tokens: tokensUpTo(counts["total_tokens"], counts["input_tokens"]),
+    nanos: costIn(counts),
   };
 }
 
@@ -67,5 +68,19 @@ const tokensUpTo = (total: unknown, input: unknown): Tokens | null =>
 const tokensOf = (input: unknown, output: unknown): Tokens | null =>
   isCount(input) && isCount(output) ? { in: input, out: output } : null;
 
+/** No request comes near a billion tokens. */
 const isCount = (value: unknown): value is number =>
-  typeof value === "number" && Number.isInteger(value) && value >= 0;
+  typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 1_000_000_000;
+
+/** SpaceXSI names the cost in ticks, ten to a billionth of a dollar, and Perplexity in dollars. */
+function costIn({ cost_in_usd_ticks: ticks, cost }: Fields): number | null {
+  const { total_cost: dollars, currency } = fieldsOf(cost);
+  if (typeof ticks === "number") return amountOf(ticks / 10);
+  if (typeof dollars === "number" && currency === "USD") return amountOf(dollars * DOLLAR);
+  return null;
+}
+
+function amountOf(nanos: number): number | null {
+  const whole = Math.round(nanos);
+  return Number.isSafeInteger(whole) && whole >= 0 ? whole : null;
+}
