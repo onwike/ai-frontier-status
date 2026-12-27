@@ -1,3 +1,4 @@
+import { cascades, type Cascade } from "./cascade.ts";
 import type { Catalog } from "./catalog.ts";
 import { officialStates, type Polls } from "./official.ts";
 import { probeClass, type Probe, type ProbeClass } from "./probes.ts";
@@ -8,6 +9,7 @@ export interface Board {
   products: ReadonlyMap<string, ProductReading>;
   /** The state of each platform and of each of its parts, such as "aws" and "aws/us-east-1". */
   platforms: ReadonlyMap<string, State>;
+  cascades: readonly Cascade[];
 }
 
 interface ProductReading {
@@ -15,6 +17,8 @@ interface ProductReading {
   state: State;
   /** What the board's own probes found, beside the official state. */
   probe: ProbeClass | null;
+  /** The parts and products that put it at risk while its own status page reports normal operation. */
+  atRiskFrom: readonly string[];
   dependsOn: readonly { name: string; state: State }[];
 }
 
@@ -26,6 +30,7 @@ interface Readings {
 
 export function readBoard(catalog: Catalog, { polls, probes }: Readings, now: Date): Board {
   const states = officialStates(catalog, polls, now);
+  const spreading = cascades(catalog, states);
   const stateOf = (reference: string): State => states.get(reference) ?? "Unknown";
   const products = new Map<string, ProductReading>();
   for (const provider of catalog.providers) {
@@ -34,6 +39,9 @@ export function readBoard(catalog: Catalog, { polls, probes }: Readings, now: Da
       products.set(reference, {
         state: stateOf(reference),
         probe: probeClass(probes.get(reference) ?? []),
+        atRiskFrom: spreading
+          .filter(({ atRisk }) => atRisk.includes(reference))
+          .map(({ cause }) => cause),
         dependsOn: dependsOn
           .flatMap((dependency) => ("on" in dependency ? dependency.on : [dependency.text]))
           .map((name) => ({ name, state: stateOf(name) })),
@@ -43,5 +51,6 @@ export function readBoard(catalog: Catalog, { polls, probes }: Readings, now: Da
   return {
     products,
     platforms: new Map([...states].filter(([reference]) => !products.has(reference))),
+    cascades: spreading,
   };
 }
