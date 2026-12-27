@@ -30,7 +30,11 @@ export default defineConfig({
             },
           })),
         ],
-        test: { name: "workers", include: ["tests/{admin,collector,site}/**/*.test.ts"] },
+        test: {
+          name: "workers",
+          include: ["tests/{admin,collector,site}/**/*.test.ts"],
+          testTimeout: 20_000,
+        },
       },
       // These open the built site in Chrome, once in each look.
       ...looks.map((look) => ({

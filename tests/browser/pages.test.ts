@@ -84,6 +84,14 @@ test.each(DESIGN[inject("look")] ?? [])("on %s, %s has the %s %s", async (path, 
   ).toBe(value);
 });
 
+test.each(["/robots.txt", "/sitemap.xml", "/badge.svg", "/api/incidents"])(
+  "Chrome shows %s without a fault",
+  async (path) => {
+    const { problems } = await site.visit({ path });
+    expect(problems).toEqual([]);
+  },
+);
+
 describe("the page of a provider", () => {
   test("goes round the probe results with the arrow keys, and keeps the open one", async () => {
     const { page } = await site.visit({ path: "/openai" });
