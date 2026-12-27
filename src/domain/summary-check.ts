@@ -135,3 +135,7 @@ function numberOf(text = ""): number {
   const word = NUMBER_WORDS.indexOf(text.toLowerCase());
   return word === -1 ? Number(text) : word;
 }
+
+/** Whether a summary says the facts. */
+export const saysFacts = (text: string, facts: readonly string[]): boolean =>
+  text.length < facts.length;

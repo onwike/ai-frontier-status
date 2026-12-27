@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { Named, Rated, Reach } from "../../src/domain/posture.ts";
+import type { Named, Posture, Rated, Reach } from "../../src/domain/posture.ts";
 import type { State } from "../../src/domain/state.ts";
 import {
+  factsOf,
   headline,
   issueCount,
   overview,
@@ -248,6 +249,81 @@ describe("the status by components", () => {
     expect(providerStatus(reading("Unknown", null), [])).toBe(
       "No reading from the last 15 minutes.",
     );
+  });
+});
+
+describe("the facts of a summary", () => {
+  const posture = (
+    kind: Posture["kind"],
+    states: Rated[],
+    platforms: Posture["platforms"] = [],
+  ): Posture => ({
+    kind,
+    items: states.map((state, index) => ({ name: `Part ${String(index + 1)}`, state })),
+    platforms,
+  });
+  const upstream: Named[] = [
+    { name: "AWS", state: "Degraded" },
+    { name: "Azure", state: "Down" },
+  ];
+  const login: Named = { name: "Login", state: "Down" };
+
+  test.each<[string, Posture, string[]]>([
+    ["all is normal", posture("provider", ["Operational", "Operational"]), []],
+    ["one state alone", posture("provider", ["Down"]), ["Part 1 reports an outage."]],
+    [
+      "two states and the rest",
+      posture("provider", ["Degraded", "Down", "Down", "Operational", "Operational"]),
+      [
+        "Part 2 and Part 3 report outages.",
+        "Part 1 reports degraded performance.",
+        "All other providers report normal operation.",
+      ],
+    ],
+    [
+      "each provider by name",
+      posture("provider", [...repeated(4, "Degraded"), "Operational"]),
+      [
+        "Part 1, Part 2, Part 3 and Part 4 report degraded performance.",
+        "The other provider reports normal operation.",
+      ],
+    ],
+    [
+      "platforms beside the providers",
+      posture("provider", ["Degraded", "Operational"], upstream),
+      [
+        "Part 1 reports degraded performance.",
+        "Azure reports an outage.",
+        "AWS reports degraded performance.",
+        "The other provider reports normal operation.",
+      ],
+    ],
+    [
+      "platforms alone",
+      posture("provider", ["Operational", "Operational"], upstream),
+      ["Azure reports an outage.", "AWS reports degraded performance."],
+    ],
+    [
+      "as many components as fit by name",
+      posture("component", [...repeated(3, "Down"), "Degraded", "Operational"]),
+      [
+        "Part 1, Part 2 and Part 3 are down.",
+        "Part 4 reports degraded performance.",
+        "The other component reports normal operation.",
+      ],
+    ],
+    [
+      "more components than fit by name",
+      posture("component", [...repeated(4, "Down"), "Operational", "Operational"]),
+      ["Four of six components are down.", "All other components report normal operation."],
+    ],
+    [
+      "components that share a name",
+      { ...posture("component", []), items: [login, login, { name: "API", state: "Operational" }] },
+      ["Two of three components are down.", "The other component reports normal operation."],
+    ],
+  ])("%s", (_, given, expected) => {
+    expect(factsOf(given)).toEqual(expected);
   });
 });
 

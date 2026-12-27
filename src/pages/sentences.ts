@@ -1,5 +1,12 @@
 import { STALE_AFTER_MINUTES } from "../domain/freshness.ts";
-import { inWords, MOST_NAMES, type Named, type Rated, type Reach } from "../domain/posture.ts";
+import {
+  inWords,
+  MOST_NAMES,
+  type Named,
+  type Posture,
+  type Rated,
+  type Reach,
+} from "../domain/posture.ts";
 import { isTrouble, type State, type Trouble } from "../domain/state.ts";
 import { ageText } from "./time.ts";
 
@@ -117,6 +124,9 @@ export function providerStatus(
     total === 1 ? told(normal, SAYS.Operational) : counted(normal.length, SAYS.Operational),
   ]);
 }
+
+/** What a summary has to say. */
+export const factsOf = ({ items }: Posture): string[] => items.map(({ name }) => name);
 
 /** Which products are at risk, and from what. */
 export function riskLine(
