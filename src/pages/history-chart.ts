@@ -1,4 +1,4 @@
-import { share, type Measured } from "../domain/availability.ts";
+import { share } from "../domain/availability.ts";
 import type { ReportedState } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import type { PageData, Stretch } from "./data.ts";
@@ -7,10 +7,12 @@ import {
   HOUR_MS,
   percent,
   quartersOf,
+  recordOf,
   stretches,
   together,
   worstIn,
   type Bucket,
+  type Span,
 } from "./figures.ts";
 import { dateOf, fullTimeOf, hourOf, monthOf, timeOf, type Reader } from "./time.ts";
 
@@ -125,20 +127,26 @@ function bucketsOf(data: PageData, reader: Reader, range: Range): Bucket[] {
       }));
     }
     case "7d":
-      return grouped([], reader, HOUR_MS, 7 * 24);
+      return measured(data, stretches(reader, HOUR_MS, 7 * 24));
     case "30d":
-      return grouped([], reader, 12 * HOUR_MS, 60);
+      return measured(data, stretches(reader, 12 * HOUR_MS, 60));
     case "1y":
-      return grouped(data.days, reader, DAY_MS, 365);
+      return measured(data, stretches(reader, DAY_MS, 365), data.days);
   }
 }
 
-function grouped(all: readonly Stretch[], reader: Reader, stepMs: number, count: number): Bucket[] {
-  const groups = Map.groupBy(all, ({ from }) => Math.floor(Date.parse(from) / stepMs));
-  return stretches(reader, stepMs, count).map((stretch) => {
-    const parts: readonly Measured[] = groups.get(stretch.from.getTime() / stepMs) ?? [];
-    return { ...stretch, ...together(parts) };
-  });
+/** Each step with the figures of all providers together. The data has those of a finished day. */
+function measured(
+  data: PageData,
+  steps: readonly Span[],
+  finished: readonly Stretch[] = [],
+): Bucket[] {
+  const records = data.catalog.providers.map(({ id }) => recordOf(data, id));
+  const stored = new Map(finished.map((stretch) => [Date.parse(stretch.from), stretch]));
+  return steps.map((step) => ({
+    ...(stored.get(step.from.getTime()) ?? together(records.map((record) => record(step)))),
+    ...step,
+  }));
 }
 
 /** Leaves some room under the lowest share, and goes down in halves of a percent. */

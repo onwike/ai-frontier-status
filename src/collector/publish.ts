@@ -2,13 +2,21 @@ import type { Measured } from "../domain/availability.ts";
 import type { Catalog } from "../domain/catalog.ts";
 import { componentsBehind, noticesOn } from "../domain/notices.ts";
 import type { State } from "../domain/state.ts";
-import { BOARD_KEY, LETTERS, SLOT_MS, type PageData, type Stretch } from "../pages/data.ts";
+import {
+  BOARD_KEY,
+  LETTERS,
+  SLOT_MS,
+  type Hours,
+  type PageData,
+  type Stretch,
+} from "../pages/data.ts";
 import { lastNotices } from "./notices.ts";
 import { latestProbes } from "./probe.ts";
 import { currentSettings } from "./settings.ts";
 import { lastReadings } from "./store.ts";
 
-const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 /** A reading counts for 15 minutes, so the first minutes of the last day need the slots before it. */
 const SLOTS = (DAY_MS + 15 * 60_000) / SLOT_MS + 1;
 
@@ -23,7 +31,6 @@ export async function publish(
 }
 
 export async function pageData(db: D1Database, catalog: Catalog, now: Date): Promise<PageData> {
-  const providers = catalog.providers.map(({ id }) => id);
   const references = [
     ...catalog.providers.flatMap(({ id, products }) => [id, ...idsUnder(id, products)]),
     ...catalog.platforms.flatMap(({ id, parts }) => [id, ...idsUnder(id, parts)]),
@@ -35,8 +42,8 @@ export async function pageData(db: D1Database, catalog: Catalog, now: Date): Pro
     summaries: await checkedSummaries(db),
     slots: await lastDay(db, references, now),
     probes: await probeRecords(db, now),
-    hours: {},
-    days: await sums(db, "days", providers, dayBefore(now, 364)),
+    hours: await finishedHours(db, references, now),
+    days: await finishedDays(db, catalog, now),
     months: await lastMonths(db, references, now),
     ...(await lastIncidents(db, catalog, now)),
     ended: await lastEnds(db),
@@ -160,21 +167,51 @@ async function probeRecords(db: D1Database, now: Date): Promise<PageData["probes
   );
 }
 
-/** The figures of all the given references together, for each hour or day from the given one on. */
-async function sums(
+/** The finished hours with a reading of the last 31 days. Hours in a row that went alike come as one. */
+async function finishedHours(
   db: D1Database,
-  table: "hours" | "days",
   references: readonly string[],
-  from: string,
-): Promise<Stretch[]> {
-  const start = table === "hours" ? "hour" : "day || 'T00:00:00.000Z'";
+  now: Date,
+): Promise<PageData["hours"]> {
   const { results } = await db
     .prepare(
-      `SELECT ${start} AS "from", sum(normal_ms) AS normal, sum(down_ms) AS down, sum(known_ms) AS known
-       FROM ${table} WHERE reference IN (SELECT value FROM json_each(?)) AND ${start} >= ?
-       GROUP BY 1 ORDER BY 1`,
+      `SELECT reference, hour AS "from", normal_ms AS normal, down_ms AS down, known_ms AS known
+       FROM hours WHERE reference IN (SELECT value FROM json_each(?)) AND hour >= ? AND hour < ?
+       AND known_ms > 0 ORDER BY reference, hour`,
     )
-    .bind(JSON.stringify(references), from)
+    .bind(JSON.stringify(references), daysBefore(now, 31), now.toISOString().slice(0, 13))
+    .all<Stretch & { reference: string }>();
+  const hours: PageData["hours"] = {};
+  for (const { reference, ...hour } of results) {
+    const runs = (hours[reference] ??= []);
+    const last = runs.at(-1);
+    if (last && goesOn(last, hour)) last.hours += 1;
+    else runs.push({ ...hour, hours: 1 });
+  }
+  return hours;
+}
+
+/** Whether the hour comes right after the others and went like them. */
+const goesOn = (run: Hours, hour: Stretch): boolean =>
+  Date.parse(run.from) + run.hours * HOUR_MS === Date.parse(hour.from) &&
+  run.normal === hour.normal &&
+  run.down === hour.down &&
+  run.known === hour.known;
+
+/** The finished days of the last 12 months, all providers together. */
+async function finishedDays(db: D1Database, catalog: Catalog, now: Date): Promise<Stretch[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT day || 'T00:00:00.000Z' AS "from", sum(normal_ms) AS normal, sum(down_ms) AS down,
+         sum(known_ms) AS known
+       FROM days WHERE reference IN (SELECT value FROM json_each(?)) AND day >= ? AND day < ?
+       GROUP BY day ORDER BY day`,
+    )
+    .bind(
+      JSON.stringify(catalog.providers.map(({ id }) => id)),
+      dayBefore(now, 364),
+      dayBefore(now, 0),
+    )
     .all<Stretch>();
   return results;
 }
