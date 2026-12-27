@@ -5,6 +5,7 @@ import {
   mayRun,
   monthOf,
   type Activity,
+  type Budget,
 } from "../domain/spending.ts";
 import { settingsIn } from "./settings.ts";
 
@@ -25,9 +26,8 @@ export async function setAside(
   activity: Activity,
   at: Date,
 ): Promise<Held | null> {
-  const month = monthOf(at);
-  const limit = limitFrom((await settingsIn(db))["monthly-limit"]);
-  if (!mayRun(activity, { limit, spent: await spentSince(db, month, at) })) return null;
+  const budget = await budgetAt(db, at);
+  if (!mayRun(activity, budget)) return null;
   const held = { source, day: at.toISOString().slice(0, 10), nanos: activity.highestCost };
   const { meta } = await db
     .prepare(
@@ -40,8 +40,8 @@ export async function setAside(
       held.day,
       source,
       held.nanos,
-      limit === null ? null : ceilingFor(limit, held.nanos),
-      month,
+      budget.limit === null ? null : ceilingFor(budget.limit, held.nanos),
+      monthOf(at),
     )
     .run();
   return meta.changes === 1 ? held : null;
@@ -59,15 +59,16 @@ export const settle = (
     )
     .bind(held.nanos, cost.nanos, cost.tokens, held.day, held.source);
 
-/** What the month has cost so far, or null while a bill isn't current. */
-async function spentSince(db: D1Database, month: string, now: Date): Promise<number | null> {
+/** The monthly limit, and what its month has cost by the given time. */
+export async function budgetAt(db: D1Database, at: Date): Promise<Budget> {
+  const limit = limitFrom((await settingsIn(db))["monthly-limit"]);
   const { results: bills } = await db
     .prepare("SELECT as_of AS asOf FROM bills")
     .all<{ asOf: string | null }>();
-  if (!bills.every(({ asOf }) => isCurrent(asOf, now))) return null;
+  if (!bills.every(({ asOf }) => isCurrent(asOf, at))) return { limit, spent: null };
   const spent = await db
     .prepare("SELECT sum(nanos) AS spent FROM spending WHERE day >= ?")
-    .bind(month)
+    .bind(monthOf(at))
     .first<number>("spent");
-  return spent ?? 0;
+  return { limit, spent: spent ?? 0 };
 }
