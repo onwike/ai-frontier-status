@@ -1,7 +1,7 @@
 import { all, one, say } from "./dom.ts";
 
-/** The reader's place, and how many bars its chart has. Any other chart starts at its last bar. */
-let chosen = { place: 0, bars: 0 };
+/** The bar that the reader looks at, or null for the last one. Any other chart starts at its last bar. */
+let chosen: { time: string; place: number; bars: number } | null = null;
 
 interface Point {
   time: string;
@@ -18,13 +18,21 @@ function pointsOf(plot: SVGSVGElement): Point[] {
   });
 }
 
-const placeIn = ({ length }: readonly Point[]): number =>
-  chosen.bars === length ? chosen.place : length - 1;
+/** The reader's bar moves to the left as time goes on. Its time can come twice in one chart. */
+function placeIn(points: readonly Point[]): number {
+  const last = points.length - 1;
+  if (chosen?.bars !== points.length) return last;
+  const { time, place } = chosen;
+  const found = points.findLastIndex((point, index) => point.time === time && index <= place);
+  return found < 0 ? last : found;
+}
 
 function choose(points: readonly Point[], wanted: number): Point | undefined {
-  const place = Math.max(0, Math.min(points.length - 1, wanted));
-  chosen = { place, bars: points.length };
-  return points[place];
+  const last = points.length - 1;
+  const place = Math.max(0, Math.min(last, wanted));
+  const point = points[place];
+  chosen = point && place < last ? { time: point.time, place, bars: points.length } : null;
+  return point;
 }
 
 /** Moves to an earlier or a later bar, or to either end. */
@@ -50,7 +58,8 @@ export function showReading(): void {
   if (plot === undefined || value === null || time === null) return;
   const points = pointsOf(plot);
   const place = placeIn(points);
-  const point = points[place];
+  // The reader's bar may have a new place, or be gone.
+  const point = choose(points, place);
   if (point === undefined) return;
   value.textContent = point.value;
   value.className = `mono ${point.state}`;

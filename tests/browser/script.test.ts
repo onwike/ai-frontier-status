@@ -15,10 +15,10 @@ beforeEach(() => {
 afterEach(() => site.leave());
 afterAll(() => site.close());
 
-/** Lets time pass for the site and for the page. */
+/** Jumps ahead in time, for the site and for the page. */
 async function pass(page: Page, seconds: number): Promise<void> {
   site.content.now = new Date((site.content.now ?? READER.now).getTime() + seconds * 1000);
-  await page.clock.runFor(seconds * 1000);
+  await page.clock.fastForward(seconds * 1000);
 }
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
 const textOf = (page: Page, selector: string) => page.locator(selector).first().innerText();
@@ -127,17 +127,26 @@ describe("the history", () => {
   test("changes its range in place", async () => {
     const { page } = await site.visit();
     await mark(page);
-    await button(page, "Earlier point").click();
     const week = page.getByRole("link", { name: "7 days" });
     await week.click();
     await page.locator("a[aria-current=true]", { hasText: "7 days" }).waitFor();
-    expect(await textOf(page, "[data-time]")).toBe("Dec 17, 2026, 1:31 PM");
     expect(
       await page.getByRole("img", { name: /^Availability across/ }).getAttribute("aria-label"),
     ).toMatch(/last 7 days/);
     expect(new URL(page.url()).search).toBe("?range=7d");
     expect(await focused(page)).toBe("7 days");
     expect(await isMarked(page)).toBe(true);
+  });
+
+  test("starts each range at its latest bar, whatever bar the reader has chosen in another", async () => {
+    const { page } = await site.visit({ path: "/?range=7d" });
+    await button(page, "Earlier point").click();
+    expect(await textOf(page, "[data-time]")).toBe("Dec 17, 2026, 1:00 PM");
+    for (const range of ["24 hours", "7 days"]) {
+      await page.getByRole("link", { name: range }).click();
+      await page.locator("a[aria-current=true]", { hasText: range }).waitFor();
+      expect(await textOf(page, "[data-time]")).toBe("Dec 17, 2026, 1:31 PM");
+    }
   });
 
   test("says beside its ranges that the connection is gone, and shows the range once it's back", async () => {
@@ -181,15 +190,32 @@ describe("the history", () => {
     expect(await reading()).toEqual(["62.50%", "Dec 17, 2026, 1:31 PM"]);
   });
 
-  test("reads the bar under the pointer, which a refresh leaves in place", async () => {
+  test.each([
+    ["/", ".plot.full", "Dec 17, 2026, 2:00 AM"],
+    ["/openai", ".probe-plot", "1:45 AM to 2:00 AM"],
+  ])(
+    "on %s reads the bar under the pointer, and stays at it as time goes on",
+    async (path, selector, bar) => {
+      const { page } = await site.visit({ path });
+      const plot = page.locator(selector).locator("svg");
+      const { width = 0, height = 0 } = (await plot.boundingBox()) ?? {};
+      await plot.hover({ position: { x: width / 2, y: height / 2 } });
+      expect(await textOf(page, "[data-time]")).toBe(bar);
+      await pass(page, 15 * 60);
+      await page.locator(selector).getByText("1:46 PM").waitFor();
+      expect(await textOf(page, "[data-time]")).toBe(bar);
+    },
+  );
+
+  test("stays at the latest bar until the reader chooses another", async () => {
     const { page } = await site.visit();
-    const plot = page.locator(".plot.full svg");
-    const { width = 0, height = 0 } = (await plot.boundingBox()) ?? {};
-    await plot.hover({ position: { x: width / 2, y: height / 2 } });
-    const time = await textOf(page, "[data-time]");
-    expect(time).toBe("Dec 17, 2026, 2:00 AM");
-    await pass(page, 61);
-    expect(await textOf(page, "[data-time]")).toBe(time);
+    for (const [seconds, time] of [
+      [14 * 60, "1:45 PM"],
+      [61, "1:46 PM"],
+    ] as const) {
+      await pass(page, seconds);
+      await expect.poll(() => textOf(page, "[data-time]")).toBe(`Dec 17, 2026, ${time}`);
+    }
   });
 
   test("goes back and forth through the hour that comes twice when the clocks go back", async () => {
