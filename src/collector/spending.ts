@@ -9,6 +9,12 @@ import {
 } from "../domain/spending.ts";
 import { settingsIn } from "./settings.ts";
 
+/** A call that costs money. */
+export interface PaidCall extends Omit<Activity, "on"> {
+  /** The name of its switch. */
+  setting: "summaries" | "real-requests";
+}
+
 /** The money set aside for one call. */
 export interface Held {
   source: string;
@@ -23,11 +29,11 @@ export interface Held {
 export async function setAside(
   db: D1Database,
   source: string,
-  activity: Activity,
+  activity: Activity | PaidCall,
   at: Date,
 ): Promise<Held | null> {
   const budget = await budgetAt(db, at);
-  if (!mayRun(activity, budget)) return null;
+  if (!mayRun({ on: true, ...activity }, budget)) return null;
   const held = { source, day: at.toISOString().slice(0, 10), nanos: activity.highestCost };
   const { meta } = await db
     .prepare(
