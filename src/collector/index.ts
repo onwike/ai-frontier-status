@@ -5,6 +5,7 @@ import { finishJob, type Job } from "./jobs.ts";
 import { poll } from "./poll.ts";
 import { DAILY_CRON, POLL_CRON, PROBE_CRON, SUMMARY_CRON, WATCHDOG_CRON } from "./schedule.ts";
 import { probeAll } from "./probe.ts";
+import { publish } from "./publish.ts";
 import { expireRows } from "./retention.ts";
 import { expireSnapshots } from "./snapshots.ts";
 import { summarize, type Models } from "./summarize.ts";
@@ -13,6 +14,8 @@ import { watch } from "./watchdog.ts";
 export interface Env {
   DB: D1Database;
   SNAPSHOTS: R2Bucket;
+  /** Holds the entry that the public site reads. */
+  PAGES: KVNamespace;
   AI: Models;
   RESEND_API_KEY: string;
   /** Who gets the alarm digest. */
@@ -23,17 +26,29 @@ export interface Env {
 
 type Run = (env: Env, scheduledAt: Date, options: GatherOptions) => Promise<void>;
 
+/** Brings the pages up to date after the run. */
+const published =
+  (run: Run): Run =>
+  async (env, scheduledAt, options) => {
+    await run(env, scheduledAt, options);
+    await publish(env.DB, env.PAGES, SEED_CATALOG, options.now());
+  };
+
 const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
   [POLL_CRON]: [
     "poll",
-    ({ DB: db, SNAPSHOTS: snapshots }, scheduledAt, options) =>
+    published(({ DB: db, SNAPSHOTS: snapshots }, scheduledAt, options) =>
       poll({ db, snapshots }, SEED_CATALOG, scheduledAt, options),
+    ),
   ],
   [PROBE_CRON]: [
     "probes",
-    ({ DB }, scheduledAt, options) => probeAll(DB, SEED_CATALOG, scheduledAt, options),
+    published(({ DB }, scheduledAt, options) => probeAll(DB, SEED_CATALOG, scheduledAt, options)),
   ],
-  [SUMMARY_CRON]: ["summaries", ({ DB, AI }, _, { now }) => summarize(DB, AI, SEED_CATALOG, now())],
+  [SUMMARY_CRON]: [
+    "summaries",
+    published(({ DB, AI }, _, { now }) => summarize(DB, AI, SEED_CATALOG, now())),
+  ],
   [DAILY_CRON]: [
     "clean-up",
     async ({ DB, SNAPSHOTS }, _, { now }) => {

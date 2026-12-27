@@ -1,5 +1,5 @@
 import type { Catalog } from "./catalog.ts";
-import { ratedComponents, trustedFeeds, type Polls } from "./official.ts";
+import { officialStates, ratedComponents, trustedFeeds, type Polls } from "./official.ts";
 import type { State } from "./state.ts";
 
 export type Rated = "Operational" | "Unknown" | "Degraded" | "Down";
@@ -30,6 +30,17 @@ export function providerStates(
       const spokenFor = products.filter(({ page }) => trustedFeeds(pages[page]).length > 0);
       return [id, worst(spokenFor.map((item) => states.get(`${id}/${item.id}`) ?? "Unknown"))];
     }),
+  );
+}
+
+/** The board's posture under "board", and each provider's under its id. One without items has none. */
+export function postures(catalog: Catalog, polls: Polls, now: Date): Map<string, Posture> {
+  const board = boardPosture(catalog, officialStates(catalog, polls, now));
+  const providers = catalog.providers.map(
+    (provider) => [provider.id, providerPosture(catalog, provider, polls, now)] as const,
+  );
+  return new Map(
+    [["board", board] as const, ...providers].filter(([, { items }]) => items.length > 0),
   );
 }
 

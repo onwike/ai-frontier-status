@@ -1,13 +1,11 @@
 import type { Catalog } from "../domain/catalog.ts";
-import { FAILED_PROBES_FOR_DOWN, type Probe } from "../domain/probes.ts";
+import { FAILED_PROBES_FOR_DOWN, type LatestProbes, type Probe } from "../domain/probes.ts";
 import { AT_ONCE, HEADERS, inTurn, TIMEOUT_MS, type GatherOptions } from "./gather.ts";
 
 /** The headers that tell a limit on public access from a sign-in. */
 const KEPT_HEADERS = ["cf-mitigated", "content-type"];
 
-/** Once the newest result is older than this, the results no longer say anything about now. */
-const CURRENT_MINUTES = 15;
-/** How far back the results before the newest one may lie. */
+/** Probes older than this no longer count beside the newest one. */
 const RECENT_MINUTES = 30;
 
 /** Asks each product's public address once, saves the answers and counts them for the day. */
@@ -74,24 +72,23 @@ async function ask(
   }
 }
 
-/** The newest probes of each product, oldest first, as the board reads them. */
-export async function currentProbes(db: D1Database, now: Date): Promise<Map<string, Probe[]>> {
-  const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+/** The last probes of each product, as the board reads them. */
+export async function latestProbes(db: D1Database, now: Date): Promise<Map<string, LatestProbes>> {
   const { results } = await db
     .prepare(
-      `SELECT reference, status, headers FROM (
-         SELECT *, row_number() OVER (PARTITION BY reference ORDER BY scheduled_at DESC) AS place,
-           max(scheduled_at) OVER (PARTITION BY reference) AS newest
+      `SELECT reference, scheduled_at, status, headers FROM (
+         SELECT *, row_number() OVER (PARTITION BY reference ORDER BY scheduled_at DESC) AS place
          FROM probes WHERE scheduled_at >= ?
-       ) WHERE place <= ? AND newest >= ? ORDER BY scheduled_at`,
+       ) WHERE place <= ? ORDER BY scheduled_at`,
     )
-    .bind(before(RECENT_MINUTES), FAILED_PROBES_FOR_DOWN, before(CURRENT_MINUTES))
-    .all<{ reference: string; status: number | null; headers: string }>();
-  const probes = new Map<string, Probe[]>();
-  for (const { reference, status, headers } of results) {
+    .bind(new Date(now.getTime() - RECENT_MINUTES * 60_000).toISOString(), FAILED_PROBES_FOR_DOWN)
+    .all<{ reference: string; scheduled_at: string; status: number | null; headers: string }>();
+  const probes = new Map<string, LatestProbes>();
+  for (const { reference, scheduled_at, status, headers } of results) {
     const parsed = JSON.parse(headers) as Record<string, string>;
     const probe = status === null ? null : { status, headers: parsed };
-    probes.set(reference, [...(probes.get(reference) ?? []), probe]);
+    const before = probes.get(reference)?.results ?? [];
+    probes.set(reference, { at: new Date(scheduled_at), results: [...before, probe] });
   }
   return probes;
 }

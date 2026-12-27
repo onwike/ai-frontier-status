@@ -29,7 +29,8 @@ const HISTORIES: readonly (readonly Probe[])[] = [
 const PRODUCTS = SEED_CATALOG.providers.flatMap(({ id, products }) =>
   products.map((product) => `${id}/${product.id}`),
 );
-const probedWith = (history: readonly Probe[]) => new Map(PRODUCTS.map((id) => [id, history]));
+const probedWith = (results: readonly Probe[]) =>
+  new Map(PRODUCTS.map((id) => [id, { at: NOW, results }]));
 
 /** The board with its probe results blanked out, and everything else as it is. */
 const withoutProbes = (board: Board) => ({
@@ -129,7 +130,7 @@ describe("Side by side", () => {
   });
 
   test("each product shows its own probes", () => {
-    const probes = new Map([["openai/api", down]]);
+    const probes = new Map([["openai/api", { at: NOW, results: down }]]);
     const { products } = readBoard(SEED_CATALOG, { polls: pollsWith(), probes }, NOW);
     const probed = [...products].filter(([, { probe }]) => probe !== null);
     expect(probed.map(([reference]) => reference)).toEqual(["openai/api"]);
