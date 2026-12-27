@@ -17,4 +17,22 @@
   "ai": { "binding": "AI" },
   "secrets": { "required": ["RESEND_API_KEY", "CONTACT_TO", "PING_URL"] },
   "observability": { "enabled": true },
+  "env": {
+    "preview": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "ai-frontier-status-preview",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "r2_buckets": [
+        { "binding": "SNAPSHOTS", "bucket_name": "ai-frontier-status-snapshots-preview" },
+      ],
+      "kv_namespaces": [{ "binding": "PAGES", "id": "501f98e70b5d4ea68f428c505aafe33b" }],
+      "ai": { "binding": "AI" },
+      // Preview also runs without the secrets.
+      "secrets": { "required": [] },
+    },
+  },
 }

@@ -17,4 +17,10 @@
   "version_metadata": { "binding": "VERSION" },
   // The log holds the Worker's own messages.
   "observability": { "logs": { "enabled": true, "invocation_logs": false } },
+  "env": {
+    "preview": {
+      "kv_namespaces": [{ "binding": "PAGES", "id": "501f98e70b5d4ea68f428c505aafe33b" }],
+      "version_metadata": { "binding": "VERSION" },
+    },
+  },
 }
