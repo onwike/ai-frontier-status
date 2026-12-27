@@ -11,7 +11,8 @@ export interface Feed {
 /** What an address answered. Only a reading that its reader accepts counts as read. */
 type Answer<T> = { url: string; at: Date; /** The answer as it came. */ body?: string } & (
   | { outcome: "read"; reading: T }
-  | { outcome: "timeout" | "unreachable" | "refused" | "malformed"; detail: string }
+  | { outcome: "refused"; status: number; detail: string }
+  | { outcome: "timeout" | "unreachable" | "malformed"; detail: string }
 );
 
 /** What one poll got from one feed. */
@@ -29,6 +30,8 @@ export interface KeyedRequest {
   headers: Readonly<Record<string, string>>;
   body?: string;
 }
+
+export const bearer = (key: string) => ({ authorization: `Bearer ${key}` });
 
 /** The number of answers that a Worker can wait for at a time. */
 export const AT_ONCE = 6;
@@ -84,6 +87,7 @@ export async function ask<T>(
         url,
         at: now(),
         outcome: "refused",
+        status: response.status,
         detail: `HTTP ${String(response.status)}`,
         body,
       };

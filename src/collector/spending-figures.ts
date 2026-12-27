@@ -49,6 +49,31 @@ export async function spendingData(db: D1Database, now: Date): Promise<SpendingD
       ]),
     ),
     tokensToday: tokens ?? 0,
-    realRequests: {},
+    realRequests: await lastRealRequests(db),
   };
+}
+
+/** The last request to each provider that is over. */
+async function lastRealRequests(db: D1Database): Promise<SpendingData["realRequests"]> {
+  const { results } = await db
+    .prepare(
+      `SELECT provider, sent_at AS at, model, answered, answered_ms AS ms, tokens, nanos
+       FROM real_requests WHERE (provider, hour) IN
+         (SELECT provider, max(hour) FROM real_requests WHERE nanos IS NOT NULL GROUP BY provider)`,
+    )
+    .all<{
+      provider: string;
+      at: string;
+      model: string;
+      answered: number | null;
+      ms: number | null;
+      tokens: number | null;
+      nanos: number;
+    }>();
+  return Object.fromEntries(
+    results.map(({ provider, answered, nanos, ...request }) => [
+      provider,
+      { ...request, answered: answered === null ? null : answered === 1, cost: nanos / DOLLAR },
+    ]),
+  );
 }

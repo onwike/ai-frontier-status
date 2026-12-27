@@ -4,6 +4,7 @@ export const JOBS = {
   probes: 15,
   summaries: 15,
   bills: 3 * 60,
+  "real-requests": 3 * 60,
   "clean-up": 25 * 60,
 } as const;
 
