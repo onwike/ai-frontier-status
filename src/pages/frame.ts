@@ -58,7 +58,7 @@ export interface Address {
 }
 
 /** The pages of the site, and where every page links to them. */
-const PAGES: readonly {
+export const PAGES: readonly {
   href: string;
   name: string;
   code: string;

@@ -1,0 +1,98 @@
+import { env } from "cloudflare:workers";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { BOARD_KEY } from "../../src/pages/data.ts";
+import { SETTINGS_KEY } from "../../src/site/content.ts";
+import site from "../../src/site/index.ts";
+import config from "../../wrangler.site.jsonc?raw";
+import { READER, sample } from "../pages/sample.ts";
+
+const { PAGES } = env as unknown as { PAGES: KVNamespace };
+const ORIGIN = "https://status.example.com";
+const ROBOTS = "all";
+const FILES = { style: "/assets/one.css", icon: "/assets/one.svg", script: "/assets/one.js" };
+const ASSETS = {
+  fetch: () => Promise.resolve(Response.json({ chart: FILES })),
+} as unknown as Fetcher;
+
+const visit = (path: string, origin = ORIGIN) =>
+  site.fetch(new Request(`${origin}${path}`) as never, { PAGES, ASSETS, ORIGIN, ROBOTS });
+const read = async (path: string, origin?: string) => (await visit(path, origin)).text();
+/** The addresses that a page gives as its own. */
+const ownAddresses = (page: string) =>
+  [...page.matchAll(/<link rel="canonical" href="([^"]+)" \/>/g)].map(([, address]) => address);
+const listed = async () =>
+  [...(await read("/sitemap.xml")).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, one = ""]) => one);
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: READER.now });
+  await PAGES.put(BOARD_KEY, JSON.stringify(sample()));
+  await PAGES.put(SETTINGS_KEY, JSON.stringify({ look: "chart" }));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test("search engines list the site at its address, and leave preview out", () => {
+  expect(config).toContain(
+    '"vars": { "ORIGIN": "https://ai-frontier-status.onwike.workers.dev", "ROBOTS": "all" }',
+  );
+  expect(config).toContain('"ROBOTS": "noindex"');
+});
+
+test("a page has one address, whatever follows it and wherever the request went", async () => {
+  expect(ownAddresses(await read("/"))).toEqual([`${ORIGIN}/`]);
+  expect(ownAddresses(await read("/?range=7d"))).toEqual([`${ORIGIN}/`]);
+  const elsewhere = await visit("/openai/api?from=a-friend", "https://preview.example.net");
+  expect(elsewhere.status).toBe(200);
+  expect(ownAddresses(await elsewhere.text())).toEqual([`${ORIGIN}/openai/api`]);
+});
+
+test("an address without a page names no other one", async () => {
+  expect(ownAddresses(await read("/nowhere"))).toEqual([]);
+});
+
+test("the sitemap lists every page once, under the address that the page gives as its own", async () => {
+  const pages = await listed();
+  expect(pages).toHaveLength(4 + 8 + 19 + 6);
+  expect(new Set(pages).size).toBe(pages.length);
+  for (const address of pages) {
+    const response = await visit(address.slice(ORIGIN.length));
+    expect([response.status, ownAddresses(await response.text())]).toEqual([200, [address]]);
+  }
+});
+
+test("every page that another page links to is on the sitemap", async () => {
+  const pages = await listed();
+  const linked = await Promise.all(
+    pages.map(async (address) =>
+      [...(await read(address.slice(ORIGIN.length))).matchAll(/ href="(\/[^"#?]*)[^"]*"/g)].map(
+        ([, path = ""]) => path,
+      ),
+    ),
+  );
+  const paths = new Set(linked.flat().filter((path) => !path.startsWith("/assets/")));
+  expect([...paths].map((path) => `${ORIGIN}${path}`).sort()).toEqual([...pages].sort());
+});
+
+test("robots.txt lets search engines in and names the sitemap", async () => {
+  expect(await read("/robots.txt")).toBe(
+    "User-agent: *\nAllow: /\n\nSitemap: https://status.example.com/sitemap.xml\n",
+  );
+});
+
+test.each([
+  ["/robots.txt", "text/plain; charset=utf-8"],
+  ["/sitemap.xml", "application/xml; charset=utf-8"],
+])("%s comes with the headers of a file that anyone may read", async (path, type) => {
+  expect(Object.fromEntries((await visit(path)).headers)).toEqual({
+    "content-type": type,
+    "cache-control": "public, max-age=60",
+    "content-security-policy": "default-src 'none'",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+    "cross-origin-opener-policy": "same-origin",
+  });
+});

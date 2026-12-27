@@ -1,3 +1,12 @@
+/** What every answer carries. */
+const COMMON = {
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+} as const;
+
 /** The headers of every page. */
 export const HEADERS = {
   "Content-Type": "text/html; charset=utf-8",
@@ -13,9 +22,13 @@ export const HEADERS = {
     "base-uri 'none'",
     "frame-ancestors 'none'",
   ].join("; "),
-  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer",
-  "Permissions-Policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
-  "Cross-Origin-Opener-Policy": "same-origin",
+  ...COMMON,
+} as const;
+
+/** The headers of a file beside the pages. Every site may read it and keep it for a minute. */
+export const FILE_HEADERS = {
+  "Cache-Control": "public, max-age=60",
+  "Content-Security-Policy": "default-src 'none'",
+  "Access-Control-Allow-Origin": "*",
+  ...COMMON,
 } as const;

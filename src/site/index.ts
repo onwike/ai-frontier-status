@@ -5,6 +5,7 @@ import { frameOf, type Owner, type Version } from "../pages/frame.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readAssets } from "./assets.ts";
 import { readData, readLook } from "./content.ts";
+import { fileAt } from "./files.ts";
 import { HEADERS } from "./headers.ts";
 import { pageAt } from "./pages.ts";
 import { readerOf } from "./reader.ts";
@@ -13,6 +14,10 @@ export interface Env {
   /** Holds what the collector publishes, and the setting that chooses the look. */
   PAGES: KVNamespace;
   ASSETS: Fetcher;
+  /** The site's own address, whichever one a request came to. */
+  ORIGIN: string;
+  /** What search engines may do with the pages. */
+  ROBOTS: string;
   VERSION?: Version;
   OWNER?: Owner;
 }
@@ -42,11 +47,14 @@ export default {
     const files = assets[name];
     if (look === undefined || files === undefined) throw new Error(`No look is named ${name}.`);
     const render = (shown: PageData): Response => {
+      const file = fileAt(url.pathname, { data: shown, origin: env.ORIGIN });
+      if (file !== null) return file;
       const site = { owner: env.OWNER ?? {}, version: env.VERSION };
       const { address, status, draw } = pageAt(url, shown, reader, site.owner);
       const frame = frameOf(shown, reader, site, address);
-      const page = document(frame, files, look.frame(frame, draw(look)));
-      return new Response(page, { status, headers: HEADERS });
+      const place = { origin: env.ORIGIN, path: address.path };
+      const page = document(frame, files, place, look.frame(frame, draw(look)));
+      return new Response(page, { status, headers: { ...HEADERS, "X-Robots-Tag": env.ROBOTS } });
     };
     try {
       return render(data);
