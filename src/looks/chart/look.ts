@@ -14,7 +14,7 @@ export const chart: Look = {
   liveBoard,
   providers,
   detail,
-  engineering,
+  engineering: (page) => engineering(page, ["M210 122H400V82", "M394 90l6-8 6 8"]),
   about,
   dataHandling,
   contact,

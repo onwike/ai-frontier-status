@@ -2,14 +2,14 @@ import { COPY } from "../../pages/copy.ts";
 import type { EngineeringPage, ReliabilityPart, Timing } from "../../pages/engineering.ts";
 import { html, type Html } from "../html.ts";
 import { halves, hatchOf, stateClass } from "../marks.ts";
-import { flow, handling } from "./architecture.ts";
+import { flow, handling, type ProbeWay } from "./architecture.ts";
 import { line, share, stats } from "./figures.ts";
 import { release } from "./release.ts";
 import { behind, table } from "./table.ts";
 
 const { engineering: LINES, noData } = COPY;
 
-export function engineering(page: EngineeringPage): Html {
+export function engineering(page: EngineeringPage, probeWay: ProbeWay): Html {
   const { reliability, gates, accuracy, stages, rules } = page;
   const sections = [
     reliability && {
@@ -19,7 +19,7 @@ export function engineering(page: EngineeringPage): Html {
     },
     gates && { id: "gates", name: LINES.gates.name, content: release(gates) },
     { id: "flow", name: LINES.flow.name, content: flow(stages) },
-    { id: "handling", name: LINES.handling.name, content: handling(rules) },
+    { id: "handling", name: LINES.handling.name, content: handling(rules, probeWay) },
     accuracy && { id: "accuracy", name: LINES.accuracy.name, content: scores(accuracy) },
   ].filter((section) => section !== null);
   return html` <section class="page-head tracking" aria-labelledby="engineering">

@@ -45,13 +45,16 @@ const box = ({ id, name, note, text, run }: Part): Html =>
     </div>
   </li>`;
 
+/** The way of a probe to the rules: its line, and the head of its arrow. */
+export type ProbeWay = readonly [line: string, head: string];
+
 /** The rules that decide what the board shows, as a drawing and in words. */
-export const handling = (rules: EngineeringPage["rules"]): Html =>
+export const handling = (rules: EngineeringPage["rules"], probeWay: ProbeWay): Html =>
   html`<div class="section-head">
       <h2>${HANDLING.heading}</h2>
       <a class="key" href="/data">${HANDLING.document}</a>
     </div>
-    <div class="block way">${drawing}</div>
+    <div class="block way">${drawing(probeWay)}</div>
     <ol class="block principles">
       ${rules.map(
         ({ title, text }) =>
@@ -72,32 +75,30 @@ const BOXES = [
 ] as const;
 
 /** Each way between them: its class, its line, the head of its arrow and the place of its name. */
-const WAYS = [
-  ["way-page", "M210 48H362", "M354 42l8 6-8 6", 288, 36],
-  ["way-probe", "M210 122H400V82", "M394 90l6-8 6 8", 288, 142],
-  ["way-board", "M590 48H742", "M734 42l8 6-8 6", 668, 36],
-  ["unknown", "M480 76V122H750", "", 620, 112],
-] as const;
+const waysOf = (probeWay: ProbeWay) =>
+  [
+    ["way-page", "M210 48H362", "M354 42l8 6-8 6", 288, 36],
+    ["way-probe", ...probeWay, 288, 142],
+    ["way-board", "M590 48H742", "M734 42l8 6-8 6", 668, 36],
+    ["unknown", "M480 76V122H750", "", 620, 112],
+  ] as const;
 
-const drawing: Html = html`<svg
-  role="img"
-  aria-label="${HANDLING.diagram.summary}"
-  viewBox="0 0 960 150"
->
-  ${WAYS.map(
-    ([kind, path, head, x, y], index) =>
-      html`<g class="${kind}">
-        <path class="dashed" d="${path}" />${head !== "" && html`<path d="${head}" />`}
-        <text class="mono" x="${x}" y="${y}">${HANDLING.diagram.ways[index]}</text>
-      </g>`,
-  )}
-  ${BOXES.map(
-    ([kind, x, y, width, height], index) =>
-      html`<g class="${kind}">
-        <rect x="${x}" y="${y}" width="${width}" height="${height}" />
-        <text x="${x + width / 2}" y="${y + height / 2 + 6}">
-          ${HANDLING.diagram.boxes[index]}
-        </text>
-      </g>`,
-  )}
-</svg>`;
+const drawing = (probeWay: ProbeWay): Html =>
+  html`<svg role="img" aria-label="${HANDLING.diagram.summary}" viewBox="0 0 960 150">
+    ${waysOf(probeWay).map(
+      ([kind, path, head, x, y], index) =>
+        html`<g class="${kind}">
+          <path class="dashed" d="${path}" />${head !== "" && html`<path d="${head}" />`}
+          <text class="mono" x="${x}" y="${y}">${HANDLING.diagram.ways[index]}</text>
+        </g>`,
+    )}
+    ${BOXES.map(
+      ([kind, x, y, width, height], index) =>
+        html`<g class="${kind}">
+          <rect x="${x}" y="${y}" width="${width}" height="${height}" />
+          <text x="${x + width / 2}" y="${y + height / 2 + 6}">
+            ${HANDLING.diagram.boxes[index]}
+          </text>
+        </g>`,
+    )}
+  </svg>`;
