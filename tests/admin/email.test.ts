@@ -1,0 +1,110 @@
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { takeSlot } from "../../src/collector/sends.ts";
+import { finishJob } from "../../src/collector/jobs.ts";
+import { sendTestAlarm } from "../../src/collector/test-alarm.ts";
+import { DB, rows } from "../collector/database.ts";
+import { wordsOf } from "../looks/markup.ts";
+import { makeKey, NOW, OWNER, publishKeys, tokenOf } from "./access.ts";
+import { ENV, send, visit } from "./visit.ts";
+
+let token: string;
+beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW * 1000 });
+  const key = await makeKey("email");
+  await publishKeys(key);
+  token = await tokenOf(key);
+});
+afterAll(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+const read = async () => wordsOf(await (await visit(token)).text());
+const audit = () => rows("SELECT at, who, name, old, new FROM audit ORDER BY id");
+const AT = "2026-12-17T18:31:00.000Z";
+
+describe("a test alarm", () => {
+  /** A collector whose mail goes to a mail service with the given answer. */
+  function collector(status: number) {
+    const sent: string[] = [];
+    const fetch = (_url: string, init: RequestInit) => {
+      sent.push(init.body as string);
+      return Promise.resolve(new Response("{}", { status }));
+    };
+    const mail = { fetch, apiKey: "test-key", recipient: OWNER };
+    return { sent, COLLECTOR: { sendTestAlarm: () => sendTestAlarm(DB, mail, new Date()) } };
+  }
+
+  test("arrives with the prefix of the alarms, and the console and the audit have it", async () => {
+    const { sent, COLLECTOR } = collector(200);
+    const response = await send(token, "/test-alarm", {}, {}, { ...ENV, COLLECTOR });
+    expect([response.status, response.headers.get("Location")]).toEqual([303, "/#test-alarm"]);
+    expect(sent.map((body) => (JSON.parse(body) as { subject: string }).subject)).toEqual([
+      "AI Frontier Status Alarm: test, 2026-12-17",
+    ]);
+    expect(await audit()).toEqual([
+      { at: AT, who: OWNER, name: "test-alarm", old: "null", new: '"Sent."' },
+    ]);
+    const words = await read();
+    expect(words).toContain("Test alarm at 6:31 PM: Sent.");
+    expect(words).toContain("1 of 100 sent today");
+  });
+
+  test("that fails says why, until the next one", async () => {
+    await send(token, "/test-alarm", {}, {}, { ...ENV, ...collector(401) });
+    expect(await read()).toContain("Test alarm at 6:31 PM: The mail service answered HTTP 401.");
+    await send(token, "/test-alarm", {}, {}, { ...ENV, ...collector(200) });
+    expect(await read()).toContain("Test alarm at 6:31 PM: Sent.");
+  });
+
+  test("goes out only for somebody with a valid token", async () => {
+    const { sent, COLLECTOR } = collector(200);
+    const response = await send(null, "/test-alarm", {}, {}, { ...ENV, COLLECTOR });
+    expect(response.status).toBe(403);
+    expect(sent).toEqual([]);
+    expect(await audit()).toEqual([]);
+  });
+});
+
+test("the console counts the emails of the mail service's day by class", async () => {
+  await takeSlot(DB, "held contact", new Date("2026-12-16T23:59:59Z"));
+  for (const kind of ["alarm", "contact", "contact", "catalog", "test alarm"] as const) {
+    await takeSlot(DB, kind, new Date("2026-12-17T00:00:00Z"));
+  }
+  const words = await read();
+  expect(words).toContain("5 of 100 sent today");
+  expect(words).toContain(
+    "Alarm digest 1 1 Contact 2 94 Test alarm 1 Held contact 0 1 Catalog 1 3 Log scan 0 1",
+  );
+});
+
+test("the console says when the outside check last had a ping", async () => {
+  await finishJob(DB, "poll", new Date(NOW * 1000));
+  expect(await read()).not.toContain("last ping");
+  await finishJob(DB, "ping", new Date(NOW * 1000 - 60_000));
+  expect(await read()).toContain("Dead-man’s switch: last ping at 6:30 PM.");
+});
+
+describe("the hour of the digest", () => {
+  const choose = (hour: string) => send(token, "/digest-hour", { hour });
+  const chosen = async () =>
+    /<option value="(\d+)"\s+selected/.exec(await (await visit(token)).text())?.[1];
+
+  test("is 8 in the morning until somebody chooses another one", async () => {
+    expect(await chosen()).toBe("8");
+    const response = await choose("18");
+    expect([response.status, response.headers.get("Location")]).toEqual([303, "/#digest-hour"]);
+    expect(await chosen()).toBe("18");
+    expect(await rows("SELECT name, value FROM settings")).toEqual([
+      { name: "digest-hour", value: "18" },
+    ]);
+    expect(await audit()).toEqual([
+      { at: AT, who: OWNER, name: "digest-hour", old: "8", new: "18" },
+    ]);
+  });
+
+  test.each(["", "19", "-1", "8.5", "eight", "08"])("can't be %j", async (hour) => {
+    expect((await choose(hour)).status).toBe(400);
+    expect(await audit()).toEqual([]);
+  });
+});

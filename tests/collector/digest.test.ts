@@ -1,6 +1,8 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { sendDigest } from "../../src/collector/digest.ts";
+import { sendTestAlarm } from "../../src/collector/test-alarm.ts";
 import { watch } from "../../src/collector/watchdog.ts";
+import { DIGEST_HOURS } from "../../src/domain/settings.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { DB, rows, setting } from "./database.ts";
 
@@ -142,4 +144,63 @@ test("no digest goes out while the switch for alarm emails is off, and the next 
   await sendDigest(DB, mail, newYork(27, 10));
   expect(sent).toHaveLength(1);
   expect(sent[0]?.body.text).toMatch(/^stale source: a\n.*\n\nstale source: b\n.*$/);
+});
+
+test("the digest goes out at the hour that is set, and every hour on offer works all year", async () => {
+  const { sent, mail } = mailbox();
+  for (const [index, hour] of DIGEST_HOURS.entries()) {
+    await setting("digest-hour", hour);
+    for (const [month, offset] of [
+      [0, 5],
+      [6, 4],
+    ] as const) {
+      const at = (minute: number) =>
+        new Date(Date.UTC(2027, month, 1 + index, hour + offset, minute));
+      await raise(at(2).toISOString(), at(-10));
+      sent.length = 0;
+      await sendDigest(DB, mail, at(-3));
+      expect(sent).toHaveLength(0);
+      await sendDigest(DB, mail, at(2));
+      expect(sent).toHaveLength(1);
+    }
+  }
+});
+
+describe("a test alarm", () => {
+  test("goes out at once with the prefix of the alarms, however often somebody asks", async () => {
+    const { sent, mail } = mailbox();
+    await sendTestAlarm(DB, mail, newYork(27, 3));
+    await sendTestAlarm(DB, mail, newYork(27, 3, 3));
+    expect(sent[0]?.body).toMatchObject({
+      to: ["owner@example.com"],
+      subject: "AI Frontier Status Alarm: test, 2026-12-27",
+      text: "Test alarm\nSent Dec 27, 3:02 AM EST",
+    });
+    expect(new Set(sent.map(({ key }) => key)).size).toBe(2);
+    expect(await rows("SELECT class, count FROM sends")).toEqual([
+      { class: "test alarm", count: 2 },
+    ]);
+  });
+
+  test("goes out while the switch for alarm emails is off, and leaves the digest its slot", async () => {
+    const { sent, mail } = mailbox();
+    await setting("alarm-emails", false);
+    await sendTestAlarm(DB, mail, newYork(27, 7));
+    await setting("alarm-emails", true);
+    await raise("a", newYork(27, 1));
+    await sendDigest(DB, mail, newYork(27, 8));
+    expect(sent).toHaveLength(2);
+  });
+
+  test("fails with what the mail service answered, or for want of a slot", async () => {
+    const { sent, mail } = mailbox(401);
+    await expect(sendTestAlarm(DB, mail, newYork(27, 3))).rejects.toThrow(
+      "The mail service answered HTTP 401.",
+    );
+    await DB.prepare("INSERT INTO sends VALUES ('2026-12-27', 'contact', 93)").run();
+    await expect(sendTestAlarm(DB, mail, newYork(27, 4))).rejects.toThrow(
+      "The budget for emails is spent.",
+    );
+    expect(sent).toHaveLength(1);
+  });
 });

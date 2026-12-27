@@ -1,3 +1,4 @@
+import { WorkerEntrypoint } from "cloudflare:workers";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readBills, type BillSecrets } from "./bills.ts";
 import { sendDigest } from "./digest.ts";
@@ -76,6 +77,12 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
     },
   ],
 };
+
+export class Alarms extends WorkerEntrypoint<Env> {
+  sendTestAlarm(): Promise<void> {
+    return Promise.resolve();
+  }
+}
 
 export default {
   async scheduled({ cron, scheduledTime }, env) {

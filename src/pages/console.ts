@@ -1,3 +1,4 @@
+import type { SendClass } from "../domain/sends.ts";
 import type { Settings } from "../domain/settings.ts";
 import { COPY } from "./copy.ts";
 import { MINUTE_MS } from "./figures.ts";
@@ -10,11 +11,23 @@ export interface SettingChange {
   new: string;
 }
 
+export interface TestAlarm {
+  at: string;
+  /** "Sent.", or what went wrong. */
+  outcome: string;
+}
+
 /** What the storage holds for the console. */
 export interface ConsoleData {
   settings: Settings;
   /** The last change of the look, or null before the first one. */
   lookChange: SettingChange | null;
+  /** The last test alarm, or null before the first one. */
+  testAlarm: TestAlarm | null;
+  /** How many emails of each class went out today. */
+  sent: Partial<Record<SendClass, number>>;
+  /** When the outside check last answered a ping, or null before the first one. */
+  pingedAt: string | null;
 }
 
 /** Everything that the operations console shows. */
@@ -29,6 +42,19 @@ export interface ConsolePage {
     lastChange: string;
   };
   switches: readonly Switch[];
+  email: {
+    /** What came of the last test alarm. Empty before the first one. */
+    testAlarm: string;
+    rules: string;
+    digestHours: readonly { hour: number; name: string; on: boolean }[];
+    sent: number;
+    limit: number;
+    line: string;
+    /** The classes of emails, grouped by the budget that they share. */
+    budgets: readonly { budget: number; classes: readonly { name: string; sent: number }[] }[];
+    /** Empty before the first ping. */
+    lastPing: string;
+  };
 }
 
 export interface Switch {
@@ -56,6 +82,16 @@ export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => (
     on: data.settings[id],
     locked: id === "real-requests",
   })),
+  email: {
+    testAlarm: "",
+    rules: "",
+    digestHours: [],
+    sent: 0,
+    limit: 0,
+    line: "",
+    budgets: [],
+    lastPing: "",
+  },
 });
 
 function lookOf(

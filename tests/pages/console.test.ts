@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { DEFAULTS } from "../../src/domain/settings.ts";
+import { DAILY_BUDGET } from "../../src/domain/sends.ts";
+import { DEFAULTS, DIGEST_HOURS } from "../../src/domain/settings.ts";
 import { LOOKS } from "../../src/looks/looks.ts";
 import { consolePage, type ConsoleData } from "../../src/pages/console.ts";
 
@@ -8,6 +9,9 @@ const CHANGED = new Date("2026-12-26T01:40:00Z");
 const ORBIT: ConsoleData = {
   settings: { ...DEFAULTS, look: "orbit" },
   lookChange: { at: CHANGED.toISOString(), old: "chart", new: "orbit" },
+  testAlarm: null,
+  sent: { alarm: 1, contact: 4, "test alarm": 2 },
+  pingedAt: null,
 };
 const seenAfter = (seconds: number, data = ORBIT) =>
   consolePage(data, { now: new Date(CHANGED.getTime() + seconds * 1000), zone: ZONE });
@@ -60,4 +64,56 @@ test("each switch shows its setting, and the one for real requests is locked", (
   ]);
   const ons = switches({ summaries: false, "alarm-emails": false }).map(({ on }) => on);
   expect(ons).toEqual([false, false, false]);
+});
+
+describe("the emails", () => {
+  const emails = (data: Partial<ConsoleData> = {}) => seenAfter(60, { ...ORBIT, ...data }).email;
+
+  test("of the day stand by class with each budget, and contact and test alarms share theirs", () => {
+    const { sent, limit, line, budgets } = emails();
+    expect([sent, limit, line]).toEqual([7, 100, "7 of 100 sent today"]);
+    expect(budgets).toEqual([
+      { budget: 1, classes: [{ name: "Alarm digest", sent: 1 }] },
+      {
+        budget: 94,
+        classes: [
+          { name: "Contact", sent: 4 },
+          { name: "Test alarm", sent: 2 },
+        ],
+      },
+      { budget: 1, classes: [{ name: "Held contact", sent: 0 }] },
+      { budget: 3, classes: [{ name: "Catalog", sent: 0 }] },
+      { budget: 1, classes: [{ name: "Log scan", sent: 0 }] },
+    ]);
+    const classes = Object.keys(DAILY_BUDGET).length + 1;
+    expect(budgets.flatMap((row) => row.classes)).toHaveLength(classes);
+  });
+
+  test("have a digest at one of the hours on offer", () => {
+    const { digestHours } = emails({ settings: { ...DEFAULTS, "digest-hour": 13 } });
+    expect(digestHours.map(({ hour }) => hour)).toEqual(DIGEST_HOURS);
+    expect(digestHours.filter(({ on }) => on)).toEqual([
+      { hour: 13, name: "1:00 PM Eastern", on: true },
+    ]);
+    expect(digestHours[0]?.name).toBe("12:00 AM Eastern");
+  });
+
+  test("name the time of the last ping and of the last test alarm, with the day when it's over", () => {
+    const at = CHANGED.toISOString();
+    const lines = (seconds: number) => {
+      const data = { ...ORBIT, pingedAt: at, testAlarm: { at, outcome: "Sent." } };
+      const { lastPing, testAlarm } = seenAfter(seconds, data).email;
+      return [lastPing, testAlarm];
+    };
+    expect(lines(60)).toEqual([
+      "Dead-man’s switch: last ping at 8:40 PM.",
+      "Test alarm at 8:40 PM: Sent.",
+    ]);
+    expect(lines(5 * 3_600)).toEqual([
+      "Dead-man’s switch: last ping Dec 25 at 8:40 PM.",
+      "Test alarm Dec 25 at 8:40 PM: Sent.",
+    ]);
+    const { lastPing, testAlarm } = emails();
+    expect([lastPing, testAlarm]).toEqual(["", ""]);
+  });
 });

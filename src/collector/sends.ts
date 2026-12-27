@@ -10,7 +10,7 @@ export const DAILY_BUDGET = {
 /** The mail service allows 3,000 a month. Past this many, only alarms still go out. */
 export const MONTHLY_GUARD = 2_900;
 
-export type SendClass = keyof typeof DAILY_BUDGET;
+export type SendClass = keyof typeof DAILY_BUDGET | "test alarm";
 
 /** Takes one slot of the day's budget in a single statement, or returns false when none is left. */
 export async function takeSlot(db: D1Database, kind: SendClass, now: Date): Promise<boolean> {
@@ -28,5 +28,11 @@ export function slot(db: D1Database, kind: SendClass, now: Date): D1PreparedStat
          OR (SELECT coalesce(sum(count), 0) FROM sends WHERE day LIKE ?3) < ?4
        ON CONFLICT (day, class) DO UPDATE SET count = count + 1 WHERE count < ?5`,
     )
-    .bind(day, kind, `${day.slice(0, 7)}-%`, MONTHLY_GUARD, DAILY_BUDGET[kind]);
+    .bind(
+      day,
+      kind,
+      `${day.slice(0, 7)}-%`,
+      MONTHLY_GUARD,
+      DAILY_BUDGET[kind === "test alarm" ? "contact" : kind],
+    );
 }

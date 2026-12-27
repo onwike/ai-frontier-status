@@ -4,7 +4,10 @@ export const DEFAULTS = {
   summaries: true,
   "real-requests": false,
   "alarm-emails": true,
+  "digest-hour": 8,
 };
+
+export const DIGEST_HOURS: readonly number[] = [];
 
 export type Settings = typeof DEFAULTS;
 export type Setting = keyof Settings;
