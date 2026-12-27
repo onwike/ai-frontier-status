@@ -74,9 +74,13 @@ export function historyChart(data: PageData, reader: Reader, range: Range): Hist
   };
 }
 
-/** Joins neighbours, counted back from the step in progress, which keeps a bar of its own. */
+/** Joins neighbours on either side of the latest reading, whose step keeps a bar of its own. */
 function join(buckets: readonly Bucket[], size: number): Bucket[] {
-  const groups = Map.groupBy(buckets, (_, index) => Math.ceil((buckets.length - 1 - index) / size));
+  const latest = buckets.findLastIndex(({ known }) => known > 0);
+  const groups = Map.groupBy(buckets, (_, index) => {
+    const away = (index - latest) / size;
+    return away < 0 ? Math.floor(away) : Math.ceil(away);
+  });
   return [...groups.values()].flatMap((group) => {
     const [first, last] = [group[0], group.at(-1)];
     return first && last ? [{ from: first.from, to: last.to, ...together(group) }] : [];
@@ -109,7 +113,7 @@ function plotOf(
     floor,
     axis: axisFrom(floor),
     ticks: [0, 1, 2, 3, 4].map((step) => {
-      const bucket = buckets[Math.min(buckets.length - 1, Math.round((step * buckets.length) / 4))];
+      const bucket = buckets[Math.min(buckets.length - 1, Math.floor((step * buckets.length) / 4))];
       return bucket ? tick(bucket.to, reader) : "";
     }),
     label: `Availability across all providers, ${span}: ${summary(bars, lowest, known.at(-1))}`,
