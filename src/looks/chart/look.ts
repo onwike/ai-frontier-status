@@ -1,6 +1,7 @@
 import type { Look } from "../look.ts";
 import { about } from "../parts/about.ts";
 import { dataHandling } from "../parts/data-handling.ts";
+import { engineering } from "../parts/engineering.ts";
 import { missing } from "../parts/missing.ts";
 import { detail } from "./detail.ts";
 import { card, frame } from "./frame.ts";
@@ -12,6 +13,7 @@ export const chart: Look = {
   liveBoard,
   providers,
   detail,
+  engineering,
   about,
   dataHandling,
   missing,

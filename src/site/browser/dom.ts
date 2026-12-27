@@ -6,6 +6,21 @@ export const all = <E extends Element = HTMLElement>(selector: string): E[] => [
   ...document.querySelectorAll<E>(selector),
 ];
 
+/** Opens what the chosen button controls, or what the page starts with, and closes the rest. */
+export function openOne(
+  buttons: readonly HTMLElement[],
+  chosen: string | null,
+  attribute: "aria-selected" | "aria-expanded",
+): void {
+  const open =
+    buttons.find(({ id }) => id === chosen) ?? buttons.find(({ dataset }) => "first" in dataset);
+  for (const button of buttons) {
+    button.setAttribute(attribute, String(button === open));
+    const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
+    if (panel !== null) panel.hidden = button !== open;
+  }
+}
+
 /** Has a screen reader say something. The pause makes it repeat a line that hasn't changed. */
 export function say(text: string, selector = "[data-status]"): void {
   const status = one(selector);

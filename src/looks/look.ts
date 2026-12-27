@@ -1,6 +1,7 @@
 import type { AboutPage } from "../pages/about.ts";
 import type { DataSection } from "../pages/data-handling.ts";
 import type { Detail } from "../pages/detail.ts";
+import type { EngineeringPage } from "../pages/engineering.ts";
 import type { Frame } from "../pages/frame.ts";
 import type { LiveBoard } from "../pages/live-board.ts";
 import type { ProvidersPage } from "../pages/providers.ts";
@@ -13,6 +14,7 @@ export interface Look {
   liveBoard: (board: LiveBoard) => Html;
   providers: (page: ProvidersPage) => Html;
   detail: (page: Detail) => Html;
+  engineering: (page: EngineeringPage) => Html;
   about: (page: AboutPage) => Html;
   dataHandling: (sections: readonly DataSection[]) => Html;
   /** What an address without a page shows. */

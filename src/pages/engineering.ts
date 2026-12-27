@@ -1,8 +1,11 @@
 import type { Catalog } from "../domain/catalog.ts";
 import type { ReportedState } from "../domain/state.ts";
-import type { COPY } from "./copy.ts";
-import type { EngineeringData } from "./engineering-data.ts";
-import type { Reader } from "./time.ts";
+import { COPY } from "./copy.ts";
+import type { EngineeringData, Run } from "./engineering-data.ts";
+import { MINUTE_MS } from "./figures.ts";
+import { sinceOf, type Reader } from "./time.ts";
+
+const LINES = COPY.engineering;
 
 /** A figure, and the address of the record it comes from. */
 export interface Figure {
@@ -34,10 +37,75 @@ export interface Part {
   run: { state: ReportedState | null; text: string | Figure } | null;
 }
 
-type PartName = keyof typeof COPY.engineering.flow.parts;
+type PartName = keyof typeof LINES.flow.parts;
 
-export const engineeringPage: (
+const recordAt = (name: keyof EngineeringData): string => `/engineering/${name}.json`;
+
+/** A line whose figures stand in brackets. Without a record, they're text like the rest. */
+const lineOf = (text: string, record: keyof EngineeringData | null): Line =>
+  text
+    .split(/[[\]]/)
+    .map((part, index) =>
+      record !== null && index % 2 === 1 ? { text: part, source: recordAt(record) } : part,
+    );
+
+const counted = (count: number): string => count.toLocaleString("en-US");
+
+export function engineeringPage(
   data: EngineeringData | null,
   catalog: Catalog,
   reader: Reader,
-) => EngineeringPage = () => ({ stages: [], rules: [] });
+): EngineeringPage {
+  return {
+    stages: stagesOf(data?.runs.parts ?? {}, catalog, reader),
+    rules: LINES.handling.rules.map(({ title, text }) => ({
+      title,
+      text: lineOf(text, data && "runs"),
+    })),
+  };
+}
+
+const STAGES: readonly [keyof typeof LINES.flow.stages, readonly PartName[]][] = [
+  ["sources", ["sources", "probes"]],
+  ["workers", ["poller", "summarizer"]],
+  ["storage", ["database", "snapshots", "cache"]],
+  ["out", ["site", "email"]],
+  ["watchdog", ["switch"]],
+];
+
+function stagesOf(
+  runs: Partial<Record<PartName, Run>>,
+  { providers, platforms }: Catalog,
+  reader: Reader,
+): Stage[] {
+  const { stages, parts } = LINES.flow;
+  return STAGES.map(([stage, ids]) => ({
+    name: stages[stage],
+    parts: ids.map((id) => {
+      const { name, note, text } = parts[id];
+      const run = runs[id];
+      return {
+        id,
+        name,
+        note:
+          typeof note === "string"
+            ? note
+            : note(counted(providers.length), counted(platforms.length)),
+        text,
+        run: run ? runOf(run, reader) : null,
+      };
+    }),
+  }));
+}
+
+function runOf({ succeededAt, limitMinutes, off }: Run, reader: Reader) {
+  const { flow: lines } = LINES;
+  if (off) return { state: null, text: lines.off };
+  if (succeededAt === null) return { state: null, text: COPY.noData };
+  const at = new Date(succeededAt);
+  const isOverdue = reader.now.getTime() - at.getTime() > limitMinutes * MINUTE_MS;
+  const [state, word] = isOverdue
+    ? (["Degraded", lines.overdue] as const)
+    : (["Operational", lines.succeeded] as const);
+  return { state, text: { text: `${sinceOf(at, reader)} · ${word}`, source: recordAt("runs") } };
+}

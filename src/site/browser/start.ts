@@ -1,5 +1,6 @@
 import { clearSelection, filterBy, select, showBoard } from "./board.ts";
 import { root } from "./dom.ts";
+import { choosePart, showParts } from "./parts.ts";
 import { pointAt, showReading, step } from "./reading.ts";
 import { follow, keepFresh, showAge } from "./refresh.ts";
 import {
@@ -24,6 +25,7 @@ export function start(arrange: () => void): void {
     showBoard();
     showReading();
     showTabs();
+    showParts();
     showFound();
     showAge();
     arrange();
@@ -100,4 +102,5 @@ function press(control: HTMLElement): void {
   else if ("clear" in dataset) clearSelection();
   else if (dataset.step !== undefined) step(Number(dataset.step));
   else if (control.role === "tab") chooseTab(control);
+  else if ("part" in dataset) choosePart(control);
 }
