@@ -26,6 +26,14 @@ afterAll(() => site.close());
 const visit = () => site.visit({ path: "/engineering", reducedMotion: "reduce" });
 const open = (page: Page, name: string) => page.getByRole("tab", { name }).click();
 
+/** Lets a minute pass, until the page has taken over its new version. */
+async function refresh(page: Page): Promise<void> {
+  site.content.now = new Date(READER.now.getTime() + 61_000);
+  await page.clock.runFor(61_000);
+  const polled = page.locator("[data-polled]").first();
+  await expect.poll(() => polled.textContent()).toMatch(/ 1\d\d s ago$/);
+}
+
 /** Every text with a number, and the records that it leads to: its own link or the nearest ones. */
 const figuresOn = (page: Page) =>
   page.evaluate(() => {
@@ -118,6 +126,78 @@ test("a phone reaches the last tab, and only the tabs move for it", async () => 
   expect(await page.evaluate(() => scrollX)).toBe(0);
 });
 
+test("a chosen tab stands whole in the row of a phone, and the page stays where it is", async () => {
+  const viewport = { width: 390, height: 844 };
+  const { page } = await site.visit({ path: "/engineering", viewport });
+  const placeOf = (selector: string) =>
+    page.locator(selector).evaluate((one) => {
+      const { left, right, top } = one.getBoundingClientRect();
+      return { left: Math.ceil(left), right: Math.floor(right), top };
+    });
+  const row = await placeOf(".tabs");
+  await page.getByRole("tab", { name: reliability.name }).focus();
+  const [there, back] = [TABS.map(() => "ArrowRight"), TABS.map(() => "ArrowLeft")];
+  for (const key of [...there, "End", ...back]) {
+    await page.keyboard.press(key);
+    const tab = await placeOf("[role=tab][aria-selected=true]");
+    expect(tab.left).toBeGreaterThanOrEqual(row.left);
+    expect(tab.right).toBeLessThanOrEqual(row.right);
+    expect((await placeOf(".tabs")).top).toBe(row.top);
+  }
+});
+
+/** What has less than 3:1 between the ring of its focus and the ground around it. */
+const faintRings = (page: Page) =>
+  page.evaluate(() => {
+    const paint = new OffscreenCanvas(1, 1).getContext("2d");
+    /** The lightness of colours that lie on each other, the lowest one first. */
+    const lightness = (colours: readonly string[]): number => {
+      if (paint === null) throw new Error("There is no canvas.");
+      for (const colour of colours) {
+        paint.fillStyle = colour;
+        paint.fillRect(0, 0, 1, 1);
+      }
+      const [red = 0, green = 0, blue = 0] = [...paint.getImageData(0, 0, 1, 1).data].map((one) =>
+        one <= 10 ? one / 3295 : ((one / 255 + 0.055) / 1.055) ** 2.4,
+      );
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    };
+    for (const table of document.querySelectorAll("details")) table.open = true;
+    const parts = document.querySelectorAll<HTMLElement>(
+      "main :is(a, button, summary, [tabindex])",
+    );
+    return [...parts].flatMap((part) => {
+      if (part.tabIndex < 0 || !part.checkVisibility()) return [];
+      part.focus();
+      const { outlineColor, outlineOffset, outlineStyle } = getComputedStyle(part);
+      const grounds: string[] = [];
+      let place = parseFloat(outlineOffset) < 0 ? part : part.parentElement;
+      for (; place !== null; place = place.parentElement) {
+        grounds.unshift(getComputedStyle(place).backgroundColor);
+      }
+      const [dark = 0, light = 0] = [grounds, [...grounds, outlineColor]]
+        .map(lightness)
+        .toSorted((one, other) => one - other);
+      const isClear = outlineStyle !== "none" && (light + 0.05) / (dark + 0.05) >= 3;
+      return isClear ? [] : [part.textContent.trim()];
+    });
+  });
+
+test.each(["light", "dark"] as const)(
+  "the ring of the focus stands out from every ground in the %s theme",
+  async (colorScheme) => {
+    const { page } = await site.visit({ path: "/engineering", colorScheme });
+    const faint: string[] = [];
+    for (const tab of TABS) {
+      await open(page, tab);
+      // The rings show once a reader uses the keyboard.
+      await page.keyboard.press("Tab");
+      faint.push(...(await faintRings(page)));
+    }
+    expect([...new Set(faint)]).toEqual([]);
+  },
+);
+
 test("a part of the drawing shows its text when a reader chooses it, and keeps it", async () => {
   const { page } = await visit();
   await open(page, flow.name);
@@ -125,13 +205,18 @@ test("a part of the drawing shows its text when a reader chooses it, and keeps i
   expect(await shown.innerText()).toContain(flow.parts.poller.text);
   const button = page.getByRole("button", { name: "KV Page cache" });
   await button.click();
-  site.content.now = new Date(READER.now.getTime() + 61_000);
-  await page.clock.runFor(61_000);
-  const polled = page.locator("[data-polled]").first();
-  await expect.poll(() => polled.textContent()).toMatch(/ 1\d\d s ago$/);
+  await refresh(page);
   expect(await shown.innerText()).toContain(flow.parts.cache.text);
   expect(await button.getAttribute("aria-expanded")).toBe("true");
   expect(await page.locator("[aria-expanded=true]").count()).toBe(1);
+});
+
+test.each(["tab-flow", "flow", "part-cache"])("#%s keeps the focus in a refresh", async (id) => {
+  const { page } = await visit();
+  await open(page, flow.name);
+  await page.locator(`#${id}`).focus();
+  await refresh(page);
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe(id);
 });
 
 test("the bar and the tabs never cover what has the focus", async () => {
@@ -161,8 +246,18 @@ test("without the script every section and every text is there", async () => {
   const headings = [reliability, flow, accuracy].map(({ heading }) => heading.join(" "));
   headings.push(gates.heading("five").join(" "));
   const texts = Object.values(flow.parts).map(({ text }) => text);
-  for (const text of [...headings, handling.heading, ...texts]) {
+  for (const text of [...headings, handling.heading, "KV Page cache", ...texts]) {
     expect(words).toContain(text);
   }
-  expect(await page.getByRole("tab").count()).toBe(0);
+  const part = page.locator("#part-cache");
+  expect(await part.evaluate((one) => getComputedStyle(one).cursor)).toBe("default");
 });
+
+test.each(["/engineering", "/openai/api"])(
+  "without the script %s has no control that does nothing",
+  async (path) => {
+    const { page } = await site.visit({ path, javaScriptEnabled: false });
+    const controls = page.locator("main :is(button:enabled, [tabindex]):visible");
+    expect(await controls.count()).toBe(0);
+  },
+);
