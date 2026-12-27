@@ -21,6 +21,8 @@ interface Sample {
   trouble?: Record<string, readonly [Trouble, Date]>;
   /** Status pages that nobody could read since the given time. */
   silent?: Record<string, Date>;
+  /** What a status page wrote about the trouble of a product or a part. */
+  told?: Record<string, PageData["notices"][string]>;
   /** What each product's probes answered last. */
   answers?: Record<string, { status: number; headers: Record<string, string> } | null>;
   more?: Partial<PageData>;
@@ -38,7 +40,7 @@ const TRACKED = [
 
 /** The page data of a board on which everything works, apart from what the test changes. */
 export function sample(
-  { trouble = {}, silent = {}, answers = {}, more = {} }: Sample = {},
+  { trouble = {}, silent = {}, told = {}, answers = {}, more = {} }: Sample = {},
   now = READER.now,
 ): PageData {
   const slot = Math.floor(now.getTime() / SLOT_MS) * SLOT_MS;
@@ -80,9 +82,11 @@ export function sample(
           openedAt: since.toISOString(),
           closedAt: null,
           worst,
+          ...(told[reference] && { told: { title: told[reference].title, notices: [reference] } }),
         })),
       )
       .toReversed(),
+    notices: told,
     ended: {},
     ...more,
   };

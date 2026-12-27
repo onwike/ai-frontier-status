@@ -7,6 +7,7 @@ import type { Trouble } from "./trouble.ts";
 const DAYS = 30;
 
 export interface IncidentEntry {
+  id: string;
   worst: Trouble;
   title: string;
   /** Who had it, where a page is about more than one. */
@@ -15,6 +16,7 @@ export interface IncidentEntry {
   when: string;
   /** "26 min", or "Ongoing, 16 min" */
   length: string;
+  notices: { title: string; steps: { time: string; text: string }[] }[];
 }
 
 const TITLES: Record<Trouble, string> = { Degraded: "Degraded performance", Down: "Outage" };
@@ -50,6 +52,8 @@ export function incidentsOf(
       const to = closedAt === null ? null : new Date(closedAt);
       const length = lengthOf((to ?? reader.now).getTime() - from.getTime());
       return {
+        id: "",
+        notices: [],
         worst,
         title: TITLES[worst],
         who: names.size > 1 ? listed(who) : "",

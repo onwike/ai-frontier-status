@@ -25,6 +25,24 @@ const expectEvidence = ({ url, checked }: Evidence): void => {
   expect(new Date(checked).toISOString().slice(0, 10)).toBe(checked);
 };
 
+test("a status page keeps its incidents where its feed is", () => {
+  const kept = Object.entries(pages).flatMap(([key, { url, history }]) =>
+    history ? [[key, new URL(history.url).origin === new URL(url).origin] as const] : [],
+  );
+  expect(kept).toEqual(
+    [
+      "openai",
+      "claude",
+      "google-cloud",
+      "spacexsi",
+      "cohere",
+      "perplexity",
+      "cloudflare",
+      "workos",
+    ].map((key) => [key, true]),
+  );
+});
+
 describe("Evidence", () => {
   // Each provider's own domain.
   const DOMAINS = {

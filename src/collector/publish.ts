@@ -1,14 +1,7 @@
 import type { Measured } from "../domain/availability.ts";
 import type { Catalog } from "../domain/catalog.ts";
 import type { State } from "../domain/state.ts";
-import {
-  BOARD_KEY,
-  LETTERS,
-  SLOT_MS,
-  type Incident,
-  type PageData,
-  type Stretch,
-} from "../pages/data.ts";
+import { BOARD_KEY, LETTERS, SLOT_MS, type PageData, type Stretch } from "../pages/data.ts";
 import { latestProbes } from "./probe.ts";
 import { lastReadings } from "./store.ts";
 
@@ -43,6 +36,7 @@ export async function pageData(db: D1Database, catalog: Catalog, now: Date): Pro
     days: await sums(db, "days", providers, dayBefore(now, 364)),
     months: await lastMonths(db, references, now),
     incidents: await lastIncidents(db, now),
+    notices: {},
     ended: await lastEnds(db),
   };
 }
@@ -210,14 +204,14 @@ async function lastMonths(
   );
 }
 
-async function lastIncidents(db: D1Database, now: Date): Promise<Incident[]> {
+async function lastIncidents(db: D1Database, now: Date): Promise<PageData["incidents"]> {
   const { results } = await db
     .prepare(
       `SELECT reference, opened_at AS openedAt, closed_at AS closedAt, worst FROM incidents
        WHERE closed_at IS NULL OR closed_at >= ? ORDER BY opened_at DESC, reference`,
     )
     .bind(daysBefore(now, 31))
-    .all<Incident>();
+    .all<PageData["incidents"][number]>();
   return results;
 }
 

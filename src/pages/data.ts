@@ -1,6 +1,7 @@
 import type { History, Measured } from "../domain/availability.ts";
 import { readBoard, type Board } from "../domain/board.ts";
 import type { Catalog } from "../domain/catalog.ts";
+import type { Step } from "../domain/feeds/notices.ts";
 import type { FeedReading } from "../domain/feeds/reading.ts";
 import type { Polls } from "../domain/official.ts";
 import { postures, providerPosture, type Named } from "../domain/posture.ts";
@@ -52,6 +53,8 @@ export interface PageData {
   months: Record<string, Measured & { silent: string[] }>;
   /** The incidents that are open or ended within the last 31 days, the newest first. */
   incidents: Incident[];
+  /** What the status pages wrote about these incidents. */
+  notices: Record<string, { title: string; steps: readonly Step[] }>;
   /** When the last incident of each reference ended. */
   ended: Record<string, string>;
 }
@@ -74,11 +77,13 @@ export interface Stretch extends Measured {
   from: string;
 }
 
-export interface Incident {
+interface Incident {
   reference: string;
   openedAt: string;
   closedAt: string | null;
   worst: "Degraded" | "Down";
+  /** The status page's title for it and the keys of its notices, if the page wrote about it. */
+  told?: { title: string; notices: string[] };
 }
 
 /** What the pages show before the first poll, or while the data can't be read. */
@@ -93,6 +98,7 @@ export const noData = (catalog: Catalog, now: Date): PageData => ({
   days: [],
   months: {},
   incidents: [],
+  notices: {},
   ended: {},
 });
 

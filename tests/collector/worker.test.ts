@@ -9,6 +9,7 @@ import {
   WATCHDOG_CRON,
 } from "../../src/collector/schedule.ts";
 import { feedsOf } from "../../src/collector/gather.ts";
+import { historiesOf } from "../../src/collector/notices.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.collector.jsonc?raw";
 import { savedAnswer } from "./answers.ts";
@@ -65,11 +66,15 @@ test("the configuration schedules every job, names the secrets and keeps the Wor
 
 test("the poll reads every feed under its scheduled time and saves a snapshot", async () => {
   await run(POLL_CRON);
-  expect(asked.toSorted()).toEqual(
-    feedsOf(SEED_CATALOG)
-      .map(({ url }) => url)
-      .toSorted(),
+  const addresses = (from: readonly { url: string }[]) => from.map(({ url }) => url);
+  const feeds = addresses(feedsOf(SEED_CATALOG));
+  expect(asked.slice(0, feeds.length).toSorted()).toEqual(feeds.toSorted());
+  expect(asked.slice(feeds.length).toSorted()).toEqual(
+    addresses(historiesOf(SEED_CATALOG)).toSorted(),
   );
+  expect(await rows("SELECT count(*) AS unread FROM histories WHERE read_at IS NULL")).toEqual([
+    { unread: 0 },
+  ]);
   expect(await rows("SELECT scheduled_at FROM polls")).toEqual([
     { scheduled_at: NOW.toISOString() },
   ]);

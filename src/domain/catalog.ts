@@ -1,3 +1,4 @@
+import type { HistoryFormat } from "./feeds/notices.ts";
 import type { FeedFormat } from "./feeds/readers.ts";
 
 /** What the board covers: the providers with their products, and the platforms those run on. */
@@ -14,6 +15,8 @@ export interface StatusPage {
   namedBy: Evidence | null;
   /** The feeds behind the page, the preferred one first. */
   feeds: readonly { format: FeedFormat; url: string }[];
+  /** Where the page keeps what it wrote about its incidents. */
+  history?: { format: HistoryFormat; url: string };
 }
 
 /** A page that backs a claim, and the day it was last read. */

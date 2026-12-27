@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { PageData } from "../../src/pages/data.ts";
 import { incidentsOf, lengthOf } from "../../src/pages/incidents.ts";
 import { READER, sample } from "./sample.ts";
@@ -14,18 +14,20 @@ const incident = (reference: string, openedAt: string, closedAt: string | null):
   closedAt,
   worst: "Degraded",
 });
-const list = (incidents: Incident[], references = PRODUCTS) =>
-  incidentsOf(sample({ more: { incidents } }), references, READER);
+const list = (incidents: Incident[], references = PRODUCTS, notices: PageData["notices"] = {}) =>
+  incidentsOf(sample({ more: { incidents, notices } }), references, READER);
 
 test("an incident says who had it, when, and for how long", () => {
   const closed = incident("openai/api", "2026-12-15T18:14:00.000Z", "2026-12-15T18:40:00.000Z");
   expect(list([closed])).toEqual([
     {
+      id: "openai-api-202612151814",
       worst: "Degraded",
       title: "Degraded performance",
       who: "API",
       when: "Dec 15, 1:14 PM to 1:40 PM",
       length: "26 min",
+      notices: [],
     },
   ]);
   expect(list([{ ...closed, worst: "Down" }])[0]?.title).toBe("Outage");
@@ -47,6 +49,75 @@ test("products that had it together share an entry, and the newest comes first",
   );
   const later = incident("openai/api", "2026-12-11T12:00:00.000Z", "2026-12-11T13:00:00.000Z");
   expect(list([...together, later]).map(({ who }) => who)).toEqual(["API", "ChatGPT and API"]);
+});
+
+describe("what the status page wrote", () => {
+  const step = (at: string, text: string) => ({ at, text });
+  const NOTICES = {
+    one: {
+      title: "Slow API responses",
+      steps: [
+        step("2026-12-15T18:12:00.000Z", "Investigating."),
+        step("2026-12-16T05:01:00.000Z", "Resolved."),
+      ],
+    },
+    two: { title: "Failed sign-ins", steps: [step("2026-12-15T19:00:00.000Z", "Investigating.")] },
+  };
+  const told = (reference: string, title: string, notices: string[]): Incident => ({
+    ...incident(reference, "2026-12-15T18:14:00.000Z", "2026-12-16T05:00:00.000Z"),
+    told: { title, notices },
+  });
+
+  test("gives an incident its title and its updates, with the date of any other day", () => {
+    const one = told("openai/api", "Slow API responses", ["one"]);
+    expect(list([one], PRODUCTS, NOTICES)).toMatchObject([
+      {
+        title: "Slow API responses",
+        when: "Dec 15, 1:14 PM to Dec 16, 12:00 AM",
+        notices: [
+          {
+            title: "Slow API responses",
+            steps: [
+              { time: "1:12 PM", text: "Investigating." },
+              { time: "Dec 16, 12:01 AM", text: "Resolved." },
+            ],
+          },
+        ],
+      },
+    ]);
+  });
+
+  test("keeps the notices of an incident that has several in their order", () => {
+    const [entry] = list(
+      [told("openai/api", "Failed sign-ins", ["one", "two"])],
+      PRODUCTS,
+      NOTICES,
+    );
+    expect(entry?.title).toBe("Failed sign-ins");
+    expect(entry?.notices.map(({ title }) => title)).toEqual([
+      "Slow API responses",
+      "Failed sign-ins",
+    ]);
+  });
+
+  test("leaves the state as the title when it has none", () => {
+    expect(list([told("openai/api", "", ["one"])], PRODUCTS, NOTICES)[0]?.title).toBe(
+      "Degraded performance",
+    );
+  });
+
+  test("keeps products apart that it tells different things about", () => {
+    const apart = [
+      told("openai/chatgpt", "Failed sign-ins", ["two"]),
+      told("openai/api", "Slow API responses", ["one"]),
+    ];
+    expect(list(apart, PRODUCTS, NOTICES).map(({ id, who }) => [id, who])).toEqual([
+      ["openai-chatgpt-202612151814", "ChatGPT"],
+      ["openai-api-202612151814", "API"],
+    ]);
+    const same = apart.map((one) => ({ ...one, told: { title: "Both", notices: ["one"] } }));
+    expect(list(same, PRODUCTS, NOTICES).map(({ who }) => who)).toEqual(["ChatGPT and API"]);
+  });
 });
 
 test("an incident leaves the list 30 days after its end", () => {

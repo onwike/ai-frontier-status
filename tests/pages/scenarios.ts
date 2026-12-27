@@ -20,6 +20,112 @@ function lively(data: PageData): PageData {
   return { ...data, slots: { ...data.slots, responses } };
 }
 
+type Notices = PageData["notices"];
+
+/** What a status page wrote: the title, and each update with the minutes since the start. */
+const notice = (start: Date, title: string, ...steps: [minutes: number, text: string][]) => ({
+  title,
+  steps: steps.map(([minutes, text]) => ({
+    at: new Date(start.getTime() + minutes * 60_000).toISOString(),
+    text,
+  })),
+});
+
+/** Incidents of Anthropic's products that are over: product, days ago, minutes, and the notices. */
+const PAST: readonly [string, number, number, (start: Date) => Notices[string][]][] = [
+  [
+    "claude-api",
+    2,
+    50,
+    (start) => [
+      notice(
+        start,
+        "Elevated errors on the Claude API",
+        [0, "Investigating elevated error rates."],
+        [25, "Cause found and a fix is rolling out."],
+        [50, "Resolved."],
+      ),
+    ],
+  ],
+  [
+    "claude-ai",
+    8,
+    35,
+    (start) => [
+      notice(
+        start,
+        "Slow responses on claude.ai",
+        [0, "Investigating slow responses."],
+        [35, "Resolved."],
+      ),
+    ],
+  ],
+  ["claude-code", 12, 25, () => []],
+  [
+    "claude-ai",
+    20,
+    4 * 1_440,
+    (start) => [
+      notice(
+        start,
+        "Sign-in failures in the iOS app",
+        [0, "Investigating sign-in failures."],
+        [2_900, "Resolved."],
+      ),
+      notice(
+        start,
+        "Slow file uploads",
+        [1_500, "Investigating slow uploads."],
+        [5_760, "Resolved."],
+      ),
+    ],
+  ],
+  [
+    "claude-api",
+    22,
+    20,
+    (start) => [
+      notice(start, "Batch results arrive late", [0, "Investigating."], [20, "Resolved."]),
+    ],
+  ],
+  [
+    "claude-api",
+    26,
+    35,
+    (start) => [
+      notice(
+        start,
+        "Console sign-in failures",
+        [0, "Investigating."],
+        [17, "Monitoring a fix."],
+        [35, "Resolved."],
+      ),
+    ],
+  ],
+];
+
+function past(now: Date): Pick<PageData, "incidents" | "notices"> {
+  const notices: Notices = {};
+  const incidents = PAST.flatMap(([product, days, minutes, write]) => {
+    const start = before(now, days * 1_440);
+    const written = write(start);
+    const keys = written.map((one, index) => {
+      const key = `${product} ${String(days)} ${String(index)}`;
+      notices[key] = one;
+      return key;
+    });
+    const [first] = written;
+    return ["anthropic", `anthropic/${product}`].map((reference) => ({
+      reference,
+      openedAt: start.toISOString(),
+      closedAt: new Date(start.getTime() + minutes * 60_000).toISOString(),
+      worst: "Degraded" as const,
+      ...(first && { told: { title: first.title, notices: keys } }),
+    }));
+  });
+  return { incidents, notices };
+}
+
 /** The states that the design of every page covers. */
 export const scenarios: Readonly<Record<string, (now: Date) => PageData>> = {
   quiet: (now) =>
@@ -34,12 +140,36 @@ export const scenarios: Readonly<Record<string, (now: Date) => PageData>> = {
             "perplexity/perplexity": ["Degraded", before(now, 15)],
             "spacexsi/grok": ["Degraded", before(now, 10)],
           },
+          told: {
+            "openai/chatgpt": notice(before(now, 16), "Elevated errors on ChatGPT", [
+              0,
+              "Investigating elevated error rates on ChatGPT.",
+            ]),
+            "perplexity/perplexity": notice(before(now, 17), "Elevated errors on Perplexity", [
+              0,
+              "Investigating elevated errors.",
+            ]),
+          },
         },
         now,
       ),
     ),
   outage: (now) =>
-    lively(sample({ trouble: { "cohere/command": ["Down", before(now, 85)] } }, now)),
+    lively(
+      sample(
+        {
+          trouble: { "cohere/command": ["Down", before(now, 85)] },
+          told: {
+            "cohere/command": notice(before(now, 86), "Command unavailable", [
+              0,
+              "Investigating failed requests on Command.",
+            ]),
+          },
+        },
+        now,
+      ),
+    ),
+  past: (now) => lively(sample({ more: past(now) }, now)),
   stale: (now) => lively(sample({ silent: { deepseek: before(now, 21) } }, now)),
   limited: (now) =>
     lively(

@@ -1,0 +1,193 @@
+import { describe, expect, test } from "vitest";
+import { lastNotices, readHistories } from "../../src/collector/notices.ts";
+import { pageData } from "../../src/collector/publish.ts";
+import { expireRows } from "../../src/collector/retention.ts";
+import { watch } from "../../src/collector/watchdog.ts";
+import { finishPoll, startPoll } from "../../src/collector/store.ts";
+import type { Catalog } from "../../src/domain/catalog.ts";
+import type { State } from "../../src/domain/state.ts";
+import { DB, rows } from "./database.ts";
+
+const named = { url: "https://example.com/", checked: "2026-12-27" };
+const page = (name: string) => ({
+  url: `https://${name}.example.com/`,
+  namedBy: named,
+  feeds: [],
+  history: { format: "statuspage" as const, url: `https://${name}.example.com/incidents.json` },
+});
+const CATALOG: Catalog = {
+  pages: {
+    acme: page("acme"),
+    other: page("other"),
+    unnamed: { ...page("unnamed"), namedBy: null },
+    none: { url: "https://none.example.com/", namedBy: named, feeds: [] },
+  },
+  providers: ["acme", "other"].map((id) => ({
+    id,
+    name: id,
+    code: id.slice(0, 2),
+    products: [
+      {
+        id: "api",
+        name: "API",
+        kind: "Developer platform",
+        page: id,
+        components: [{ id: `${id}-1`, name: "API" }],
+        dependsOn: [],
+      },
+    ],
+  })),
+  platforms: [],
+};
+const [ACME, OTHER] = [
+  "https://acme.example.com/incidents.json",
+  "https://other.example.com/incidents.json",
+];
+
+const at = (hour: number, minute = 0) => new Date(Date.UTC(2026, 11, 17, hour, minute));
+const incident = (id: string, from: Date, to: Date | null, name = `Title ${id}`) => ({
+  id,
+  name,
+  impact: "minor",
+  status: to === null ? "investigating" : "resolved",
+  incident_updates: [
+    ...(to === null ? [] : [{ status: "resolved", body: "Resolved.", display_at: to }]),
+    { status: "investigating", body: "Investigating.", display_at: from },
+  ],
+});
+
+/** Reads the histories at the given time and returns the addresses that were asked. */
+async function read(
+  now: Date,
+  answers: Partial<Record<string, object[] | string>> = {},
+): Promise<string[]> {
+  const asked: string[] = [];
+  await readHistories(DB, CATALOG, {
+    now: () => now,
+    fetch: (url) => {
+      asked.push(url);
+      const answer = answers[url] ?? [];
+      const body = typeof answer === "string" ? answer : JSON.stringify({ incidents: answer });
+      return Promise.resolve(new Response(body));
+    },
+  });
+  return asked.toSorted();
+}
+
+/** A finished poll in which Acme's API has the given state. */
+async function poll(now: Date, state: State): Promise<void> {
+  await startPoll(DB, now, now);
+  await finishPoll(DB, now, new Map([["acme/api", state]]), now);
+}
+const titles = async () => (await lastNotices(DB)).map(({ title }) => title).toSorted();
+
+describe("The histories", () => {
+  test("of the pages that their providers name are read once a day", async () => {
+    expect(await read(at(0))).toEqual([ACME, OTHER]);
+    expect(await read(at(12))).toEqual([]);
+    expect(await read(at(23, 59))).toEqual([]);
+    expect(await read(at(24))).toEqual([ACME, OTHER]);
+  });
+
+  test("are read at every call during an incident on the page and for an hour after it", async () => {
+    await read(at(0));
+    await poll(at(1), "Degraded");
+    expect(await read(at(1))).toEqual([ACME]);
+    expect(await read(at(5))).toEqual([ACME]);
+    await poll(at(6), "Operational");
+    expect(await read(at(7))).toEqual([ACME]);
+    expect(await read(at(7, 1))).toEqual([]);
+  });
+
+  test("are asked again at the next call after an answer that nobody can read", async () => {
+    await read(at(0), { [ACME]: "<html></html>" });
+    expect(await rows("SELECT page, read_at, problem FROM histories ORDER BY page")).toEqual([
+      { page: "acme", read_at: null, problem: "malformed: The text isn't JSON." },
+      { page: "other", read_at: at(0).toISOString(), problem: null },
+    ]);
+    expect(await read(at(0, 5))).toEqual([ACME]);
+    expect(await rows("SELECT read_at, problem FROM histories WHERE page = 'acme'")).toEqual([
+      { read_at: at(0, 5).toISOString(), problem: null },
+    ]);
+  });
+});
+
+describe("The notices", () => {
+  test("stay when the page's list has moved on, and change when the page changes them", async () => {
+    await read(at(0), {
+      [ACME]: [incident("1", at(-9), at(-8)), incident("2", at(-2), null)],
+      [OTHER]: [incident("1", at(-5), at(-4), "Another page")],
+    });
+    expect(await titles()).toEqual(["Another page", "Title 1", "Title 2"]);
+    await read(at(24), { [ACME]: [incident("2", at(-2), at(3), "New title")] });
+    expect(await titles()).toEqual(["Another page", "New title", "Title 1"]);
+  });
+
+  test("go when they were open and the page takes them back", async () => {
+    await read(at(0), { [ACME]: [incident("1", at(-9), at(-8)), incident("2", at(-2), null)] });
+    await read(at(24));
+    expect(await titles()).toEqual(["Title 1"]);
+  });
+
+  test("go 90 days after their end", async () => {
+    const days = (count: number) => at(count * 24);
+    await read(at(0), {
+      [ACME]: [
+        incident("older", days(-92), days(-91)),
+        incident("old", days(-91), days(-89)),
+        incident("open", days(-200), null),
+      ],
+    });
+    expect(await titles()).toEqual(["Title old", "Title open"]);
+    await expireRows(DB, days(1));
+    expect(await titles()).toEqual(["Title old", "Title open"]);
+    await expireRows(DB, days(2));
+    expect(await titles()).toEqual(["Title open"]);
+  });
+});
+
+test("the page data gives an incident its title and its notices", async () => {
+  await poll(at(1), "Degraded");
+  await poll(at(2), "Operational");
+  await poll(at(3), "Down");
+  await read(at(3), {
+    [ACME]: [incident("1", at(0, 58), at(2)), incident("2", at(-9), at(-8))],
+    [OTHER]: [incident("3", at(3), null)],
+  });
+  const { incidents, notices } = await pageData(DB, CATALOG, at(4));
+  expect(incidents).toEqual([
+    { reference: "acme/api", openedAt: at(3).toISOString(), closedAt: null, worst: "Down" },
+    {
+      reference: "acme/api",
+      openedAt: at(1).toISOString(),
+      closedAt: at(2).toISOString(),
+      worst: "Degraded",
+      told: { title: "Title 1", notices: ["acme 1"] },
+    },
+  ]);
+  expect(notices).toEqual({
+    "acme 1": {
+      title: "Title 1",
+      steps: [
+        { at: at(0, 58).toISOString(), text: "Investigating." },
+        { at: at(2).toISOString(), text: "Resolved." },
+      ],
+    },
+  });
+});
+
+test("a history that nobody could read for 25 hours raises an alarm until it's read again", async () => {
+  const alarms = async (now: Date) => {
+    await poll(now, "Operational");
+    await watch(DB, CATALOG, now);
+    return rows(
+      "SELECT kind, subject FROM alarms WHERE kind = 'stale source' AND cleared_at IS NULL",
+    );
+  };
+  await read(at(0), { [ACME]: "" });
+  expect(await alarms(at(25))).toEqual([]);
+  await read(at(25), { [ACME]: "" });
+  expect(await alarms(at(25, 5))).toEqual([{ kind: "stale source", subject: ACME }]);
+  await read(at(25, 5));
+  expect(await alarms(at(25, 10))).toEqual([]);
+});

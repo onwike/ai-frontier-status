@@ -22,6 +22,7 @@ test.each([
   ["/cohere", "outage"],
   ["/deepseek", "stale"],
   ["/openai/api", "limited"],
+  ["/anthropic", "past"],
   ["/meta/muse", "quiet"],
   ["/platforms/cloudflare", "cascade"],
   ["/data", "quiet"],
@@ -80,6 +81,25 @@ describe("the page of a provider", () => {
     const before = await reading.innerText();
     expect(before).toMatch(/^1:15 PM to 1:30 PM: \d+ ms$/);
     await expect.poll(() => page.locator("[data-status]").textContent()).toBe(before);
+  });
+
+  test("opens an incident, and leaves it open when another one comes in", async () => {
+    site.content.data = dataFor("past");
+    const { page } = await site.visit({ path: "/anthropic" });
+    const incidents = page.locator(".incident");
+    const update = page.getByText("Cause found and a fix is rolling out.");
+    expect(await update.isVisible()).toBe(false);
+    await page.getByText("Elevated errors on the Claude API").click();
+    expect(await update.isVisible()).toBe(true);
+    const { incidents: known, ...rest } = dataFor("past");
+    const openedAt = new Date(READER.now.getTime() - 60_000).toISOString();
+    const newest = { reference: "anthropic/claude-ai", openedAt, closedAt: null };
+    site.content.data = { ...rest, incidents: [{ ...newest, worst: "Down" }, ...known] };
+    site.content.now = new Date(READER.now.getTime() + 61_000);
+    await page.clock.runFor(61_000);
+    await expect.poll(() => incidents.first().textContent()).toContain("Outage");
+    expect(await update.isVisible()).toBe(true);
+    expect(await page.locator(".incident [open]").count()).toBe(1);
   });
 
   test("shows everything without the script", async () => {
