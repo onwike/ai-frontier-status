@@ -319,6 +319,18 @@
   fill: var(--accent);
 }
 
+/* Diagnostics */
+.problems {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.problems thead th:last-child {
+  width: 36%;
+}
+.problems .meta {
+  font-weight: 400;
+}
+
 @media (max-width: 999px) {
   .console {
     grid-template-columns: minmax(0, 1fr);

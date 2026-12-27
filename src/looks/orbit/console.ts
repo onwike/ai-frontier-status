@@ -3,6 +3,7 @@ import { COPY } from "../../pages/copy.ts";
 import { html, type Html } from "../html.ts";
 import { themeKeys } from "../parts/frame.ts";
 import { LOOK_PICTURES } from "../parts/look-pictures.ts";
+import { diagnostics } from "./diagnostics.ts";
 import { submissions } from "./submissions.ts";
 
 const { console: WORDS } = COPY;
@@ -26,6 +27,11 @@ export function operationsConsole(page: ConsolePage, site: string): Html {
     },
     { id: "spending", heading: WORDS.spending.heading, content: switches(page.switches) },
     { id: "email", heading: WORDS.email.heading, key: testAlarmKey, content: email(page.email) },
+    {
+      id: "diagnostics",
+      heading: WORDS.diagnostics.heading,
+      content: diagnostics(page.diagnostics),
+    },
   ];
   return html` <a class="skip" href="#content">${COPY.skip}</a>
     <header class="bar">

@@ -1,5 +1,6 @@
 import { currentSettings } from "../collector/settings.ts";
 import type { ConsoleData } from "../pages/console.ts";
+import { readDiagnostics } from "./diagnostics.ts";
 import type { Env } from "./env.ts";
 import { lastChange } from "./settings.ts";
 import { readSubmissions } from "./submissions.ts";
@@ -12,15 +13,16 @@ export async function readConsole(
   now: Date,
 ): Promise<ConsoleData> {
   const db = env.DB;
-  const [settings, lookChange, testAlarm, sent, pingedAt, submissions] = await Promise.all([
-    currentSettings(db),
-    lastChange(db, "look"),
-    lastTestAlarm(db),
-    sentOn(db, now),
-    db.prepare("SELECT finished_at FROM jobs WHERE name = 'ping'").first<string>("finished_at"),
-    readSubmissions(env, before),
-  ]);
-  const diagnostics = { sources: [], alarms: [], summaries: [], fallbacks: [] };
+  const [settings, lookChange, testAlarm, sent, pingedAt, submissions, diagnostics] =
+    await Promise.all([
+      currentSettings(db),
+      lastChange(db, "look"),
+      lastTestAlarm(db),
+      sentOn(db, now),
+      db.prepare("SELECT finished_at FROM jobs WHERE name = 'ping'").first<string>("finished_at"),
+      readSubmissions(env, before),
+      readDiagnostics(env),
+    ]);
   return { settings, lookChange, testAlarm, sent, pingedAt, submissions, diagnostics };
 }
 

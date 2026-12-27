@@ -1,11 +1,16 @@
 import { BOARD_KEY, noData, type PageData } from "../pages/data.ts";
 import { ENGINEERING_KEY, type EngineeringData, type Records } from "../pages/engineering-data.ts";
+import { HOUR_MS } from "../pages/figures.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readBuild } from "./assets.ts";
 
 /** The entry with the site's settings, such as {"look": "chart"}. */
 export const SETTINGS_KEY = "settings";
+
+/** The entry with the times at which the settings named no look, the newest first. */
 export const FALLBACKS_KEY = "look-fallbacks";
+
+const KEPT_FALLBACKS = 10;
 
 /** Without readable data every state is Unknown, and the page still answers. */
 export async function readData(pages: KVNamespace, now: Date): Promise<PageData> {
@@ -46,12 +51,11 @@ export async function readRecord(
   return new Map(Object.entries(await readRecords(pages, files))).get(name);
 }
 
-/** The name of the look that the settings choose, if the site has it. */
+/** The name of the look that the settings choose, or null when the site has none by that name. */
 export async function readLook(
   pages: KVNamespace,
   looks: Readonly<Record<string, unknown>>,
-  otherwise: string,
-): Promise<string> {
+): Promise<string | null> {
   try {
     const settings = await pages.get<{ look?: string }>(SETTINGS_KEY, "json");
     const look = settings?.look;
@@ -60,5 +64,18 @@ export async function readLook(
   } catch (error) {
     console.error("The settings can't be read.", error);
   }
-  return otherwise;
+  return null;
+}
+
+/** Notes for the console that the site showed its default look, at most once an hour. */
+export async function noteFallback(pages: KVNamespace, now: Date): Promise<void> {
+  try {
+    const times = (await pages.get<string[]>(FALLBACKS_KEY, "json")) ?? [];
+    const [last] = times;
+    if (last !== undefined && now.getTime() - Date.parse(last) < HOUR_MS) return;
+    const kept = [now.toISOString(), ...times].slice(0, KEPT_FALLBACKS);
+    await pages.put(FALLBACKS_KEY, JSON.stringify(kept));
+  } catch (error) {
+    console.error("The fallback can't be noted.", error);
+  }
 }
