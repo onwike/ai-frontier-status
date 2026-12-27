@@ -289,7 +289,7 @@ describe("the search", () => {
     const open = button(page, "Search providers and pages");
     await open.press("Enter");
     expect(await focused(page)).toBe("Search providers and pages");
-    await page.keyboard.type("co");
+    await page.keyboard.type("coh");
     expect(await page.locator("[data-name]:visible .hit-name").allInnerTexts()).toEqual(["Cohere"]);
     await expect.poll(() => page.locator("[data-found]").textContent()).toBe("One result.");
     await page.keyboard.press("ArrowDown");

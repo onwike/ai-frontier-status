@@ -21,6 +21,7 @@ const PATHS = [
   "/engineering",
   "/data",
   "/about",
+  "/contact",
 ];
 const LIGHTHOUSE = join(import.meta.dirname, "../../node_modules/.bin/lighthouse");
 const OPTIONS = [

@@ -1,5 +1,6 @@
+import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest";
-import { READER } from "../pages/sample.ts";
+import { at, READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
 import { scan, spacingFaults } from "./scan.ts";
 import { openSite, type Site } from "./visit.ts";
@@ -27,6 +28,7 @@ test.each([
   ["/platforms/cloudflare", "cascade"],
   ["/data", "quiet"],
   ["/about", "quiet"],
+  ["/contact", "quiet"],
   ["/nowhere", "quiet"],
 ])("a scan finds no fault on %s, %s, at any width in either theme", async (path, scenario) => {
   site.content.data = dataFor(scenario);
@@ -36,13 +38,18 @@ test.each([
   expect([...(await scan(page)), ...others]).toEqual([]);
 });
 
-test.each(["/providers", "/openai", "/anthropic", "/platforms/cloudflare", "/data", "/about"])(
-  "%s still fits when a reader spaces the text out",
-  async (path) => {
-    const { page } = await site.visit({ path, reducedMotion: "reduce" });
-    expect(await spacingFaults(page)).toEqual([]);
-  },
-);
+test.each([
+  "/providers",
+  "/openai",
+  "/anthropic",
+  "/platforms/cloudflare",
+  "/data",
+  "/about",
+  "/contact",
+])("%s still fits when a reader spaces the text out", async (path) => {
+  const { page } = await site.visit({ path, reducedMotion: "reduce" });
+  expect(await spacingFaults(page)).toEqual([]);
+});
 
 describe("the page of a provider", () => {
   test("goes round the probe results with the arrow keys, and keeps the open one", async () => {
@@ -116,6 +123,54 @@ test("a link on the page about the data leads to its heading, below the bar", as
   const bar = await page.getByRole("banner").boundingBox();
   expect(heading?.y).toBeGreaterThan(bar?.height ?? Infinity);
   expect(heading?.y).toBeLessThan(700);
+});
+
+describe("the page about contact", () => {
+  const POLLED = at(13, 32).toISOString();
+  beforeEach(() => {
+    const field = '<label for="field">Name</label><input id="field" />';
+    const headers = { "Content-Type": "text/html" };
+    site.content.contact = () => new Response(field, { headers });
+  });
+  afterEach(() => {
+    delete site.content.contact;
+  });
+
+  /** Lets the page ask for its newest version. */
+  const refresh = async (page: Page) => {
+    const answered = page.waitForResponse((response) => response.url().endsWith("/contact"));
+    const { now = READER.now } = site.content;
+    site.content.now = new Date(now.getTime() + 61_000);
+    await page.clock.runFor(61_000);
+    await answered;
+  };
+
+  test("keeps what a visitor and a script put into it while the rest comes up to date", async () => {
+    const { page } = await site.visit({ path: "/contact" });
+    await page.getByLabel("Name").fill("Jane");
+    await page.locator(".contact").evaluate((part) => {
+      part.append("One line");
+    });
+    site.content.data = { ...dataFor("quiet"), polledAt: POLLED };
+    await refresh(page);
+    await page.locator(`[data-polled="${POLLED}"]`).waitFor();
+    expect(await page.getByLabel("Name").inputValue()).toBe("Jane");
+    expect(await page.locator(".contact").innerText()).toContain("One line");
+  });
+
+  test("stays open when the site has a new version", async () => {
+    const { page } = await site.visit({ path: "/contact" });
+    await page.getByLabel("Name").fill("Jane");
+    await page.route("**/contact", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/\/assets\/\w+\.js/, "/assets/new.js");
+      await route.fulfill({ response, body });
+    });
+    // A page that loads again after the first answer is empty at the second one.
+    await refresh(page);
+    await refresh(page);
+    expect(await page.getByLabel("Name").inputValue()).toBe("Jane");
+  });
 });
 
 test("an address without a page keeps quiet about the connection, and offers the search", async () => {

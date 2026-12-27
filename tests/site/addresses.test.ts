@@ -93,7 +93,7 @@ describe("a shared link", () => {
 
 test("the sitemap lists every page once, under the address that the page gives as its own", async () => {
   const pages = await listed();
-  expect(pages).toHaveLength(5 + 8 + 19 + 6);
+  expect(pages).toHaveLength(6 + 8 + 19 + 6);
   expect(new Set(pages).size).toBe(pages.length);
   for (const address of pages) {
     const response = await visit(address.slice(ORIGIN.length));
