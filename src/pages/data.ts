@@ -1,7 +1,9 @@
 import type { History, Measured } from "../domain/availability.ts";
-import type { Board } from "../domain/board.ts";
+import { readBoard, type Board } from "../domain/board.ts";
 import type { Catalog } from "../domain/catalog.ts";
 import type { FeedReading } from "../domain/feeds/reading.ts";
+import type { Polls } from "../domain/official.ts";
+import { postures } from "../domain/posture.ts";
 import type { Probe } from "../domain/probes.ts";
 import type { ReportedState, State } from "../domain/state.ts";
 
@@ -78,15 +80,40 @@ export interface Incident {
 }
 
 /** The board at the given time. A reading that has gone stale by then reads as Unknown. */
-export const boardAt: (data: PageData, now: Date) => Board = () => ({
-  providers: new Map(),
-  products: new Map(),
-  platforms: new Map(),
-  cascades: [],
-});
+export function boardAt(data: PageData, now: Date): Board {
+  const probes = Object.entries(data.probes).flatMap(([reference, { latest }]) =>
+    latest ? [[reference, { ...latest, at: new Date(latest.at) }] as const] : [],
+  );
+  return readBoard(data.catalog, { polls: pollsOf(data), probes: new Map(probes) }, now);
+}
 
 /** The summaries that hold at the given time: each one was written for exactly the current states. */
-export const summariesAt: (data: PageData, now: Date) => Map<string, string> = () => new Map();
+export function summariesAt(data: PageData, now: Date): Map<string, string> {
+  return new Map(
+    [...postures(data.catalog, pollsOf(data), now)].flatMap(([subject, posture]) => {
+      const summary = data.summaries[subject];
+      return summary?.posture === JSON.stringify(posture) ? [[subject, summary.text] as const] : [];
+    }),
+  );
+}
 
 /** The states of the last 24 hours. */
-export const historyOf: (data: PageData, reference: string) => History = () => [];
+export function historyOf({ slots }: PageData, reference: string): History {
+  const since = new Date(slots.since).getTime();
+  return Array.from(slots.states[reference] ?? "").flatMap((letter, slot) => {
+    const state = STATES.get(letter);
+    return state === undefined ? [] : [{ state, readAt: new Date(since + slot * SLOT_MS) }];
+  });
+}
+
+const STATES: ReadonlyMap<string, State> = new Map(
+  (Object.keys(LETTERS) as State[]).map((state) => [LETTERS[state], state]),
+);
+
+const pollsOf = ({ readings }: PageData): Polls =>
+  new Map(
+    Object.entries(readings).map(([url, { readAt, states, unnamed }]) => [
+      url,
+      { readAt: new Date(readAt), reading: { states: new Map(states), unnamed } },
+    ]),
+  );

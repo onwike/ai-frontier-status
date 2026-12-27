@@ -1,3 +1,5 @@
+import { isFresh } from "./freshness.ts";
+
 /** What the board's own probes found. */
 export type ProbeClass = "Reachability" | "Authenticated" | "Restricted" | "Down";
 
@@ -24,10 +26,9 @@ export function probeClass(probes: readonly Probe[]): ProbeClass | null {
 }
 
 /** The class at the given time. Probes say nothing about it once the newest one is stale. */
-export const currentClass: (
-  latest: LatestProbes | undefined,
-  now: Date,
-) => ProbeClass | null = () => null;
+export function currentClass(latest: LatestProbes | undefined, now: Date): ProbeClass | null {
+  return latest && isFresh(latest.at, now) ? probeClass(latest.results) : null;
+}
 
 function failed(probe: Probe): boolean {
   return probe === null || probe.status >= 500;
