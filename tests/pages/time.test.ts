@@ -1,7 +1,9 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import * as time from "../../src/pages/time.ts";
 
 const NEW_YORK = { now: new Date("2026-12-17T18:30:00Z"), zone: "America/New_York" };
+
+afterEach(() => vi.restoreAllMocks());
 
 test("every form reads in the zone of the reader", () => {
   const at = new Date("2026-12-17T18:14:00Z");
@@ -28,6 +30,18 @@ test("a time from another year has its year", () => {
   expect(time.dateAndTimeOf(next, NEW_YORK)).toBe("Dec 31, 11:59 PM");
 });
 
+test("a date and its time read the same in a browser that joins them with “at”", () => {
+  vi.spyOn(Date.prototype, "toLocaleString").mockImplementation(function (this: Date, ...given) {
+    const text = new Intl.DateTimeFormat(...given).format(this);
+    return text.replace(/, (?=\d+:)/, " at ");
+  });
+  const [night, last] = [new Date("2026-12-17T03:40:00Z"), new Date("2025-10-03T15:05:00Z")];
+  for (const form of [time.dateAndTimeOf, time.sinceOf, time.whenOf]) {
+    expect(form(night, NEW_YORK)).toBe("Dec 16, 10:40 PM");
+    expect(form(last, NEW_YORK)).toBe("Oct 3, 2025, 11:05 AM");
+  }
+});
+
 test("today is the day of the reader", () => {
   const lateYesterday = new Date("2026-12-17T04:59:00Z");
   const today = new Date("2026-12-17T05:00:00Z");
@@ -36,6 +50,8 @@ test("today is the day of the reader", () => {
   expect(time.sinceOf(lateYesterday, NEW_YORK)).toBe("Dec 16, 11:59 PM");
   expect(time.sinceOf(today, NEW_YORK)).toBe("12:00 AM");
   expect(time.whenOf(lateYesterday, { ...NEW_YORK, zone: "UTC" })).toBe("4:59 AM today");
+  const yearAgo = new Date("2025-12-17T18:30:00Z");
+  expect(time.whenOf(yearAgo, NEW_YORK)).toBe("Dec 17, 2025, 1:30 PM");
 });
 
 test("an age counts seconds, then minutes, and from two hours on hours and days", () => {
