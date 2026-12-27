@@ -41,9 +41,13 @@ const entry = ({ name, text, links = [] }: Term): Html =>
       ${text}
       ${links.map(
         ({ href, name: label, about }) =>
-          html`<a class="name" href="${href}" ${about && html`aria-label="${label}, ${about}"`}
-            >${label}</a
+          html`<a class="name" href="${href}" aria-label="${about ? `${label}, ${about}` : label}"
+            >${breakable(label)}</a
           > `,
       )}
     </dd>
   </div>`;
+
+/** An address, with a place after each slash where a line may end. */
+const breakable = (address: string) =>
+  address.split(/(?<=\/)/).map((piece, index) => [index > 0 && html`<wbr />`, piece]);

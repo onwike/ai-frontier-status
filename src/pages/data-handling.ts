@@ -68,9 +68,7 @@ function addressesOf({ url, namedBy, history }: StatusPage) {
   return [
     { href: url, name: address },
     ...(namedBy ? [{ href: namedBy.url, name: sources.evidence, about: address }] : []),
-    ...(history
-      ? [{ href: history.url, name: COPY.detail.incidents.heading, about: address }]
-      : []),
+    ...(history ? [{ href: history.url, name: sources.history, about: address }] : []),
   ];
 }
 

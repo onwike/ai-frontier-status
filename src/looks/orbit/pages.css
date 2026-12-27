@@ -725,6 +725,10 @@ a.name:hover {
   margin: 0;
   font-size: 15px;
 }
+.passage dl + dl {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
 .passage dl div {
   display: grid;
   grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
