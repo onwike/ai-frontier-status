@@ -1,11 +1,11 @@
-export interface Env {
-  TEAM_DOMAIN: string;
-  POLICY_AUD: string;
-}
+import { visitorOf, type Door } from "./access.ts";
+import { HEADERS } from "./headers.ts";
 
-const fetch: (
-  request: Request<unknown, IncomingRequestCfProperties>,
-  env: Env,
-) => Promise<Response> = () => Promise.resolve(new Response(null, { status: 404 }));
+export type Env = Door;
 
-export default { fetch };
+export default {
+  async fetch(request, env) {
+    const who = await visitorOf(request, env, new Date());
+    return new Response(null, { status: who === null ? 403 : 404, headers: HEADERS });
+  },
+} satisfies ExportedHandler<Env>;
