@@ -1,11 +1,59 @@
-import { visitorOf, type Door } from "./access.ts";
+import { document } from "../looks/document.ts";
+import { operationsConsole } from "../looks/orbit/console.ts";
+import { consolePage } from "../pages/console.ts";
+import type { Reader } from "../pages/time.ts";
+import { readAssets } from "../site/assets.ts";
+import { readerOf } from "../site/reader.ts";
+import { visitorOf } from "./access.ts";
+import { CHANGES } from "./changes.ts";
+import { readConsole } from "./content.ts";
+import type { Env } from "./env.ts";
 import { HEADERS } from "./headers.ts";
-
-export type Env = Door;
+import type { Hand } from "./settings.ts";
 
 export default {
   async fetch(request, env) {
-    const who = await visitorOf(request, env, new Date());
-    return new Response(null, { status: who === null ? 403 : 404, headers: HEADERS });
+    const reader = readerOf(request);
+    const who = await visitorOf(request, env, reader.now);
+    if (who === null) return answer(403);
+    const url = new URL(request.url);
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return change(request, url, { who, now: reader.now }, env);
+    }
+    if (url.pathname.startsWith("/assets/")) return asset(url, env);
+    return url.pathname === "/" ? page(reader, env) : answer(404);
   },
 } satisfies ExportedHandler<Env>;
+
+const answer = (status: number, headers: Record<string, string> = {}): Response =>
+  new Response(null, { status, headers: { ...HEADERS, ...headers } });
+
+async function page(reader: Reader, { DB, ASSETS, SITE }: Env): Promise<Response> {
+  const [data, { console: files }] = await Promise.all([readConsole(DB), readAssets(ASSETS)]);
+  if (files === undefined) throw new Error("The build has no files for the console.");
+  const shown = consolePage(data, reader);
+  const text = document(shown, files, { origin: "", path: "" }, operationsConsole(shown, SITE));
+  return new Response(text, { headers: HEADERS });
+}
+
+async function asset({ href }: URL, { ASSETS }: Env): Promise<Response> {
+  const file = await ASSETS.fetch(href);
+  if (!file.ok) return answer(404);
+  const type = file.headers.get("Content-Type") ?? "";
+  return new Response(file.body, { headers: { ...HEADERS, "Content-Type": type } });
+}
+
+/** Carries out a form and leads back to its section, which has the same name as its address. */
+async function change(request: Request, url: URL, hand: Hand, env: Env): Promise<Response> {
+  if (!isFromConsole(request, url)) return answer(403);
+  const make = CHANGES[url.pathname];
+  if (make === undefined) return answer(404);
+  const isMade = await make(await request.formData(), hand, env);
+  return isMade ? answer(303, { Location: `/#${url.pathname.slice(1)}` }) : answer(400);
+}
+
+/** Only a form on a page of the console itself may change something. */
+const isFromConsole = ({ method, headers }: Request, { origin }: URL): boolean =>
+  method === "POST" &&
+  headers.get("Origin") === origin &&
+  headers.get("Content-Type")?.split(";")[0] === "application/x-www-form-urlencoded";

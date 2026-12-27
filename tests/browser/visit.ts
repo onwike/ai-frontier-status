@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
 import { buildSite } from "../../tools/build-site.ts";
 import { READER } from "../pages/sample.ts";
-import { serveSite, type Content } from "./server.ts";
+import { serveSite, type Content, type Server } from "./server.ts";
 
 declare module "vitest" {
   interface ProvidedContext {
@@ -19,9 +19,9 @@ export interface Visit {
   problems: string[];
 }
 
-export interface Site {
-  content: Content;
-  /** Where the built site is. */
+/** Pages that a test can open. */
+export interface Pages {
+  /** Where the built pages are. */
   folder: string;
   url: string;
   browser: Browser;
@@ -31,14 +31,26 @@ export interface Site {
   close: () => Promise<void>;
 }
 
-/** Builds the site, serves it and opens it in Chrome. The clock stands at the time of the samples. */
-export async function openSite(content: Content): Promise<Site> {
+export interface Site extends Pages {
+  content: Content;
+}
+
+/** Builds the site, serves it and opens it in Chrome. */
+export const openSite = async (content: Content): Promise<Site> => ({
+  content,
+  ...(await openPages(buildSite, (folder) => serveSite(folder, content))),
+});
+
+/** Builds pages, serves them and opens them in Chrome. The clock stands at the time of the samples. */
+export async function openPages(
+  build: (folder: string) => Promise<void>,
+  serve: (folder: string) => Promise<Server>,
+): Promise<Pages> {
   const folder = await mkdtemp(join(tmpdir(), "site-"));
-  await buildSite(folder);
-  const server = await serveSite(folder, content);
+  await build(folder);
+  const server = await serve(folder);
   const browser = await chromium.launch({ channel: "chrome" });
   return {
-    content,
     folder,
     url: server.url,
     browser,

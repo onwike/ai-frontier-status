@@ -1,0 +1,42 @@
+import { root } from "./dom.ts";
+import { morph } from "./morph.ts";
+import { chooseTheme, showChoices } from "./theme.ts";
+
+const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** Brings the page up to date with what the console answers. */
+async function load(address: string, init: RequestInit = {}): Promise<void> {
+  const response = await fetch(address, { ...init, headers: { "Time-Zone": zone } });
+  if (!response.ok) throw new Error(`The console answered ${String(response.status)}.`);
+  const page = new DOMParser().parseFromString(await response.text(), "text/html");
+  morph(document.body, page.body);
+  showChoices();
+}
+
+root.classList.add("js");
+showChoices();
+
+document.addEventListener("DOMContentLoaded", () => {
+  showChoices();
+  if (root.dataset.zone !== zone) void load(location.href);
+});
+
+document.addEventListener("click", ({ target }) => {
+  const key = target instanceof Element ? target.closest<HTMLElement>("[data-theme-choice]") : null;
+  if (key !== null) chooseTheme(key.dataset.themeChoice ?? "");
+});
+
+// A choice counts as soon as somebody makes it.
+document.addEventListener("change", ({ target }) => {
+  if (target instanceof HTMLInputElement) target.form?.requestSubmit();
+});
+
+document.addEventListener("submit", (event) => {
+  if (!(event.target instanceof HTMLFormElement)) return;
+  event.preventDefault();
+  const body = new URLSearchParams([...new FormData(event.target)] as string[][]);
+  load(event.target.action, { method: "POST", body }).catch(() => {
+    // A fresh page shows what holds, or leads to the sign-in.
+    location.reload();
+  });
+});
