@@ -1,6 +1,6 @@
 import { cascades, type Cascade } from "./cascade.ts";
 import type { Catalog } from "./catalog.ts";
-import { officialStates, type Polls } from "./official.ts";
+import { officialStates, ratedComponents, type Polls } from "./official.ts";
 import { providerStates, type Rated } from "./posture.ts";
 import { probeClass, type Probe, type ProbeClass } from "./probes.ts";
 import type { State } from "./state.ts";
@@ -42,7 +42,10 @@ export function readBoard(catalog: Catalog, { polls, probes }: Readings, now: Da
       const reference = `${provider.id}/${product.id}`;
       products.set(reference, {
         state: stateOf(reference),
-        components: [],
+        components: ratedComponents(product, catalog.pages, polls, now).map(({ name, state }) => ({
+          name,
+          state,
+        })),
         probe: probeClass(probes.get(reference) ?? []),
         atRiskFrom: spreading
           .filter(({ atRisk }) => atRisk.includes(reference))

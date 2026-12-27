@@ -1,5 +1,5 @@
 import type { Catalog } from "./catalog.ts";
-import { trustedFeeds, type Polls } from "./official.ts";
+import { ratedComponents, trustedFeeds, type Polls } from "./official.ts";
 import type { State } from "./state.ts";
 
 export type Rated = "Operational" | "Unknown" | "Degraded" | "Down";
@@ -47,12 +47,20 @@ export function boardPosture(catalog: Catalog, states: ReadonlyMap<string, State
 }
 
 /** The components that a provider's status pages list. One that several products share counts once. */
-export const providerPosture: (
-  catalog: Catalog,
-  provider: Catalog["providers"][number],
+export function providerPosture(
+  { pages }: Catalog,
+  { products }: Catalog["providers"][number],
   polls: Polls,
   now: Date,
-) => Posture = () => ({ kind: "component", items: [], platforms: [] });
+): Posture {
+  const components = new Map<string, Named>();
+  for (const product of products) {
+    for (const { id, name, page, state } of ratedComponents(product, pages, polls, now)) {
+      if (state !== "Not listed") components.set(`${page ?? product.page} ${id}`, { name, state });
+    }
+  }
+  return { kind: "component", items: [...components.values()], platforms: [] };
+}
 
 function worst(states: readonly State[]): Rated {
   const rated = states.filter((state) => state !== "Not listed");
