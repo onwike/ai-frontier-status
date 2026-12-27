@@ -21,6 +21,8 @@ export interface Visit {
 
 export interface Site {
   content: Content;
+  /** Where the built site is. */
+  folder: string;
   visit: (options?: BrowserContextOptions & { path?: string }) => Promise<Visit>;
   /** Closes the open pages, so that they take no time from the next ones. */
   leave: () => Promise<void>;
@@ -35,6 +37,7 @@ export async function openSite(content: Content): Promise<Site> {
   const browser = await chromium.launch({ channel: "chrome" });
   return {
     content,
+    folder,
     async visit({ path = "/", ...options } = {}) {
       const context = await browser.newContext({
         baseURL: server.url,

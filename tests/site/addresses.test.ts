@@ -14,9 +14,11 @@ const { PAGES } = env as unknown as { PAGES: KVNamespace };
 const ORIGIN = "https://status.example.com";
 const ROBOTS = "all";
 const FILES = { style: "/assets/one.css", icon: "/assets/one.svg", script: "/assets/one.js" };
-const ASSETS = {
-  fetch: () => Promise.resolve(Response.json({ chart: FILES })),
-} as unknown as Fetcher;
+const LOOKS = {
+  chart: { ...FILES, cards: { "/": "/assets/board.png", "/openai": "/assets/openai.png" } },
+  orbit: { ...FILES, cards: { "/": "/assets/other.png" } },
+};
+const ASSETS = { fetch: () => Promise.resolve(Response.json(LOOKS)) } as unknown as Fetcher;
 
 const visit = (path: string, origin = ORIGIN) =>
   site.fetch(new Request(`${origin}${path}`) as never, { PAGES, ASSETS, ORIGIN, ROBOTS });
@@ -24,6 +26,13 @@ const read = async (path: string, origin?: string) => (await visit(path, origin)
 /** The addresses that a page gives as its own. */
 const ownAddresses = (page: string) =>
   [...page.matchAll(/<link rel="canonical" href="([^"]+)" \/>/g)].map(([, address]) => address);
+/** What the sites where people share a page read about it. */
+const sharedBy = async (path: string) =>
+  Object.fromEntries(
+    [...(await read(path)).matchAll(/<meta \w+="((?:og|twitter):[^"]+)" content="([^"]*)"/g)].map(
+      ([, name = "", text]) => [name, text],
+    ),
+  );
 const listed = async () =>
   [...(await read("/sitemap.xml")).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, one = ""]) => one);
 
@@ -53,6 +62,33 @@ test("a page has one address, whatever follows it and wherever the request went"
 
 test("an address without a page names no other one", async () => {
   expect(ownAddresses(await read("/nowhere"))).toEqual([]);
+});
+
+describe("a shared link", () => {
+  test("shows the title, the text and the picture of its page", async () => {
+    expect(await sharedBy("/openai?from=a-friend")).toEqual({
+      "og:type": "website",
+      "og:url": `${ORIGIN}/openai`,
+      "og:title": "AI Frontier Status: OpenAI",
+      "og:description": "Live status for OpenAI: components, dependencies and incidents.",
+      "og:image": `${ORIGIN}/assets/openai.png`,
+      "og:image:width": "1200",
+      "og:image:height": "630",
+      "og:image:alt": "An independent status board for frontier AI providers.",
+      "twitter:card": "summary_large_image",
+    });
+  });
+
+  test("shows the picture of the live look, and the board's on a page without one", async () => {
+    const picture = async () => (await sharedBy("/anthropic"))["og:image"];
+    expect(await picture()).toBe(`${ORIGIN}/assets/board.png`);
+    await PAGES.put(SETTINGS_KEY, JSON.stringify({ look: "orbit" }));
+    expect(await picture()).toBe(`${ORIGIN}/assets/other.png`);
+  });
+
+  test("shows nothing of its own where there is no page", async () => {
+    expect(await sharedBy("/nowhere")).toEqual({});
+  });
 });
 
 test("the sitemap lists every page once, under the address that the page gives as its own", async () => {

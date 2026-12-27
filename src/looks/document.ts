@@ -6,6 +6,8 @@ export interface Assets {
   style: string;
   icon: string;
   script: string;
+  /** The pictures for shared links, under the paths of their pages. */
+  cards?: Record<string, string>;
 }
 
 /** Where a page stands. The path is empty for an address without a page. */

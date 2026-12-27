@@ -17,4 +17,6 @@ export interface Look {
   dataHandling: (sections: readonly DataSection[]) => Html;
   /** What an address without a page shows. */
   missing: Html;
+  /** The picture for shared links to the page with this name. */
+  card: (page: string) => Html;
 }
