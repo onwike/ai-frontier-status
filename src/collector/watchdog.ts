@@ -1,5 +1,9 @@
 import type { Catalog } from "../domain/catalog.ts";
+import { isFresh } from "../domain/freshness.ts";
 import type { Polls } from "../domain/official.ts";
+import { feedsOf } from "./gather.ts";
+import { overdueJobs } from "./jobs.ts";
+import { lastReadings } from "./store.ts";
 
 export interface Alarm {
   kind: "overdue job" | "missing source" | "stale source" | "missing component";
@@ -13,15 +17,106 @@ export interface Asked {
   last: Date;
 }
 
+const ASKED_WITHIN_MS = 3_600_000;
+
 /** What is wrong with the sources, given the last finished poll and when each feed was asked. */
-export const sourceAlarms: (
+export function sourceAlarms(
   catalog: Catalog,
   lastPoll: Date,
   asked: ReadonlyMap<string, Asked>,
   polls: Polls,
   now: Date,
-) => Alarm[] = () => [];
+): Alarm[] {
+  const feeds = feedsOf(catalog).flatMap(({ url }) => {
+    const times = asked.get(url);
+    return times ? [{ url, ...times }] : [];
+  });
+  return [
+    ...feeds
+      .filter(({ last }) => last < lastPoll)
+      .map(({ url }): Alarm => ({ kind: "missing source", subject: url })),
+    ...feeds
+      .filter(({ url, first }) => !isFresh(polls.get(url)?.readAt ?? first, now))
+      .map(({ url }): Alarm => ({ kind: "stale source", subject: url })),
+    ...missingComponents(catalog, polls, now),
+  ];
+}
+
+/** Components of the catalog that no fresh feed of their page lists, for pages that list all of theirs. */
+function missingComponents(
+  { pages, providers, platforms }: Catalog,
+  polls: Polls,
+  now: Date,
+): Alarm[] {
+  const tracked = [
+    ...providers.flatMap(({ products }) => products),
+    ...platforms.flatMap(({ parts }) => parts),
+  ];
+  const missing = tracked.flatMap(({ page: own, components }) =>
+    components.flatMap(({ id, name, page = own }) => {
+      const readings = (pages[page]?.feeds ?? []).flatMap(({ url }) => {
+        const poll = polls.get(url);
+        return poll && isFresh(poll.readAt, now) ? [poll.reading] : [];
+      });
+      const listed = readings.some(({ states }) => states.has(id));
+      return !listed && readings[0]?.unnamed === "Not listed" ? [`${name} (${id}) on ${page}`] : [];
+    }),
+  );
+  return [...new Set(missing)].map((subject) => ({ kind: "missing component", subject }));
+}
 
 /** Raises what is new, clears what is over, and says whether every job runs on time. */
-export const watch: (db: D1Database, catalog: Catalog, now: Date) => Promise<boolean> = () =>
-  Promise.resolve(true);
+export async function watch(db: D1Database, catalog: Catalog, now: Date): Promise<boolean> {
+  const overdue = await overdueJobs(db, now);
+  const lastPoll = await lastFinishedPoll(db);
+  const polling = lastPoll !== null && isFresh(lastPoll, now);
+  const found = [
+    ...overdue.map((subject): Alarm => ({ kind: "overdue job", subject })),
+    ...(polling
+      ? sourceAlarms(catalog, lastPoll, await askedFeeds(db, now), await lastReadings(db), now)
+      : []),
+  ];
+  const at = now.toISOString();
+  const { results: open } = await db
+    .prepare("SELECT kind, subject FROM alarms WHERE cleared_at IS NULL")
+    .all<Alarm>();
+  // Without a recent poll, nothing new is known about the sources, and their alarms stay as they are.
+  const over = open.filter(
+    (alarm) =>
+      (polling || alarm.kind === "overdue job") && !found.some((other) => same(other, alarm)),
+  );
+  const raise = db.prepare(
+    "INSERT INTO alarms (kind, subject, raised_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+  );
+  const clear = db.prepare(
+    "UPDATE alarms SET cleared_at = ? WHERE kind = ? AND subject = ? AND cleared_at IS NULL",
+  );
+  const changes = [
+    ...found.map(({ kind, subject }) => raise.bind(kind, subject, at)),
+    ...over.map(({ kind, subject }) => clear.bind(at, kind, subject)),
+  ];
+  if (changes.length > 0) await db.batch(changes);
+  return overdue.length === 0;
+}
+
+const same = (a: Alarm, b: Alarm) => a.kind === b.kind && a.subject === b.subject;
+
+async function lastFinishedPoll(db: D1Database): Promise<Date | null> {
+  const last = await db
+    .prepare("SELECT max(scheduled_at) AS last FROM polls WHERE finished_at IS NOT NULL")
+    .first<string | null>("last");
+  return last === null ? null : new Date(last);
+}
+
+async function askedFeeds(db: D1Database, now: Date): Promise<Map<string, Asked>> {
+  const { results } = await db
+    .prepare(
+      `SELECT url, min(scheduled_at) AS first, max(scheduled_at) AS last
+       FROM gathers WHERE scheduled_at >= ? GROUP BY url`,
+    )
+    .bind(new Date(now.getTime() - ASKED_WITHIN_MS).toISOString())
+    .all<{ url: string; first: string; last: string }>();
+  return new Map(
+    results.map(({ url, first, last }) => [url, { first: new Date(first), last: new Date(last) }]),
+  );
+}

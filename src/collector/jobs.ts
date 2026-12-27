@@ -9,8 +9,29 @@ export const JOBS = {
 export type Job = keyof typeof JOBS;
 
 /** Notes that a job has finished a run. */
-export const finishJob: (db: D1Database, job: Job, now: Date) => Promise<void> = () =>
-  Promise.resolve();
+export async function finishJob(db: D1Database, job: Job, now: Date): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO jobs (name, watched_from, finished_at) VALUES (?1, ?2, ?2)
+       ON CONFLICT (name) DO UPDATE SET finished_at = excluded.finished_at`,
+    )
+    .bind(job, now.toISOString())
+    .run();
+}
 
 /** The jobs that are overdue. The time of a job that hasn't run yet starts with the first call. */
-export const overdueJobs: (db: D1Database, now: Date) => Promise<Job[]> = () => Promise.resolve([]);
+export async function overdueJobs(db: D1Database, now: Date): Promise<Job[]> {
+  const names = Object.keys(JOBS) as Job[];
+  const watch = db.prepare(
+    "INSERT INTO jobs (name, watched_from) VALUES (?, ?) ON CONFLICT DO NOTHING",
+  );
+  await db.batch(names.map((name) => watch.bind(name, now.toISOString())));
+  const { results } = await db
+    .prepare("SELECT name, coalesce(finished_at, watched_from) AS since FROM jobs")
+    .all<{ name: string; since: string }>();
+  const since = new Map(results.map((job) => [job.name, new Date(job.since)]));
+  return names.filter((name) => {
+    const quiet = now.getTime() - (since.get(name) ?? now).getTime();
+    return quiet > JOBS[name] * 60_000;
+  });
+}
