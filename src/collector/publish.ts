@@ -50,9 +50,13 @@ const daysBefore = (now: Date, days: number): string =>
   new Date(now.getTime() - days * DAY_MS).toISOString();
 const dayBefore = (now: Date, days: number): string => daysBefore(now, days).slice(0, 10);
 
-const lastPoll = (db: D1Database): Promise<string | null> =>
+/** When the last poll that is over finished. */
+export const lastPoll = (db: D1Database): Promise<string | null> =>
   db
-    .prepare("SELECT finished_at FROM polls WHERE finished_at IS NOT NULL ORDER BY 1 DESC LIMIT 1")
+    .prepare(
+      `SELECT finished_at FROM polls WHERE finished_at IS NOT NULL
+       ORDER BY scheduled_at DESC LIMIT 1`,
+    )
     .first<string>("finished_at");
 
 /** The last readings of the catalog's feeds, cut down to the components that it names. */
