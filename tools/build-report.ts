@@ -32,14 +32,53 @@ export interface Results {
 export const CHECKS = ["Types and lint", "Tests", "Speed", "Secret scan", "PII gate"];
 
 /** The browser tests of both looks count as one project. */
-export const countTests = (modules: readonly TestModule[]): TestCounts => ({
-  passed: {},
-  scans: modules.length,
-  issues: 0,
-});
+export function countTests(modules: readonly TestModule[]): TestCounts {
+  const counts: TestCounts = { passed: {}, scans: 0, issues: 0 };
+  for (const { project, children } of modules) {
+    const [name = ""] = project.name.split(" ");
+    for (const test of children.allTests()) {
+      const { scans, issues } = test.meta().scanned ?? { scans: 0, issues: 0 };
+      counts.scans += scans;
+      counts.issues += issues;
+      if (test.result().state === "passed") counts.passed[name] = (counts.passed[name] ?? 0) + 1;
+    }
+  }
+  return counts;
+}
 
 /** Puts the results of a CI run into one report, which needs something from every check. */
-export const buildReport = (
-  results: Results,
-  build: { commit: string; run: string; now: Date },
-): Partial<BuildReport> => ({ commit: build.commit, checks: Object.keys(results) });
+export function buildReport(
+  { tests, coverage, speed, checks }: Results,
+  { commit, run, now }: { commit: string; run: string; now: Date },
+): BuildReport {
+  const { node: unit = 0, workers = 0, browser = 0 } = tests.passed;
+  const { lines, functions, statements } = coverage.total;
+  const scores = Object.values(speed).flatMap((page) => Object.values(page));
+  const passed = checks.check_runs.filter(({ conclusion }) => conclusion === "success");
+  const counts = {
+    "unit tests": unit,
+    "Worker tests": workers,
+    "browser tests": browser,
+    scans: tests.scans,
+    scores: scores.length,
+  };
+  const missing = [
+    ...CHECKS.filter((check) => !passed.some(({ name }) => name === check)),
+    ...Object.entries(counts).flatMap(([name, count]) => (count === 0 ? name : [])),
+  ];
+  if (missing.length > 0) throw new Error(`The report has nothing from: ${missing.join(", ")}.`);
+  return {
+    computedAt: now.toISOString(),
+    commit,
+    run,
+    checks: CHECKS,
+    tests: { unit, workers, browser },
+    coverage: { lines: lines.pct, functions: functions.pct, statements: statements.pct },
+    accessibility: { standard: "WCAG 2.2 AA", scans: tests.scans, issues: tests.issues },
+    lighthouse: {
+      pages: Object.keys(speed).length,
+      lowest: Math.min(...scores),
+      highest: Math.max(...scores),
+    },
+  };
+}
