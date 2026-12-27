@@ -20,12 +20,12 @@ const incident = (
   worst,
 });
 const month = (incidents: Incident[], reader = READER, more: Partial<PageData> = {}) =>
-  monthOf(sample({ more: { incidents, ...more } }, reader.now), "openai", reader);
+  monthOf(sample({ more }, reader.now), "openai", incidents, reader);
 const letters = ({ days }: ReturnType<typeof month>) =>
   days.map((state) => state?.charAt(0) ?? "-").join("");
 
 test("a month without trouble is 30 short marks", () => {
-  const quiet = month([{ ...incident("2026-12-10T15:00:00.000Z", null), reference: "cohere" }]);
+  const quiet = month([]);
   expect(letters(quiet)).toBe("O".repeat(30));
   expect(quiet).toMatchObject({
     availability: "100.00%",
@@ -93,9 +93,9 @@ test("a record that began today or ended yesterday speaks for no other day", () 
     "No incidents since Dec 17.",
   ]);
   const later = { ...READER, now: at(24 + 9) };
-  const old = monthOf(sample(), "openai", later);
+  const old = monthOf(sample(), "openai", [], later);
   expect([letters(old), old.text]).toEqual([`${"O".repeat(29)}-`, "No data"]);
-  const none = monthOf(noData(SEED_CATALOG, READER.now), "openai", READER);
+  const none = monthOf(noData(SEED_CATALOG, READER.now), "openai", [], READER);
   expect([letters(none), none.availability, none.text]).toEqual([
     "-".repeat(30),
     "No data",
@@ -117,7 +117,7 @@ test.each([
         incidents: [incident(from.toISOString(), to.toISOString())],
       },
     });
-    expect(monthOf(data, "openai", READER)).toMatchObject({ availability, text });
+    expect(monthOf(data, "openai", data.incidents, READER)).toMatchObject({ availability, text });
     const list = incidentsOf(data, [{ reference: "openai", name: "OpenAI" }], READER);
     expect(list).toHaveLength(entries);
   },
@@ -148,5 +148,5 @@ test.each([
 
 test("availability counts the share of normal operation", () => {
   const data = sample({ trouble: { "openai/api": ["Down", at(6)] } });
-  expect(monthOf(data, "openai/api", READER).availability).toBe("98.93%");
+  expect(monthOf(data, "openai/api", [], READER).availability).toBe("98.93%");
 });

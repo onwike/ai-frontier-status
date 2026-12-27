@@ -292,9 +292,41 @@ describe("the page of a platform", () => {
   });
 });
 
-test("a provider's incidents name its products", () => {
-  const { shown } = provider("openai", CASCADE).incidents;
-  expect(shown).toMatchObject([{ who: "ChatGPT", when: "Dec 17, 1:15 PM" }]);
+describe("the incidents", () => {
+  const incident = (reference: string, from: Date, to: Date) => ({
+    reference,
+    openedAt: from.toISOString(),
+    closedAt: to.toISOString(),
+    worst: "Degraded" as const,
+  });
+  const listed = ({ month, incidents }: Detail) => [
+    month.text,
+    incidents.shown.map(({ who }) => who),
+  ];
+
+  test("of a provider name its products", () => {
+    const { shown } = provider("openai", CASCADE).incidents;
+    expect(shown).toMatchObject([{ who: "ChatGPT", when: "Dec 17, 1:15 PM" }]);
+  });
+
+  test("count in the line as often as they stand in the list", () => {
+    const apart = [
+      incident("openai/chatgpt", at(10, 30), at(12)),
+      incident("openai", at(10), at(12)),
+      incident("openai/api", at(10), at(11)),
+      incident("cohere/embed", at(-24), at(-23)),
+    ];
+    const data = sample({ more: { incidents: apart } });
+    expect(listed(provider("openai", data))).toEqual(["Incidents on Dec 17.", ["ChatGPT", "API"]]);
+    expect(listed(product("openai/api", data))).toEqual(["Incident on Dec 17.", [""]]);
+    const together = ["aws/us-east-1", "aws/us-west-2", "aws"].map((reference) =>
+      incident(reference, at(10), at(11)),
+    );
+    expect(listed(platform("aws", sample({ more: { incidents: together } })))).toEqual([
+      "Incident on Dec 17.",
+      ["US East (N. Virginia) and US West (Oregon)"],
+    ]);
+  });
 });
 
 test("a long list folds, and everything in trouble stays in view", () => {

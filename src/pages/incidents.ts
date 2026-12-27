@@ -8,6 +8,8 @@ export interface IncidentEntry {
   /** A name that stays the same for as long as the incident is on the page. */
   id: string;
   worst: Trouble;
+  openedAt: string;
+  closedAt: string | null;
   title: string;
   /** Who had it, where a page is about more than one. */
   who: string;
@@ -53,6 +55,8 @@ export function incidentsOf(
       return {
         id: `${reference.replace("/", "-")}-${openedAt.replace(/\D/g, "").slice(0, 12)}`,
         worst,
+        openedAt,
+        closedAt,
         title: told?.title || TITLES[worst],
         who: names.size > 1 ? listed(who) : "",
         when: `${dateAndTimeOf(from, reader)}${to ? ` to ${laterTime(from, to, reader)}` : ""}`,
