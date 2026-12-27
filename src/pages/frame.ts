@@ -27,6 +27,8 @@ export interface Frame {
   /** "Jane Doe builds and runs this board.", or nothing without a name. */
   builder: string;
   links: readonly { href: string; name: string }[];
+  /** The pages that explain how the site handles what it knows. */
+  documents: readonly { href: string; name: string }[];
   /** "Build 1a2b3c4" and "Last deploy Dec 17, 1:14 PM", once the site is deployed. */
   build: readonly string[];
 }
@@ -55,10 +57,17 @@ export interface Address {
   section?: string;
 }
 
-/** The pages in the bar and in the search. */
-const PAGES: readonly { href: string; name: string; code: string }[] = [
-  { href: "/", name: COPY.liveBoard.name, code: "LB" },
-  { href: "/providers", name: COPY.providers.name, code: "PR" },
+/** The pages of the site, and where every page links to them. */
+const PAGES: readonly {
+  href: string;
+  name: string;
+  code: string;
+  places: readonly ("bar" | "search" | "foot" | "documents")[];
+}[] = [
+  { href: "/", name: COPY.liveBoard.name, code: "LB", places: ["bar"] },
+  { href: "/providers", name: COPY.providers.name, code: "PR", places: ["bar", "search"] },
+  { href: "/data", name: COPY.data.name, code: "DH", places: ["search", "documents"] },
+  { href: "/about", name: COPY.about.name, code: "AB", places: ["bar", "search", "foot"] },
 ];
 
 export function frameOf(
@@ -72,26 +81,38 @@ export function frameOf(
     const state = board.providers.get(id) ?? "Unknown";
     return { href: `/${id}`, code, name, hint: state, state };
   });
-  const pages = PAGES.filter(({ href }) => href !== "/");
+  const linked = (place: (typeof PAGES)[number]["places"][number]) =>
+    PAGES.filter(({ places }) => places.includes(place));
   return {
     title: `${COPY.site}: ${page.name}`,
     zone: reader.zone,
     description: page.description,
     poll:
       data.polledAt === null ? null : { text: pollLine(data.polledAt, reader), at: data.polledAt },
-    navigation: PAGES.map(({ href, name }) => ({
+    navigation: linked("bar").map(({ href, name }) => ({
       href,
       name,
       current: href === page.path ? "page" : href === page.section ? "true" : null,
     })),
-    search: [...providers, ...pages.map((one) => ({ ...one, hint: "Page", state: null }))],
+    search: [
+      ...providers,
+      ...linked("search").map(({ href, code, name }) => ({
+        href,
+        code,
+        name,
+        hint: "Page",
+        state: null,
+      })),
+    ],
     builder: site.owner.name ? COPY.builder(site.owner.name) : "",
-    links: linksOf(site.owner),
+    links: [...linked("foot").map(({ href, name }) => ({ href, name })), ...profilesOf(site.owner)],
+    documents: linked("documents").map(({ href, name }) => ({ href, name })),
     build: buildLines(site.version, reader),
   };
 }
 
-const linksOf = ({ linkedin, resume }: Owner): Frame["links"] => [
+/** Where the owner and the code can be found. */
+export const profilesOf = ({ linkedin, resume }: Owner): Frame["links"] => [
   ...(linkedin ? [{ href: linkedin, name: "LinkedIn" }] : []),
   { href: "https://github.com/onwike", name: "GitHub" },
   ...(resume ? [{ href: resume, name: "Resume" }] : []),

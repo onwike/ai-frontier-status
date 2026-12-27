@@ -642,9 +642,18 @@ h2 {
 .foot a:hover {
   color: var(--on-field2);
 }
-.foot-build {
+.foot-end ul {
+  margin-left: auto;
+}
+.foot-end a {
+  min-height: 32px;
+  font-weight: 400;
+  color: inherit;
+}
+.foot-end {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 24px;
   padding-top: 16px;
   border-top: 1px solid var(--field-line);

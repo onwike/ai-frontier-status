@@ -1,4 +1,5 @@
-import type { Frame, Owner } from "./frame.ts";
+import { COPY } from "./copy.ts";
+import { profilesOf, type Frame, type Owner } from "./frame.ts";
 
 /** The page about the board and its owner. What the owner hasn't filled in stays off it. */
 export interface AboutPage {
@@ -9,8 +10,8 @@ export interface AboutPage {
   me: string;
 }
 
-export const aboutPage: (owner: Owner) => AboutPage = () => ({
-  lead: "none",
-  links: [],
-  me: "none",
+export const aboutPage = (owner: Owner): AboutPage => ({
+  lead: owner.name ? COPY.about.lead(owner.name) : "",
+  links: profilesOf(owner),
+  me: owner.about ?? "",
 });

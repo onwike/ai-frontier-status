@@ -125,7 +125,7 @@ const search = ({ search: found }: Frame): Html =>
     </div>
   </dialog>`;
 
-const foot = ({ builder, links, build }: Frame): Html =>
+const foot = ({ builder, links, documents, build }: Frame): Html =>
   html` <footer class="foot">
     <div class="wrap">
       <div class="foot-top">
@@ -139,6 +139,11 @@ const foot = ({ builder, links, build }: Frame): Html =>
           </ul>
         </nav>
       </div>
-      ${build.length > 0 && html`<p class="foot-build mono">${build.map((line) => html`<span>${line}</span>`)}</p>`}
+      <div class="foot-end mono">
+        ${build.map((line) => html`<span>${line}</span>`)}
+        <ul>
+          ${documents.map(({ href, name }) => html`<li><a href="${href}">${name}</a></li>`)}
+        </ul>
+      </div>
     </div>
   </footer>`;
