@@ -9,7 +9,7 @@ export const behind = (
 ): Html =>
   html`<details class="behind">
     <summary>${COPY.table}</summary>
-    <div class="behind-in" role="region" aria-labelledby="${label}" tabindex="0">
+    <div class="behind-in" role="group" aria-labelledby="${label}" tabindex="0">
       <table>
         <thead>
           <tr>
