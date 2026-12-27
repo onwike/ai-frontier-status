@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import type { PageData } from "../../src/pages/data.ts";
-import { liveBoard } from "../../src/pages/live-board.ts";
+import { boardAt, type PageData } from "../../src/pages/data.ts";
+import { boardState, liveBoard } from "../../src/pages/live-board.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { at, READER, sample } from "./sample.ts";
 
@@ -340,6 +340,43 @@ describe("One provider is down", () => {
     expect(rowOf(OUTAGE, "cohere").quartersLabel).toBe(
       "Last 24 hours in 15-minute steps: down since 1:05 PM.",
     );
+  });
+});
+
+describe("The state of the whole board", () => {
+  const stateOf = (data: PageData) => boardState(boardAt(data, READER.now));
+
+  test("is Down while a provider is, and the headline keeps the state that it speaks of", () => {
+    const data = sample({
+      trouble: {
+        "cohere/command": ["Down", at(13, 5)],
+        "cloudflare/network": ["Degraded", at(13, 10)],
+        "openai/chatgpt": ["Degraded", at(13, 15)],
+        "spacexsi/grok": ["Degraded", at(13, 15)],
+      },
+    });
+    expect(stateOf(data)).toBe("Down");
+    expect(markOf(data)).toEqual(["that depend on it report degraded performance.", "Degraded"]);
+  });
+
+  test("takes in each platform whose trouble reaches a provider, and no other one", () => {
+    const reaching = sample({
+      trouble: {
+        "cloudflare/network": ["Degraded", at(13, 10)],
+        "aws/us-east-1": ["Down", at(13, 10)],
+        "aws/us-west-2": ["Down", at(13, 10)],
+        "anthropic/claude-api": ["Degraded", at(13, 15)],
+      },
+    });
+    expect(board(reaching).headline.lead).toContain("Cloudflare");
+    expect(stateOf(reaching)).toBe("Down");
+    const apart = sample({
+      trouble: {
+        "cloudflare/network": ["Down", at(13, 10)],
+        "openai/dots": ["Degraded", at(13, 15)],
+      },
+    });
+    expect(stateOf(apart)).toBe("Degraded");
   });
 });
 

@@ -8,7 +8,7 @@ import { SETTINGS_KEY } from "../../src/site/content.ts";
 import site from "../../src/site/index.ts";
 import config from "../../wrangler.site.jsonc?raw";
 import EARLIER from "../fixtures/earlier-addresses.json" with { type: "json" };
-import { READER, sample } from "../pages/sample.ts";
+import { at, READER, sample } from "../pages/sample.ts";
 import { dataFor, scenarios } from "../pages/scenarios.ts";
 
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
@@ -204,6 +204,16 @@ describe("the badge", () => {
     await PAGES.put(BOARD_KEY, JSON.stringify(data));
     const { tone } = liveBoard(data, READER, "24h");
     expect(await nameOnBadge()).toBe(`AI Frontier Status: ${tone}`);
+  });
+
+  test("is Down while a provider is, whatever else is in trouble", async () => {
+    const trouble = {
+      "cohere/command": ["Down", at(13, 5)],
+      "cloudflare/network": ["Degraded", at(13, 10)],
+      "openai/chatgpt": ["Degraded", at(13, 15)],
+    } as const;
+    await PAGES.put(BOARD_KEY, JSON.stringify(sample({ trouble })));
+    expect(await nameOnBadge()).toBe("AI Frontier Status: Down");
   });
 
   test("is Unknown once the last readings are more than 15 minutes old", async () => {
