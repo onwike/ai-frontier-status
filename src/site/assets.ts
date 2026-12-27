@@ -1,4 +1,5 @@
 import type { Assets } from "../looks/document.ts";
+import type { BuildReport } from "../pages/engineering-data.ts";
 
 /** The list that the build writes. It belongs to this version, so it's read only once. */
 let list: Record<string, Assets> | undefined;
@@ -8,4 +9,10 @@ export async function readAssets(files: Fetcher): Promise<Record<string, Assets>
   const response = await files.fetch("https://assets.local/assets.json");
   list = await response.json<Record<string, Assets>>();
   return list;
+}
+
+/** What CI found out about this version, or null when the site was built without a report. */
+export async function readBuild(files: Fetcher): Promise<BuildReport | null> {
+  const response = await files.fetch("https://assets.local/build.json");
+  return response.ok ? response.json<BuildReport>() : null;
 }

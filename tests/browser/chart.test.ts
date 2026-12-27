@@ -43,3 +43,21 @@ test("Clear goes to the filter when the filter has taken the provider away", asy
   await page.getByRole("button", { name: "Clear" }).click();
   expect(await issuesOnly.evaluate((key) => key === document.activeElement)).toBe(true);
 });
+
+test.each([
+  [1280, 4, 1],
+  [1024, 4, 4],
+  [390, 2, 2],
+])(
+  "at %i px the probe's figures stand %i in a row, and the providers beside the page %i",
+  async (width, figures, providers) => {
+    const { page } = await site.visit({ path: "/openai", viewport: { width, height: 900 } });
+    const inFirstRow = (selector: string) =>
+      page.locator(selector).evaluateAll((all) => {
+        const tops = all.map((one) => one.getBoundingClientRect().top);
+        return tops.filter((top) => top === tops[0]).length;
+      });
+    expect(await inFirstRow(".figures-row > *")).toBe(figures);
+    expect(await inFirstRow(".siblings li")).toBe(providers);
+  },
+);

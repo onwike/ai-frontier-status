@@ -1,18 +1,9 @@
-import type { GatherOptions } from "./gather.ts";
+import { ALARM_PREFIX, send, type Email, type Mail } from "./mail.ts";
 import { slot } from "./sends.ts";
 import { currentSettings } from "./settings.ts";
 import type { Alarm } from "./watchdog.ts";
 
 const TIME_ZONE = "America/New_York";
-/** The hour in New York at which the day's digest closes. */
-const DIGEST_HOUR = 8;
-const TIMEOUT_MS = 10_000;
-
-export interface Mail {
-  fetch: GatherOptions["fetch"];
-  apiKey: string;
-  recipient: string;
-}
 
 type Row = Alarm & { raised_at: string; cleared_at: string | null };
 
@@ -21,9 +12,10 @@ type Row = Alarm & { raised_at: string; cleared_at: string | null };
  * tried again until the mail service's day ends, which is midnight UTC.
  */
 export async function sendDigest(db: D1Database, mail: Mail, now: Date): Promise<void> {
+  const settings = await currentSettings(db);
   const { day, hour } = newYork(now);
-  if (hour < DIGEST_HOUR || now.toISOString().slice(0, 10) !== day) return;
-  if (!(await currentSettings(db))["alarm-emails"]) return;
+  if (!settings["alarm-emails"] || hour < settings["digest-hour"]) return;
+  if (now.toISOString().slice(0, 10) !== day) return;
   await closeDigest(db, day, now);
   const digest = await db
     .prepare(
@@ -34,7 +26,8 @@ export async function sendDigest(db: D1Database, mail: Mail, now: Date): Promise
     .first<{ closed_at: string; slot_taken: number }>();
   if (digest === null) return;
   if (digest.slot_taken === 0 && !(await takeDigestSlot(db, day, now))) return;
-  await send(mail, day, await alarmsOf(db, day, digest.closed_at));
+  const alarms = await alarmsOf(db, day, digest.closed_at);
+  await send(mail, `alarm-digest-${day}`, digestEmail(day, alarms));
   await db
     .prepare("UPDATE digests SET sent_at = ? WHERE day = ?")
     .bind(now.toISOString(), day)
@@ -78,19 +71,17 @@ async function alarmsOf(db: D1Database, day: string, closedAt: string): Promise<
   return results;
 }
 
-export function digestEmail(
-  day: string,
-  alarms: readonly Row[],
-): { subject: string; text: string } {
+export function digestEmail(day: string, alarms: readonly Row[]): Email {
   const count = alarms.length === 1 ? "1 alarm" : `${String(alarms.length)} alarms`;
   const lines = alarms.map(({ kind, subject, raised_at, cleared_at }) => {
     const end = cleared_at === null ? "still open" : `cleared ${inNewYork(cleared_at)}`;
     return `${kind}: ${subject}\nRaised ${inNewYork(raised_at)}, ${end}`;
   });
-  return { subject: `AI Frontier Status Alarm: ${count}, ${day}`, text: lines.join("\n\n") };
+  return { subject: `${ALARM_PREFIX}${count}, ${day}`, text: lines.join("\n\n") };
 }
 
-const inNewYork = (time: string): string =>
+/** "Dec 27, 1:02 AM EST" */
+export const inNewYork = (time: string): string =>
   new Date(time).toLocaleString("en-US", {
     timeZone: TIME_ZONE,
     month: "short",
@@ -100,27 +91,8 @@ const inNewYork = (time: string): string =>
     timeZoneName: "short",
   });
 
-async function send(mail: Mail, day: string, alarms: readonly Row[]): Promise<void> {
-  const response = await mail.fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${mail.apiKey}`,
-      "content-type": "application/json",
-      // The mail service sends one email for a key, however often a failed run tries again.
-      "idempotency-key": `alarm-digest-${day}`,
-    },
-    body: JSON.stringify({
-      from: "AI Frontier Status <onboarding@resend.dev>",
-      to: [mail.recipient],
-      ...digestEmail(day, alarms),
-    }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  await response.body?.cancel();
-  if (!response.ok) throw new Error(`The mail service answered HTTP ${String(response.status)}.`);
-}
-
-function newYork(now: Date): { day: string; hour: number } {
+/** The day and the hour in New York. */
+export function newYork(now: Date): { day: string; hour: number } {
   const [day = "", hour = ""] = now.toLocaleString("sv-SE", { timeZone: TIME_ZONE }).split(/[ :]/);
   return { day, hour: Number(hour) };
 }

@@ -55,6 +55,15 @@ describe.each(BOTH)("the Live board in the look %s", (look) => {
     expect(drawn(look)).not.toMatch(/troubled|spread-line/);
   });
 
+  test("has a landmark with one heading for each of its parts, and names its lists", () => {
+    const page = drawn(look, "/", "cascade");
+    const [, ...parts] = page.split("<section");
+    expect(parts.map((part) => count(part, /<h[12]/g))).toEqual([1, 1, 1, 1, 1, 1]);
+    for (const list of ["Providers", "Cloud platforms"]) {
+      expect(page).toMatch(new RegExp(`<ul class="[^"]+" aria-label="${list}">`));
+    }
+  });
+
   test("shows the word of an endpoint that answers no probe", () => {
     const page = drawn(look, "/", "limited");
     expect(page).toMatch(/<p class="no-trace ?"><span>Restricted<\/span><\/p>/);

@@ -58,12 +58,45 @@ test.each([1, 2, 9, 12, 32])(
   },
 );
 
+test.each([390, 768, 1024, 1280])(
+  "at %i px the focus goes through the board from top to bottom",
+  async (width) => {
+    const { page } = await site.visit({
+      viewport: { width, height: 900 },
+      reducedMotion: "reduce",
+    });
+    const top = () =>
+      page.evaluate(() => {
+        const part = document.activeElement?.closest(".board > *");
+        return part ? part.getBoundingClientRect().top + scrollY : null;
+      });
+    const tops: number[] = [];
+    await page.getByRole("button", { name: "Search providers and pages" }).focus();
+    for (let place = await top(); place !== null; place = await top()) {
+      tops.push(place);
+      await page.keyboard.press("Tab");
+    }
+    expect(new Set(tops).size).toBeGreaterThan(3);
+    expect(tops).toEqual(tops.toSorted((a, b) => a - b));
+  },
+);
+
 test("the map names its rings and nodes where there is room, and leaves the names out on a phone", async () => {
   const { page } = await site.visit({ reducedMotion: "reduce" });
   const names = () => page.locator(":is(.ring-name, .label):visible").count();
   expect(await names()).toBe(16);
   await page.setViewportSize({ width: 390, height: 900 });
   expect(await names()).toBe(0);
+});
+
+test("the nodes on the map keep the colours of their states in forced colours", async () => {
+  const { page } = await site.visit({ forcedColors: "active", reducedMotion: "reduce" });
+  const colours = (state: string) =>
+    page
+      .locator(`.node.${state} .dot`)
+      .evaluateAll((dots) => [...new Set(dots.map((dot) => getComputedStyle(dot).borderColor))]);
+  expect(await colours("degraded")).toEqual(["rgb(152, 86, 0)"]);
+  expect(await colours("operational")).toEqual(["rgb(10, 117, 82)"]);
 });
 
 test("the dots on the map rest while nobody can see them, and when the reader pauses them", async () => {
@@ -79,4 +112,15 @@ test("the dots on the map rest while nobody can see them, and when the reader pa
   await expect.poll(rest).toBe(false);
   await page.getByRole("button", { name: "Pause motion" }).click();
   expect(await rest()).toBe(true);
+});
+
+test("what a product depends on ends at the edge of its card, alone or beside the components", async () => {
+  const { page } = await site.visit({ path: "/google" });
+  const [alone, beside] = await page.locator(".product").evaluateAll((cards) =>
+    cards.map((card) => {
+      const list = card.querySelector(".product-needs")?.getBoundingClientRect();
+      return card.getBoundingClientRect().right - (list?.right ?? 0);
+    }),
+  );
+  expect(alone).toBe(beside);
 });

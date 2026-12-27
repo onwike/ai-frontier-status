@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { constants, createBrotliCompress } from "node:zlib";
 import type { PageData } from "../../src/pages/data.ts";
-import type { EngineeringData } from "../../src/pages/engineering-data.ts";
+import type { BuildReport, EngineeringData } from "../../src/pages/engineering-data.ts";
 
 const TYPES: Readonly<Record<string, string>> = {
   ".css": "text/css",
@@ -27,6 +27,8 @@ export interface Content {
   data: PageData;
   /** What the board has recorded about itself. */
   records?: EngineeringData;
+  /** What CI found out about the build. */
+  build?: BuildReport;
   settings?: unknown;
   /** The time for the Worker, or nothing for the real one. */
   now?: Date;
@@ -53,7 +55,11 @@ export async function serveSite(folder: string, content: Content, port = 0): Pro
   const { default: worker } = (await import(
     new URL("../../src/site/index.ts", import.meta.url).href
   )) as { default: { fetch: (request: Request, env: unknown) => Promise<Response> } };
-  const asset = filesIn(folder);
+  const files = filesIn(folder);
+  const asset = async (address: string) => {
+    if (new URL(address).pathname !== "/build.json") return files(address);
+    return content.build ? Response.json(content.build) : new Response(null, { status: 404 });
+  };
   const env = {
     PAGES: {
       get: (key: string) =>

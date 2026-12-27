@@ -9,6 +9,8 @@ const { console: WORDS } = COPY;
 interface Section {
   id: string;
   heading: string;
+  /** A form with the key that stands beside the heading. */
+  key?: Html;
   content: Html;
 }
 
@@ -17,6 +19,7 @@ export function operationsConsole(page: ConsolePage, site: string): Html {
   const sections: readonly Section[] = [
     { id: "look", heading: WORDS.look.heading, content: look(page.look) },
     { id: "spending", heading: WORDS.spending.heading, content: switches(page.switches) },
+    { id: "email", heading: WORDS.email.heading, key: testAlarmKey, content: email(page.email) },
   ];
   return html` <a class="skip" href="#content">${COPY.skip}</a>
     <header class="bar">
@@ -49,9 +52,12 @@ const logo = html`<svg width="28" height="28" viewBox="0 0 28 28" fill="none" ar
   <circle class="logo-provider" cx="14" cy="14" r="3" />
 </svg>`;
 
-const section = ({ id, heading, content }: Section): Html =>
+const section = ({ id, heading, key, content }: Section): Html =>
   html`<section id="${id}" class="card console-section" aria-labelledby="${id}-name">
-    <h2 id="${id}-name">${heading}</h2>
+    <div class="console-head">
+      <h2 id="${id}-name">${heading}</h2>
+      ${key}
+    </div>
     ${content}
   </section>`;
 
@@ -103,6 +109,67 @@ const switches = (all: readonly Switch[]): Html =>
           </li>`,
       )}
     </ul>`;
+
+const testAlarmKey = html`<form id="test-alarm" method="post" action="/test-alarm">
+  <button class="key" type="submit">${WORDS.email.sendTest}</button>
+</form>`;
+
+const email = ({
+  testAlarm,
+  rules,
+  digestHours,
+  sent,
+  limit,
+  line,
+  budgets,
+  lastPing,
+}: ConsolePage["email"]): Html =>
+  html`<p class="confirmation" role="status">${testAlarm}</p>
+    <p>${rules}</p>
+    <form
+      id="digest-hour"
+      class="digest-hour"
+      method="post"
+      action="/digest-hour"
+      autocomplete="off"
+    >
+      <label>
+        ${WORDS.email.digest}
+        <select name="hour">
+          ${digestHours.map(
+            ({ hour, name, on }) =>
+              html`<option value="${hour}" ${on && html`selected`}>${name}</option>`,
+          )}
+        </select>
+      </label>
+      ${saveKey}
+    </form>
+    <div class="sent">
+      <svg class="meter" viewBox="0 0 ${limit} 10" preserveAspectRatio="none" aria-hidden="true">
+        <rect width="${sent}" height="10" />
+      </svg>
+      <p class="mono">${line}</p>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          ${WORDS.email.columns.map((name) => html`<th scope="col">${name}</th>`)}
+        </tr>
+      </thead>
+      <tbody>
+        ${budgets.map(({ budget, classes }) =>
+          classes.map(
+            ({ name, sent: count }, index) =>
+              html`<tr>
+                <th scope="row">${name}</th>
+                <td>${count}</td>
+                ${index === 0 && html`<td ${classes.length > 1 && html`rowspan="${classes.length}"`}>${budget}</td>`}
+              </tr>`,
+          ),
+        )}
+      </tbody>
+    </table>
+    ${lastPing !== "" && html`<p>${lastPing}</p>`}`;
 
 /** Sends a form for a reader whose browser runs no script. */
 const saveKey = html`<button class="key unscripted" type="submit">${WORDS.save}</button>`;

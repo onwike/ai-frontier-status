@@ -16,6 +16,13 @@
   "vars": { "SITE": "https://ai-frontier-status.onwike.workers.dev" },
   "d1_databases": [{ "binding": "DB", "database_name": "ai-frontier-status" }],
   "kv_namespaces": [{ "binding": "PAGES" }],
+  "services": [
+    {
+      "binding": "COLLECTOR",
+      "service": "ai-frontier-status-collector",
+      "entrypoint": "Alarms",
+    },
+  ],
   "secrets": { "required": ["TEAM_DOMAIN", "POLICY_AUD"] },
   // The log holds the Worker's own messages.
   "observability": { "logs": { "enabled": true, "invocation_logs": false } },
@@ -24,6 +31,13 @@
       "vars": { "SITE": "https://ai-frontier-status-preview.onwike.workers.dev" },
       "d1_databases": [{ "binding": "DB", "database_name": "ai-frontier-status-preview" }],
       "kv_namespaces": [{ "binding": "PAGES", "id": "501f98e70b5d4ea68f428c505aafe33b" }],
+      "services": [
+        {
+          "binding": "COLLECTOR",
+          "service": "ai-frontier-status-collector-preview",
+          "entrypoint": "Alarms",
+        },
+      ],
       // Preview also runs without the secrets.
       "secrets": { "required": [] },
     },

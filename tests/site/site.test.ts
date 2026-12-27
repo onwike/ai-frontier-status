@@ -7,7 +7,7 @@ import { SETTINGS_KEY } from "../../src/site/content.ts";
 import * as entry from "../../src/site/index.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.site.jsonc?raw";
-import { records } from "../pages/records.ts";
+import { build, records } from "../pages/records.ts";
 import { READER, sample } from "../pages/sample.ts";
 
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
@@ -16,8 +16,15 @@ const filesOf = (look: string) => ({
   icon: `/assets/${look}.svg`,
   script: `/assets/${look}.js`,
 });
+/** What the build of the site leaves behind. */
+const built = new Map<string, unknown>([
+  ["/assets.json", { chart: filesOf("one"), orbit: filesOf("two") }],
+]);
 const ASSETS = {
-  fetch: () => Promise.resolve(Response.json({ chart: filesOf("one"), orbit: filesOf("two") })),
+  fetch: (address: string) => {
+    const file = built.get(new URL(address).pathname);
+    return Promise.resolve(file ? Response.json(file) : new Response(null, { status: 404 }));
+  },
 } as unknown as Fetcher;
 /** The look of a page, going by its files. */
 const lookOf = (page: string) => [...page.matchAll(/assets\/(\w+)\./g)].map(([, name]) => name);
@@ -183,6 +190,25 @@ describe("the board's records about itself", () => {
     await PAGES.put(ENGINEERING_KEY, JSON.stringify(records()));
     expect(await statusOf("constructor")).toBe(404);
     expect(await statusOf("runs")).toBe(200);
+  });
+});
+
+describe("the report of the build", () => {
+  afterEach(() => built.delete("/build.json"));
+
+  test("has an address of its own, and the engineering page shows it", async () => {
+    built.set("/build.json", build());
+    const response = await visit("/engineering/build.json");
+    expect(response.headers.get("Content-Type")).toBe("application/json");
+    expect(await response.json()).toEqual(build());
+    expect(await read("/engineering")).toContain(
+      '<a class="figure" href="/engineering/build.json">1,103 passed</a>',
+    );
+  });
+
+  test("is missing on a site that was built without one", async () => {
+    expect((await visit("/engineering/build.json")).status).toBe(404);
+    expect(await read("/engineering")).not.toContain("Tests and gates");
   });
 });
 

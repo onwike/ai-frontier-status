@@ -1,6 +1,8 @@
+import { DIGEST_HOURS } from "../domain/settings.ts";
 import { COPY } from "../pages/copy.ts";
 import type { Env } from "./env.ts";
 import { changeSetting, publishSettings, type Hand } from "./settings.ts";
+import { sendTestAlarm } from "./test-alarm.ts";
 
 /** Does what a form asks for, or returns false for a value that the console doesn't offer. */
 type Change = (form: FormData, hand: Hand, env: Env) => Promise<boolean>;
@@ -26,4 +28,14 @@ export const CHANGES: Readonly<Record<string, Change>> = {
   },
   "/summaries": turn("summaries"),
   "/alarm-emails": turn("alarm-emails"),
+  "/digest-hour": async (form, hand, { DB }) => {
+    const hour = DIGEST_HOURS.find((one) => String(one) === form.get("hour"));
+    if (hour === undefined) return false;
+    await changeSetting(DB, "digest-hour", hour, hand);
+    return true;
+  },
+  "/test-alarm": async (_, hand, env) => {
+    await sendTestAlarm(env, hand);
+    return true;
+  },
 };

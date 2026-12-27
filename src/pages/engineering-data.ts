@@ -5,6 +5,11 @@ export const ENGINEERING_KEY = "engineering";
  * What the engineering page shows. It's plain JSON, and every time in it is UTC text. Each part has an
  * address of its own, such as /engineering/runs.json.
  */
+export interface Records extends EngineeringData {
+  build: BuildReport;
+}
+
+/** What the board records about itself. */
 export interface EngineeringData {
   reliability: Reliability;
   accuracy: Accuracy;
@@ -100,4 +105,21 @@ export interface Run {
   limitMinutes: number;
   /** Whether a setting has switched the part off. */
   off: boolean;
+}
+
+/** What CI found out about the code of a build. */
+export interface BuildReport {
+  computedAt: string;
+  commit: string;
+  /** The address of the CI run. */
+  run: string;
+  /** The names of the checks that passed. */
+  checks: string[];
+  /** How many tests passed. */
+  tests: { unit: number; workers: number; browser: number };
+  /** How much of the code the tests cover, in percent. */
+  coverage: { lines: number; functions: number; statements: number };
+  accessibility: { standard: string; scans: number; issues: number };
+  /** The scores of the measured pages, out of 100. */
+  lighthouse: { pages: number; lowest: number; highest: number };
 }

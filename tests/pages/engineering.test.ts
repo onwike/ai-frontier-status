@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
-import type { EngineeringData } from "../../src/pages/engineering-data.ts";
+import type { Records } from "../../src/pages/engineering-data.ts";
 import { engineeringPage, type Line } from "../../src/pages/engineering.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-import { noRecords, records } from "./records.ts";
+import { build, noRecords, records } from "./records.ts";
 import { at, READER } from "./sample.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const page = (data: EngineeringData | null = records(), reader = READER) =>
+const page = (data: Partial<Records> = records(), reader = READER) =>
   engineeringPage(data, SEED_CATALOG, reader);
 /** A line as the reader sees it, with its figures in brackets. */
 const written = (line: Line) =>
@@ -154,6 +154,32 @@ describe("the timing of the polls", () => {
   });
 });
 
+describe("the gates of a release", () => {
+  const source = "/engineering/build.json";
+
+  test("each have what their check found, and the heading counts them", () => {
+    const { heading, all } = page({ build: build() }).gates ?? {};
+    expect(heading).toEqual(["All release code must clear", "these five gates."]);
+    expect(all?.map(({ name, check, result }) => [name, check, result])).toEqual([
+      ["Unit", "Unit tests", { text: "1,103 passed", source }],
+      ["Workers", "Worker integration tests", { text: "212 passed", source }],
+      ["Browser", "Browser tests", { text: "94 passed", source }],
+      ["Accessibility", "Accessibility scan", { text: "0 issues", source }],
+      ["Lighthouse", "Lighthouse", { text: "97 to 100", source }],
+    ]);
+  });
+
+  test("have one score when every page has the same", () => {
+    const lighthouse = { pages: 16, lowest: 100, highest: 100 };
+    const { all } = page({ build: { ...build(), lighthouse } }).gates ?? {};
+    expect(all?.at(-1)?.result.text).toBe("100");
+  });
+
+  test("stay out without a report of the build", () => {
+    expect(page().gates).toBeNull();
+  });
+});
+
 describe("how a status reaches the page", () => {
   test("the parts stand in five stages", () => {
     expect(page().stages.map(({ name, parts }) => [name, parts.map((part) => part.name)])).toEqual([
@@ -246,7 +272,7 @@ describe("a new board", () => {
   });
 
   test("leaves out what has no record at all", () => {
-    const { stats, reliability, accuracy, stages, rules } = page(null);
+    const { stats, reliability, accuracy, stages, rules } = page({});
     expect([stats, reliability, accuracy]).toEqual([[], null, null]);
     expect(stages.flatMap(({ parts }) => parts).every(({ run }) => run === null)).toBe(true);
     expect(rules[1] && written(rules[1].text)).toBe(

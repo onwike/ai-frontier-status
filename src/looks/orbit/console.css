@@ -62,6 +62,13 @@
   color: var(--text2);
   font-size: 14px;
 }
+.console-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
 .console-section h2 {
   color: var(--text);
   font: 600 20px/1.3 var(--sans);
@@ -121,6 +128,33 @@
   position: absolute;
 }
 
+/* Tables */
+.console-section table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.console-section :is(th, td) {
+  padding: 10px 8px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.console-section th:first-child {
+  padding-left: 0;
+}
+.console-section tbody th {
+  color: var(--text);
+  font-weight: 600;
+}
+.console-section td {
+  font-family: var(--mono);
+}
+.console-section thead th {
+  border-top: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
 /* Switches */
 .console-section h3 {
   margin-top: 8px;
@@ -174,6 +208,46 @@
 .switch:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* Emails */
+.digest-hour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.digest-hour label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--text);
+  font-weight: 600;
+}
+.digest-hour select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--muted);
+  border-radius: 9px;
+  background: var(--back2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+.sent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sent .meter {
+  height: 10px;
+  background: var(--panel-high);
+}
+.sent rect {
+  fill: var(--accent);
 }
 
 @media (max-width: 999px) {

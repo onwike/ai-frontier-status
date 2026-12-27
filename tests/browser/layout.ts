@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core";
 
-/** Texts that run into each other, and boxes that stick out of the window, in words. */
+/** Texts without enough room, and boxes that stick out of the window, in words. */
 export const layoutFaults = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     // What is clipped away is there for screen readers alone.
@@ -12,6 +12,7 @@ export const layoutFaults = (page: Page): Promise<string[]> =>
       !clipped.some((one) => one.contains(element));
     // What scrolls or closes on its own may be larger than the window.
     const isFree = (element: Element) => element.closest("dialog, .behind-in, .tabs, svg") === null;
+    const faults: string[] = [];
     const texts: { text: string; owner: Element; box: DOMRect }[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
@@ -24,8 +25,11 @@ export const layoutFaults = (page: Page): Promise<string[]> =>
       const framed = getComputedStyle(owner).borderLeftStyle !== "none";
       const boxes = framed ? [owner.getBoundingClientRect()] : range.getClientRects();
       for (const box of boxes) texts.push({ text, owner, box });
+      const isNarrow = range.getBoundingClientRect().width < innerWidth / 2;
+      if (isNarrow && boxes.length > 5 && text.length / boxes.length < 10) {
+        faults.push(`"${text}" is squeezed`);
+      }
     }
-    const faults: string[] = [];
     for (const [index, one] of texts.entries()) {
       if (one.box.right > innerWidth + 0.5 || one.box.left < -0.5) {
         faults.push(`"${one.text}" sticks out of the window`);

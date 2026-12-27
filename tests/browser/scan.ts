@@ -1,8 +1,10 @@
 import axe from "axe-core";
 import type { Page } from "playwright-core";
+import { TestRunner, type RunnerTestCase } from "vitest";
+import type { Scanned } from "../../tools/build-report.ts";
 import { layoutFaults } from "./layout.ts";
 
-export const WIDTHS = [320, 390, 1280];
+const WIDTHS = [320, 390, 768, 1024, 1280];
 const THEMES = ["light", "dark"] as const;
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
@@ -13,10 +15,13 @@ const SPACING = `* { line-height: 1.5 !important; letter-spacing: 0.12em !import
 /** The contrast of a text can't be read off a pattern behind it, so the page goes without one. */
 const PLAIN = "body { background-image: none !important; }";
 
-/** What a scan finds on a page at any width in either theme. */
+/** What a scan finds on a page at any width in either theme, with all of its parts open. */
 export async function scan(page: Page): Promise<string[]> {
   const faults: string[] = [];
   await adopt(page, PLAIN);
+  await page.evaluate(() => {
+    for (const part of document.querySelectorAll("details")) part.open = true;
+  });
   await page.evaluate(axe.source);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
@@ -46,9 +51,18 @@ async function violations(page: Page): Promise<string[]> {
     const { axe: scanner } = window as unknown as { axe: typeof axe };
     return (await scanner.run(document, { runOnly: { type: "tag", values } })).violations;
   }, RULES);
-  return found.flatMap(({ id, help, nodes }) =>
+  const issues = found.flatMap(({ id, help, nodes }) =>
     nodes.map(({ html }) => `${id}: ${help}: ${html.slice(0, 160)}`),
   );
+  noteScan(issues.length);
+  return issues;
+}
+
+/** Adds a scan to those of the running test, for the report of the build. */
+function noteScan(found: number): void {
+  const { meta } = TestRunner.getCurrentTest<RunnerTestCase>();
+  const { scans, issues }: Scanned = meta.scanned ?? { scans: 0, issues: 0 };
+  meta.scanned = { scans: scans + 1, issues: issues + found };
 }
 
 /** What no longer fits at any width once a reader spaces the text out. */

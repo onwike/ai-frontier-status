@@ -50,7 +50,7 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
 }
-:is(.stats, .run) .figure:not(:hover) {
+:is(.stats, .run, .gates) .figure:not(:hover) {
   text-decoration-line: none;
 }
 .figure:hover {
@@ -255,10 +255,72 @@
   font-weight: 600;
   color: var(--text);
 }
+.records .mono {
+  white-space: nowrap;
+}
 .records .meta {
   display: block;
   font-weight: 400;
   overflow-wrap: anywhere;
+}
+
+/* The gates on the way to a release */
+.gates {
+  flex-direction: row;
+  gap: 12px;
+  padding: 32px 24px;
+}
+.gates ol {
+  flex: 1;
+  display: flex;
+}
+.gates :is(li, div) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.gates li {
+  flex: 1 1 0;
+}
+.gates div {
+  flex: 0 0 110px;
+  padding-left: 20px;
+  border-left: 1px dashed var(--line2);
+}
+.gates li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 23px;
+  left: calc(50% + 28px);
+  right: calc(28px - 50%);
+  height: 1.5px;
+  background: var(--state);
+}
+.gate {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1.5px solid;
+  border-radius: 50%;
+  background: var(--tint, var(--panel-high));
+  color: var(--state, var(--accent));
+  font-size: 12px;
+  font-weight: 600;
+}
+.gates div .gate {
+  width: 52px;
+  border-radius: 12px;
+}
+.gates b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.gates b + .mono {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 /* The way from the sources to the page */
@@ -519,6 +581,33 @@
     padding: 0;
     border-radius: 0;
   }
+  .gates,
+  .gates ol {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .gates :is(li, div) {
+    flex-direction: row;
+    gap: 14px;
+  }
+  .gates div {
+    flex-basis: auto;
+    padding: 14px 0 0;
+    border-top: 1px dashed var(--line2);
+    border-left: 0;
+  }
+  .gates div .gate {
+    width: 46px;
+  }
+  .gates b + .mono {
+    line-height: 24px;
+  }
+  .gates li:not(:last-child)::after {
+    top: 46px;
+    left: 22px;
+    width: 1.5px;
+    height: 14px;
+  }
   .timing + .behind {
     margin-left: 0;
   }
@@ -537,6 +626,9 @@
   }
   .records tbody tr {
     padding: 14px 0;
+  }
+  .records:first-child tbody tr:first-child {
+    border-top: 0;
   }
   .records tbody :is(th, td) {
     padding: 0 0 4px;

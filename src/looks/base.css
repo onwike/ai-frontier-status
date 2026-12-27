@@ -39,6 +39,20 @@ main {
 :root:not(.js) .scripted {
   display: none !important;
 }
+/* The page stays where it is while the focus goes through the bar */
+:root:has(.bar:focus-within) {
+  scroll-padding-top: 0;
+}
+@media (max-width: 959px) {
+  .bar {
+    max-height: 100dvh;
+    overflow-y: auto;
+  }
+  /* The menu is always open without the script */
+  :root:not(.js) .bar {
+    position: static;
+  }
+}
 .mono {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
@@ -71,6 +85,14 @@ main {
 }
 :is(.strip, .meter) rect[class] {
   fill: var(--state);
+}
+/* A state stands beside its name, or below a name that leaves it no room */
+.lines li {
+  flex-wrap: wrap;
+}
+.lines li > span:first-child {
+  flex: 1 1 0;
+  min-width: min-content;
 }
 /* An incident opens into what its status page wrote */
 .incident :is(.incident-title, .meta) {
@@ -164,7 +186,42 @@ main {
 }
 @media (forced-colors: active) {
   .marked,
-  .mark {
+  .mark,
+  .dot {
     forced-color-adjust: none;
+  }
+  :is(.nav, .bar-key, .siblings a, .choices > *):is(
+    [aria-current],
+    [aria-pressed="true"],
+    [aria-selected="true"]
+  ) {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  .siblings [aria-current] :is(.tile, .glyph) {
+    border-color: currentColor;
+    background: none;
+    color: inherit;
+  }
+  :root:not(.lost) :is(.live, .kicker)::before {
+    background: CanvasText;
+  }
+}
+
+/* On paper: the day's colours, and no keys */
+@media print {
+  :root {
+    color-scheme: light !important;
+    print-color-adjust: exact;
+  }
+  :root .bar {
+    position: static;
+  }
+  .scripted {
+    display: none !important;
+  }
+  :is(.row, .platform, .spread, .history, .provider, .product, .half, .incident, .passage) {
+    break-inside: avoid;
   }
 }

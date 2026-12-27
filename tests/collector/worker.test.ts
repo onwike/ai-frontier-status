@@ -1,4 +1,4 @@
-import { createScheduledController } from "cloudflare:test";
+import { createExecutionContext, createScheduledController } from "cloudflare:test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as entry from "../../src/collector/index.ts";
 import {
@@ -13,6 +13,7 @@ import {
 import { feedsOf } from "../../src/collector/gather.ts";
 import { historiesOf } from "../../src/collector/notices.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
+import adminConfig from "../../wrangler.admin.jsonc?raw";
 import config from "../../wrangler.collector.jsonc?raw";
 import { savedAnswer } from "./answers.ts";
 import { DB, PAGES, rows, setting, SNAPSHOTS } from "./database.ts";
@@ -53,8 +54,13 @@ const run = (cron: string, scheduledTime = NOW, bindings: entry.Env = env) =>
 const finished = () => rows("SELECT name FROM jobs WHERE finished_at IS NOT NULL");
 const daysBefore = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
 
-test("the entry file exports the handler alone", () => {
-  expect(Object.keys(entry)).toEqual(["default"]);
+test("the entry file exports the handler and what the console calls", async () => {
+  expect(Object.keys(entry).toSorted()).toEqual(["Alarms", "default"]);
+  expect(adminConfig.match(/"entrypoint": "\w+"/g)).toEqual(
+    Array.from({ length: 2 }, () => '"entrypoint": "Alarms"'),
+  );
+  await new entry.Alarms(createExecutionContext(), env).sendTestAlarm();
+  expect(asked).toEqual([MAIL_URL]);
 });
 
 test("the configuration schedules every job, names the secrets and keeps the Worker off the web", () => {

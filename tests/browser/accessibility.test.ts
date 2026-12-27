@@ -28,6 +28,50 @@ test("the page still fits when a reader spaces the text out", async () => {
   expect(await spacingFaults(page)).toEqual([]);
 });
 
+test("the page stays where it is while the focus goes through the bar", async () => {
+  const { page } = await site.visit({ reducedMotion: "reduce" });
+  await page.evaluate(() => {
+    scrollTo(0, 900);
+    document.querySelector<HTMLElement>(".brand")?.focus({ preventScroll: true });
+  });
+  const places: number[] = [];
+  while ((await page.locator(".bar:focus-within").count()) > 0) {
+    places.push(await page.evaluate(() => scrollY));
+    await page.keyboard.press("Tab");
+  }
+  expect(places.length).toBeGreaterThan(5);
+  expect(new Set(places)).toEqual(new Set([900]));
+});
+
+test("the bar covers nothing that has the focus", async () => {
+  const { page } = await site.visit({ path: "/openai", reducedMotion: "reduce" });
+  const covered = await page.evaluate(() => {
+    const end = document.querySelector(".bar")?.getBoundingClientRect().bottom ?? Infinity;
+    const parts = document.querySelectorAll<HTMLElement>("main :is(a, button, summary), .foot a");
+    return [...parts].reverse().flatMap((part) => {
+      part.focus();
+      return part.getBoundingClientRect().top < end ? [part.textContent.trim()] : [];
+    });
+  });
+  expect(covered).toEqual([]);
+});
+
+test("a low window shows the end of the open menu", async () => {
+  const { page } = await site.visit({ viewport: { width: 320, height: 256 } });
+  await page.getByRole("button", { name: "Menu" }).click();
+  const last = page.getByRole("button", { name: "System theme" });
+  await last.scrollIntoViewIfNeeded();
+  const box = await last.boundingBox();
+  expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual(256);
+});
+
+test("without the script, a phone leaves the open menu at the top of the page", async () => {
+  const viewport = { width: 390, height: 844 };
+  const { page } = await site.visit({ viewport, javaScriptEnabled: false });
+  await page.evaluate("scrollTo(0, 900)");
+  expect((await page.getByRole("banner").boundingBox())?.y).toBe(-900);
+});
+
 test("nothing moves for a reader who asked for less motion, until that reader wants it to", async () => {
   site.content.data = dataFor("cascade");
   const { page } = await site.visit({ reducedMotion: "reduce" });
@@ -53,4 +97,42 @@ test("the states keep their patterns in forced colours", async () => {
     .evaluate((mark) => getComputedStyle(mark).fill);
   expect(fill).toBe("rgb(152, 86, 0)");
   expect([...problems, ...(await layoutFaults(page))]).toEqual([]);
+});
+
+test.each(["/", "/openai"])("forced colours set apart what is chosen on %s", async (path) => {
+  const { page } = await site.visit({ path, forcedColors: "active", reducedMotion: "reduce" });
+  const plain = await page.evaluate(() => {
+    const { backgroundColor: empty } = getComputedStyle(document.body);
+    const chosen = `:is([aria-current], [aria-pressed="true"], [aria-selected="true"])`;
+    const all = document.querySelectorAll(`:is(.menu, .siblings, .choices) ${chosen}`);
+    return [...all].flatMap((one) => {
+      const { backgroundColor: fill } = getComputedStyle(one);
+      const isPlain = fill === empty || fill.endsWith(", 0)");
+      return isPlain ? [one.getAttribute("aria-label") ?? one.textContent.trim()] : [];
+    });
+  });
+  expect(plain).toEqual([]);
+});
+
+test("the dot beside the last poll is filled in forced colours until the connection is lost", async () => {
+  const { page } = await site.visit({ forcedColors: "active", reducedMotion: "reduce" });
+  const fill = () =>
+    page.locator(".live").evaluate((live) => getComputedStyle(live, "::before").backgroundColor);
+  expect(await fill()).toBe("rgb(0, 0, 0)");
+  await page.evaluate(() => {
+    document.documentElement.classList.add("lost");
+  });
+  expect(await fill()).toMatch(/, 0\)$/);
+});
+
+test("on paper the page has the day's colours and no keys, whatever theme the reader chose", async () => {
+  const { page } = await site.visit({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Night theme" }).click();
+  await page.emulateMedia({ media: "print" });
+  const colours = await page.evaluate(() => {
+    const { colorScheme, printColorAdjust } = getComputedStyle(document.documentElement);
+    return [colorScheme, printColorAdjust];
+  });
+  expect(colours).toEqual(["light", "exact"]);
+  expect(await page.locator(".scripted:visible").count()).toBe(0);
 });
