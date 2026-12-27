@@ -99,6 +99,10 @@
   :root:has(.tabs) {
     scroll-padding-top: 140px;
   }
+  /* The page stays where it is while the focus goes through the tabs */
+  :root:has(.tabs:focus-within) {
+    scroll-padding-top: 65px;
+  }
   .tabs {
     position: sticky;
     top: 65px;
@@ -360,7 +364,7 @@
   border-radius: 14px;
   background: var(--panel);
 }
-.box:hover {
+:where(.js) .box:hover {
   border-color: var(--line2);
 }
 .box button {

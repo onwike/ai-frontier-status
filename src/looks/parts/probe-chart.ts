@@ -130,7 +130,6 @@ export function results(present: ProbeCard["result"]): Html {
           class="result"
           role="tabpanel"
           aria-labelledby="result-${result.toLowerCase()}"
-          tabindex="0"
         >
           ${code(result)}
           <p>${LINES.classes[result].text}</p>

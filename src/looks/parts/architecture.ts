@@ -34,6 +34,7 @@ const box = ({ id, name, note, text, run }: Part): Html =>
       aria-controls="about-${id}"
       data-part
       ${id === FIRST && html`data-first`}
+      disabled
     >
       <b>${name}</b><span>${note}</span>
     </button>

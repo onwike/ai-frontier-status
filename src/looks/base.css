@@ -29,8 +29,10 @@ input {
   font-family: inherit;
 }
 button {
-  cursor: pointer;
   color: inherit;
+}
+button:enabled {
+  cursor: pointer;
 }
 main {
   outline: none;
