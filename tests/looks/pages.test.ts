@@ -138,7 +138,7 @@ describe.each(BOTH)("in the look %s", (look) => {
     for (const line of [
       "Document Data handling The sources and rules behind every state here. Sources Status rules",
       "Azure One shared feed for all services. Cloudflare Edge and network. AWS Per-region feed.",
-      "OpenAI status.openai.com Source Incidents Anthropic status.claude.com Source Incidents",
+      "OpenAI status.openai.com Source Incident feed Anthropic status.claude.com Source Incident",
       "OpenAI / dots Depends on ChatGPT. Source Anthropic / Claude API Depends on Cloudflare,",
       "Any reading older than 15 minutes shows as Unknown. When a status page",
       "Availability leaves out time without a reading.",
@@ -154,6 +154,8 @@ describe.each(BOTH)("in the look %s", (look) => {
     );
     const targets = new Map(links);
     expect(targets.get("Source, status.openai.com")).toBe("https://openai.com/");
+    const aws = "health.aws.amazon.com/health/status";
+    expect(targets.get(aws)).toBe(`https://${aws}`);
     for (const [name, href] of links) expect([name, targets.get(name)]).toEqual([name, href]);
   });
 

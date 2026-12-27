@@ -32,7 +32,7 @@ test("every platform of the board stands there with what the board reads from it
   expect(without.map(({ name }) => name)).not.toContain(first?.name);
 });
 
-test("every official status page comes with the page that names it and with its incidents", () => {
+test("every official status page comes with the page that names it and its incident feed", () => {
   const addresses = PAGES.flatMap(({ links = [] }) => links.map(({ href }) => href));
   for (const { url, namedBy, history } of Object.values(pages)) {
     expect(addresses).toEqual(expect.arrayContaining([url, namedBy?.url]));
@@ -44,7 +44,7 @@ test("every official status page comes with the page that names it and with its 
     { href: "https://openai.com/", name: "Source", about: "status.openai.com" },
     {
       href: "https://status.openai.com/api/v2/incidents.json",
-      name: "Incidents",
+      name: "Incident feed",
       about: "status.openai.com",
     },
   ]);
