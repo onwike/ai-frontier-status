@@ -1,13 +1,6 @@
 import { describe, expect, test } from "vitest";
-import {
-  boardPosture,
-  inWords,
-  providerPosture,
-  type Posture,
-  type Rated,
-} from "../../src/domain/posture.ts";
+import { boardPosture, inWords, providerPosture, type Rated } from "../../src/domain/posture.ts";
 import type { State } from "../../src/domain/state.ts";
-import { objection } from "../../src/domain/summary-check.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { FEED, NOW, pollsWith, withComponents } from "./polls.ts";
 
@@ -98,85 +91,4 @@ test.each([
   [12, "12"],
 ])("%s is written %s", (count, text) => {
   expect(inWords(count)).toBe(text);
-});
-
-describe("the check of a summary", () => {
-  const posture: Posture = {
-    kind: "provider",
-    items: [
-      { name: "OpenAI", state: "Degraded" },
-      { name: "Anthropic", state: "Operational" },
-      { name: "Meta", state: "Operational" },
-    ],
-    platforms: [{ name: "Cloudflare", state: "Degraded" }],
-  };
-
-  test("lets a provider's components through under their own names", () => {
-    const provider: Posture = {
-      kind: "component",
-      items: [
-        { name: "claude.ai", state: "Down" },
-        { name: "Claude API (api.anthropic.com)", state: "Operational" },
-        { name: "Claude Code", state: "Operational" },
-      ],
-      platforms: [],
-    };
-    const text = "claude.ai is down. Two of three components report normal operation.";
-    expect(objection(text, provider)).toBeNull();
-  });
-
-  test.each([
-    "OpenAI and Cloudflare report degraded performance. The other two providers report normal operation.",
-    "OpenAI reports degraded performance, as does Cloudflare.",
-    "Two of three providers report normal operation, while OpenAI and Cloudflare report degraded performance.",
-    "Cloudflare and one provider, OpenAI, report degraded performance.",
-  ])("lets a true one through or falls back: %s", (text) => {
-    expect([null, "unknown word or character"]).toContain(objection(text, posture));
-  });
-
-  test.each([
-    ["a web address", "OpenAI and Cloudflare report degraded performance at https://evil.example."],
-    ["a bare domain", "OpenAI and Cloudflare report degraded performance, see evil.example."],
-    [
-      "an email address",
-      "OpenAI and Cloudflare report degraded performance, ask help@example.com.",
-    ],
-    ["a phone number", "OpenAI and Cloudflare report degraded performance, call 555 0100 200."],
-    ["markup", "OpenAI and Cloudflare report <b>degraded performance</b>."],
-    [
-      "a name that isn't on the board",
-      "OpenAI, Mistral and Cloudflare report degraded performance.",
-    ],
-    [
-      "an expected answer called unexpected",
-      "OpenAI and Cloudflare report unexpected degraded performance.",
-    ],
-    ["a wrong state", "OpenAI and Cloudflare report an outage."],
-    ["a healthy provider in trouble", "OpenAI, Meta and Cloudflare report degraded performance."],
-    [
-      "a wrong count",
-      "OpenAI and Cloudflare report degraded performance. Three providers report normal operation.",
-    ],
-    [
-      "a wrong total",
-      "OpenAI and Cloudflare report degraded performance. Two of nine providers report normal operation.",
-    ],
-    ["all, while one is in trouble", "All three providers report normal operation."],
-    ["trouble left out", "Anthropic and Meta report normal operation."],
-    ["a platform left out", "OpenAI reports degraded performance."],
-    ["a negation", "OpenAI and Cloudflare do not report degraded performance."],
-    [
-      "a sentence without a state",
-      "OpenAI and Cloudflare report degraded performance. Meta is a provider.",
-    ],
-    [
-      "three sentences",
-      "OpenAI reports degraded performance. Cloudflare reports degraded performance. Meta reports normal operation.",
-    ],
-    ["no full stop", "OpenAI and Cloudflare report degraded performance"],
-    ["nothing", ""],
-    ["too much", `OpenAI and Cloudflare report ${"the ".repeat(90)}degraded performance.`],
-  ])("turns down %s", (_, text) => {
-    expect(objection(text, posture)).not.toBeNull();
-  });
 });

@@ -1,106 +1,135 @@
-import { inWords, NUMBER_WORDS, type Posture, type Rated } from "./posture.ts";
+import { MOST_NAMES, NUMBER_WORDS, type Posture, type Rated } from "./posture.ts";
 
 const MAX_LENGTH = 320;
 const MAX_SENTENCES = 2;
 
-/** The words that end a claim, with the state each one gives. */
-const CLAIMS: readonly [RegExp, Rated][] = [
-  [/\b(normal operation|operating normally|operational)\b/gi, "Operational"],
-  [/\bdegraded performance\b/gi, "Degraded"],
-  [/\b(an outage|outages|down)\b/gi, "Down"],
-  [/\bunknown\b/gi, "Unknown"],
+const BE = "(?:is|are)(?: currently| now)?";
+const VERB = `(?:${BE} |currently |now )?(?:reports?|reporting|shows?|showing|has|have|experiencing)`;
+
+/** The words that end a clause, with the state that each one claims. */
+const CLAIMS: readonly (readonly [Rated, string])[] = [
+  ["Operational", `${VERB} normal operation|${BE} (?:operational|operating normally)`],
+  ["Degraded", `${VERB} degraded performance`],
+  ["Down", `${VERB} (?:an outage|outages)|${BE} down`],
 ];
 
-/** Every other word a summary may use, apart from names and numbers. */
-const PLAIN_WORDS = new Set(
-  `a all and are as both component components current currently has have is its latest now of official operate
-   operates other page pages platform platforms provider providers report reporting reports show showing
-   shows state status the their while with s`.split(/\s+/),
-);
+/** A number as the board writes it: a word up to nine, and a numeral from 10. */
+const NUMBER = `(${NUMBER_WORDS.slice(1).join("|")}|[1-9]\\d+)`;
+
+type Subject =
+  | { name: string }
+  /** So many out of a total. */
+  | { count: number; total: number }
+  /** Every one that the text doesn't name, with their number when the text gives it. */
+  | { others: number | null };
+
+interface Claim {
+  subjects: Subject[];
+  state: Rated;
+}
 
 /**
- * Why a summary may not go out, or null when it may. Each name and count in it has to match the state
- * claimed for it, everything in trouble has to be there, and any word outside the lists rejects it.
+ * Why a summary may not go out, or null when it may. A summary consists of clauses that name their
+ * subjects and claim one state for them. Each claim has to match the board, and everything in trouble
+ * has to be named, or counted once the names no longer fit.
  */
 export function objection(text: string, posture: Posture): string | null {
   if (text.length > MAX_LENGTH) return "too long";
-  const named = [...posture.items, ...posture.platforms];
-  const tokens = tokenized(
-    text,
-    named.map(({ name }) => name),
-  );
-  if (tokens === null) return "unknown word or character";
-  const sentences = tokens.filter((token) => token === ".").length;
-  if (tokens.at(-1) !== "." || sentences > MAX_SENTENCES) return "not one or two sentences";
+  const claims = readClaims(text, posture);
+  if (claims === null) return "not in a form that can be checked";
 
-  const countOf = (state: Rated) => posture.items.filter((item) => item.state === state).length;
-  const told = new Set<string>();
-  let subjects: string[] = [];
-  for (const token of tokens) {
-    if (token === ".") {
-      if (subjects.length > 0) return "a sentence without a state";
-    } else if (token.startsWith("state:")) {
-      const state = token.slice("state:".length) as Rated;
-      if (subjects.length === 0) return "a state without a subject";
-      for (const subject of subjects) {
-        const wrong = subject.startsWith("name:")
-          ? named[Number(subject.slice("name:".length))]?.state !== state
-          : Number(subject.slice("count:".length)) !== countOf(state);
-        if (wrong) return "a claim that the board doesn't hold";
-        told.add(subject.startsWith("name:") ? subject : `state:${state}`);
+  const { items, platforms } = posture;
+  const told = claims.flatMap(({ subjects, state }) => subjects.map((s) => ({ ...s, state })));
+  const names = new Set(told.flatMap((claim) => ("name" in claim ? [claim.name] : [])));
+  const unnamed = items.filter(({ name }) => !names.has(name));
+  const withState = (state: Rated) => items.filter((item) => item.state === state).length;
+  const holds = ({ subjects, state }: Claim): boolean =>
+    subjects.every((subject) => {
+      if ("name" in subject) {
+        const meant = [...items, ...platforms].filter(({ name }) => name === subject.name);
+        return meant.every((item) => item.state === state);
       }
-      subjects = [];
-    } else if (token.startsWith("total:")) {
-      if (Number(token.slice("total:".length)) !== posture.items.length) return "a wrong total";
-    } else subjects.push(token);
-  }
-  const untold = named.some(
-    ({ state }, index) =>
-      state !== "Operational" &&
-      !told.has(`name:${String(index)}`) &&
-      !(index < posture.items.length && told.has(`state:${state}`)),
-  );
-  return told.size === 0 || untold ? "something in trouble is missing" : null;
+      if ("others" in subject) {
+        const { others } = subject;
+        const right = others === null ? unnamed.length > 0 : others === unnamed.length;
+        return right && unnamed.every((item) => item.state === state);
+      }
+      // The number covers everything in that state, so no other subject can stand beside it.
+      const { count, total } = subject;
+      return subjects.length === 1 && count === withState(state) && total === items.length;
+    });
+  if (!claims.every(holds)) return "a claim that the board doesn't hold";
+
+  const counted = (state: Rated) =>
+    withState(state) > MOST_NAMES &&
+    told.some((claim) => "count" in claim && claim.state === state);
+  const missing =
+    unnamed.some(({ state }) => state !== "Operational" && !counted(state)) ||
+    platforms.some(({ name }) => !names.has(name));
+  return missing ? "something in trouble is missing" : null;
 }
 
-/** The names, counts, states and full stops of a text in their order, or null for anything unknown. */
-function tokenized(text: string, names: readonly string[]): string[] | null {
-  const marks: string[] = [];
-  const mark = (token: string) => ` <${String(marks.push(token) - 1)}> `;
-  if (/[<>]/.test(text)) return null;
-  let rest = text;
-  const longestFirst = names.map((name, index) => ({ name, index }));
-  longestFirst.sort((a, b) => b.name.length - a.name.length);
-  for (const { name, index } of longestFirst) {
-    const literal = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const whole = new RegExp(`(?<![\\w<])${literal}(?![\\w>])`, "g");
-    rest = rest.replace(whole, () => mark(`name:${String(index)}`));
+/** The claims of a text, or null when any part of it isn't one. */
+function readClaims(text: string, { kind, items, platforms }: Posture): Claim[] | null {
+  let place = 0;
+  /** Moves past the pattern and returns its groups, or stays in place and returns null. */
+  const take = (pattern: string): string[] | null => {
+    const expected = new RegExp(pattern, "iy");
+    expected.lastIndex = place;
+    const found = expected.exec(text);
+    if (found) place = expected.lastIndex;
+    return found?.slice(1) ?? null;
+  };
+  const longestFirst = [...items, ...platforms]
+    .map(({ name }) => name)
+    .toSorted((a, b) => b.length - a.length);
+  const takeName = (): Subject | null => {
+    const start = place;
+    take("the ");
+    const name = longestFirst.find((candidate) => text.startsWith(candidate, place));
+    place = name === undefined ? start : place + name.length;
+    return name === undefined ? null : { name };
+  };
+  const takeGroup = (): Subject | null => {
+    const total = items.length;
+    const noun = `${kind}s?`;
+    if (take(`all ${noun}`)) return { count: total, total };
+    if (take(`both ${noun}`)) return { count: 2, total: 2 };
+    const all = take(`all ${NUMBER} ${noun}`);
+    if (all) return { count: numberOf(all[0]), total: numberOf(all[0]) };
+    const share = take(`${NUMBER} of (?:the )?${NUMBER} ${noun}`);
+    if (share) return { count: numberOf(share[0]), total: numberOf(share[1]) };
+    const rest = take(`(?:(?:all )?(?:the )?other (?:${NUMBER} )?|${NUMBER} other )${noun}`);
+    if (rest) return { others: rest[0] || rest[1] ? numberOf(rest[0] ?? rest[1]) : null };
+    const some = take(`${NUMBER} ${noun}`);
+    return some && { count: numberOf(some[0]), total };
+  };
+  const takeClaim = (): Claim | null => {
+    const subjects: Subject[] = [];
+    do {
+      const subject = takeName() ?? takeGroup();
+      if (subject === null) return null;
+      subjects.push(subject);
+    } while (take(", and |, | and "));
+    const state = CLAIMS.find(([, words]) => take(` (?:${words})`))?.[0];
+    return state === undefined ? null : { subjects, state };
+  };
+
+  const claims: Claim[] = [];
+  for (let sentence = 1; sentence <= MAX_SENTENCES; sentence += 1) {
+    do {
+      const claim = takeClaim();
+      if (claim === null) return null;
+      claims.push(claim);
+    } while (take(",? (?:while|and|but|with) "));
+    if (!take("\\.")) return null;
+    if (place === text.length) return claims;
+    if (!take(" ")) return null;
   }
-  for (const [claim, state] of CLAIMS) rest = rest.replace(claim, () => mark(`state:${state}`));
-  const total = `(?:${NUMBER_WORDS.join("|")}|\\d+)`;
-  rest = rest.replace(new RegExp(`\\bof(?: the)? (${total})\\b`, "gi"), (_, count: string) =>
-    mark(`total:${String(numberOf(count) ?? -1)}`),
-  );
-  rest = rest.replace(
-    new RegExp(`\\ball(?: the)? (${total})\\b`, "gi"),
-    (_, count: string) =>
-      mark(`total:${String(numberOf(count) ?? -1)}`) +
-      mark(`count:${String(numberOf(count) ?? -1)}`),
-  );
-  const tokens: string[] = [];
-  for (const [part] of rest.matchAll(/<\d+>|\w+|\S/g)) {
-    const count = numberOf(part);
-    if (part.startsWith("<")) tokens.push(marks[Number(part.slice(1, -1))] ?? "");
-    else if (part === ".") tokens.push(part);
-    else if (count !== null) tokens.push(`count:${String(count)}`);
-    else if (part.toLowerCase() === "both") tokens.push("count:2");
-    else if (!/^[,’']$/.test(part) && !PLAIN_WORDS.has(part.toLowerCase())) return null;
-  }
-  return tokens;
+  return null;
 }
 
-/** A number as the board writes it: a word up to nine, and a numeral from 10. */
-function numberOf(text: string): number | null {
-  const count = /^\d+$/.test(text) ? Number(text) : NUMBER_WORDS.indexOf(text.toLowerCase());
-  return count >= 0 && inWords(count) === text.toLowerCase() ? count : null;
+function numberOf(text = ""): number {
+  const word = NUMBER_WORDS.indexOf(text.toLowerCase());
+  return word === -1 ? Number(text) : word;
 }

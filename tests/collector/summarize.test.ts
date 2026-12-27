@@ -54,12 +54,12 @@ async function read(minute: number, status: "operational" | "major_outage"): Pro
   await saveGathers(DB, after(minute), await gatherAll(feedsOf(CATALOG), options));
 }
 
-/** Models that give the same answers each time, and count how often each one was asked. */
+/** Models that give the same answers each time and keep what each one was asked. */
 function models(text: string, verdict: unknown = "safe") {
-  const asked: string[] = [];
+  const asked: { model: string; messages: { role: string; content: string }[] }[] = [];
   const ai: Models = {
-    run: (model) => {
-      asked.push(model);
+    run: (model, { messages }) => {
+      asked.push({ model, messages });
       const usage = { prompt_tokens: 300, completion_tokens: 20 };
       return Promise.resolve({ response: model.includes("guard") ? verdict : text, usage });
     },
@@ -77,6 +77,38 @@ test("a checked summary goes out for the provider it describes", async () => {
   await run(1, ai);
   // The board's one provider goes by another name, so the same text fails there.
   expect(await shown(1)).toEqual([["acme", NORMAL]]);
+});
+
+test("the model reads the states and the rules, and the guard reads the states and the text", async () => {
+  await read(5, "major_outage");
+  const text = "The API is down. All other components report normal operation.";
+  const { ai, asked } = models(text);
+  await run(6, ai);
+  const about = asked.filter(({ messages }) => messages.some((m) => m.content.includes("API: ")));
+  const facts = [
+    "There are two components.",
+    "API: reports an outage",
+    "Chat: reports normal operation",
+  ].join("\n");
+  expect(about).toEqual([
+    {
+      model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      messages: [
+        {
+          role: "system",
+          content: expect.stringContaining("Use only the states given.") as string,
+        },
+        { role: "user", content: facts },
+      ],
+    },
+    {
+      model: "@cf/meta/llama-guard-3-8b",
+      messages: [
+        { role: "user", content: facts },
+        { role: "assistant", content: text },
+      ],
+    },
+  ]);
 });
 
 test.each([
@@ -103,6 +135,28 @@ test("a model that fails leaves no summary, and the next subject still gets its 
 });
 
 describe("a summary is written again", () => {
+  test("an hour after a call that got no answer", async () => {
+    await run(1, { run: () => Promise.reject(new Error("The model is busy.")) });
+    const { ai, asked } = models(NORMAL);
+    await read(60, "operational");
+    await run(60, ai);
+    expect(asked).toEqual([]);
+    await run(61, ai);
+    expect(new Map(await shown(61)).get("acme")).toBe(NORMAL);
+  });
+
+  test("not for a gap in the readings, and the last one holds again after it", async () => {
+    const { ai, asked } = models(NORMAL);
+    await run(1, ai);
+    const first = asked.length;
+    await run(16, ai);
+    expect(await shown(16)).toEqual([]);
+    await read(20, "operational");
+    await run(21, ai);
+    expect(await shown(21)).toEqual([["acme", NORMAL]]);
+    expect(asked).toHaveLength(first);
+  });
+
   test("after 5 hours, and no sooner while the story is the same", async () => {
     const { ai, asked } = models(NORMAL);
     await run(1, ai);

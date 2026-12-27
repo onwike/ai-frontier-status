@@ -68,6 +68,9 @@ function worst(states: readonly State[]): Rated {
   return RANK[Math.max(...rated.map((state) => RANK.indexOf(state)))] ?? "Unknown";
 }
 
+/** This many names fit in a sentence. Beyond it, the sentence counts. */
+export const MOST_NAMES = 3;
+
 export const NUMBER_WORDS = "zero one two three four five six seven eight nine".split(" ");
 
 /** One to nine as words, and numerals from 10. */
