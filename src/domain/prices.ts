@@ -12,3 +12,15 @@ export const NEURON_PRICE: { dollars: number; source: Evidence } = {
 
 export const costOfNeurons = (neurons: number): number =>
   Math.round((neurons * NEURON_PRICE.dollars * DOLLAR) / 1_000);
+
+/** The tokens that a model read and wrote. */
+export interface Tokens {
+  in: number;
+  out: number;
+}
+
+/** Dollars for a million tokens of each model. */
+export const TOKEN_PRICES: Readonly<Record<string, Tokens & { source: Evidence }>> = {};
+
+/** What the tokens of a model cost. */
+export const costOfTokens: (model: string, tokens: Tokens) => number = () => 0;

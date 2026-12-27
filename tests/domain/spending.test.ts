@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { costOfNeurons } from "../../src/domain/prices.ts";
+import { costOfNeurons, costOfTokens, TOKEN_PRICES } from "../../src/domain/prices.ts";
 import {
   DOLLAR,
   isCurrent,
@@ -102,4 +102,23 @@ test("a month begins at midnight UTC and sorts before its days", () => {
 test("1,000 neurons cost 1.1 cents", () => {
   expect(costOfNeurons(1_000)).toBe(11_000_000);
   expect(costOfNeurons(1)).toBe(11_000);
+});
+
+describe("The tokens of a model", () => {
+  test("cost what its price list says for a million", () => {
+    expect(costOfTokens("gpt-6-luna", { in: 1_000_000, out: 0 })).toBe(10 * CENT);
+    expect(costOfTokens("gpt-6-luna", { in: 0, out: 1_000_000 })).toBe(50 * CENT);
+    expect(costOfTokens("command-r7b-12-2024", { in: 40, out: 10 })).toBe(3_000);
+  });
+
+  test("cost Infinity without a price", () => {
+    expect(costOfTokens("another-model", { in: 1, out: 1 })).toBe(Infinity);
+  });
+
+  test("have prices above zero, from a page that lists them", () => {
+    for (const { in: read, out, source } of Object.values(TOKEN_PRICES)) {
+      expect(Math.min(read, out)).toBeGreaterThan(0);
+      expect(new URL(source.url).protocol).toBe("https:");
+    }
+  });
 });
