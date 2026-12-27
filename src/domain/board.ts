@@ -1,6 +1,6 @@
 import type { Catalog } from "./catalog.ts";
-import type { Polls } from "./official.ts";
-import type { Probe, ProbeClass } from "./probes.ts";
+import { officialStates, type Polls } from "./official.ts";
+import { probeClass, type Probe, type ProbeClass } from "./probes.ts";
 import type { State } from "./state.ts";
 
 export interface Board {
@@ -24,7 +24,24 @@ interface Readings {
   probes: ReadonlyMap<string, readonly Probe[]>;
 }
 
-export const readBoard: (catalog: Catalog, readings: Readings, now: Date) => Board = () => ({
-  products: new Map(),
-  platforms: new Map(),
-});
+export function readBoard(catalog: Catalog, { polls, probes }: Readings, now: Date): Board {
+  const states = officialStates(catalog, polls, now);
+  const stateOf = (reference: string): State => states.get(reference) ?? "Unknown";
+  const products = new Map<string, ProductReading>();
+  for (const provider of catalog.providers) {
+    for (const { id, dependsOn } of provider.products) {
+      const reference = `${provider.id}/${id}`;
+      products.set(reference, {
+        state: stateOf(reference),
+        probe: probeClass(probes.get(reference) ?? []),
+        dependsOn: dependsOn
+          .flatMap((dependency) => ("on" in dependency ? dependency.on : [dependency.text]))
+          .map((name) => ({ name, state: stateOf(name) })),
+      });
+    }
+  }
+  return {
+    products,
+    platforms: new Map([...states].filter(([reference]) => !products.has(reference))),
+  };
+}
