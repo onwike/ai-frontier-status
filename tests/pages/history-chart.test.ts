@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { historyChart, RANGES } from "../../src/pages/history-chart.ts";
+import { noData } from "../../src/pages/data.ts";
+import { historyChart, RANGES, type Range } from "../../src/pages/history-chart.ts";
+import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { at, READER, sample } from "./sample.ts";
 
 const QUIET = sample();
-const HOUR = 3_600_000;
 
 test.each([
   ["24h", 96, ["2:00 PM", "8:00 PM", "2:00 AM", "8:00 AM", "1:31 PM"]],
@@ -56,16 +57,22 @@ describe("trouble at one of eight providers", () => {
     );
   });
 
-  test("shows in the bars of the longer ranges once they hold it", () => {
-    const hours = data.hours.map((hour, index) =>
-      index === 700 ? { ...hour, normal: hour.known - HOUR, down: 0 } : hour,
-    );
-    const week = historyChart({ ...data, hours }, READER, "7d").full;
-    expect(week.bars.filter(({ state }) => state === "Degraded")).toHaveLength(1);
-    const month = historyChart({ ...data, hours }, READER, "30d").full;
-    const [low] = month.bars.filter(({ state }) => state !== "Operational");
-    expect(low).toMatchObject({ state: "Degraded", value: "98.95%" });
-    expect(month.axis).toEqual(["100.00%", "99.33%", "98.67%", "98.00%"]);
+  test.each([
+    ["7d", ["Operational 100.00%", "Down 96.87%", "Down 87.50%"]],
+    ["30d", ["Operational 100.00%", "Operational 100.00%", "Down 98.52%"]],
+    ["1y", ["Operational 100.00%", "Operational 100.00%", "Down 99.47%"]],
+  ] as const)("shows in the longer bars of %s with its share of them", (range, last) => {
+    const { bars } = historyChart(data, READER, range).full;
+    expect(bars.slice(-3).map(({ state, value }) => `${String(state)} ${value}`)).toEqual(last);
+  });
+
+  test("gives the axis two decimals where it is small", () => {
+    expect(historyChart(data, READER, "30d").full.axis).toEqual([
+      "100.00%",
+      "99.33%",
+      "98.67%",
+      "98.00%",
+    ]);
   });
 
   test("shows in the wider bars of a narrow screen, with its share of them", () => {
@@ -80,11 +87,31 @@ describe("trouble at one of eight providers", () => {
   });
 });
 
+test("the hour in progress reads the same under 24 hours and under 7 days", () => {
+  const reader = { ...READER, now: at(8, 6) };
+  const data = sample({ trouble: { "anthropic/claude-api": ["Down", at(8, 5)] } }, reader.now);
+  const last = (range: Range) => historyChart(data, reader, range).full.bars.at(-1);
+  expect(last("7d")).toMatchObject({ state: "Down", value: "97.91%" });
+  expect(last("7d")).toEqual(last("24h"));
+});
+
+test.each([
+  ["7d", at(12, 55, 40), at(13, 0, 20)],
+  ["30d", at(6, 55, 40), at(7, 0, 20)],
+  ["1y", at(18, 55, 40), at(19, 0, 20)],
+] as const)("a new bar of %s goes on from the last reading", (range, published, now) => {
+  const { bars } = historyChart(sample({}, published), { ...READER, now }, range).full;
+  expect(bars.slice(-2).map(({ value }) => value)).toEqual(["100.00%", "100.00%"]);
+});
+
 test("a bar without a reading says so and doesn't count as the lowest", () => {
-  const { bars, label } = historyChart({ ...QUIET, days: QUIET.days.slice(-2) }, READER, "1y").full;
+  const short = { ...QUIET, hours: {}, days: QUIET.days.slice(-1) };
+  const { bars, label } = historyChart(short, READER, "1y").full;
   expect(bars.map(({ value }) => value).slice(-3)).toEqual(["No data", "100.00%", "100.00%"]);
   expect(bars[0]).toMatchObject({ share: null, state: null });
   expect(label).toMatch(/last year: 100\.00% throughout\.$/);
-  const empty = historyChart({ ...QUIET, days: [] }, READER, "1y").full;
+  const later = historyChart(QUIET, { ...READER, now: at(14, 20) }, "7d").full;
+  expect(later.bars.map(({ value }) => value).slice(-2)).toEqual(["100.00%", "No data"]);
+  const empty = historyChart(noData(SEED_CATALOG, READER.now), READER, "1y").full;
   expect(empty.label).toMatch(/last year: no data\.$/);
 });

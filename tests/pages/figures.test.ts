@@ -1,6 +1,15 @@
 import { expect, test } from "vitest";
-import { dayShare, percent, quartersOf, responsesOf, worstIn } from "../../src/pages/figures.ts";
+import {
+  dayShare,
+  percent,
+  quartersOf,
+  recordOf,
+  responsesOf,
+  worstIn,
+} from "../../src/pages/figures.ts";
 import { at, READER, sample } from "./sample.ts";
+
+const minutes = (count: number) => count * 60_000;
 
 test("the last day has 96 quarters of an hour, and the last one is in progress", () => {
   const quarters = quartersOf(sample(), "openai", READER);
@@ -21,9 +30,34 @@ test("a quarter shows the worst state in it", () => {
 
 test("the share of a day counts exactly the last 24 hours", () => {
   const data = sample({ trouble: { "openai/chatgpt": ["Degraded", at(12, 5)] } });
-  const minutes = 86 + 20 / 60;
-  expect(dayShare(data, "openai", READER)).toBeCloseTo(1 - minutes / (24 * 60), 9);
+  expect(dayShare(data, "openai", READER)).toBeCloseTo(1 - (86 + 20 / 60) / (24 * 60), 9);
   expect(dayShare(data, "meta/muse", READER)).toBeNull();
+});
+
+test("the record measures finished hours, and after them the single readings", () => {
+  const record = recordOf(sample({ trouble: { "openai/api": ["Down", at(12, 40)] } }), "openai");
+  expect(record({ from: at(-24), to: at(13) })).toEqual({
+    normal: minutes(37 * 60 - 20),
+    down: minutes(20),
+    known: minutes(37 * 60),
+  });
+  const known = minutes(31) + 20_000;
+  expect(record({ from: at(13), to: READER.now })).toEqual({ normal: 0, down: known, known });
+  expect(record({ from: at(12), to: at(14) })).toEqual({
+    normal: minutes(40),
+    down: minutes(65),
+    known: minutes(105),
+  });
+  expect(record({ from: at(-40 * 24), to: at(-32 * 24) }).known).toBe(0);
+});
+
+test("an hour that a stretch cuts counts with its share", () => {
+  const data = sample({ trouble: { "openai/api": ["Degraded", at(9, 40)] } });
+  expect(recordOf(data, "openai")({ from: at(9, 30), to: at(11) })).toEqual({
+    normal: minutes(20),
+    down: 0,
+    known: minutes(90),
+  });
 });
 
 test("a share below 1 never reads 100.00%", () => {

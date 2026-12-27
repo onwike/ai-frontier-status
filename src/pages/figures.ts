@@ -9,15 +9,17 @@ export const DAY_MS = 24 * HOUR_MS;
 const QUARTER_MS = 15 * MINUTE_MS;
 const QUARTERS = DAY_MS / QUARTER_MS;
 
-/** A stretch of a chart. */
-export interface Bucket extends Measured {
+/** A stretch of time. The one in progress ends now. */
+export interface Span {
   from: Date;
-  /** Its end, or now for the one in progress. */
   to: Date;
 }
 
+/** A stretch of a chart. */
+export type Bucket = Span & Measured;
+
 /** Equal stretches in a row. The last one holds the present moment. */
-export function stretches({ now }: Pick<Reader, "now">, stepMs: number, count: number) {
+export function stretches({ now }: Pick<Reader, "now">, stepMs: number, count: number): Span[] {
   const end = (Math.floor(now.getTime() / stepMs) + 1) * stepMs;
   return Array.from({ length: count }, (_, index) => {
     const from = end - (count - index) * stepMs;
@@ -41,6 +43,31 @@ export function quartersOf(data: PageData, reference: string, reader: Reader): B
 /** The share of the last 24 hours in which the status page reported normal operation. */
 export const dayShare = (data: PageData, reference: string, { now }: Reader): number | null =>
   share(measure(historyOf(data, reference), new Date(now.getTime() - DAY_MS), now));
+
+/**
+ * Measures any stretch of the last 31 days of one reference: by the finished hours, and after them
+ * by the single readings.
+ */
+export function recordOf(data: PageData, reference: string): (stretch: Span) => Measured {
+  const history = historyOf(data, reference);
+  const runs = (data.hours[reference] ?? []).map((run) => {
+    const start = Date.parse(run.from);
+    return { ...run, start, end: start + run.hours * HOUR_MS };
+  });
+  const finished = runs.at(-1)?.end ?? 0;
+  return ({ from, to }) => {
+    const parts = runs.flatMap(({ start, end, normal, down, known }) => {
+      // An hour that the stretch cuts counts with its share.
+      const hours = (Math.min(end, to.getTime()) - Math.max(start, from.getTime())) / HOUR_MS;
+      if (hours <= 0) return [];
+      return [{ normal: normal * hours, down: down * hours, known: known * hours }];
+    });
+    if (to.getTime() > finished) {
+      parts.push(measure(history, new Date(Math.max(finished, from.getTime())), to));
+    }
+    return together(parts);
+  };
+}
 
 /** The worst state in a stretch, or null without a reading. */
 export function worstIn({ normal, down, known }: Measured): ReportedState | null {
