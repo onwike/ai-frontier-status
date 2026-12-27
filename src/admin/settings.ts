@@ -1,5 +1,5 @@
-import { settingsIn } from "../collector/settings.ts";
-import { DEFAULTS, type Setting } from "../domain/settings.ts";
+import { currentSettings } from "../collector/settings.ts";
+import { DEFAULTS, type Setting, type Settings } from "../domain/settings.ts";
 import type { SettingChange } from "../pages/console.ts";
 import { SETTINGS_KEY } from "../site/content.ts";
 import type { Env } from "./env.ts";
@@ -10,17 +10,11 @@ export interface Hand {
   now: Date;
 }
 
-/** Every setting, with the value that counts. */
-export const currentSettings = async (db: D1Database) => ({
-  ...DEFAULTS,
-  ...(await settingsIn(db)),
-});
-
 /** Changes a setting, and notes in the audit who did it. The value that is on already changes nothing. */
-export async function changeSetting(
+export async function changeSetting<Name extends Setting>(
   db: D1Database,
-  name: Setting,
-  value: string,
+  name: Name,
+  value: Settings[Name],
   { who, now }: Hand,
 ): Promise<void> {
   const at = now.toISOString();

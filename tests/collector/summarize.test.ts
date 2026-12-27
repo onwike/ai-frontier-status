@@ -379,3 +379,11 @@ test("no model is asked while the switch for summaries is off", async () => {
   await run(2, ai);
   expect(asked).toHaveLength(3);
 });
+
+test("the pages go without summaries while their switch is off", async () => {
+  await run(1, models(OUTAGE).ai);
+  await setting("summaries", false);
+  expect(await shown(2)).toEqual([]);
+  await setting("summaries", true);
+  expect(await shown(3)).toEqual([["acme", OUTAGE]]);
+});

@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
+import { DEFAULTS } from "../../src/domain/settings.ts";
 import { LOOKS } from "../../src/looks/looks.ts";
 import { consolePage, type ConsoleData } from "../../src/pages/console.ts";
 
 const ZONE = "America/New_York";
 const CHANGED = new Date("2026-12-26T01:40:00Z");
 const ORBIT: ConsoleData = {
-  look: "orbit",
+  settings: { ...DEFAULTS, look: "orbit" },
   lookChange: { at: CHANGED.toISOString(), old: "chart", new: "orbit" },
 };
 const seenAfter = (seconds: number, data = ORBIT) =>
@@ -42,7 +43,21 @@ describe("the look", () => {
   });
 
   test("has neither line before its first change", () => {
-    const { confirmation, lastChange } = seenAfter(0, { look: "chart", lookChange: null }).look;
+    const { confirmation, lastChange } = seenAfter(0, { ...ORBIT, lookChange: null }).look;
     expect([confirmation, lastChange]).toEqual(["", ""]);
   });
+});
+
+test("each switch shows its setting, and the one for real requests is locked", () => {
+  const switches = (settings: Partial<ConsoleData["settings"]>) =>
+    seenAfter(0, { ...ORBIT, settings: { ...DEFAULTS, ...settings } }).switches.map(
+      ({ id, name, on, locked }) => ({ id, name, on, locked }),
+    );
+  expect(switches({})).toEqual([
+    { id: "summaries", name: "AI summaries", on: true, locked: false },
+    { id: "real-requests", name: "Real-request probes", on: false, locked: true },
+    { id: "alarm-emails", name: "Alarm emails", on: true, locked: false },
+  ]);
+  const ons = switches({ summaries: false, "alarm-emails": false }).map(({ on }) => on);
+  expect(ons).toEqual([false, false, false]);
 });

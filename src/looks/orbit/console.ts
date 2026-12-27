@@ -1,4 +1,4 @@
-import type { ConsolePage } from "../../pages/console.ts";
+import type { ConsolePage, Switch } from "../../pages/console.ts";
 import { COPY } from "../../pages/copy.ts";
 import { html, type Html } from "../html.ts";
 import { themeKeys } from "../parts/frame.ts";
@@ -16,6 +16,7 @@ interface Section {
 export function operationsConsole(page: ConsolePage, site: string): Html {
   const sections: readonly Section[] = [
     { id: "look", heading: WORDS.look.heading, content: look(page.look) },
+    { id: "spending", heading: WORDS.spending.heading, content: switches(page.switches) },
   ];
   return html` <a class="skip" href="#content">${COPY.skip}</a>
     <header class="bar">
@@ -76,6 +77,32 @@ const look = ({ choices, confirmation, lastChange }: ConsolePage["look"]): Html 
     </form>
     <p class="confirmation" role="status">${confirmation}</p>
     ${lastChange !== "" && html`<p class="meta">${lastChange}</p>`}`;
+
+const switches = (all: readonly Switch[]): Html =>
+  html`<h3>${WORDS.spending.switches}</h3>
+    <ul class="switches">
+      ${all.map(
+        ({ id, name, text, on, locked }) =>
+          html`<li id="${id}">
+            <div>
+              <p id="${id}-name" class="switch-name">${name}</p>
+              <p id="${id}-line" class="meta">${text}</p>
+            </div>
+            <form method="post" action="/${id}">
+              <input type="hidden" name="on" value="${String(!on)}" />
+              <button
+                class="switch operational"
+                type="submit"
+                role="switch"
+                aria-checked="${String(on)}"
+                aria-labelledby="${id}-name"
+                aria-describedby="${id}-line"
+                ${locked && html`disabled`}
+              ></button>
+            </form>
+          </li>`,
+      )}
+    </ul>`;
 
 /** Sends a form for a reader whose browser runs no script. */
 const saveKey = html`<button class="key unscripted" type="submit">${WORDS.save}</button>`;

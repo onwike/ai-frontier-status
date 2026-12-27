@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { DEFAULTS } from "../../src/domain/settings.ts";
 import { operationsConsole } from "../../src/looks/orbit/console.ts";
 import { consolePage, type ConsoleData } from "../../src/pages/console.ts";
 import { READER } from "../pages/sample.ts";
@@ -6,7 +7,7 @@ import { compact, expectWholeMarkup, wordsOf } from "./markup.ts";
 import { count } from "./drawn.ts";
 
 const CHANGED: ConsoleData = {
-  look: "orbit",
+  settings: { ...DEFAULTS, look: "orbit" },
   lookChange: { at: READER.now.toISOString(), old: "chart", new: "orbit" },
 };
 const drawn = (data = CHANGED) =>
@@ -20,6 +21,9 @@ test("the console is whole markup with the approved lines", () => {
     "Operations console Behind Cloudflare Access Public site",
     "Site look Sets the look of every public page. Chart Orbit",
     "Orbit is on, and visitors will see it in about two minutes. Last changed Dec 17 at 1:31 PM, from Chart to Orbit.",
+    "Spending Spending switches AI summaries Workers AI writes the status summary for the board and for each provider.",
+    "Real-request probes Sends one minimal real request to each provider. Off until the Cost Center kill-switches pass and the owner turns it on.",
+    "Alarm emails Emails the site owner one daily digest when a source goes missing, the data goes stale or the poller misses a run.",
   ]) {
     expect(words).toContain(line);
   }
@@ -57,7 +61,27 @@ test("each look has a picture of its own, which a screen reader skips", () => {
 });
 
 test("before the first change nothing stands in for the two lines", () => {
-  const page = drawn({ look: "chart", lookChange: null });
+  const page = drawn({ ...CHANGED, lookChange: null });
   expect(count(page, /role="status"><\/p>/g)).toBe(1);
   expect(page).not.toContain("Last changed");
+});
+
+test("a switch says what it is, whether it's on, and what a click on it asks for", () => {
+  const page = drawn({ ...CHANGED, settings: { ...DEFAULTS, "alarm-emails": false } });
+  const forms = [...page.matchAll(/<form method="post" action="\/([\w-]+)"[^>]*>(.*?)<\/form>/g)];
+  const switches = forms.flatMap(([, address = "", form = ""]) => {
+    if (!form.includes('role="switch"')) return [];
+    const [, name = "", line = ""] =
+      /aria-labelledby="([\w-]+)" aria-describedby="([\w-]+)"/.exec(form) ?? [];
+    expect(page).toMatch(new RegExp(`<p id="${name}"[^>]*>[^<]+<`));
+    expect(page).toMatch(new RegExp(`<p id="${line}"[^>]*>[^<]+<`));
+    const isOn = /aria-checked="(\w+)"/.exec(form)?.[1];
+    const asksFor = /name="on" value="(\w+)"/.exec(form)?.[1];
+    return [[address, isOn, asksFor, form.includes(" disabled")]];
+  });
+  expect(switches).toEqual([
+    ["summaries", "true", "false", false],
+    ["real-requests", "false", "true", true],
+    ["alarm-emails", "false", "true", false],
+  ]);
 });

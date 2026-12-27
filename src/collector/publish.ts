@@ -5,6 +5,7 @@ import type { State } from "../domain/state.ts";
 import { BOARD_KEY, LETTERS, SLOT_MS, type PageData, type Stretch } from "../pages/data.ts";
 import { lastNotices } from "./notices.ts";
 import { latestProbes } from "./probe.ts";
+import { currentSettings } from "./settings.ts";
 import { lastReadings } from "./store.ts";
 
 const DAY_MS = 86_400_000;
@@ -80,7 +81,9 @@ async function namedReadings(db: D1Database, catalog: Catalog): Promise<PageData
   );
 }
 
+/** The summaries that passed their check, as long as their switch is on. */
 async function checkedSummaries(db: D1Database): Promise<PageData["summaries"]> {
+  if (!(await currentSettings(db)).summaries) return {};
   const { results } = await db
     .prepare("SELECT subject, posture, text FROM summaries WHERE text IS NOT NULL")
     .all<{ subject: string; posture: string; text: string }>();
