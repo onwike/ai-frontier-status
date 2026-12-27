@@ -102,13 +102,9 @@ test("the probes ask every address in the catalog", async () => {
   expect(await finished()).toEqual([{ name: "probes" }]);
 });
 
-test("the summaries cover the board and each provider", async () => {
+test("the summaries run on the states of the last poll", async () => {
   await run(POLL_CRON);
   await run(SUMMARY_CRON);
-  const subjects = await rows<{ subject: string }>("SELECT subject FROM summaries");
-  expect(subjects.map(({ subject }) => subject).toSorted()).toEqual(
-    ["board", ...SEED_CATALOG.providers.map(({ id }) => id)].toSorted(),
-  );
   expect(await finished()).toEqual([{ name: "poll" }, { name: "summaries" }]);
 });
 

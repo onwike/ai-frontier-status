@@ -4,11 +4,13 @@ import { saveGathers, startPoll } from "../../src/collector/store.ts";
 import { pageData } from "../../src/collector/publish.ts";
 import {
   DAILY_NEURONS,
+  factsOf,
   NEURONS_SET_ASIDE,
   summarize,
   type Models,
 } from "../../src/collector/summarize.ts";
 import type { Catalog } from "../../src/domain/catalog.ts";
+import type { Posture, Rated } from "../../src/domain/posture.ts";
 import { summariesAt } from "../../src/pages/data.ts";
 import { DB, rows } from "./database.ts";
 
@@ -39,16 +41,36 @@ const CATALOG: Catalog = {
         dependsOn: [],
       })),
     },
+    {
+      id: "bolt",
+      name: "Bolt",
+      code: "BO",
+      drawn: "chat",
+      products: [
+        {
+          id: "chat",
+          name: "Bolt Chat",
+          kind: "Consumer app",
+          page: "acme",
+          components: [{ id: "Chat", name: "Chat", carries: "whole" as const }],
+          dependsOn: [],
+        },
+      ],
+    },
   ],
   platforms: [],
 };
 
 /** Takes a reading in which the API has the given state. */
-async function read(minute: number, status: "operational" | "major_outage"): Promise<void> {
+async function read(
+  minute: number,
+  status: "operational" | "degraded_performance" | "major_outage",
+  chat: "operational" | "major_outage" = "operational",
+): Promise<void> {
   const component = (id: string, value: string) => ({ id, name: id, status: value, group: false });
   const body = JSON.stringify({
     page: { id: "acme", name: "Acme", url: "https://status.example.com" },
-    components: [component("API", status), component("Chat", "operational")],
+    components: [component("API", status), component("Chat", chat)],
   });
   const options = { fetch: () => Promise.resolve(new Response(body)), now: () => after(minute) };
   await startPoll(DB, after(minute), after(minute));
@@ -71,35 +93,29 @@ const run = (minute: number, ai: Models) => summarize(DB, ai, CATALOG, after(min
 const shown = async (minute: number) => [
   ...summariesAt(await pageData(DB, CATALOG, after(minute)), after(minute)),
 ];
-const NORMAL = "The API and Chat are operating normally.";
+const OUTAGE = "The API is down, and the other component reports normal operation.";
 
-beforeEach(() => read(0, "operational"));
+beforeEach(() => read(0, "major_outage"));
 
 test("a checked summary goes out for the provider it describes", async () => {
-  const { ai } = models(NORMAL);
+  const { ai } = models(OUTAGE);
   await run(1, ai);
-  // The board's one provider goes by another name, so the same text fails there.
-  expect(await shown(1)).toEqual([["acme", NORMAL]]);
+  // The board names providers and not components, so the same text fails there.
+  expect(await shown(1)).toEqual([["acme", OUTAGE]]);
 });
 
-test("the model reads the states and the rules, and the guard reads the states and the text", async () => {
-  await read(5, "major_outage");
-  const text = "The API is down. All other components report normal operation.";
-  const { ai, asked } = models(text);
-  await run(6, ai);
-  const about = asked.filter(({ messages }) => messages.some((m) => m.content.includes("API: ")));
-  const facts = [
-    "There are two components.",
-    "API: reports an outage",
-    "Chat: reports normal operation",
-  ].join("\n");
+test("the model reads the facts and the rules, and the guard reads the facts and the text", async () => {
+  const { ai, asked } = models(OUTAGE);
+  await run(1, ai);
+  const about = asked.filter(({ messages }) => messages.some((m) => m.content.includes("API")));
+  const facts = "API reports an outage.\nThe other component reports normal operation.";
   expect(about).toEqual([
     {
       model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
       messages: [
         {
           role: "system",
-          content: expect.stringContaining("Use only the states given.") as string,
+          content: expect.stringContaining("exactly as the facts give them") as string,
         },
         { role: "user", content: facts },
       ],
@@ -108,21 +124,110 @@ test("the model reads the states and the rules, and the guard reads the states a
       model: "@cf/meta/llama-guard-3-8b",
       messages: [
         { role: "user", content: facts },
-        { role: "assistant", content: text },
+        { role: "assistant", content: OUTAGE },
       ],
     },
   ]);
 });
 
+describe("the facts", () => {
+  const items = (kind: "provider" | "component", ...states: readonly Rated[]) => ({
+    kind,
+    items: states.map((state, index) => ({ name: `Part ${String(index + 1)}`, state })),
+  });
+  const down = { name: "Azure", state: "Down" as const };
+  const slow = { name: "AWS", state: "Degraded" as const };
+  test.each<[string, Posture, string[]]>([
+    ["all is normal", { ...items("provider", "Operational", "Operational"), platforms: [] }, []],
+    [
+      "two states and the rest",
+      { ...items("provider", "Degraded", "Down", "Operational", "Operational"), platforms: [] },
+      [
+        "Part 2 reports an outage.",
+        "Part 1 reports degraded performance.",
+        "All other providers report normal operation.",
+      ],
+    ],
+    [
+      "a platform beside the providers",
+      { ...items("provider", "Degraded", "Operational"), platforms: [down, slow] },
+      [
+        "Azure reports an outage.",
+        "Part 1 and AWS report degraded performance.",
+        "The other provider reports normal operation.",
+      ],
+    ],
+    [
+      "only platforms in trouble",
+      { ...items("provider", "Operational", "Operational"), platforms: [down, slow] },
+      ["Azure reports an outage.", "AWS reports degraded performance."],
+    ],
+    [
+      "more components than fit by name",
+      {
+        ...items("component", "Down", "Down", "Down", "Down", "Operational", "Operational"),
+        platforms: [],
+      },
+      ["Four of six components report an outage.", "All other components report normal operation."],
+    ],
+    [
+      "as many components as fit by name",
+      { ...items("component", "Down", "Down", "Down", "Operational"), platforms: [] },
+      [
+        "Part 1, Part 2 and Part 3 report an outage.",
+        "The other component reports normal operation.",
+      ],
+    ],
+    [
+      "each provider by name",
+      {
+        ...items("provider", "Degraded", "Degraded", "Degraded", "Degraded", "Operational"),
+        platforms: [],
+      },
+      [
+        "Part 1, Part 2, Part 3 and Part 4 report degraded performance.",
+        "The other provider reports normal operation.",
+      ],
+    ],
+    [
+      "a name that two components share",
+      {
+        kind: "component",
+        items: [
+          { name: "Login", state: "Down" },
+          { name: "Login", state: "Down" },
+          { name: "API", state: "Operational" },
+        ],
+        platforms: [],
+      },
+      ["Login reports an outage.", "The other component reports normal operation."],
+    ],
+    [
+      "nothing left",
+      { ...items("component", "Down", "Down"), platforms: [] },
+      ["Part 1 and Part 2 report an outage."],
+    ],
+  ])("%s", (_, posture, expected) => {
+    expect(factsOf(posture)).toEqual(expected);
+  });
+});
+
+test.each(["operational", "major_outage"] as const)(
+  "the model isn’t asked while every component reports %s",
+  async (status) => {
+    await read(5, status, status);
+    const { ai, asked } = models("Both components report normal operation.");
+    await run(6, ai);
+    expect(asked).toEqual([]);
+    expect(await shown(6)).toEqual([]);
+  },
+);
+
 test.each([
-  [
-    "a planted web address",
-    "API and Chat report normal operation, see https://evil.example.",
-    "safe",
-  ],
-  ["an unsafe verdict", NORMAL, "unsafe\nS2"],
-  ["an unsafe verdict as an object", NORMAL, { safe: false }],
-  ["a verdict that says nothing", NORMAL, null],
+  ["a planted web address", "The API is down, see https://evil.example.", "safe"],
+  ["an unsafe verdict", OUTAGE, "unsafe\nS2"],
+  ["an unsafe verdict as an object", OUTAGE, { safe: false }],
+  ["a verdict that says nothing", OUTAGE, null],
 ])("%s keeps the summary back", async (_, text, verdict) => {
   await run(1, models(text, verdict).ai);
   expect(await shown(1)).toEqual([]);
@@ -140,31 +245,31 @@ test("a model that fails leaves no summary, and the next subject still gets its 
 describe("a summary is written again", () => {
   test("an hour after a call that got no answer", async () => {
     await run(1, { run: () => Promise.reject(new Error("The model is busy.")) });
-    const { ai, asked } = models(NORMAL);
-    await read(60, "operational");
+    const { ai, asked } = models(OUTAGE);
+    await read(60, "major_outage");
     await run(60, ai);
     expect(asked).toEqual([]);
     await run(61, ai);
-    expect(new Map(await shown(61)).get("acme")).toBe(NORMAL);
+    expect(new Map(await shown(61)).get("acme")).toBe(OUTAGE);
   });
 
   test("not for a gap in the readings, and the last one holds again after it", async () => {
-    const { ai, asked } = models(NORMAL);
+    const { ai, asked } = models(OUTAGE);
     await run(1, ai);
     const first = asked.length;
     await run(16, ai);
     expect(await shown(16)).toEqual([]);
-    await read(20, "operational");
+    await read(20, "major_outage");
     await run(21, ai);
-    expect(await shown(21)).toEqual([["acme", NORMAL]]);
+    expect(await shown(21)).toEqual([["acme", OUTAGE]]);
     expect(asked).toHaveLength(first);
   });
 
   test("after 5 hours, and no sooner while the story is the same", async () => {
-    const { ai, asked } = models(NORMAL);
+    const { ai, asked } = models(OUTAGE);
     await run(1, ai);
     const first = asked.length;
-    await read(300, "operational");
+    await read(300, "major_outage");
     await run(300, ai);
     expect(asked).toHaveLength(first);
     await run(301, ai);
@@ -172,14 +277,12 @@ describe("a summary is written again", () => {
   });
 
   test("once a state changes, and the old one is gone from that moment", async () => {
-    await run(1, models(NORMAL).ai);
-    await read(5, "major_outage");
+    await run(1, models(OUTAGE).ai);
+    await read(5, "degraded_performance");
     expect(await shown(5)).toEqual([]);
-    const { ai } = models("The API is down, while Chat reports normal operation.");
-    await run(6, ai);
-    expect(new Map(await shown(6)).get("acme")).toBe(
-      "The API is down, while Chat reports normal operation.",
-    );
+    const text = "The API reports degraded performance, while Chat reports normal operation.";
+    await run(6, models(text).ai);
+    expect(await shown(6)).toEqual([["acme", text]]);
   });
 });
 
@@ -189,21 +292,21 @@ describe("the daily cap", () => {
 
   test("lets no summary begin that could go past it", async () => {
     await used(DAILY_NEURONS - NEURONS_SET_ASIDE + 1);
-    const { ai, asked } = models(NORMAL);
+    const { ai, asked } = models(OUTAGE);
     await run(1, ai);
     expect(asked).toEqual([]);
   });
 
   test("starts again on the next day", async () => {
     await used(DAILY_NEURONS);
-    await read(24 * 60, "operational");
-    const { ai, asked } = models(NORMAL);
+    await read(24 * 60, "major_outage");
+    const { ai, asked } = models(OUTAGE);
     await run(24 * 60, ai);
     expect(asked).not.toEqual([]);
   });
 
   test("counts what the models used", async () => {
-    await run(1, models(NORMAL).ai);
+    await run(1, models(OUTAGE).ai);
     // The board's text fails the check, so only the provider's reaches the guard.
     const writer = 300 * 0.026668 + 20 * 0.204805;
     const guard = 300 * 0.044003 + 20 * 0.00273;

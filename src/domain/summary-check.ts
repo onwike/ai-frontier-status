@@ -20,7 +20,7 @@ type Subject =
   | { name: string }
   /** So many out of a total. */
   | { count: number; total: number }
-  /** Every one that the text doesn't name, with their number when the text gives it. */
+  /** Every one that the text neither names nor counts, with their number when the text gives it. */
   | { others: number | null };
 
 interface Claim {
@@ -40,8 +40,12 @@ export function objection(text: string, posture: Posture): string | null {
 
   const { items, platforms } = posture;
   const told = claims.flatMap(({ subjects, state }) => subjects.map((s) => ({ ...s, state })));
-  const names = new Set(told.flatMap((claim) => ("name" in claim ? [claim.name] : [])));
+  const said = told.flatMap((claim) => ("name" in claim ? [claim.name] : []));
+  const names = new Set(said);
+  if (names.size < said.length) return "a name that comes twice";
   const unnamed = items.filter(({ name }) => !names.has(name));
+  const counted = new Set(told.flatMap((claim) => ("count" in claim ? [claim.state] : [])));
+  const others = unnamed.filter(({ state }) => !counted.has(state));
   const withState = (state: Rated) => items.filter((item) => item.state === state).length;
   const holds = ({ subjects, state }: Claim): boolean =>
     subjects.every((subject) => {
@@ -50,9 +54,9 @@ export function objection(text: string, posture: Posture): string | null {
         return meant.every((item) => item.state === state);
       }
       if ("others" in subject) {
-        const { others } = subject;
-        const right = others === null ? unnamed.length > 0 : others === unnamed.length;
-        return right && unnamed.every((item) => item.state === state);
+        const right =
+          subject.others === null ? others.length > 0 : subject.others === others.length;
+        return right && others.every((item) => item.state === state);
       }
       // The number covers everything in that state, so no other subject can stand beside it.
       const { count, total } = subject;
@@ -60,11 +64,9 @@ export function objection(text: string, posture: Posture): string | null {
     });
   if (!claims.every(holds)) return "a claim that the board doesn't hold";
 
-  const counted = (state: Rated) =>
-    withState(state) > MOST_NAMES &&
-    told.some((claim) => "count" in claim && claim.state === state);
+  const enough = (state: Rated) => counted.has(state) && withState(state) > MOST_NAMES;
   const missing =
-    unnamed.some(({ state }) => state !== "Operational" && !counted(state)) ||
+    unnamed.some(({ state }) => state !== "Operational" && !enough(state)) ||
     platforms.some(({ name }) => !names.has(name));
   return missing ? "something in trouble is missing" : null;
 }
