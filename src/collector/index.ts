@@ -1,3 +1,9 @@
+import { SEED_CATALOG } from "../seed-catalog.ts";
+import { sendDigests } from "./digest.ts";
+import { poll } from "./poll.ts";
+import { POLL_CRON, WATCHDOG_CRON } from "./schedule.ts";
+import { watch } from "./watchdog.ts";
+
 export interface Env {
   DB: D1Database;
   RESEND_API_KEY: string;
@@ -6,7 +12,26 @@ export interface Env {
   PING_URL: string;
 }
 
-const scheduled: (controller: ScheduledController, env: Env) => Promise<void> = () =>
-  Promise.resolve();
+export default {
+  async scheduled({ cron, scheduledTime }, env) {
+    const now = () => new Date();
+    const send = (url: string, init?: RequestInit) => fetch(url, init);
+    if (cron === POLL_CRON) {
+      await poll(env.DB, SEED_CATALOG, new Date(scheduledTime), { fetch: send, now });
+      return;
+    }
+    if (cron !== WATCHDOG_CRON) throw new Error(`No job runs on ${cron}.`);
+    const running = await watch(env.DB, SEED_CATALOG, now());
+    const mail = { fetch: send, apiKey: env.RESEND_API_KEY, recipient: env.ALARM_RECIPIENT };
+    const jobs = [sendDigests(env.DB, mail, now()), ...(running ? [ping(env.PING_URL)] : [])];
+    // Both jobs run to the end before a failure of either one fails the run.
+    const results = await Promise.allSettled(jobs);
+    for (const result of results) if (result.status === "rejected") throw result.reason;
+  },
+} satisfies ExportedHandler<Env>;
 
-export default { scheduled } satisfies ExportedHandler<Env>;
+async function ping(url: string): Promise<void> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  await response.body?.cancel();
+  if (!response.ok) throw new Error(`The outside check answered HTTP ${String(response.status)}.`);
+}
