@@ -23,7 +23,7 @@ export async function expireRows(db: D1Database, now: Date): Promise<void> {
          AND day NOT IN (SELECT digest FROM alarms WHERE digest IS NOT NULL)`,
       )
       .bind(record),
-    ...["sends", "neurons", "costs"].map((table) =>
+    ...["sends", "neurons", "costs", "bill_days"].map((table) =>
       db.prepare(`DELETE FROM ${table} WHERE day < ?`).bind(record.slice(0, 10)),
     ),
   ]);

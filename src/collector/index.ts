@@ -1,10 +1,18 @@
 import { SEED_CATALOG } from "../seed-catalog.ts";
+import { readBills, type BillSecrets } from "./bills.ts";
 import { sendDigest } from "./digest.ts";
 import { publishEngineering } from "./engineering.ts";
 import type { GatherOptions } from "./gather.ts";
 import { finishJob, type Job } from "./jobs.ts";
 import { poll } from "./poll.ts";
-import { DAILY_CRON, POLL_CRON, PROBE_CRON, SUMMARY_CRON, WATCHDOG_CRON } from "./schedule.ts";
+import {
+  BILLS_CRON,
+  DAILY_CRON,
+  POLL_CRON,
+  PROBE_CRON,
+  SUMMARY_CRON,
+  WATCHDOG_CRON,
+} from "./schedule.ts";
 import { probeAll } from "./probe.ts";
 import { publish } from "./publish.ts";
 import { expireRows } from "./retention.ts";
@@ -12,7 +20,7 @@ import { expireSnapshots } from "./snapshots.ts";
 import { summarize, type Models } from "./summarize.ts";
 import { watch } from "./watchdog.ts";
 
-export interface Env {
+export interface Env extends BillSecrets {
   DB: D1Database;
   SNAPSHOTS: R2Bucket;
   /** Holds the entries that the public site reads. */
@@ -51,6 +59,7 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
     "summaries",
     published(({ DB, AI }, _, { now }) => summarize(DB, AI, SEED_CATALOG, now())),
   ],
+  [BILLS_CRON]: ["bills", (env, _, options) => readBills(env.DB, env, options)],
   [DAILY_CRON]: [
     "clean-up",
     async ({ DB, SNAPSHOTS }, _, { now }) => {

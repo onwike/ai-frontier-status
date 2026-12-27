@@ -1,4 +1,11 @@
-import { ceilingFor, limitFrom, mayRun, monthOf, type Activity } from "../domain/spending.ts";
+import {
+  ceilingFor,
+  isCurrent,
+  limitFrom,
+  mayRun,
+  monthOf,
+  type Activity,
+} from "../domain/spending.ts";
 import { settingsIn } from "./settings.ts";
 
 /** The money set aside for one call. */
@@ -20,13 +27,13 @@ export async function setAside(
 ): Promise<Held | null> {
   const month = monthOf(at);
   const limit = limitFrom((await settingsIn(db))["monthly-limit"]);
-  if (!mayRun(activity, { limit, spent: await spentSince(db, month) })) return null;
+  if (!mayRun(activity, { limit, spent: await spentSince(db, month, at) })) return null;
   const held = { source, day: at.toISOString().slice(0, 10), nanos: activity.highestCost };
   const { meta } = await db
     .prepare(
       `INSERT INTO costs (day, source, nanos, tokens)
        SELECT ?1, ?2, ?3, 0
-       WHERE ?4 IS NULL OR (SELECT coalesce(sum(nanos), 0) FROM costs WHERE day >= ?5) <= ?4
+       WHERE ?4 IS NULL OR (SELECT coalesce(sum(nanos), 0) FROM spending WHERE day >= ?5) <= ?4
        ON CONFLICT (day, source) DO UPDATE SET nanos = nanos + excluded.nanos`,
     )
     .bind(
@@ -52,9 +59,14 @@ export const settle = (
     )
     .bind(held.nanos, cost.nanos, cost.tokens, held.day, held.source);
 
-async function spentSince(db: D1Database, month: string): Promise<number> {
+/** What the month has cost so far, or null while a bill isn't current. */
+async function spentSince(db: D1Database, month: string, now: Date): Promise<number | null> {
+  const { results: bills } = await db
+    .prepare("SELECT as_of AS asOf FROM bills")
+    .all<{ asOf: string | null }>();
+  if (!bills.every(({ asOf }) => isCurrent(asOf, now))) return null;
   const spent = await db
-    .prepare("SELECT sum(nanos) AS spent FROM costs WHERE day >= ?")
+    .prepare("SELECT sum(nanos) AS spent FROM spending WHERE day >= ?")
     .bind(month)
     .first<number>("spent");
   return spent ?? 0;

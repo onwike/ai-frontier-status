@@ -38,6 +38,13 @@ export function text(value: unknown, place: string): string {
   return value;
 }
 
+export function number(value: unknown, place: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new ShapeError(`${place} isn't a number.`);
+  }
+  return value;
+}
+
 /** Reads a moment in any common notation and gives it as UTC text. */
 export function time(value: unknown, place: string): string {
   const at = new Date(text(value, place));
