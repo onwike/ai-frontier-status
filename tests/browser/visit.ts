@@ -49,7 +49,11 @@ export async function openPages(
   const folder = await mkdtemp(join(tmpdir(), "site-"));
   await build(folder);
   const server = await serve(folder);
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await chromium.launch({
+    channel: "chrome",
+    // Chrome keeps a page that the reader leaves, and so does this one.
+    ignoreDefaultArgs: ["--disable-back-forward-cache"],
+  });
   return {
     folder,
     url: server.url,
