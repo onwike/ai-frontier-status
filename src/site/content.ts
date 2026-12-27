@@ -1,4 +1,5 @@
 import { BOARD_KEY, noData, type PageData } from "../pages/data.ts";
+import { ENGINEERING_KEY, type EngineeringData } from "../pages/engineering-data.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 
 /** The entry with the site's settings, such as {"look": "chart"}. */
@@ -14,6 +15,23 @@ export async function readData(pages: KVNamespace, now: Date): Promise<PageData>
     console.error("The page data can't be read.", error);
   }
   return noData(SEED_CATALOG, now);
+}
+
+/** What the board records about itself, or null while there's nothing to read. */
+export async function readEngineering(pages: KVNamespace): Promise<EngineeringData | null> {
+  try {
+    return await pages.get<EngineeringData>(ENGINEERING_KEY, "json");
+  } catch (error) {
+    console.error("The board's records can't be read.", error);
+    return null;
+  }
+}
+
+/** What stands at an address such as /engineering/runs.json, or undefined for any other. */
+export async function readRecord(pages: KVNamespace, path: string): Promise<unknown> {
+  const name = /^\/engineering\/([a-z]+)\.json$/.exec(path)?.[1];
+  if (name === undefined) return undefined;
+  return new Map(Object.entries((await readEngineering(pages)) ?? {})).get(name);
 }
 
 /** The name of the look that the settings choose, if the site has it. */

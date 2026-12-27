@@ -6,9 +6,9 @@ import { frameOf, type Owner, type Version } from "../pages/frame.ts";
 import { currentPath } from "../pages/moved.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readAssets } from "./assets.ts";
-import { readData, readLook } from "./content.ts";
+import { readData, readLook, readRecord } from "./content.ts";
 import { fileAt } from "./files.ts";
-import { HEADERS } from "./headers.ts";
+import { FILE_HEADERS, HEADERS } from "./headers.ts";
 import { pageAt } from "./pages.ts";
 import { readerOf } from "./reader.ts";
 
@@ -36,6 +36,11 @@ export default {
       return new Response(null, { status: 308, headers: { ...HEADERS, Location: url.href } });
     }
     const reader = readerOf(request);
+    const record = await readRecord(env.PAGES, url.pathname);
+    if (record !== undefined) {
+      const headers = { ...FILE_HEADERS, "Content-Type": "application/json" };
+      return new Response(JSON.stringify(record, null, 2), { headers });
+    }
     const [data, live, assets] = await Promise.all([
       readData(env.PAGES, reader.now),
       readLook(env.PAGES, LOOKS, DEFAULTS.look),

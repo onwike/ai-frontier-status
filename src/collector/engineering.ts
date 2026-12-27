@@ -16,11 +16,12 @@ import {
 } from "../pages/engineering-data.ts";
 import { median } from "../pages/figures.ts";
 import { accuracyOf } from "./accuracy.ts";
+import { lastRuns } from "./runs.ts";
 
 const MINUTE_MS = 60_000;
 const WINDOW_MS = WINDOW_DAYS * 24 * 60 * MINUTE_MS;
 
-/** Writes the board's records about itself into their entry. The figures change once an hour. */
+/** Writes the board's records about itself into their entry. The figures of 30 days change once an hour. */
 export async function publishEngineering(
   db: D1Database,
   pages: KVNamespace,
@@ -28,10 +29,11 @@ export async function publishEngineering(
   now: Date,
 ): Promise<void> {
   const last = await pages.get<EngineeringData>(ENGINEERING_KEY, "json");
-  if (last !== null && hourOf(last.reliability.computedAt) === hourOf(now.toISOString())) return;
+  const recent = last !== null && hourOf(last.reliability.computedAt) === hourOf(now.toISOString());
   const data: EngineeringData = {
-    reliability: await reliabilityOf(db, now),
-    accuracy: await accuracyOf(db, catalog, now),
+    reliability: recent ? last.reliability : await reliabilityOf(db, now),
+    accuracy: recent ? last.accuracy : await accuracyOf(db, catalog, now),
+    runs: await lastRuns(db, catalog, now),
   };
   await pages.put(ENGINEERING_KEY, JSON.stringify(data));
 }

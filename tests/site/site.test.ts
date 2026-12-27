@@ -1,11 +1,13 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BOARD_KEY } from "../../src/pages/data.ts";
+import { ENGINEERING_KEY } from "../../src/pages/engineering-data.ts";
 import { pathsOf } from "../../src/pages/paths.ts";
 import { SETTINGS_KEY } from "../../src/site/content.ts";
 import * as entry from "../../src/site/index.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.site.jsonc?raw";
+import { records } from "../pages/records.ts";
 import { READER, sample } from "../pages/sample.ts";
 
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
@@ -137,6 +139,33 @@ describe("the other pages", () => {
       308,
       "https://status.example.com/openai?range=7d",
     ]);
+  });
+});
+
+describe("the board's records about itself", () => {
+  test("stand at an address each, as the collector wrote them", async () => {
+    await PAGES.put(ENGINEERING_KEY, JSON.stringify(records()));
+    for (const [part, record] of Object.entries(records())) {
+      const response = await visit(`/engineering/${part}.json`);
+      expect(Object.fromEntries(response.headers)).toMatchObject({
+        "content-type": "application/json",
+        "x-content-type-options": "nosniff",
+        "cache-control": "public, max-age=60",
+      });
+      expect(await response.json()).toEqual(record);
+    }
+  });
+
+  test("are missing while the collector hasn't run or under another name", async () => {
+    vi.spyOn(console, "error").mockReturnValue();
+    const statusOf = async (part: string) => (await visit(`/engineering/${part}.json`)).status;
+    await PAGES.delete(ENGINEERING_KEY);
+    expect(await statusOf("runs")).toBe(404);
+    await PAGES.put(ENGINEERING_KEY, "{");
+    expect(await statusOf("runs")).toBe(404);
+    await PAGES.put(ENGINEERING_KEY, JSON.stringify(records()));
+    expect(await statusOf("constructor")).toBe(404);
+    expect(await statusOf("runs")).toBe(200);
   });
 });
 

@@ -88,4 +88,5 @@ async function runWatchdog(
   const response = await fetch(PING_URL, { signal: AbortSignal.timeout(10_000) });
   await response.body?.cancel();
   if (!response.ok) throw new Error(`The outside check answered HTTP ${String(response.status)}.`);
+  await finishJob(DB, "ping", now());
 }
