@@ -51,13 +51,14 @@ test("the record measures finished hours, and after them the single readings", (
   expect(record({ from: at(-40 * 24), to: at(-32 * 24) }).known).toBe(0);
 });
 
-test("an hour that a stretch cuts counts with its share", () => {
-  const data = sample({ trouble: { "openai/api": ["Degraded", at(9, 40)] } });
-  expect(recordOf(data, "openai")({ from: at(9, 30), to: at(11) })).toEqual({
-    normal: minutes(20),
+test("the record leaves out a finished hour that a stretch cuts", () => {
+  const record = recordOf(sample({ trouble: { "openai/api": ["Degraded", at(9, 40)] } }), "openai");
+  expect(record({ from: at(8, 30), to: at(10, 30) })).toEqual({
+    normal: minutes(40),
     down: 0,
-    known: minutes(90),
+    known: minutes(60),
   });
+  expect(record({ from: at(9, 30), to: at(10, 30) }).known).toBe(0);
 });
 
 test("a share below 1 never reads 100.00%", () => {

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { noData, type PageData } from "../../src/pages/data.ts";
 import { incidentsOf } from "../../src/pages/incidents.ts";
 import { lastDays, monthOf } from "../../src/pages/month.ts";
@@ -8,6 +8,8 @@ import { at, READER, sample } from "./sample.ts";
 
 type Incident = PageData["incidents"][number];
 const NEW_YORK = "America/New_York";
+/** Midnight cuts an hour of the record here. */
+const KOLKATA = "Asia/Kolkata";
 const HOUR = 3_600_000;
 const incident = (
   openedAt: string,
@@ -103,37 +105,74 @@ test("a record that began today or ended yesterday speaks for no other day", () 
   ]);
 });
 
-test.each([
-  ["before", at(-29 * 24 - 1), "100.00%", "No incidents in 30 days.", 0],
-  ["after", at(-29 * 24), "99.85%", "Incident on Nov 18.", 1],
-])(
-  "an hour of trouble right %s the first midnight is the same to the figure, the line and the list",
-  (_, from, availability, text, entries) => {
-    const to = new Date(from.getTime() + HOUR);
-    const trouble = { ...calm(from, to), normal: 0 };
-    const data = sample({
-      more: {
-        hours: { openai: [calm(at(-31 * 24), from), trouble, calm(to, at(13))] },
-        incidents: [incident(from.toISOString(), to.toISOString())],
-      },
+test("where midnight cuts an hour, a record that began in it leaves the day before blank", () => {
+  // The first reading came at 12:05 AM on December 17.
+  const began = { ...calm(at(-11), at(-10)), normal: 25 * 60_000, known: 25 * 60_000 };
+  const hours = { openai: [began, calm(at(-10), at(13))] };
+  const young = month([], { ...READER, zone: KOLKATA }, { hours });
+  expect([letters(young), young.text]).toEqual([
+    `${"-".repeat(28)}OO`,
+    "No incidents since Dec 17.",
+  ]);
+});
+
+describe("trouble around midnight is the same to the figure, the line and the list", () => {
+  const calmly = ["100.00%", "No incidents in 30 days.", 0] as const;
+  test.each([
+    [NEW_YORK, "11 PM to 12 AM", at(-29 * 24 - 1), at(-29 * 24), ...calmly],
+    [NEW_YORK, "12 to 1 AM", at(-29 * 24), at(-29 * 24 + 1), "99.85%", "Incident on Nov 18.", 1],
+    [KOLKATA, "11:30 PM to 12 AM", at(-28 * 24 - 11), at(-28 * 24 - 11, 30), ...calmly],
+    [KOLKATA, "12 to 12:30 AM", at(-28 * 24 - 11, 30), at(-28 * 24 - 10), ...calmly],
+    [
+      KOLKATA,
+      "12:15 to 12:45 AM",
+      at(-28 * 24 - 11, 45),
+      at(-28 * 24 - 10, 15),
+      "99.96%",
+      "Incident on Nov 19.",
+      1,
+    ],
+    [
+      KOLKATA,
+      "12 to 12:30 AM a day later",
+      at(-27 * 24 - 11, 30),
+      at(-27 * 24 - 10),
+      "99.92%",
+      "Incident on Nov 20.",
+      1,
+    ],
+  ])("in %s from %s", (zone, _, from, to, availability, text, entries) => {
+    const hours = Array.from({ length: 31 * 24 }, (__, hour) => {
+      const start = at(hour - 30 * 24 - 11);
+      const end = new Date(start.getTime() + HOUR);
+      const trouble =
+        Math.min(end.getTime(), to.getTime()) - Math.max(start.getTime(), from.getTime());
+      return { ...calm(start, end), normal: HOUR - Math.max(0, trouble) };
     });
-    expect(monthOf(data, "openai", data.incidents, READER)).toMatchObject({ availability, text });
-    const list = incidentsOf(data, [{ reference: "openai", name: "OpenAI" }], READER);
+    const incidents = [incident(from.toISOString(), to.toISOString())];
+    const data = sample({ more: { hours: { openai: hours }, incidents } });
+    const reader = { ...READER, zone };
+    expect(monthOf(data, "openai", incidents, reader)).toMatchObject({ availability, text });
+    const list = incidentsOf(data, [{ reference: "openai", name: "OpenAI" }], reader);
     expect(list).toHaveLength(entries);
-  },
-);
+  });
+});
 
 test.each([
-  ["America/Havana", new Date("2026-11-10T17:00:00.000Z")],
-  ["Atlantic/Azores", new Date("2026-11-11T00:40:00.000Z")],
-  ["Asia/Kathmandu", READER.now],
-])("in %s each date fills one day from midnight to midnight", (zone, now) => {
-  const days = lastDays({ now, zone });
-  const starts = days.map(({ from }) => dateAndTimeOf(from, { now, zone }));
-  expect(new Set(starts).size).toBe(30);
-  expect(starts.filter((start) => !start.endsWith(", 12:00 AM"))).toEqual([]);
-  expect(days.map(({ to }) => to)).toEqual([...days.slice(1).map(({ from }) => from), now]);
-});
+  ["America/Havana", new Date("2026-11-10T17:00:00.000Z"), "Oct 12, 12:00 AM"],
+  ["Atlantic/Azores", new Date("2026-11-11T00:40:00.000Z"), "Oct 12, 12:00 AM"],
+  ["Asia/Kathmandu", READER.now, "Nov 19, 12:45 AM"],
+])(
+  "in %s each date fills one day, and the first one begins with a full hour",
+  (zone, now, begin) => {
+    const days = lastDays({ now, zone });
+    const [first, ...starts] = days.map(({ from }) => dateAndTimeOf(from, { now, zone }));
+    expect(first).toBe(begin);
+    expect(new Set(starts).size).toBe(29);
+    expect(starts.filter((start) => !start.endsWith(", 12:00 AM"))).toEqual([]);
+    expect(days.map(({ to }) => to)).toEqual([...days.slice(1).map(({ from }) => from), now]);
+  },
+);
 
 test.each([
   ["forward", new Date("2026-03-20T16:00:00.000Z"), "2026-03-09T04:30:00.000Z", "Mar 9"],
