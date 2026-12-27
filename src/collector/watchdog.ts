@@ -3,6 +3,7 @@ import { isFresh } from "../domain/freshness.ts";
 import type { Polls } from "../domain/official.ts";
 import { feedsOf } from "./gather.ts";
 import { overdueJobs } from "./jobs.ts";
+import { historiesOf, lastReads } from "./notices.ts";
 import { lastReadings } from "./store.ts";
 
 export interface Alarm {
@@ -18,6 +19,8 @@ export interface Asked {
 }
 
 const ASKED_WITHIN_MS = 3_600_000;
+/** What the status pages wrote about their incidents is due once a day, and an hour is left for it. */
+const HISTORY_FRESH_MS = 25 * 3_600_000;
 
 /** What is wrong with the sources, given the last finished poll and when each feed was asked. */
 export function sourceAlarms(
@@ -65,6 +68,17 @@ function missingComponents(
   return [...new Set(missing)].map((subject) => ({ kind: "missing component", subject }));
 }
 
+async function staleHistories(db: D1Database, catalog: Catalog, now: Date): Promise<Alarm[]> {
+  const reads = await lastReads(db);
+  return historiesOf(catalog).flatMap(({ page, url }) => {
+    const times = reads.get(page);
+    const since = times?.readAt ?? times?.watchedFrom;
+    return since !== undefined && now.getTime() - Date.parse(since) > HISTORY_FRESH_MS
+      ? [{ kind: "stale source", subject: url }]
+      : [];
+  });
+}
+
 /** Raises what is new, clears what is over, and says whether every job runs on time. */
 export async function watch(db: D1Database, catalog: Catalog, now: Date): Promise<boolean> {
   const overdue = await overdueJobs(db, now);
@@ -73,7 +87,16 @@ export async function watch(db: D1Database, catalog: Catalog, now: Date): Promis
   const found = [
     ...overdue.map((subject): Alarm => ({ kind: "overdue job", subject })),
     ...(polling
-      ? sourceAlarms(catalog, lastPoll, await askedFeeds(db, now), await lastReadings(db), now)
+      ? [
+          ...sourceAlarms(
+            catalog,
+            lastPoll,
+            await askedFeeds(db, now),
+            await lastReadings(db),
+            now,
+          ),
+          ...(await staleHistories(db, catalog, now)),
+        ]
       : []),
   ];
   const at = now.toISOString();

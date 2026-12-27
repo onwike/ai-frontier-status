@@ -23,15 +23,21 @@ function openIncident(incident: Fields, place: string): ComponentState[] {
   const update = `${place}.most_recent_update`;
   const { status } = record(incident.most_recent_update, update);
   const state = translate(status, STATES, `${update}.status`);
+  return componentsIn(incident, place, ["currently_affected_locations"]).map((id) => [id, state]);
+}
+
+/** The ids that an incident counts under, with the locations from the given lists. */
+export function componentsIn(incident: Fields, place: string, lists: readonly string[]): string[] {
   const products = ids(incident.affected_products, `${place}.affected_products`);
-  const named = ids(incident.currently_affected_locations, `${place}.currently_affected_locations`);
+  const named = lists.flatMap((list) => ids(incident[list], `${place}.${list}`));
   const locations = named.length > 0 ? named : ["global"];
   if (named.length > 0 && named.every((location) => location === "global")) {
     locations.push("everywhere");
   }
-  return products
-    .flatMap((product) => [product, ...locations.map((location) => `${product}/${location}`)])
-    .map((id) => [id, state]);
+  return products.flatMap((product) => [
+    product,
+    ...locations.map((location) => `${product}/${location}`),
+  ]);
 }
 
 function ids(value: unknown, place: string): string[] {

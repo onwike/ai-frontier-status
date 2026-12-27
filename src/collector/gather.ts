@@ -8,11 +8,14 @@ export interface Feed {
   format: FeedFormat;
 }
 
-/** What one poll got from one feed. Only a reading that its reader accepts counts as gathered. */
-export type Gather = { url: string; at: Date; /** The answer as it came. */ body?: string } & (
-  | { outcome: "read"; reading: FeedReading }
+/** What an address answered. Only a reading that its reader accepts counts as read. */
+type Answer<T> = { url: string; at: Date; /** The answer as it came. */ body?: string } & (
+  | { outcome: "read"; reading: T }
   | { outcome: "timeout" | "unreachable" | "refused" | "malformed"; detail: string }
 );
+
+/** What one poll got from one feed. */
+export type Gather = Answer<FeedReading>;
 
 export interface GatherOptions {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
@@ -35,7 +38,7 @@ export function feedsOf({ pages }: Catalog): Feed[] {
 
 /** Reads every feed and returns one entry for each, in the order given. */
 export const gatherAll = (feeds: readonly Feed[], options: GatherOptions): Promise<Gather[]> =>
-  inTurn(feeds, AT_ONCE, (feed) => gather(feed, options));
+  inTurn(feeds, AT_ONCE, ({ url, format }) => ask(url, FEED_READERS[format], options));
 
 /** Works through a list, never on more than `atOnce` entries at a time, and keeps its order. */
 export async function inTurn<T, R>(
@@ -52,10 +55,12 @@ export async function inTurn<T, R>(
   return results;
 }
 
-async function gather(
-  { url, format }: Feed,
+/** Asks one address and reads what it answers. */
+export async function ask<T>(
+  url: string,
+  read: (body: string) => T,
   { fetch, now, timeoutMs = TIMEOUT_MS }: GatherOptions,
-): Promise<Gather> {
+): Promise<Answer<T>> {
   const signal = AbortSignal.timeout(timeoutMs);
   let body = "";
   try {
@@ -70,7 +75,7 @@ async function gather(
         body,
       };
     }
-    return { url, at: now(), outcome: "read", reading: FEED_READERS[format](body), body };
+    return { url, at: now(), outcome: "read", reading: read(body), body };
   } catch (error) {
     if (error instanceof ShapeError) {
       return { url, at: now(), outcome: "malformed", detail: error.message, body };

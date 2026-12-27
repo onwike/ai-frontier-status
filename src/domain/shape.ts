@@ -38,6 +38,13 @@ export function text(value: unknown, place: string): string {
   return value;
 }
 
+/** Reads a moment in any common notation and gives it as UTC text. */
+export function time(value: unknown, place: string): string {
+  const at = new Date(text(value, place));
+  if (Number.isNaN(at.getTime())) throw new ShapeError(`${place} isn't a time.`);
+  return at.toISOString();
+}
+
 /** Translates a word from a fixed vocabulary. A word outside it is an error. */
 export function translate<T>(
   value: unknown,

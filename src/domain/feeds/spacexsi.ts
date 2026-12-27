@@ -1,7 +1,7 @@
 import { ShapeError, translate } from "../shape.ts";
 import type { ReportedState } from "../state.ts";
 import { currentEvents, type ComponentState, type FeedReader } from "./reading.ts";
-import { rssItems } from "./rss.ts";
+import { rssItems, type RssItem } from "./rss.ts";
 
 const SEVERITIES: Readonly<Record<string, ReportedState>> = {
   info: "Degraded",
@@ -17,10 +17,18 @@ export const readSpaceXsi: FeedReader = (body) =>
   currentEvents(
     rssItems(body).flatMap((item, index): ComponentState[] => {
       const place = `item[${String(index)}]`;
-      const [severity, phase] = item.all("category");
-      if (!translate(phase, { active: true, resolved: false }, `${place}.category[1]`)) return [];
-      const component = /^https:\/\/[^/]+\/([^/]+)\/[^/]+$/.exec(item.one("link"))?.[1];
-      if (component === undefined) throw new ShapeError(`${place}.link names no component.`);
-      return [[component, translate(severity, SEVERITIES, `${place}.category[0]`)]];
+      if (isOver(item, place)) return [];
+      const [severity] = item.all("category");
+      return [[componentOf(item, place), translate(severity, SEVERITIES, `${place}.category[0]`)]];
     }),
   );
+
+export const isOver = (item: RssItem, place: string): boolean =>
+  translate(item.all("category")[1], { active: false, resolved: true }, `${place}.category[1]`);
+
+/** The component that the link of an item names. */
+export function componentOf(item: RssItem, place: string): string {
+  const component = /^https:\/\/[^/]+\/([^/]+)\/[^/]+$/.exec(item.one("link"))?.[1];
+  if (component === undefined) throw new ShapeError(`${place}.link names no component.`);
+  return component;
+}

@@ -1,7 +1,9 @@
 import type { Measured } from "../domain/availability.ts";
 import type { Catalog } from "../domain/catalog.ts";
+import { componentsBehind, noticesOn } from "../domain/notices.ts";
 import type { State } from "../domain/state.ts";
 import { BOARD_KEY, LETTERS, SLOT_MS, type PageData, type Stretch } from "../pages/data.ts";
+import { lastNotices } from "./notices.ts";
 import { latestProbes } from "./probe.ts";
 import { lastReadings } from "./store.ts";
 
@@ -35,8 +37,7 @@ export async function pageData(db: D1Database, catalog: Catalog, now: Date): Pro
     hours: await sums(db, "hours", providers, daysBefore(now, 30)),
     days: await sums(db, "days", providers, dayBefore(now, 364)),
     months: await lastMonths(db, references, now),
-    incidents: await lastIncidents(db, now),
-    notices: {},
+    ...(await lastIncidents(db, catalog, now)),
     ended: await lastEnds(db),
   };
 }
@@ -204,7 +205,12 @@ async function lastMonths(
   );
 }
 
-async function lastIncidents(db: D1Database, now: Date): Promise<PageData["incidents"]> {
+/** The incidents, and what the status pages wrote about them. */
+async function lastIncidents(
+  db: D1Database,
+  catalog: Catalog,
+  now: Date,
+): Promise<Pick<PageData, "incidents" | "notices">> {
   const { results } = await db
     .prepare(
       `SELECT reference, opened_at AS openedAt, closed_at AS closedAt, worst FROM incidents
@@ -212,7 +218,19 @@ async function lastIncidents(db: D1Database, now: Date): Promise<PageData["incid
     )
     .bind(daysBefore(now, 31))
     .all<PageData["incidents"][number]>();
-  return results;
+  const all = await lastNotices(db);
+  const components = componentsBehind(catalog);
+  const notices: PageData["notices"] = {};
+  const incidents = results.map((incident) => {
+    const told = noticesOn(incident, components.get(incident.reference) ?? [], all);
+    if (told === null) return incident;
+    const keys = told.notices.map(({ page, id, title, steps }) => {
+      notices[`${page} ${id}`] = { title, steps };
+      return `${page} ${id}`;
+    });
+    return { ...incident, told: { title: told.title, notices: keys } };
+  });
+  return { incidents, notices };
 }
 
 async function lastEnds(db: D1Database): Promise<PageData["ended"]> {

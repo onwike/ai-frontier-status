@@ -72,6 +72,56 @@ main {
 :is(.strip, .meter) rect[class] {
   fill: var(--state);
 }
+/* An incident opens into what its status page wrote */
+.incident :is(.incident-title, .meta) {
+  display: block;
+}
+.incident-title {
+  font-weight: 600;
+}
+.incident summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+}
+.incident summary::-webkit-details-marker {
+  display: none;
+}
+.incident summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border: solid;
+  border-width: 1.6px 1.6px 0 0;
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+.incident [open] summary::after {
+  transform: rotate(135deg);
+}
+.incident h3 {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.steps li + li {
+  margin-top: 8px;
+}
+.steps .mono {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
 .no-issues,
 :root[data-show="issues"] .row.operational {
   display: none;
