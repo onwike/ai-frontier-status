@@ -28,6 +28,9 @@ export function componentsBehind({
   );
 }
 
+/** A notice that names no component is about an incident when both began or ended this close together. */
+const NEAR_MS = 60 * 60_000;
+
 /**
  * Whether a status page wrote about an incident. Null while none of the pages behind it has been read
  * since the incident opened.
@@ -55,11 +58,17 @@ export function noticesOn(
     ({ page, components: named, startedAt, endedAt }) =>
       (closedAt === null || startedAt <= closedAt) &&
       (endedAt === null || endedAt >= openedAt) &&
-      components.some((one) => one.page === page && (named.length === 0 || named.includes(one.id))),
+      components.some(
+        (one) =>
+          one.page === page &&
+          (named.length === 0
+            ? apart(startedAt, openedAt) <= NEAR_MS || apart(endedAt, closedAt) <= NEAR_MS
+            : named.includes(one.id)),
+      ),
   );
-  const distance = ({ startedAt }: PageNotice) =>
-    Math.abs(Date.parse(startedAt) - Date.parse(openedAt));
-  const [nearest] = during.toSorted((a, b) => distance(a) - distance(b));
+  const [nearest] = during.toSorted(
+    (a, b) => apart(a.startedAt, openedAt) - apart(b.startedAt, openedAt),
+  );
   if (nearest === undefined) return null;
   return {
     title: nearest.title,
@@ -68,3 +77,7 @@ export function noticesOn(
       .toSorted((a, b) => a.startedAt.localeCompare(b.startedAt)),
   };
 }
+
+/** The time between two moments. Without one of them it's not a number. */
+const apart = (one: string | null, other: string | null): number =>
+  Math.abs(Date.parse(one ?? "") - Date.parse(other ?? ""));
