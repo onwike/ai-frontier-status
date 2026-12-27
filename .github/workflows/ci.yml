@@ -28,6 +28,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
+      - run: node tools/bin/deploy-check.ts
 
   tests:
     name: Tests
