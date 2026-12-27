@@ -8,6 +8,19 @@
 @import "./engineering.css";
 @import "./contact.css";
 
+/* Times at the width of Instrument Serif, for the time until that is there */
+@font-face {
+  font-family: "Instrument Fallback";
+  src: local("Times New Roman"), local("Liberation Serif");
+  size-adjust: 84%;
+}
+@font-face {
+  font-family: "Instrument Fallback";
+  font-style: italic;
+  src: local("Times New Roman Italic"), local("Liberation Serif Italic");
+  size-adjust: 86%;
+}
+
 /* Colours: day first, then night */
 :root {
   color-scheme: light dark;
@@ -30,7 +43,7 @@
   --veil: rgb(4 6 10 / 0.55);
   --sans: "Geist Variable", system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, Menlo, monospace;
-  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --serif: "Instrument Serif", "Instrument Fallback", serif;
 }
 .operational {
   --state: light-dark(#0a7552, #5be0b3);

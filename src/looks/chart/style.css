@@ -5,6 +5,19 @@
 @import "./engineering.css";
 @import "./contact.css";
 
+/* Arial at the width of Chivo, for the time until Chivo is there */
+@font-face {
+  font-family: "Chivo Fallback";
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 105%;
+}
+@font-face {
+  font-family: "Chivo Fallback";
+  font-weight: 600 900;
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  size-adjust: 102.5%;
+}
+
 /* Colours: day first, then night */
 :root {
   color-scheme: light dark;
@@ -28,7 +41,7 @@
   --accent-high: light-dark(#1c2a82, #cdd6ff);
   --on-accent: light-dark(#fff, #0b1030);
   --veil: light-dark(rgb(10 16 54 / 0.6), rgb(2 4 16 / 0.7));
-  --sans: "Chivo Variable", "Helvetica Neue", Arial, sans-serif;
+  --sans: "Chivo Variable", "Chivo Fallback", sans-serif;
   --mono: "Chivo Mono Variable", ui-monospace, Menlo, monospace;
 }
 .operational {

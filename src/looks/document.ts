@@ -6,6 +6,8 @@ import { CARD } from "./parts/card.ts";
 /** Where a browser finds the parts of a look. */
 export interface Assets {
   style: string;
+  /** The font of the headings, which loads before the browser has read the style. */
+  font: string;
   icon: string;
   script: string;
   /** The pictures for shared links, under the paths of their pages. */
@@ -32,6 +34,7 @@ export const document = (head: Head, assets: Assets, place: Place, body: Html): 
         <meta name="description" content="${head.description}" />
         ${place.path !== "" && links(head, assets, place)}
         <link rel="icon" href="${assets.icon}" type="image/svg+xml" />
+        <link rel="preload" href="${assets.font}" as="font" type="font/woff2" crossorigin />
         <link rel="stylesheet" href="${assets.style}" />
         <script src="${assets.script}"></script>
       </head>
