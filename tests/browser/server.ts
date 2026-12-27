@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { constants, createBrotliCompress } from "node:zlib";
 import type { PageData } from "../../src/pages/data.ts";
+import type { EngineeringData } from "../../src/pages/engineering-data.ts";
 
 const TYPES: Readonly<Record<string, string>> = {
   ".css": "text/css",
@@ -24,6 +25,8 @@ const packs = (sent: Headers, asked: Headers): boolean =>
 /** What the site reads while a test runs. */
 export interface Content {
   data: PageData;
+  /** What the board has recorded about itself. */
+  records?: EngineeringData;
   settings?: unknown;
   /** The time for the Worker, or nothing for the real one. */
   now?: Date;
@@ -53,7 +56,11 @@ export async function serveSite(folder: string, content: Content, port = 0): Pro
   const asset = filesIn(folder);
   const env = {
     PAGES: {
-      get: (key: string) => Promise.resolve(key === "board" ? content.data : content.settings),
+      get: (key: string) =>
+        Promise.resolve(
+          { board: content.data, engineering: content.records, settings: content.settings }[key] ??
+            null,
+        ),
     },
     ASSETS: { fetch: asset },
     ORIGIN: "",

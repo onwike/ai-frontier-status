@@ -1,4 +1,4 @@
-import { all } from "./dom.ts";
+import { all, openOne } from "./dom.ts";
 
 /** The tab that the reader has opened, or null for the one that the page starts with. */
 let chosen: string | null = null;
@@ -10,15 +10,8 @@ export function chooseTab(tab: HTMLElement): void {
 }
 
 export function showTabs(): void {
-  const open =
-    tabs().find(({ id }) => id === chosen) ?? tabs().find(({ dataset }) => "first" in dataset);
-  for (const tab of tabs()) {
-    const isOpen = tab === open;
-    tab.setAttribute("aria-selected", String(isOpen));
-    tab.tabIndex = isOpen ? 0 : -1;
-    const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
-    if (panel !== null) panel.hidden = !isOpen;
-  }
+  openOne(tabs(), chosen, "aria-selected");
+  for (const tab of tabs()) tab.tabIndex = tab.ariaSelected === "true" ? 0 : -1;
 }
 
 /** The arrow keys go round the tabs, and Home and End go to either end. */

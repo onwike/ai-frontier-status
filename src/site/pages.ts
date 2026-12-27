@@ -5,6 +5,8 @@ import { COPY } from "../pages/copy.ts";
 import { dataHandling } from "../pages/data-handling.ts";
 import type { PageData } from "../pages/data.ts";
 import { platformPage, productPage, providerPage, type Detail } from "../pages/detail.ts";
+import type { EngineeringData } from "../pages/engineering-data.ts";
+import { engineeringPage } from "../pages/engineering.ts";
 import type { Address, Owner } from "../pages/frame.ts";
 import { RANGES } from "../pages/history-chart.ts";
 import { liveBoard } from "../pages/live-board.ts";
@@ -24,6 +26,7 @@ export function pageAt(
   data: PageData,
   reader: Reader,
   owner: Owner,
+  records: EngineeringData | null,
 ): Page {
   const parts = pathname.split("/").slice(1);
   const [first = "", second, ...more] = parts;
@@ -38,6 +41,12 @@ export function pageAt(
     const page = providersPage(data, reader);
     const address = { path: pathname, name: COPY.providers.name, description: page.intro };
     return shown(address, (look) => look.providers(page));
+  }
+  if (pathname === "/engineering") {
+    const { name, heading } = COPY.engineering;
+    return shown({ path: pathname, name, description: heading.join(" ") }, (look) =>
+      look.engineering(engineeringPage(records, data.catalog, reader)),
+    );
   }
   if (pathname === "/data") {
     const { name, lead } = COPY.data;

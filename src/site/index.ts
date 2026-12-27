@@ -2,11 +2,12 @@ import { DEFAULTS } from "../domain/settings.ts";
 import { document } from "../looks/document.ts";
 import { LOOKS } from "../looks/looks.ts";
 import { noData, type PageData } from "../pages/data.ts";
+import type { EngineeringData } from "../pages/engineering-data.ts";
 import { frameOf, type Owner, type Version } from "../pages/frame.ts";
 import { currentPath } from "../pages/moved.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readAssets } from "./assets.ts";
-import { readData, readLook, readRecord } from "./content.ts";
+import { readData, readEngineering, readLook, readRecord } from "./content.ts";
 import { fileAt } from "./files.ts";
 import { FILE_HEADERS, HEADERS } from "./headers.ts";
 import { pageAt } from "./pages.ts";
@@ -41,8 +42,9 @@ export default {
       const headers = { ...FILE_HEADERS, "Content-Type": "application/json" };
       return new Response(JSON.stringify(record, null, 2), { headers });
     }
-    const [data, live, assets] = await Promise.all([
+    const [data, records, live, assets] = await Promise.all([
       readData(env.PAGES, reader.now),
+      url.pathname === "/engineering" ? readEngineering(env.PAGES) : null,
       readLook(env.PAGES, LOOKS, DEFAULTS.look),
       readAssets(env.ASSETS),
     ]);
@@ -52,23 +54,23 @@ export default {
     const look = LOOKS[name];
     const files = assets[name];
     if (look === undefined || files === undefined) throw new Error(`No look is named ${name}.`);
-    const render = (shown: PageData): Response => {
+    const render = (shown: PageData, recorded: EngineeringData | null): Response => {
       const from = { data: shown, origin: env.ORIGIN, now: reader.now };
       const file = fileAt(url.pathname, from);
       if (file !== null) return file;
       const site = { owner: env.OWNER ?? {}, version: env.VERSION };
-      const { address, status, draw } = pageAt(url, shown, reader, site.owner);
+      const { address, status, draw } = pageAt(url, shown, reader, site.owner, recorded);
       const frame = frameOf(shown, reader, site, address);
       const place = { origin: env.ORIGIN, path: address.path };
       const page = document(frame, files, place, look.frame(frame, draw(look)));
       return new Response(page, { status, headers: { ...HEADERS, "X-Robots-Tag": env.ROBOTS } });
     };
     try {
-      return render(data);
+      return render(data, records);
     } catch (error) {
       // The collector is deployed on its own, so for a moment its data can have another form.
       console.error("The page data can't be shown.", error);
-      return render(noData(SEED_CATALOG, reader.now));
+      return render(noData(SEED_CATALOG, reader.now), null);
     }
   },
 } satisfies ExportedHandler<Env>;

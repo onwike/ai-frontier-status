@@ -163,6 +163,109 @@ export const COPY = {
       ],
     },
   },
+  /** Figures stand in brackets here, and each becomes a link to the record it comes from. */
+  engineering: {
+    name: "Engineering",
+    heading: ["This page tracks", "this site’s reliability, tests, architecture and cost."],
+    sections: "Engineering sections",
+    flow: {
+      name: "How it works",
+      heading: ["How a status", "reaches this page."],
+      selected: "Selected",
+      succeeded: "succeeded",
+      overdue: "overdue",
+      off: "Off",
+      stages: {
+        sources: "Sources",
+        workers: "Scheduled Workers",
+        storage: "Storage",
+        out: "Out",
+        watchdog: "Watchdog",
+      },
+      parts: {
+        sources: {
+          name: "Official status pages",
+          note: (providers: string, platforms: string) =>
+            `${providers} providers, ${platforms} platforms`,
+          text: "The provider’s official status page sets each state.",
+        },
+        probes: {
+          name: "Probes",
+          note: "Every 5 minutes",
+          text: "Each probe sends a lightweight request to a public endpoint and flags any disagreement with the official status.",
+        },
+        poller: {
+          name: "Poller",
+          note: "Every 5 minutes",
+          text: "A scheduled Worker reads every feed, runs the probes, applies the status rules and writes the result. Readings older than 15 minutes turn Unknown.",
+        },
+        summarizer: {
+          name: "Summarizer",
+          note: "Workers AI",
+          text: "Writes the status summary for the board and for each provider.",
+        },
+        database: {
+          name: "D1",
+          note: "History and incidents",
+          text: "A SQL database holds the full history, so every chart and incident list runs on real queries.",
+        },
+        snapshots: {
+          name: "R2",
+          note: "Raw snapshots",
+          text: "R2 keeps every raw feed response for 30 days and after that only the stretches with a problem, so any status from the last 30 days traces back to its source.",
+        },
+        cache: {
+          name: "KV",
+          note: "Page cache",
+          text: "Serves the public page from cache and refreshes after every poll.",
+        },
+        site: {
+          name: "Public Worker",
+          note: "Server rendering",
+          text: "Renders every page and chart on the server, with charts as SVG.",
+        },
+        email: {
+          name: "Email",
+          note: "Alarms and contact, via Resend",
+          text: "Sends one daily digest of board-health alerts and delivers contact messages.",
+        },
+        switch: {
+          name: "Dead-man’s switch",
+          note: "healthchecks.io",
+          text: "Every poll pings an outside check, and a missed ping raises an alert from outside Cloudflare.",
+        },
+      },
+    },
+    handling: {
+      name: "Data handling",
+      heading: "Status rules",
+      document: "Data handling document",
+      diagram: {
+        summary:
+          "Official status pages set each state. Probes confirm the official status. When a reading is more than 15 minutes old, the board shows Unknown.",
+        boxes: ["Official status page", "Probe", "Status rules", "Board state", "Unknown"],
+        ways: ["SETS STATE", "CHECKS", "FRESH", "OLDER THAN 15 MIN"],
+      },
+      rules: [
+        {
+          title: "Official status sets the state.",
+          text: "Probes confirm the official status.",
+        },
+        {
+          title: "Stale readings turn Unknown.",
+          text: "Any reading older than [15 minutes] shows as Unknown.",
+        },
+        {
+          title: "Every state traces to its source.",
+          text: "Every state on the board comes from an official status page.",
+        },
+        {
+          title: "Unlisted products show Not listed.",
+          text: "When a status page doesn’t list a product, the board shows Not listed with the product’s probe results beside it.",
+        },
+      ],
+    },
+  },
   about: {
     name: "About",
     heading: ["One view of every frontier AI provider,", "and the platforms beneath them."],

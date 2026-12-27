@@ -50,6 +50,7 @@ async function cardsIn(look: string, page: Page, folder: string): Promise<Record
 /** The name of the page at an address. */
 function nameOf(path: string): string {
   const now = new Date();
-  const page = pageAt(new URL(path, SITE), noData(SEED_CATALOG, now), { now, zone: "UTC" }, {});
+  const url = new URL(path, SITE);
+  const page = pageAt(url, noData(SEED_CATALOG, now), { now, zone: "UTC" }, {}, null);
   return page.address.name;
 }

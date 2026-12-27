@@ -66,6 +66,12 @@ export const PAGES: readonly {
 }[] = [
   { href: "/", name: COPY.liveBoard.name, code: "LB", places: ["bar"] },
   { href: "/providers", name: COPY.providers.name, code: "PR", places: ["bar", "search"] },
+  {
+    href: "/engineering",
+    name: COPY.engineering.name,
+    code: "EN",
+    places: ["bar", "search", "foot"],
+  },
   { href: "/data", name: COPY.data.name, code: "DH", places: ["search", "documents"] },
   { href: "/about", name: COPY.about.name, code: "AB", places: ["bar", "search", "foot"] },
 ];
