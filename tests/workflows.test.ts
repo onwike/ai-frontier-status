@@ -2,12 +2,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { parse } from "yaml";
+import { expectedProtection } from "../tools/protection/github.ts";
 
 interface Step {
   uses?: string;
   run?: string;
 }
 interface Job {
+  name?: string;
   environment?: unknown;
   permissions?: Record<string, string>;
   steps: Step[];
@@ -56,4 +58,22 @@ describe.each(files)("$name", ({ text, workflow }) => {
       expect(run ?? "").not.toMatch(/\$\{\{/);
     }
   });
+});
+
+test("every check the branch rulesets require comes from a workflow", () => {
+  const names = files.flatMap(({ workflow }) =>
+    Object.values(workflow.jobs).map(({ name }) => name),
+  );
+  const statuses = files.flatMap(({ text }) =>
+    [...text.matchAll(/set_status (gate\/\w+)/g)].map((match) => match[1]),
+  );
+  const required = expectedProtection().rulesets.flatMap(({ rules }) =>
+    rules.flatMap((rule) =>
+      ((rule.parameters?.["required_status_checks"] ?? []) as { context: string }[]).map(
+        ({ context }) => context,
+      ),
+    ),
+  );
+  expect(required.length).toBeGreaterThan(0);
+  expect([...names, ...statuses]).toEqual(expect.arrayContaining(required));
 });

@@ -1,5 +1,5 @@
 {
   "overall": 75,
   "trustCritical": 95,
-  "trustCriticalPaths": ["tools/gates/**"]
+  "trustCriticalPaths": ["tools/gates/**", "tools/protection/**"]
 }

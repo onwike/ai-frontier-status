@@ -1,0 +1,4 @@
+[
+  { "name": "preview", "branches": ["dev"], "reviewers": [], "adminsBypass": true },
+  { "name": "production", "branches": ["main"], "reviewers": ["onwike"], "adminsBypass": false }
+]
