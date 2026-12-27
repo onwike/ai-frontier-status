@@ -110,7 +110,7 @@ describe("the figures", () => {
     for (const hour of [6, 7, 9, 10]) await poll(hour * 60, { acme: "Operational", gone: "Down" });
     await poll(10 * 60 + 15, { acme: "Degraded", other: "Unknown" });
     await poll(11 * 60, { acme: "Operational" });
-    await poll(8 * 60, { "acme/api": "Down" });
+    await poll(8 * 60, { "acme/api": "Down", cloud: "Down", "cloud/east": "Down" });
     await poll(9 * 60, { "acme/api": "Degraded" });
     await poll(10 * 60, { "acme/api": "Operational" });
     const run = (hour: string, hours: number, normal: number, down: number, known: number) => ({
@@ -123,6 +123,8 @@ describe("the figures", () => {
     expect((await data()).hours).toEqual({
       acme: [run("06", 2, 1, 0, 1), run("09", 1, 1, 0, 1), run("10", 1, 1, 0, 2)],
       "acme/api": [run("08", 1, 0, 1, 1), run("09", 1, 0, 0, 1), run("10", 1, 1, 0, 1)],
+      cloud: [run("08", 1, 0, 1, 1)],
+      "cloud/east": [run("08", 1, 0, 1, 1)],
     });
   });
 
