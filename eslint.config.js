@@ -15,9 +15,9 @@ export default defineConfig(
     },
   },
   {
-    // src/domain/tsconfig.json leaves out the types of the network, storage and timers, and these rules
-    // stop direct calls to the clock and to chance.
-    files: ["src/domain/**/*.ts"],
+    // The tsconfig.json of these folders leaves out the types of the network, storage and timers, and
+    // these rules stop direct calls to the clock and to chance.
+    files: ["src/domain/**/*.ts", "src/pages/**/*.ts"],
     rules: {
       "no-restricted-properties": [
         "error",

@@ -17,6 +17,8 @@ export interface Board {
 interface ProductReading {
   /** From the official status page alone. */
   state: State;
+  /** What the status page says about each of its components. */
+  components: readonly { name: string; state: State }[];
   /** What the board's own probes found, beside the official state. */
   probe: ProbeClass | null;
   /** The parts and products that put it at risk while its own status page reports normal operation. */
@@ -36,15 +38,16 @@ export function readBoard(catalog: Catalog, { polls, probes }: Readings, now: Da
   const stateOf = (reference: string): State => states.get(reference) ?? "Unknown";
   const products = new Map<string, ProductReading>();
   for (const provider of catalog.providers) {
-    for (const { id, dependsOn } of provider.products) {
-      const reference = `${provider.id}/${id}`;
+    for (const product of provider.products) {
+      const reference = `${provider.id}/${product.id}`;
       products.set(reference, {
         state: stateOf(reference),
+        components: [],
         probe: probeClass(probes.get(reference) ?? []),
         atRiskFrom: spreading
           .filter(({ atRisk }) => atRisk.includes(reference))
           .map(({ cause }) => cause),
-        dependsOn: dependsOn
+        dependsOn: product.dependsOn
           .flatMap((dependency) => ("on" in dependency ? dependency.on : [dependency.text]))
           .map((name) => ({ name, state: stateOf(name) })),
       });

@@ -84,13 +84,13 @@ describe("Dependencies", () => {
     ],
     "openai/api": ["azure", "aws", "google-cloud", "oracle-cloud", "cloudflare"],
     "openai/dots": ["openai/chatgpt"],
-    "anthropic/claude-api": ["aws", "google-cloud", "azure", "cloudflare", "workos"],
-    "anthropic/claude-ai": ["aws", "google-cloud", "azure", "cloudflare", "workos"],
-    "anthropic/claude-code": ["aws", "google-cloud", "azure", "cloudflare"],
+    "anthropic/claude-api": ["cloudflare", "aws", "google-cloud", "azure", "workos"],
+    "anthropic/claude-ai": ["cloudflare", "aws", "google-cloud", "azure", "workos"],
+    "anthropic/claude-code": ["cloudflare", "aws", "google-cloud", "azure"],
     "google/gemini-api": ["google-cloud"],
     "google/agent-platform": ["google-cloud"],
-    "spacexsi/grok": ["aws", "google-cloud", "oracle-cloud", "cloudflare", "workos"],
-    "spacexsi/api": ["aws", "google-cloud", "oracle-cloud", "cloudflare", "workos"],
+    "spacexsi/grok": ["cloudflare", "aws", "google-cloud", "oracle-cloud", "workos"],
+    "spacexsi/api": ["cloudflare", "aws", "google-cloud", "oracle-cloud", "workos"],
     "deepseek/chat": [],
     "deepseek/api": [],
     "cohere/command": ["google-cloud"],
@@ -110,6 +110,56 @@ describe("Dependencies", () => {
       ]),
     );
     expect(Object.fromEntries(named)).toEqual(DEPENDS_ON);
+  });
+});
+
+describe("Names", () => {
+  test("each product has its kind", () => {
+    const kinds = providers.flatMap(({ products }) =>
+      products.map(({ name, kind }) => [name, kind]),
+    );
+    expect(kinds).toEqual([
+      ["ChatGPT", "Consumer app"],
+      ["API", "Developer platform"],
+      ["dots", "Inside ChatGPT"],
+      ["Claude API", "Developer platform"],
+      ["claude.ai", "Consumer app"],
+      ["Claude Code", "CLI and SDK"],
+      ["Gemini API", "Developer platform"],
+      ["Gemini platform", "Agent platform"],
+      ["Grok", "Consumer app"],
+      ["SpaceXSI API", "Developer platform"],
+      ["DeepSeek Chat", "Consumer app"],
+      ["DeepSeek API", "Developer platform"],
+      ["Command", "Developer platform"],
+      ["Embed", "Developer platform"],
+      ["Rerank", "Developer platform"],
+      ["Perplexity", "Consumer app"],
+      ["Agent API", "Developer platform"],
+      ["Meta Model API", "Developer platform"],
+      ["Muse", "Personal agent"],
+    ]);
+  });
+
+  test("every provider and platform has two letters of its own", () => {
+    const codes = [...providers, ...platforms].map(({ code }) => code);
+    expect(codes.filter((code) => !/^[A-Z]{2}$/.test(code))).toEqual([]);
+    expect(new Set(codes).size).toBe(codes.length);
+  });
+
+  test("the product that stands for each provider has a probe", () => {
+    const drawn = providers.map(({ drawn, products }) => products.find(({ id }) => id === drawn));
+    expect(drawn.map((product) => product?.name)).toEqual([
+      "API",
+      "Claude API",
+      "Gemini API",
+      "SpaceXSI API",
+      "DeepSeek API",
+      "Command",
+      "Agent API",
+      "Meta Model API",
+    ]);
+    expect(drawn.filter((product) => product?.probe === undefined)).toEqual([]);
   });
 });
 

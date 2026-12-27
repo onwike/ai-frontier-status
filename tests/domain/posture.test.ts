@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   boardPosture,
-  plainSummary,
+  inWords,
   providerPosture,
   type Posture,
   type Rated,
@@ -9,14 +9,7 @@ import {
 import type { State } from "../../src/domain/state.ts";
 import { objection } from "../../src/domain/summary-check.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-
-const board = (...states: Rated[]): Posture => ({
-  kind: "provider",
-  items: states.map((state, index) => ({ name: `Provider ${"ABCDEFGHIJKL"[index] ?? ""}`, state })),
-  platforms: [],
-});
-const repeated = (count: number, state: Rated): Rated[] =>
-  Array.from({ length: count }, () => state);
+import { FEED, NOW, pollsWith, withComponents } from "./polls.ts";
 
 describe("the posture", () => {
   const allUp = new Map<string, State>(
@@ -55,68 +48,56 @@ describe("the posture", () => {
     ]);
   });
 
-  test("a provider's own posture holds its products", () => {
-    const [openai] = SEED_CATALOG.providers;
-    if (!openai) throw new Error("The catalog is empty.");
-    const states = new Map([...allUp, ["openai/dots", "Not listed"]] as const);
-    expect(providerPosture(SEED_CATALOG, openai, states)).toEqual({
-      kind: "product",
+  const postureOf = (id: string, polls = pollsWith(), now = NOW) => {
+    const provider = SEED_CATALOG.providers.find((candidate) => candidate.id === id);
+    if (!provider) throw new Error(`The catalog has no ${id}.`);
+    return providerPosture(SEED_CATALOG, provider, polls, now);
+  };
+
+  test("a provider's own posture holds the components that its status page lists", () => {
+    const polls = pollsWith({
+      [FEED.claude]: withComponents("statuspage/claude-open-incident.json", {
+        rwppv331jlwc: "partial_outage",
+        yyzkbfz2thpt: null,
+      }),
+    });
+    expect(postureOf("anthropic", polls)).toEqual({
+      kind: "component",
       items: [
-        { name: "ChatGPT", state: "Operational" },
-        { name: "API", state: "Operational" },
+        { name: "Claude API (api.anthropic.com)", state: "Operational" },
+        { name: "Claude Console (platform.claude.com)", state: "Operational" },
+        { name: "claude.ai", state: "Degraded" },
       ],
       platforms: [],
     });
   });
+
+  test("a component that several products share counts once", () => {
+    const names = postureOf("cohere").items.map(({ name }) => name);
+    expect(names).toHaveLength(22);
+    expect(names.filter((name) => name === "All Endpoints")).toHaveLength(1);
+  });
+
+  test("two components with the same name both count", () => {
+    const names = postureOf("openai").items.map(({ name }) => name);
+    expect(names).toHaveLength(29);
+    expect(names.filter((name) => name === "Login")).toHaveLength(2);
+  });
+
+  test("components without a fresh reading are unknown", () => {
+    const later = new Date(NOW.getTime() + 16 * 60_000);
+    const states = postureOf("deepseek", pollsWith(), later).items.map(({ state }) => state);
+    expect(new Set(states)).toEqual(new Set(["Unknown"]));
+  });
 });
 
-describe("the plain summary", () => {
-  test.each<[string, Posture]>([
-    ["Provider A reports normal operation.", board("Operational")],
-    ["All two providers report normal operation.", board(...repeated(2, "Operational"))],
-    ["All nine providers report normal operation.", board(...repeated(9, "Operational"))],
-    ["All 10 providers report normal operation.", board(...repeated(10, "Operational"))],
-    ["All 12 providers report normal operation.", board(...repeated(12, "Operational"))],
-    ["Provider A reports an outage.", board("Down")],
-    [
-      "Provider A and Provider B report outages and Provider C reports degraded performance. Provider D reports normal operation.",
-      board("Down", "Down", "Degraded", "Operational"),
-    ],
-    [
-      "The status of Provider A and Provider B is Unknown. Provider C and Provider D report normal operation.",
-      board("Unknown", "Unknown", "Operational", "Operational"),
-    ],
-    [
-      "Provider A is down. Two of three products report normal operation.",
-      { ...board("Down", "Operational", "Operational"), kind: "product" },
-    ],
-  ])("%s", (expected, posture) => {
-    expect(plainSummary(posture)).toBe(expected);
-  });
-
-  test("keeps a name as its owner writes it", () => {
-    const items = [{ name: "dots", state: "Down" as const }];
-    expect(plainSummary({ kind: "product", items, platforms: [] })).toBe("dots is down.");
-  });
-
-  test("passes the check for every mix of states", () => {
-    const states: Rated[] = ["Operational", "Unknown", "Degraded", "Down"];
-    for (const count of [1, 2, 9, 10, 12]) {
-      for (let seed = 0; seed < 64; seed += 1) {
-        const mix = Array.from(
-          { length: count },
-          (_, index) => states[(seed >> ((index % 3) * 2)) & 3],
-        );
-        for (const kind of ["provider", "product"] as const) {
-          const posture = { ...board(...mix.map((state) => state ?? "Down")), kind };
-          expect([plainSummary(posture), objection(plainSummary(posture), posture)]).toEqual([
-            plainSummary(posture),
-            null,
-          ]);
-        }
-      }
-    }
-  });
+test.each([
+  [1, "one"],
+  [9, "nine"],
+  [10, "10"],
+  [12, "12"],
+])("%s is written %s", (count, text) => {
+  expect(inWords(count)).toBe(text);
 });
 
 describe("the check of a summary", () => {
@@ -129,6 +110,20 @@ describe("the check of a summary", () => {
     ],
     platforms: [{ name: "Cloudflare", state: "Degraded" }],
   };
+
+  test("lets a provider's components through under their own names", () => {
+    const provider: Posture = {
+      kind: "component",
+      items: [
+        { name: "claude.ai", state: "Down" },
+        { name: "Claude API (api.anthropic.com)", state: "Operational" },
+        { name: "Claude Code", state: "Operational" },
+      ],
+      platforms: [],
+    };
+    const text = "claude.ai is down. Two of three components report normal operation.";
+    expect(objection(text, provider)).toBeNull();
+  });
 
   test.each([
     "OpenAI and Cloudflare report degraded performance. The other two providers report normal operation.",

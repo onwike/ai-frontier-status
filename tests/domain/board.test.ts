@@ -111,6 +111,23 @@ describe("Side by side", () => {
     expect(board.products.get("meta/muse")).toMatchObject({ state: "Not listed", probe: "Down" });
   });
 
+  test("each product shows what the page says about its components", () => {
+    const polls = pollsWith({
+      [FEED.perplexity]: withComponents("statuspage/perplexity-components.json", {
+        "01KZSFD424NN3EYBS78TMVWNEK": "major_outage",
+      }),
+    });
+    const { products } = readBoard(SEED_CATALOG, { polls, probes: new Map() }, NOW);
+    expect(products.get("perplexity/perplexity")).toMatchObject({
+      state: "Degraded",
+      components: [
+        { name: "Website", state: "Operational" },
+        { name: "App", state: "Down" },
+      ],
+    });
+    expect(products.get("meta/muse")?.components).toEqual([]);
+  });
+
   test("each product shows its own probes", () => {
     const probes = new Map([["openai/api", down]]);
     const { products } = readBoard(SEED_CATALOG, { polls: pollsWith(), probes }, NOW);

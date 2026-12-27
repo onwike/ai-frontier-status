@@ -1,4 +1,4 @@
-import type { Catalog, Component, Tracked } from "./catalog.ts";
+import type { Catalog, Component, StatusPage, Tracked } from "./catalog.ts";
 import type { FeedReading } from "./feeds/reading.ts";
 import { isFresh } from "./freshness.ts";
 import type { State } from "./state.ts";
@@ -45,25 +45,31 @@ function platformState(parts: readonly { id: string; state: State }[], main?: st
 }
 
 /** The state a status page gives a product or a part of a platform. */
-function officialState(
+function officialState(item: Tracked, pages: Catalog["pages"], polls: Polls, now: Date): State {
+  if (trustedFeeds(pages[item.page]).length === 0) return "Unknown";
+  return combinedState(ratedComponents(item, pages, polls, now));
+}
+
+/** The feeds that may set a state. A page that its provider doesn't name has none. */
+export const trustedFeeds = (page: StatusPage | undefined): StatusPage["feeds"] =>
+  page?.namedBy ? page.feeds : [];
+
+/** The components of a product or a part, each with its state on the status page. */
+export function ratedComponents(
   { page: key, components }: Tracked,
   pages: Catalog["pages"],
   polls: Polls,
   now: Date,
-): State {
-  const feedsOf = (page: string) => (pages[page]?.namedBy ? pages[page].feeds : []);
+): (Component & { state: State })[] {
   const readingsOf = (page: string): FeedReading[] =>
-    feedsOf(page).flatMap(({ url }) => {
+    trustedFeeds(pages[page]).flatMap(({ url }) => {
       const poll = polls.get(url);
       return poll && isFresh(poll.readAt, now) ? [poll.reading] : [];
     });
-  if (feedsOf(key).length === 0) return "Unknown";
-  return combinedState(
-    components.map(({ id, page = key, carries }) => ({
-      state: componentState(id, readingsOf(page)),
-      carries,
-    })),
-  );
+  return components.map((component) => ({
+    ...component,
+    state: componentState(component.id, readingsOf(component.page ?? key)),
+  }));
 }
 
 /** The first feed that names the component decides. If none does, the first one's `unnamed` counts. */
@@ -80,7 +86,7 @@ function componentState(id: string, readings: readonly FeedReading[]): State {
  * Trouble with one component shows even when another is unknown.
  */
 function combinedState(
-  components: readonly { state: State; carries: Component["carries"] }[],
+  components: readonly { state: State; carries?: Component["carries"] }[],
 ): State {
   const listed = components.filter(({ state }) => state !== "Not listed");
   if (listed.length === 0) return "Not listed";

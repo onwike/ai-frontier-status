@@ -216,18 +216,21 @@ describe("Cascades", () => {
 describe("What a dependency names", () => {
   const evidence = { url: "https://example.com", checked: "2026-12-26" };
   const entry = (id: string): Tracked => ({ id, name: id, page: "none", components: [] });
+  const product = (id: string) => ({ ...entry(id), kind: "Consumer app" });
   const catalog: Catalog = {
     pages: {},
     providers: [
       {
         id: "lab",
         name: "Lab",
+        code: "LB",
+        drawn: "chat",
         products: [
-          { ...entry("chat"), dependsOn: [] },
-          { ...entry("chat-work"), dependsOn: [] },
-          { ...entry("pocket"), dependsOn: [{ on: ["lab/chat"], evidence }] },
+          { ...product("chat"), dependsOn: [] },
+          { ...product("chat-work"), dependsOn: [] },
+          { ...product("pocket"), dependsOn: [{ on: ["lab/chat"], evidence }] },
           {
-            ...entry("agent"),
+            ...product("agent"),
             dependsOn: [
               { on: ["cloud"], evidence },
               { on: ["edge"], evidence },
@@ -239,6 +242,7 @@ describe("What a dependency names", () => {
     platforms: ["cloud", "big-cloud", "edge"].map((id) => ({
       id,
       name: id,
+      code: id,
       parts: [entry("east")],
     })),
   };

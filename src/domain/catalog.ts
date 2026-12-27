@@ -25,14 +25,21 @@ export interface Evidence {
 interface Provider {
   id: string;
   name: string;
+  /** Two letters that stand for the name where room is short. */
+  code: string;
+  /** The product whose probe is drawn beside the provider's name. */
+  drawn: string;
   products: readonly Product[];
 }
 
 interface Platform {
   id: string;
   name: string;
+  code: string;
+  /** What products use it for, unless they run on it. A part can have a purpose of its own. */
+  purpose?: string;
   /** What products run on there, such as one region. */
-  parts: readonly Tracked[];
+  parts: readonly (Tracked & { purpose?: string })[];
   /** The id of the part that the whole platform stands on. The platform is down when that part is. */
   main?: string;
 }
@@ -48,6 +55,8 @@ export interface Tracked {
 }
 
 interface Product extends Tracked {
+  /** What it is, such as "Consumer app". */
+  kind: string;
   /** The public address that the board's own probes ask, without a key. */
   probe?: string;
   dependsOn: readonly Dependency[];

@@ -3,7 +3,6 @@ import { officialStates } from "../domain/official.ts";
 import {
   boardPosture,
   inWords,
-  plainSummary,
   providerPosture,
   type Posture,
   type Rated,
@@ -73,17 +72,16 @@ export async function summarize(
   }
 }
 
-/** The summary of each subject as the pages show it. A summary of an earlier posture doesn't count. */
+/** The summaries that passed the check. One of an earlier posture doesn't count. */
 export async function currentSummaries(
   db: D1Database,
   catalog: Catalog,
   now: Date,
 ): Promise<Map<string, string>> {
   const last = await lastSummaries(db);
-  const current = [...(await postures(db, catalog, now))].map(([subject, posture]) => {
-    const summary = last.get(subject);
-    const text = summary?.posture === JSON.stringify(posture) ? summary.text : null;
-    return [subject, text ?? plainSummary(posture)] as const;
+  const current = [...(await postures(db, catalog, now))].flatMap(([subject, posture]) => {
+    const { posture: story, text } = last.get(subject) ?? { posture: null, text: null };
+    return story === JSON.stringify(posture) && text !== null ? [[subject, text] as const] : [];
   });
   return new Map(current);
 }
@@ -94,9 +92,10 @@ async function postures(
   catalog: Catalog,
   now: Date,
 ): Promise<Map<string, Posture>> {
-  const states = officialStates(catalog, await lastReadings(db), now);
+  const polls = await lastReadings(db);
+  const states = officialStates(catalog, polls, now);
   const providers = catalog.providers.map(
-    (provider) => [provider.id, providerPosture(catalog, provider, states)] as const,
+    (provider) => [provider.id, providerPosture(catalog, provider, polls, now)] as const,
   );
   return new Map(
     [["board", boardPosture(catalog, states)] as const, ...providers].filter(
