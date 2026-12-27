@@ -13,8 +13,15 @@ const NEXT_MONTH = new Date("2027-01-01T00:00:00Z");
 const spend = (day: string, kind: SendClass, count: number) =>
   DB.prepare("INSERT INTO sends (day, class, count) VALUES (?, ?, ?)").bind(day, kind, count).run();
 
-test("the budgets of a day come to 100 emails", () => {
-  expect(Object.values(DAILY_BUDGET).reduce<number>((sum, count) => sum + count, 0)).toBe(100);
+test("the budgets of a day come to 100 emails, and those of a month stay under 3,000", () => {
+  expect(DAILY_BUDGET).toEqual({
+    alarm: 1,
+    catalog: 3,
+    "log scan": 1,
+    "held contact": 1,
+    contact: 94,
+  });
+  expect(MONTHLY_GUARD).toBe(2_900);
 });
 
 test.each(Object.entries(DAILY_BUDGET) as [SendClass, number][])(
