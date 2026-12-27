@@ -2,18 +2,19 @@ import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test } from "vitest";
 import { COPY } from "../../src/pages/copy.ts";
 import { dateAndTimeOf, timeOf } from "../../src/pages/time.ts";
-import { noRecords, records } from "../pages/records.ts";
+import { build, noRecords, records } from "../pages/records.ts";
 import { READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
 import { scan, spacingFaults } from "./scan.ts";
 import { openSite, type Site } from "./visit.ts";
 
-const { reliability, flow, handling, accuracy } = COPY.engineering;
-const TABS = [reliability.name, flow.name, handling.name, accuracy.name];
+const { reliability, gates, flow, handling, accuracy } = COPY.engineering;
+const TABS = [reliability.name, gates.name, flow.name, handling.name, accuracy.name];
 
 let site: Site;
 beforeAll(async () => {
-  site = await openSite({ data: dataFor("quiet"), settings: { look: inject("look") } });
+  const settings = { look: inject("look") };
+  site = await openSite({ data: dataFor("quiet"), build: build(), settings });
 });
 beforeEach(() => {
   site.content.now = READER.now;
@@ -47,21 +48,21 @@ const figuresOn = (page: Page) =>
     return figures;
   });
 
-/** The numbers of a text that a record doesn't hold, neither as a number nor in a time. */
+/** The numbers of a text that a record doesn't hold, neither as a number nor in a time or a name. */
 function missingFrom(record: string, text: string): string[] {
   const numbers = new Set<number>();
-  const times: string[] = [];
+  const words: string[] = [];
   JSON.parse(record, (_, value: unknown) => {
     if (typeof value === "number") numbers.add(value);
-    if (typeof value === "string" && /^\d{4}-.*Z$/.test(value)) {
-      const time = new Date(value);
-      times.push(dateAndTimeOf(time, READER), timeOf(time, READER));
-    }
+    if (typeof value !== "string") return value;
+    const time = new Date(value);
+    const isTime = /^\d{4}-.*Z$/.test(value);
+    words.push(...(isTime ? [dateAndTimeOf(time, READER), timeOf(time, READER)] : [value]));
     return value;
   });
-  const rest = times
+  const rest = words
     .toSorted((one, other) => other.length - one.length)
-    .reduce((left, time) => left.replaceAll(time, ""), text);
+    .reduce((left, known) => left.replaceAll(known, ""), text);
   const found = rest.match(/(?<![\w.])\d[\d,:]*(?:\.\d+)?/g) ?? [];
   return found.filter((number) => !numbers.has(Number(number.replaceAll(",", ""))));
 }
@@ -158,6 +159,7 @@ test("without the script every section and every text is there", async () => {
   const { page } = await site.visit({ path: "/engineering", javaScriptEnabled: false });
   const words = (await page.locator("main").innerText()).replace(/\s+/g, " ");
   const headings = [reliability, flow, accuracy].map(({ heading }) => heading.join(" "));
+  headings.push(gates.heading("five").join(" "));
   const texts = Object.values(flow.parts).map(({ text }) => text);
   for (const text of [...headings, handling.heading, ...texts]) {
     expect(words).toContain(text);

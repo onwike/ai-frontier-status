@@ -1,8 +1,9 @@
 import type { Catalog } from "../domain/catalog.ts";
+import { inWords } from "../domain/posture.ts";
 import { WINDOW_DAYS } from "../domain/reliability.ts";
 import type { ReportedState } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
-import type { Accuracy, EngineeringData, Reliability, Run } from "./engineering-data.ts";
+import type { Accuracy, BuildReport, Records, Reliability, Run } from "./engineering-data.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "./figures.ts";
 import { capitalized, listed } from "./sentences.ts";
 import { dateAndTimeOf, sinceOf, type Reader } from "./time.ts";
@@ -36,6 +37,7 @@ export interface Share {
 export interface EngineeringPage {
   stats: readonly Stat[];
   reliability: ReliabilityPart | null;
+  gates: { heading: readonly [string, string]; all: readonly Gate[] } | null;
   stages: readonly Stage[];
   rules: readonly { title: string; text: Line }[];
   accuracy: { stats: readonly Stat[]; cascades: readonly (readonly string[])[] } | null;
@@ -64,6 +66,15 @@ export interface Timing {
 
 type Outcome = "onTime" | "late" | "missed";
 
+/** A check that the code of a release has to pass, with what it found and what that proves. */
+export interface Gate {
+  mark: string;
+  name: string;
+  check: string;
+  result: Figure;
+  proves: string;
+}
+
 /** A step on the way from a source to the page. */
 export interface Stage {
   name: string;
@@ -81,10 +92,10 @@ export interface Part {
 
 type PartName = keyof typeof LINES.flow.parts;
 
-const recordAt = (name: keyof EngineeringData): string => `/engineering/${name}.json`;
+const recordAt = (name: keyof Records): string => `/engineering/${name}.json`;
 
 /** A line whose figures stand in brackets. Without a record, they're text like the rest. */
-const lineOf = (text: string, record: keyof EngineeringData | null): Line =>
+const lineOf = (text: string, record: keyof Records | null): Line =>
   text
     .split(/[[\]]/)
     .map((part, index) =>
@@ -94,7 +105,7 @@ const lineOf = (text: string, record: keyof EngineeringData | null): Line =>
 const statOf = (
   name: string,
   text: string | null,
-  record: keyof EngineeringData,
+  record: keyof Records,
   state: ReportedState | null = null,
 ): Stat => ({
   name,
@@ -106,19 +117,20 @@ const counted = (count: number): string => count.toLocaleString("en-US");
 const inPercent = (value: number, decimals: number): string => `${value.toFixed(decimals)}%`;
 
 export function engineeringPage(
-  data: EngineeringData | null,
+  { reliability, accuracy, runs, build }: Partial<Records>,
   catalog: Catalog,
   reader: Reader,
 ): EngineeringPage {
   return {
-    stats: data === null ? [] : statsOf(data.reliability),
-    reliability: data && reliabilityOf(data.reliability, reader),
-    stages: stagesOf(data?.runs.parts ?? {}, catalog, reader),
+    stats: reliability ? statsOf(reliability) : [],
+    reliability: reliability ? reliabilityOf(reliability, reader) : null,
+    gates: build ? gatesOf(build) : null,
+    stages: stagesOf(runs?.parts ?? {}, catalog, reader),
     rules: LINES.handling.rules.map(({ title, text }) => ({
       title,
-      text: lineOf(text, data && "runs"),
+      text: lineOf(text, runs ? "runs" : null),
     })),
-    accuracy: data && accuracyOf(data.accuracy, reader),
+    accuracy: accuracy ? accuracyOf(accuracy, reader) : null,
   };
 }
 
@@ -207,6 +219,23 @@ function timingOf({ window, hours, polls }: Reliability, reader: Reader): Timing
       value: LINES.reliability.troubled(counted(late), counted(missed)),
     })),
   };
+}
+
+function gatesOf({ tests, accessibility, lighthouse }: BuildReport) {
+  const { gates: lines } = LINES;
+  const { lowest, highest } = lighthouse;
+  const found = (text: string): Figure => ({ text, source: recordAt("build") });
+  const passed = (count: number): Figure => found(lines.passed(counted(count)));
+  const scores =
+    lowest === highest ? String(lowest) : lines.scores(String(lowest), String(highest));
+  const all = [
+    { ...lines.unit, result: passed(tests.unit) },
+    { ...lines.workers, result: passed(tests.workers) },
+    { ...lines.browser, result: passed(tests.browser) },
+    { ...lines.accessibility, result: found(lines.issues(counted(accessibility.issues))) },
+    { ...lines.lighthouse, result: found(scores) },
+  ];
+  return { heading: lines.heading(inWords(all.length)), all };
 }
 
 const STAGES: readonly [keyof typeof LINES.flow.stages, readonly PartName[]][] = [

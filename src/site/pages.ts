@@ -5,7 +5,7 @@ import { COPY } from "../pages/copy.ts";
 import { dataHandling } from "../pages/data-handling.ts";
 import type { PageData } from "../pages/data.ts";
 import { platformPage, productPage, providerPage, type Detail } from "../pages/detail.ts";
-import type { EngineeringData } from "../pages/engineering-data.ts";
+import type { Records } from "../pages/engineering-data.ts";
 import { engineeringPage } from "../pages/engineering.ts";
 import type { Address, Owner } from "../pages/frame.ts";
 import { RANGES } from "../pages/history-chart.ts";
@@ -26,7 +26,7 @@ export function pageAt(
   data: PageData,
   reader: Reader,
   owner: Owner,
-  records: EngineeringData | null,
+  records: Partial<Records>,
 ): Page {
   const parts = pathname.split("/").slice(1);
   const [first = "", second, ...more] = parts;

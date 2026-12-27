@@ -5,6 +5,11 @@ export const ENGINEERING_KEY = "engineering";
  * What the engineering page shows. It's plain JSON, and every time in it is UTC text. Each part has an
  * address of its own, such as /engineering/runs.json.
  */
+export interface Records extends EngineeringData {
+  build: BuildReport;
+}
+
+/** What the board records about itself. */
 export interface EngineeringData {
   reliability: Reliability;
   accuracy: Accuracy;
