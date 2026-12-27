@@ -1,7 +1,7 @@
 import type { FeedReading } from "../domain/feeds/reading.ts";
 import type { Poll } from "../domain/official.ts";
 import type { ReportedState, State } from "../domain/state.ts";
-import type { Gather } from "./gather.ts";
+import type { Feed, Gather } from "./gather.ts";
 
 /** Records that the poll began. A second run for the same scheduled time gets false and does nothing. */
 export async function startPoll(db: D1Database, scheduledAt: Date, now: Date): Promise<boolean> {
@@ -92,3 +92,9 @@ export async function finishPoll(
       .bind(now.toISOString(), at),
   ]);
 }
+
+export const noteFreshness: (
+  db: D1Database,
+  scheduledAt: Date,
+  feeds: readonly Feed[],
+) => Promise<void> = () => Promise.resolve();

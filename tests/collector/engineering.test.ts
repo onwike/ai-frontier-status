@@ -1,0 +1,173 @@
+import { describe, expect, test } from "vitest";
+import { publishEngineering } from "../../src/collector/engineering.ts";
+import { expireRows } from "../../src/collector/retention.ts";
+import { noteFreshness, saveGathers, startPoll } from "../../src/collector/store.ts";
+import type { EngineeringData } from "../../src/pages/engineering-data.ts";
+import { DB, PAGES, rows } from "./database.ts";
+
+const MINUTE = 60_000;
+const DAY = 24 * 60;
+/** Minutes after midnight on December 27. */
+const at = (minute: number, seconds = 0) => new Date(Date.UTC(2026, 11, 27, 0, minute, seconds));
+const iso = (minute: number, seconds = 0) => at(minute, seconds).toISOString();
+
+/** Polls that were due at the given minutes, each with its seconds until the start and the finish. */
+const saved = (polls: readonly [minute: number, start: number, finish: number | null][]) =>
+  DB.batch(
+    polls.map(([minute, start, finish]) =>
+      DB.prepare(
+        "INSERT INTO polls (scheduled_at, started_at, finished_at, fresh_ms) VALUES (?, ?, ?, 300000)",
+      ).bind(iso(minute), iso(minute, start), finish === null ? null : iso(minute, finish)),
+    ),
+  );
+async function published(now: Date): Promise<EngineeringData> {
+  await publishEngineering(DB, PAGES, now);
+  const data = await PAGES.get<EngineeringData>("engineering", "json");
+  if (data === null) throw new Error("The entry is missing.");
+  return data;
+}
+const reliability = async (now: Date) => (await published(now)).reliability;
+
+describe("the reliability figures", () => {
+  test("before the first poll there's nothing to count", async () => {
+    expect(await reliability(at(2))).toEqual({
+      window: { days: 30, from: iso(0), to: iso(0) },
+      computedAt: iso(2),
+      targetPercent: 99.5,
+      polls: {
+        everyMinutes: 5,
+        expected: 0,
+        run: 0,
+        onTime: 0,
+        late: 0,
+        missed: 0,
+        onTimePercent: null,
+        typicalSeconds: null,
+      },
+      errorBudget: { allowed: 0, used: 0, spent: false, allowedInFullWindow: 43 },
+      hours: [],
+      freshness: { underMinutes: 15, minutes: 0, freshMinutes: 0, percent: null },
+      alarms: [],
+    });
+  });
+
+  test("late and missed polls count against the schedule since the first poll", async () => {
+    await saved([
+      [0, 2, 4],
+      [5, 1, 2],
+      [10, 75, 78],
+      // The poll at minute 15 left no record, and the one at minute 20 never finished.
+      [20, 1, null],
+      [25, 0, 2],
+      [60, 0, 2],
+    ]);
+    const { window, polls, errorBudget, hours } = await reliability(at(31));
+    expect(window).toEqual({ days: 30, from: iso(0), to: iso(30) });
+    expect(polls).toEqual({
+      everyMinutes: 5,
+      expected: 6,
+      run: 4,
+      onTime: 3,
+      late: 1,
+      missed: 2,
+      onTimePercent: 50,
+      typicalSeconds: 2,
+    });
+    expect(errorBudget).toEqual({ allowed: 0, used: 3, spent: true, allowedInFullWindow: 43 });
+    expect(hours).toEqual([{ from: iso(0), late: 1, missed: 2 }]);
+  });
+
+  test("a gap at the start of the 30 days counts as missed after the clean-up too", async () => {
+    await saved([
+      [-31 * DAY, 0, 2],
+      [-29 * DAY, 0, 2],
+    ]);
+    await expireRows(DB, at(33));
+    const { window, polls } = await reliability(at(60));
+    expect(window.from).toBe(iso(-30 * DAY + 60));
+    expect(polls).toMatchObject({ expected: 30 * 288, run: 1, missed: 30 * 288 - 1 });
+  });
+
+  test("they change once an hour", async () => {
+    await saved([[0, 0, 2]]);
+    expect((await reliability(at(6))).polls.expected).toBe(1);
+    expect((await reliability(at(56))).computedAt).toBe(iso(6));
+    expect((await reliability(at(61))).polls.expected).toBe(12);
+  });
+
+  test("the alarms are those that were open within the 30 days, the newest first", async () => {
+    const raise = DB.prepare(
+      "INSERT INTO alarms (kind, subject, raised_at, cleared_at) VALUES (?, ?, ?, ?)",
+    );
+    await DB.batch([
+      raise.bind("overdue job", "poll", iso(-40 * DAY), iso(-39 * DAY)),
+      raise.bind("overdue job", "poll", iso(-35 * DAY), iso(-29 * DAY)),
+      raise.bind("stale source", "https://status.example.com/", iso(-60), null),
+    ]);
+    expect((await reliability(at(0))).alarms).toEqual([
+      {
+        kind: "stale source",
+        subject: "https://status.example.com/",
+        raisedAt: iso(-60),
+        clearedAt: null,
+      },
+      {
+        kind: "overdue job",
+        subject: "poll",
+        raisedAt: iso(-35 * DAY),
+        clearedAt: iso(-29 * DAY),
+      },
+    ]);
+  });
+});
+
+describe("freshness", () => {
+  const FEEDS = ["a", "b"].map((url) => ({ url, format: "statuspage" as const }));
+  /** A poll that reads the given feeds, and notes how fresh all were before it. */
+  const poll = async (minute: number, read: readonly string[]) => {
+    await startPoll(DB, at(minute), at(minute));
+    await noteFreshness(DB, at(minute), FEEDS);
+    await saveGathers(
+      DB,
+      at(minute),
+      read.map((url) => ({
+        url,
+        at: at(minute),
+        outcome: "read",
+        reading: { states: new Map(), unnamed: "Operational" },
+      })),
+    );
+  };
+
+  test("each poll notes how long every source was fresh since the poll before", async () => {
+    await poll(0, ["a"]);
+    await poll(5, ["a", "b"]);
+    await poll(10, ["a", "b"]);
+    await poll(15, ["a"]);
+    await poll(20, ["a"]);
+    await poll(27, ["a", "b"]);
+    await poll(60, ["a", "b"]);
+    const noted = await rows<{ fresh_ms: number }>(
+      "SELECT fresh_ms FROM polls ORDER BY scheduled_at",
+    );
+    expect(noted.map(({ fresh_ms }) => fresh_ms)).toEqual(
+      // Feed b was last read at minute 10, so it went stale at minute 25.
+      [null, 0, 5, 5, 5, 5, 15].map((minutes) => minutes && minutes * MINUTE),
+    );
+  });
+
+  test("the share covers the time between the first and the last poll", async () => {
+    await saved([
+      [0, 0, 2],
+      [5, 0, 2],
+      [10, 0, 2],
+      [30, 0, 2],
+    ]);
+    expect((await reliability(at(36))).freshness).toEqual({
+      underMinutes: 15,
+      minutes: 30,
+      freshMinutes: 15,
+      percent: 50,
+    });
+  });
+});
