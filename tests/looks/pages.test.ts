@@ -53,7 +53,7 @@ describe.each(BOTH)("in the look %s", (look) => {
       "API and dots are at risk while Cloudflare and ChatGPT report degraded performance.",
       "Changed 1:15 PM today",
       "Official availability, 30 days",
-      "Incidents on Dec 17.",
+      "Incident on Dec 17.",
       "ChatGPT Degraded Consumer app Probe: reachable, 170 ms nominal Components Conversations Degraded",
       "9 more Operational",
       "Official status page Primary",

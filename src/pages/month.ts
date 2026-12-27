@@ -68,7 +68,7 @@ function textOf(dates: readonly string[], known: number | null): string {
 }
 
 /** The last days with today as the last one, from midnight to midnight. */
-function lastDays(reader: Reader): { from: Date; to: Date }[] {
+export function lastDays(reader: Reader): { from: Date; to: Date }[] {
   const days: { from: Date; to: Date }[] = [];
   let to = reader.now;
   while (days.length < DAYS) {
