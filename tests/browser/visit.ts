@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium, type BrowserContextOptions, type Page } from "playwright-core";
+import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
 import { buildSite } from "../../tools/build-site.ts";
 import { READER } from "../pages/sample.ts";
 import { serveSite, type Content } from "./server.ts";
@@ -23,6 +23,8 @@ export interface Site {
   content: Content;
   /** Where the built site is. */
   folder: string;
+  url: string;
+  browser: Browser;
   visit: (options?: BrowserContextOptions & { path?: string }) => Promise<Visit>;
   /** Closes the open pages, so that they take no time from the next ones. */
   leave: () => Promise<void>;
@@ -38,6 +40,8 @@ export async function openSite(content: Content): Promise<Site> {
   return {
     content,
     folder,
+    url: server.url,
+    browser,
     async visit({ path = "/", ...options } = {}) {
       const context = await browser.newContext({
         baseURL: server.url,
