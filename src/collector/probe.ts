@@ -10,7 +10,7 @@ const CURRENT_MINUTES = 15;
 /** How far back the results before the newest one may lie. */
 const RECENT_MINUTES = 30;
 
-/** Asks each product's public address once and saves the answers. */
+/** Asks each product's public address once, saves the answers and counts them for the day. */
 export async function probeAll(
   db: D1Database,
   { providers }: Catalog,
@@ -30,8 +30,14 @@ export async function probeAll(
     `INSERT INTO probes (scheduled_at, reference, status, headers, answered_ms)
      VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
   );
-  await db.batch(
-    results.map(({ reference, probe, ms }) =>
+  const count = db.prepare(
+    `INSERT INTO probe_days (reference, day, asked, answered)
+     SELECT reference, ?1, count(*), count(status) FROM probes
+     WHERE scheduled_at >= ?1 AND scheduled_at < ?1 || 'T24' GROUP BY reference
+     ON CONFLICT (reference, day) DO UPDATE SET asked = excluded.asked, answered = excluded.answered`,
+  );
+  await db.batch([
+    ...results.map(({ reference, probe, ms }) =>
       insert.bind(
         scheduledAt.toISOString(),
         reference,
@@ -40,7 +46,8 @@ export async function probeAll(
         ms,
       ),
     ),
-  );
+    count.bind(scheduledAt.toISOString().slice(0, 10)),
+  ]);
 }
 
 async function ask(
