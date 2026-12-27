@@ -35,6 +35,15 @@ test("the wires lead to the rows wherever they are", async () => {
   expect(misses).toEqual([]);
 });
 
+test("Clear goes to the filter when the filter has taken the provider away", async () => {
+  const { page } = await site.visit();
+  const issuesOnly = page.getByRole("button", { name: "Issues only" });
+  await page.getByRole("button", { name: /^Anthropic/ }).click();
+  await issuesOnly.click();
+  await page.getByRole("button", { name: "Clear" }).click();
+  expect(await issuesOnly.evaluate((key) => key === document.activeElement)).toBe(true);
+});
+
 test.each([
   [1280, 4, 1],
   [1024, 4, 4],

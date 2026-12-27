@@ -18,11 +18,11 @@ export function select(id: string): void {
   say(one(`[data-panel="${selected}"]`)?.dataset.say ?? "");
 }
 
-/** Goes back to the list and to the row that was selected. */
+/** Goes back to the list and to the row that was selected, or to the filter that hides the row. */
 export function clearSelection(): void {
   const button = one(`[data-select="${selected}"]`);
   select("");
-  button?.focus();
+  (button?.checkVisibility() ? button : one("[data-filter][aria-pressed=true]"))?.focus();
 }
 
 export function showBoard(): void {
