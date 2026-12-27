@@ -98,3 +98,41 @@ test("the states keep their patterns in forced colours", async () => {
   expect(fill).toBe("rgb(152, 86, 0)");
   expect([...problems, ...(await layoutFaults(page))]).toEqual([]);
 });
+
+test.each(["/", "/openai"])("forced colours set apart what is chosen on %s", async (path) => {
+  const { page } = await site.visit({ path, forcedColors: "active", reducedMotion: "reduce" });
+  const plain = await page.evaluate(() => {
+    const { backgroundColor: empty } = getComputedStyle(document.body);
+    const chosen = `:is([aria-current], [aria-pressed="true"], [aria-selected="true"])`;
+    const all = document.querySelectorAll(`:is(.menu, .siblings, .choices) ${chosen}`);
+    return [...all].flatMap((one) => {
+      const { backgroundColor: fill } = getComputedStyle(one);
+      const isPlain = fill === empty || fill.endsWith(", 0)");
+      return isPlain ? [one.getAttribute("aria-label") ?? one.textContent.trim()] : [];
+    });
+  });
+  expect(plain).toEqual([]);
+});
+
+test("the dot beside the last poll is filled in forced colours until the connection is lost", async () => {
+  const { page } = await site.visit({ forcedColors: "active", reducedMotion: "reduce" });
+  const fill = () =>
+    page.locator(".live").evaluate((live) => getComputedStyle(live, "::before").backgroundColor);
+  expect(await fill()).toBe("rgb(0, 0, 0)");
+  await page.evaluate(() => {
+    document.documentElement.classList.add("lost");
+  });
+  expect(await fill()).toMatch(/, 0\)$/);
+});
+
+test("on paper the page has the day's colours and no keys, whatever theme the reader chose", async () => {
+  const { page } = await site.visit({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Night theme" }).click();
+  await page.emulateMedia({ media: "print" });
+  const colours = await page.evaluate(() => {
+    const { colorScheme, printColorAdjust } = getComputedStyle(document.documentElement);
+    return [colorScheme, printColorAdjust];
+  });
+  expect(colours).toEqual(["light", "exact"]);
+  expect(await page.locator(".scripted:visible").count()).toBe(0);
+});
