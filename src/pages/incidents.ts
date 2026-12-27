@@ -1,9 +1,8 @@
 import type { Trouble } from "../domain/state.ts";
 import type { PageData } from "./data.ts";
-import { MINUTE_MS } from "./figures.ts";
 import { lastDays, touches } from "./month.ts";
 import { listed } from "./sentences.ts";
-import { dateAndTimeOf, dateOf, timeOf, type Reader } from "./time.ts";
+import { dateAndTimeOf, dateOf, lengthOf, timeOf, type Reader } from "./time.ts";
 
 export interface IncidentEntry {
   /** A name that stays the same for as long as the incident is on the page. */
@@ -74,19 +73,3 @@ export function incidentsOf(
 /** The time alone on the day that the incident began, and with the date on any other day. */
 const laterTime = (from: Date, at: Date, reader: Reader): string =>
   dateOf(from, reader) === dateOf(at, reader) ? timeOf(at, reader) : dateAndTimeOf(at, reader);
-
-/** "26 min", "3 h 20 min" or "6 d 20 h" */
-export function lengthOf(ms: number): string {
-  const minutes = Math.max(1, Math.round(ms / MINUTE_MS));
-  const steps = [
-    [Math.floor(minutes / (24 * 60)), "d"],
-    [Math.floor(minutes / 60) % 24, "h"],
-    [minutes % 60, "min"],
-  ] as const;
-  const first = steps.findIndex(([count]) => count > 0);
-  return steps
-    .slice(first, first + 2)
-    .filter(([count]) => count > 0)
-    .map(([count, unit]) => `${String(count)} ${unit}`)
-    .join(" ");
-}
