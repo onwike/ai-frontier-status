@@ -1,10 +1,14 @@
 /** The name of the entry that holds the board's records about itself. */
 export const ENGINEERING_KEY = "engineering";
 
-/** What the engineering page shows. It's plain JSON, and every time in it is UTC text. */
+/**
+ * What the engineering page shows. It's plain JSON, and every time in it is UTC text. Each part has an
+ * address of its own, such as /engineering/runs.json.
+ */
 export interface EngineeringData {
   reliability: Reliability;
   accuracy: Accuracy;
+  runs: Runs;
 }
 
 /** What the figures cover, and when the collector computed them. */
@@ -63,4 +67,37 @@ export interface Accuracy extends Computed {
       confirmed: boolean | null;
     }[];
   };
+}
+
+/** When each part of the board last did its work, and the numbers it works by. */
+export interface Runs {
+  computedAt: string;
+  everyMinutes: number;
+  /** A reading older than this shows as Unknown. */
+  staleAfterMinutes: number;
+  /** How long every raw answer of a status page stays. */
+  snapshotDays: number;
+  providers: number;
+  platforms: number;
+  parts: Record<
+    | "sources"
+    | "probes"
+    | "poller"
+    | "summarizer"
+    | "database"
+    | "snapshots"
+    | "cache"
+    | "email"
+    | "switch",
+    Run
+  >;
+}
+
+export interface Run {
+  /** The end of the last run that succeeded, or null before the first one. */
+  succeededAt: string | null;
+  /** Without another one for this long, the part is overdue. */
+  limitMinutes: number;
+  /** Whether a setting has switched the part off. */
+  off: boolean;
 }

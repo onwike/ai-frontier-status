@@ -137,6 +137,7 @@ test("the clean-up clears out what is past its time", async () => {
 test("the watchdog pings the outside check until a job is overdue", async () => {
   await run(WATCHDOG_CRON);
   expect(asked).toEqual([PING_URL]);
+  expect(await finished()).toEqual([{ name: "ping" }]);
   vi.setSystemTime(NOW.getTime() + 16 * 60_000);
   await run(WATCHDOG_CRON);
   expect(asked).toEqual([PING_URL]);
@@ -145,6 +146,7 @@ test("the watchdog pings the outside check until a job is overdue", async () => 
 test("a ping or a digest that fails fails the run, and a failed digest holds the ping back", async () => {
   refused = PING_URL;
   await expect(run(WATCHDOG_CRON)).rejects.toThrow("The outside check answered HTTP 500.");
+  expect(await finished()).toEqual([]);
   await DB.prepare("INSERT INTO alarms (kind, subject, raised_at) VALUES ('stale source', 'a', ?)")
     .bind(daysBefore(1))
     .run();

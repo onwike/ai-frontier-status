@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { publishEngineering } from "../../src/collector/engineering.ts";
+import { feedsOf } from "../../src/collector/gather.ts";
+import { finishJob } from "../../src/collector/jobs.ts";
 import { expireRows } from "../../src/collector/retention.ts";
 import { noteFreshness, saveGathers, startPoll } from "../../src/collector/store.ts";
 import type { Notice } from "../../src/domain/feeds/notices.ts";
@@ -90,11 +92,14 @@ describe("the reliability figures", () => {
     expect(polls).toMatchObject({ expected: 30 * 288, run: 1, missed: 30 * 288 - 1 });
   });
 
-  test("they change once an hour", async () => {
+  test("they change once an hour, and the accuracy with them", async () => {
     await saved([[0, 0, 2]]);
     expect((await reliability(at(6))).polls.expected).toBe(1);
-    expect((await reliability(at(56))).computedAt).toBe(iso(6));
-    expect((await reliability(at(61))).polls.expected).toBe(12);
+    const { reliability: same, accuracy } = await published(at(56));
+    expect([same.computedAt, accuracy.computedAt]).toEqual([iso(6), iso(6)]);
+    const next = await published(at(61));
+    expect(next.reliability.polls.expected).toBe(12);
+    expect(next.accuracy.computedAt).toBe(iso(61));
   });
 
   test("the alarms are those that were open within the 30 days, the newest first", async () => {
@@ -120,6 +125,103 @@ describe("the reliability figures", () => {
         clearedAt: iso(-29 * DAY),
       },
     ]);
+  });
+});
+
+describe("the last runs", () => {
+  const parts = async (now: Date) => (await published(now)).runs.parts;
+  const jobs = (...finished: [name: "poll" | "probes" | "summaries" | "ping", minute: number][]) =>
+    Promise.all(finished.map(([name, minute]) => finishJob(DB, name, at(minute))));
+
+  test("before the first run no part has one, except the entry itself", async () => {
+    const { parts, ...rules } = (await published(at(1))).runs;
+    expect(rules).toEqual({
+      computedAt: iso(1),
+      everyMinutes: 5,
+      staleAfterMinutes: 15,
+      snapshotDays: 30,
+      providers: 8,
+      platforms: 6,
+    });
+    const { cache, ...others } = parts;
+    expect(cache).toEqual({ succeededAt: iso(1), limitMinutes: 15, off: false });
+    expect(new Set(Object.values(others).map(({ succeededAt }) => succeededAt))).toEqual(
+      new Set([null]),
+    );
+  });
+
+  test("each part takes its last run from the record it leaves", async () => {
+    await saved([
+      [0, 0, 2],
+      [5, 0, 3],
+      [10, 0, null],
+    ]);
+    await jobs(["poll", 6], ["probes", 7], ["summaries", 8], ["ping", 9]);
+    const { poller, database, snapshots, probes, summarizer, switch: ping } = await parts(at(11));
+    expect([poller, database, snapshots, probes, summarizer, ping]).toEqual(
+      [iso(5, 3), iso(5, 3), iso(6), iso(7), iso(8), iso(9)].map((succeededAt) => ({
+        succeededAt,
+        limitMinutes: 15,
+        off: false,
+      })),
+    );
+  });
+
+  test("they change with every call", async () => {
+    await jobs(["probes", 1]);
+    expect((await parts(at(2))).probes.succeededAt).toBe(iso(1));
+    await jobs(["probes", 6]);
+    expect((await parts(at(7))).probes.succeededAt).toBe(iso(6));
+  });
+
+  test("the sources are as recent as the one that was read the longest ago", async () => {
+    const [first, ...others] = feedsOf(SEED_CATALOG).map(({ url }) => url);
+    const read = (url: string | undefined, minute: number) =>
+      DB.prepare("INSERT INTO readings VALUES (?, ?, '[]', 'Operational')")
+        .bind(url ?? "", iso(minute))
+        .run();
+    await Promise.all(others.map((url) => read(url, 10)));
+    await read("https://retired.example.com/", 0);
+    expect((await parts(at(11))).sources.succeededAt).toBeNull();
+    await read(first, 5);
+    expect((await parts(at(11))).sources.succeededAt).toBe(iso(5));
+  });
+
+  test("a digest is done once it's sent, or at once without an alarm", async () => {
+    const digest = (day: number, slots: 0 | 1, sentAt: string | null) =>
+      DB.prepare("INSERT OR REPLACE INTO digests VALUES (?, ?, ?, ?)")
+        .bind(iso(day * DAY).slice(0, 10), iso(day * DAY), slots, sentAt)
+        .run();
+    const alarmIn = (day: number) =>
+      DB.prepare("INSERT OR REPLACE INTO alarms VALUES ('stale source', 'a', '', NULL, ?)")
+        .bind(iso(day * DAY).slice(0, 10))
+        .run();
+    const email = async () => (await parts(at(0))).email;
+    await digest(-3, 0, null);
+    expect(await email()).toEqual({
+      succeededAt: iso(-3 * DAY),
+      limitMinutes: 26 * 60,
+      off: false,
+    });
+    await digest(-2, 0, null);
+    await alarmIn(-2);
+    expect((await email()).succeededAt).toBe(iso(-3 * DAY));
+    // The send failed, and the alarm went on to the next digest.
+    await digest(-1, 0, null);
+    await alarmIn(-1);
+    await digest(-2, 1, null);
+    expect((await email()).succeededAt).toBe(iso(-3 * DAY));
+    await digest(-1, 1, iso(-DAY, 1));
+    expect((await email()).succeededAt).toBe(iso(-DAY));
+  });
+
+  test("a setting can switch the summaries and the alarm emails off", async () => {
+    const set = DB.prepare("INSERT OR REPLACE INTO settings VALUES (?, ?, '')");
+    await DB.batch([set.bind("summaries", "false"), set.bind("alarm-emails", "true")]);
+    const off = Object.entries(await parts(at(0))).filter(([, run]) => run.off);
+    expect(off.map(([part]) => part)).toEqual(["summarizer"]);
+    await set.bind("alarm-emails", "false").run();
+    expect((await parts(at(0))).email.off).toBe(true);
   });
 });
 

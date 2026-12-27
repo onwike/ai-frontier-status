@@ -13,6 +13,8 @@ import {
   ENGINEERING_KEY,
   type EngineeringData,
   type Reliability,
+  type Run,
+  type Runs,
 } from "../pages/engineering-data.ts";
 import { median } from "../pages/figures.ts";
 import { accuracyOf } from "./accuracy.ts";
@@ -32,9 +34,31 @@ export async function publishEngineering(
   const data: EngineeringData = {
     reliability: await reliabilityOf(db, now),
     accuracy: await accuracyOf(db, catalog, now),
+    runs: NO_RUNS,
   };
   await pages.put(ENGINEERING_KEY, JSON.stringify(data));
 }
+
+const NEVER: Run = { succeededAt: null, limitMinutes: 0, off: false };
+const NO_RUNS: Runs = {
+  computedAt: "",
+  everyMinutes: 0,
+  staleAfterMinutes: 0,
+  snapshotDays: 0,
+  providers: 0,
+  platforms: 0,
+  parts: {
+    sources: NEVER,
+    probes: NEVER,
+    poller: NEVER,
+    summarizer: NEVER,
+    database: NEVER,
+    snapshots: NEVER,
+    cache: NEVER,
+    email: NEVER,
+    switch: NEVER,
+  },
+};
 
 const hourOf = (time: string): string => time.slice(0, 13);
 const textOf = (ms: number): string => new Date(ms).toISOString();
