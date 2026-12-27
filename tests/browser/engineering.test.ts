@@ -78,7 +78,7 @@ test.each([
   for (const { text, sources } of figures) {
     const answers = await Promise.all(sources.map((source) => page.request.get(source)));
     expect(answers.map((answer) => answer.headers()["content-type"])).toEqual(
-      sources.map(() => "application/json; charset=utf-8"),
+      sources.map(() => "application/json"),
     );
     const held = await Promise.all(answers.map((answer) => answer.text()));
     if (!held.some((record) => missingFrom(record, text).length === 0)) untraced.push(text);
