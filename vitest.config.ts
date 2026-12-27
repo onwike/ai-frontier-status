@@ -1,3 +1,4 @@
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 import targets from "./config/coverage.json" with { type: "json" };
 
@@ -5,10 +6,23 @@ const all = (percent: number) => ({ lines: percent, functions: percent, statemen
 
 export default defineConfig({
   test: {
-    include: ["tests/**/*.test.ts"],
-    testTimeout: 20_000,
+    projects: [
+      {
+        test: {
+          name: "node",
+          include: ["tests/**/*.test.ts"],
+          exclude: ["tests/collector/**"],
+          testTimeout: 20_000,
+        },
+      },
+      {
+        // The collector's tests run in Cloudflare's own runtime.
+        plugins: [cloudflareTest({ miniflare: { compatibilityDate: "2026-12-17" } })],
+        test: { name: "collector", include: ["tests/collector/**/*.test.ts"] },
+      },
+    ],
     coverage: {
-      provider: "v8",
+      provider: "istanbul",
       include: ["src/**/*.ts", "tools/**/*.ts"],
       // The files in tools/bin are short commands around the code in tools/, which the tests cover.
       exclude: ["tools/bin/**"],
