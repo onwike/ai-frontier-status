@@ -6,13 +6,24 @@ CREATE TABLE states (
   PRIMARY KEY (reference, scheduled_at)
 ) STRICT, WITHOUT ROWID;
 
--- One row for each day (UTC), kept for good.
-CREATE TABLE days (
-  day TEXT NOT NULL,
+-- For each hour, the time with a reading, and how much of it was normal operation or an outage. Rows go after 30 days.
+CREATE TABLE hours (
   reference TEXT NOT NULL,
+  hour TEXT NOT NULL,
   normal_ms INTEGER NOT NULL,
+  down_ms INTEGER NOT NULL,
   known_ms INTEGER NOT NULL,
-  PRIMARY KEY (day, reference)
+  PRIMARY KEY (reference, hour)
+) STRICT, WITHOUT ROWID;
+
+-- The hours of each day (UTC) together, kept for good.
+CREATE TABLE days (
+  reference TEXT NOT NULL,
+  day TEXT NOT NULL,
+  normal_ms INTEGER NOT NULL,
+  down_ms INTEGER NOT NULL,
+  known_ms INTEGER NOT NULL,
+  PRIMARY KEY (reference, day)
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE settings (

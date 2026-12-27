@@ -3,9 +3,10 @@ import type { State } from "./state.ts";
 
 export type History = readonly { state: State; readAt: Date }[];
 
-/** Milliseconds of normal operation, and milliseconds with a reading. */
+/** Milliseconds of normal operation, of an outage, and with any reading at all. */
 export interface Measured {
   normal: number;
+  down: number;
   known: number;
 }
 
@@ -23,16 +24,16 @@ export function share({ normal, known }: Measured): number | null {
 
 export function measure(history: History, from: Date, to: Date): Measured {
   const ordered = history.toSorted((a, b) => a.readAt.getTime() - b.readAt.getTime());
-  let normal = 0;
-  let known = 0;
+  const measured = { normal: 0, down: 0, known: 0 };
   ordered.forEach(({ state, readAt }, index) => {
     if (state === "Unknown" || state === "Not listed") return;
     const next = ordered[index + 1]?.readAt.getTime() ?? Infinity;
     const stale = readAt.getTime() + STALE_AFTER_MINUTES * 60_000;
     const start = Math.max(readAt.getTime(), from.getTime());
     const length = Math.max(0, Math.min(next, stale, to.getTime()) - start);
-    known += length;
-    if (state === "Operational") normal += length;
+    measured.known += length;
+    if (state === "Operational") measured.normal += length;
+    if (state === "Down") measured.down += length;
   });
-  return { normal, known };
+  return measured;
 }

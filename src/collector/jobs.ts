@@ -3,7 +3,7 @@ export const JOBS = {
   poll: 15,
   probes: 15,
   summaries: 15,
-  "daily figures": 25 * 60,
+  "clean-up": 25 * 60,
 } as const;
 
 export type Job = keyof typeof JOBS;

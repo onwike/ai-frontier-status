@@ -106,21 +106,17 @@ test("the summaries cover the board and each provider", async () => {
   expect(await finished()).toEqual([{ name: "poll" }, { name: "summaries" }]);
 });
 
-test("the daily job saves the finished days and clears out what is past its time", async () => {
+test("the clean-up clears out what is past its time", async () => {
   const state = DB.prepare("INSERT INTO states VALUES ('openai/api', ?, 'Operational')");
   await DB.batch([31, 1].map((days) => state.bind(daysBefore(days))));
   await SNAPSHOTS.put(`quiet/${daysBefore(31)}.json.gz`, "");
   await SNAPSHOTS.put(`quiet/${daysBefore(1)}.json.gz`, "");
   await run(DAILY_CRON);
-  expect(await rows("SELECT day, normal_ms FROM days ORDER BY day")).toEqual([
-    { day: "2026-11-26", normal_ms: 900_000 },
-    { day: "2026-12-26", normal_ms: 900_000 },
-  ]);
   expect(await rows("SELECT scheduled_at FROM states")).toEqual([{ scheduled_at: daysBefore(1) }]);
   expect((await SNAPSHOTS.list()).objects.map(({ key }) => key)).toEqual([
     `quiet/${daysBefore(1)}.json.gz`,
   ]);
-  expect(await finished()).toEqual([{ name: "daily figures" }]);
+  expect(await finished()).toEqual([{ name: "clean-up" }]);
 });
 
 test("the watchdog pings the outside check until a job is overdue", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { availability } from "../../src/domain/availability.ts";
+import { availability, measure } from "../../src/domain/availability.ts";
 import type { State } from "../../src/domain/state.ts";
 
 const at = (minute: number): Date => new Date(Date.UTC(2026, 11, 26, 0, minute));
@@ -43,6 +43,16 @@ describe("Availability", () => {
     const history = everyFiveMinutes("Down", "Operational", "Operational", "Down");
     expect(availability(history, at(5), at(15))).toBe(1);
     expect(availability(history, at(4), at(9))).toBe(0.8);
+  });
+
+  test("an outage is measured on its own", () => {
+    const history = everyFiveMinutes("Operational", "Degraded", "Down", "Down");
+    const minutes = (count: number) => count * 60_000;
+    expect(measure(history, at(0), at(20))).toEqual({
+      normal: minutes(5),
+      down: minutes(10),
+      known: minutes(20),
+    });
   });
 
   test("without a reading in the window there's no figure", () => {
