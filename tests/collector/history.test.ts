@@ -103,6 +103,7 @@ test("the board’s records about itself go after 90 days", async () => {
       `INSERT INTO sends VALUES ('${day}', 'alarm', 1)`,
       `INSERT INTO neurons VALUES ('${day}', 10)`,
       `INSERT INTO costs (day, source, nanos, tokens) VALUES ('${day}', 'workers-ai', 110000, 40)`,
+      `INSERT INTO bill_days (source, day, nanos, counted) VALUES ('openai', '${day}', 9, 9)`,
     ].map((query) => DB.prepare(query)),
   );
   const left = async () => {
@@ -114,6 +115,7 @@ test("the board’s records about itself go after 90 days", async () => {
       "day FROM sends",
       "day FROM neurons",
       "day FROM costs",
+      "day FROM bill_days",
     ];
     const found = await Promise.all(queries.map((query) => rows<object>(`SELECT ${query}`)));
     return found.map((entries) => entries.map((entry) => Object.values(entry)[0] as string));
@@ -127,9 +129,10 @@ test("the board’s records about itself go after 90 days", async () => {
     [day],
     [day],
     [day],
+    [day],
   ]);
   await expireRows(DB, after(92 * DAY));
-  expect(await left()).toEqual([["2026-12-28"], ["open"], [], ["open"], [], [], []]);
+  expect(await left()).toEqual([["2026-12-28"], ["open"], [], ["open"], [], [], [], []]);
 });
 
 describe("snapshots", () => {

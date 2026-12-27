@@ -35,13 +35,15 @@ test("jobs that stand still all night go into the next digest, once each", async
     await watch(DB, SEED_CATALOG, newYork(27, hour));
     await sendDigest(DB, mail, newYork(27, hour));
   }
+  const raised = (job: string, hour: number) =>
+    `overdue job: ${job}\nRaised Dec 27, ${String(hour)}:02 AM EST, still open`;
   expect(sent).toHaveLength(1);
   expect(sent[0]?.body).toMatchObject({
     to: ["owner@example.com"],
-    subject: "AI Frontier Status Alarm: 3 alarms, 2026-12-27",
-    text: ["poll", "probes", "summaries"]
-      .map((job) => `overdue job: ${job}\nRaised Dec 27, 2:02 AM EST, still open`)
-      .join("\n\n"),
+    subject: "AI Frontier Status Alarm: 4 alarms, 2026-12-27",
+    text: [raised("poll", 2), raised("probes", 2), raised("summaries", 2), raised("bills", 5)].join(
+      "\n\n",
+    ),
   });
 });
 

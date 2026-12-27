@@ -23,6 +23,13 @@ export interface GatherOptions {
   timeoutMs?: number;
 }
 
+/** What a request with a key in its headers adds to a plain one. */
+export interface KeyedRequest {
+  method?: "POST";
+  headers: Readonly<Record<string, string>>;
+  body?: string;
+}
+
 /** The number of answers that a Worker can wait for at a time. */
 export const AT_ONCE = 6;
 export const TIMEOUT_MS = 10_000;
@@ -55,16 +62,22 @@ export async function inTurn<T, R>(
   return results;
 }
 
-/** Asks one address and reads what it answers. */
+/** Asks one address and reads what it answers. A request with a key follows no redirect. */
 export async function ask<T>(
   url: string,
   read: (body: string) => T,
   { fetch, now, timeoutMs = TIMEOUT_MS }: GatherOptions,
+  keyed?: KeyedRequest,
 ): Promise<Answer<T>> {
   const signal = AbortSignal.timeout(timeoutMs);
   let body = "";
   try {
-    const response = await fetch(url, { headers: HEADERS, cache: "no-store", signal });
+    const response = await fetch(url, {
+      ...(keyed && { ...keyed, redirect: "manual" }),
+      headers: { ...HEADERS, ...keyed?.headers },
+      cache: "no-store",
+      signal,
+    });
     body = await response.text();
     if (!response.ok) {
       return {

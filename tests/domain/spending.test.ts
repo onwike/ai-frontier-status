@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { costOfNeurons } from "../../src/domain/prices.ts";
-import { DOLLAR, limitFrom, mayRun, monthOf, type Activity } from "../../src/domain/spending.ts";
+import {
+  DOLLAR,
+  isCurrent,
+  limitFrom,
+  mayRun,
+  monthOf,
+  type Activity,
+} from "../../src/domain/spending.ts";
 
 const CENT = DOLLAR / 100;
 const call = (changes: Partial<Activity> = {}): Activity => ({
@@ -43,6 +50,12 @@ describe("A paid call goes out", () => {
     expect(mayRun(call(), { ...budget, spent: NaN })).toBe(false);
     expect(mayRun(call(), { ...budget, limit: NaN })).toBe(false);
   });
+
+  test("only while the cost of the month is known, once there is a limit to keep", () => {
+    expect(mayRun(call({ capped: true }), { limit: DOLLAR, spent: null })).toBe(false);
+    expect(mayRun(call({ capped: true }), { limit: null, spent: null })).toBe(true);
+    expect(mayRun(call(), { limit: null, spent: null })).toBe(false);
+  });
 });
 
 describe("The monthly limit", () => {
@@ -56,6 +69,14 @@ describe("The monthly limit", () => {
   test.each([null, "5", true, -1, NaN, Infinity])("is zero when its setting is %j", (setting) => {
     expect(limitFrom(setting)).toBe(0);
   });
+});
+
+test("a bill is current for a day after the time that its amounts reach", () => {
+  const now = new Date("2026-12-27T12:00:00Z");
+  expect(isCurrent("2026-12-27T12:00:00.000Z", now)).toBe(true);
+  expect(isCurrent("2026-12-26T12:00:00.000Z", now)).toBe(true);
+  expect(isCurrent("2026-12-26T11:59:59.999Z", now)).toBe(false);
+  expect(isCurrent(null, now)).toBe(false);
 });
 
 test("a month begins at midnight UTC and sorts before its days", () => {

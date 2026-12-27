@@ -1,0 +1,6 @@
+{
+  "openai.json": "https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs",
+  "anthropic.json": "https://platform.claude.com/docs/en/api/beta/organization/analytics/cost/list",
+  "spacexsi.json": "https://docs.grok.com/developers/rest-api-reference/management/billing",
+  "cloudflare.json": "https://developers.cloudflare.com/api/billing/usage/methods/get-v1/"
+}
