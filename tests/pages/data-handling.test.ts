@@ -7,6 +7,8 @@ import { SLOT_MS } from "../../src/pages/data.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 
 const SECTIONS = dataHandling(SEED_CATALOG);
+const [FEEDS = [], PAGES = [], NEEDS = []] = SECTIONS[0]?.lists ?? [];
+const { pages, providers, platforms } = SEED_CATALOG;
 const linesOf = (id: string) => {
   const section = SECTIONS.find((one) => one.id === id);
   return [...(section?.text ?? []), ...(section?.rules ?? [])].join("\n");
@@ -24,11 +26,65 @@ test("the page has its sections in order", () => {
 });
 
 test("every platform of the board stands there with what the board reads from it", () => {
-  const terms = SECTIONS[0]?.terms ?? [];
-  expect(terms.map(({ name }) => name)).toEqual(SEED_CATALOG.platforms.map(({ name }) => name));
-  const [first, ...others] = SEED_CATALOG.platforms;
-  const without = dataHandling({ ...SEED_CATALOG, platforms: others })[0]?.terms ?? [];
+  expect(FEEDS.map(({ name }) => name)).toEqual(platforms.map(({ name }) => name));
+  const [first, ...others] = platforms;
+  const [without = []] = dataHandling({ ...SEED_CATALOG, platforms: others })[0]?.lists ?? [];
   expect(without.map(({ name }) => name)).not.toContain(first?.name);
+});
+
+test("every official status page comes with the page that names it and with its incidents", () => {
+  const addresses = PAGES.flatMap(({ links = [] }) => links.map(({ href }) => href));
+  for (const { url, namedBy, history } of Object.values(pages)) {
+    expect(addresses).toEqual(expect.arrayContaining([url, namedBy?.url]));
+    if (history) expect(addresses).toContain(history.url);
+  }
+  const linksOf = (wanted: string) => PAGES.find(({ name }) => name === wanted)?.links;
+  expect(linksOf("OpenAI")).toEqual([
+    { href: "https://status.openai.com/", name: "status.openai.com" },
+    { href: "https://openai.com/", name: "Source", about: "status.openai.com" },
+    {
+      href: "https://status.openai.com/api/v2/incidents.json",
+      name: "Incidents",
+      about: "status.openai.com",
+    },
+  ]);
+  expect(linksOf("AWS")?.map(({ name }) => name)).toEqual([
+    "health.aws.amazon.com/health/status",
+    "Source",
+  ]);
+});
+
+test("a provider with several status pages has an entry for each", () => {
+  expect(PAGES.map(({ name }) => name)).toEqual([
+    "OpenAI",
+    "Anthropic",
+    "Google Gemini / Gemini API",
+    "Google Gemini / Gemini platform",
+    "SpaceXSI",
+    "DeepSeek",
+    "Cohere",
+    "Perplexity",
+    "Meta",
+    ...platforms.map(({ name }) => name),
+  ]);
+});
+
+test("every dependency of a product comes with its source", () => {
+  expect(NEEDS.map(({ name, links = [] }) => [name, ...links.map(({ href }) => href)])).toEqual(
+    providers.flatMap((provider) =>
+      provider.products.flatMap((product) =>
+        product.dependsOn.map(({ evidence }) => [
+          `${provider.name} / ${product.name}`,
+          evidence.url,
+        ]),
+      ),
+    ),
+  );
+  const lines = new Map(NEEDS.map(({ name, text }) => [name, text]));
+  expect(lines.get("OpenAI / ChatGPT")).toBe(
+    "Depends on Azure, AWS, Google Cloud, Oracle Cloud, Cloudflare and WorkOS.",
+  );
+  expect(lines.get("Meta / Muse")).toBe("Depends on WhatsApp.");
 });
 
 test("the rules give the numbers that the board works with", () => {

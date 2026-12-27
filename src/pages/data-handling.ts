@@ -1,12 +1,20 @@
 import type { Catalog } from "../domain/catalog.ts";
 import { COPY } from "./copy.ts";
 
+/** An entry of a list, with a line about it and the addresses behind it. */
+export interface Term {
+  name: string;
+  text?: string;
+  links?: readonly { href: string; name: string; about?: string }[];
+}
+
 /** A part of the page about where the data comes from and how the board reads it. */
 export interface DataSection {
   id: string;
   heading: string;
   text?: readonly string[];
   terms?: readonly { name: string; text: string }[];
+  lists?: readonly (readonly Term[])[];
   rules?: readonly string[];
 }
 

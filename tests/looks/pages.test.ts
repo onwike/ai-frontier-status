@@ -138,11 +138,23 @@ describe.each(BOTH)("in the look %s", (look) => {
     for (const line of [
       "Document Data handling The sources and rules behind every state here. Sources Status rules",
       "Azure One shared feed for all services. Cloudflare Edge and network. AWS Per-region feed.",
+      "OpenAI status.openai.com Source Incidents Anthropic status.claude.com Source Incidents",
+      "OpenAI / dots Depends on ChatGPT. Source Anthropic / Claude API Depends on Cloudflare,",
       "Any reading older than 15 minutes shows as Unknown. When a status page",
       "Availability leaves out time without a reading.",
     ]) {
       expect(words).toContain(line);
     }
+  });
+
+  test("links of the data page that share a name lead to the same place", () => {
+    const link = /<a class="name" href="([^"]*)"\s*(?:aria-label="([^"]*)")?\s*>([^<]*)</g;
+    const links = [...drawn(look, "/data", "quiet").matchAll(link)].map(
+      ([, href, label, text]) => [label ?? text, href] as const,
+    );
+    const targets = new Map(links);
+    expect(targets.get("Source, status.openai.com")).toBe("https://openai.com/");
+    for (const [name, href] of links) expect([name, targets.get(name)]).toEqual([name, href]);
   });
 
   test("the page about the board has the approved lines", () => {
