@@ -156,6 +156,13 @@ export const COPY = {
         "Every chart and figure carries the time it covers, in the viewer’s time zone.",
       ],
     },
+    contact: {
+      heading: "Contact pipeline",
+      list: [
+        "The public pipeline stays hidden until the first request reaches the server.",
+        "The pipeline shows only the stages and their timings, so names, addresses and message content stay private.",
+      ],
+    },
     retention: {
       heading: "Retention",
       text: [

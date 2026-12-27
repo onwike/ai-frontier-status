@@ -10,7 +10,7 @@ export interface DataSection {
   rules?: readonly string[];
 }
 
-const { sources, rules, probes, figures, retention } = COPY.data;
+const { sources, rules, probes, figures, contact, retention } = COPY.data;
 const PLATFORMS: Readonly<Record<string, string>> = sources.platforms;
 
 export const dataHandling = ({ platforms }: Catalog): readonly DataSection[] => [
@@ -26,5 +26,6 @@ export const dataHandling = ({ platforms }: Catalog): readonly DataSection[] => 
   { id: "status-rules", heading: rules.heading, rules: rules.list },
   { id: "probe-classes", heading: probes.heading, rules: probes.list },
   { id: "figures", heading: figures.heading, rules: figures.list },
+  { id: "contact-pipeline", heading: contact.heading, rules: contact.list },
   { id: "retention", heading: retention.heading, text: retention.text },
 ];
