@@ -79,6 +79,21 @@ export interface Incident {
   worst: "Degraded" | "Down";
 }
 
+/** What the pages show before the first poll, or while the data can't be read. */
+export const noData = (catalog: Catalog, now: Date): PageData => ({
+  catalog,
+  polledAt: null,
+  readings: {},
+  summaries: {},
+  slots: { since: now.toISOString(), states: {}, responses: {} },
+  probes: {},
+  hours: [],
+  days: [],
+  months: {},
+  incidents: [],
+  ended: {},
+});
+
 /** The board at the given time. A reading that has gone stale by then reads as Unknown. */
 export function boardAt(data: PageData, now: Date): Board {
   const probes = Object.entries(data.probes).flatMap(([reference, { latest }]) =>

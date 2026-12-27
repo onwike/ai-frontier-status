@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-frontier-status",
+  "main": "src/site/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  "build": { "command": "npm run build:site" },
+  // The Worker answers for every page, and Cloudflare serves the assets by itself.
+  "assets": {
+    "directory": "dist/site",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": ["/*", "!/assets/*"],
+  },
+  "kv_namespaces": [{ "binding": "PAGES" }],
+  "version_metadata": { "binding": "VERSION" },
+  "observability": { "enabled": true },
+}

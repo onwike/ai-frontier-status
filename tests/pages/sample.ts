@@ -13,7 +13,6 @@ export const at = (hour: number, minute = 0, second = 0): Date =>
 
 /** Shortly after the poll of 1:30 PM. */
 export const READER: Reader = { now: at(13, 31, 20), zone: "America/New_York" };
-const LAST_POLL = at(13, 30, 39);
 
 type Trouble = "Degraded" | "Down";
 
@@ -38,29 +37,30 @@ const TRACKED = [
 ];
 
 /** The page data of a board on which everything works, apart from what the test changes. */
-export function sample({
-  trouble = {},
-  silent = {},
-  answers = {},
-  more = {},
-}: Sample = {}): PageData {
-  const slots = slotsOf(trouble, silent);
+export function sample(
+  { trouble = {}, silent = {}, answers = {}, more = {} }: Sample = {},
+  now = READER.now,
+): PageData {
+  const slot = Math.floor(now.getTime() / SLOT_MS) * SLOT_MS;
+  const polledAt = new Date(slot + 39_000).toISOString();
+  const slots = slotsOf(trouble, silent, slot);
   return {
     catalog: SEED_CATALOG,
-    polledAt: LAST_POLL.toISOString(),
-    readings: readingsOf(trouble, silent),
+    polledAt,
+    readings: readingsOf(trouble, silent, polledAt),
     summaries: {},
     slots,
     probes: Object.fromEntries(
       probed().map((reference) => {
         const answer = answers[reference];
         const result = answer === undefined ? { status: 200, headers: {} } : answer;
-        const latest = { at: at(13, 31).toISOString(), results: [result, result, result] };
+        const at = new Date(slot + MINUTE).toISOString();
+        const latest = { at, results: [result, result, result] };
         return [reference, { latest, asked: 8_640, answered: 8_638 }];
       }),
     ),
-    hours: steady(30 * 24, HOUR),
-    days: steady(365, DAY),
+    hours: steady(30 * 24, HOUR, now),
+    days: steady(365, DAY, now),
     months: Object.fromEntries(
       Object.keys(slots.states).map((reference) => [
         reference,
@@ -91,6 +91,7 @@ const probed = () =>
 function readingsOf(
   trouble: NonNullable<Sample["trouble"]>,
   silent: NonNullable<Sample["silent"]>,
+  polledAt: string,
 ): PageData["readings"] {
   const words = { Degraded: "Degraded", Down: "Down" } as const;
   return Object.fromEntries(
@@ -105,7 +106,7 @@ function readingsOf(
       );
       // Products can share a component, and then the trouble of one of them is theirs too.
       states.sort(([, a], [, b]) => Number(a !== "Operational") - Number(b !== "Operational"));
-      const readAt = (silent[key] ?? LAST_POLL).toISOString();
+      const readAt = silent[key]?.toISOString() ?? polledAt;
       return feeds.map(({ url }) => [url, { readAt, states, unnamed: "Operational" as const }]);
     }),
   );
@@ -114,8 +115,9 @@ function readingsOf(
 function slotsOf(
   trouble: NonNullable<Sample["trouble"]>,
   silent: NonNullable<Sample["silent"]>,
+  last: number,
 ): PageData["slots"] {
-  const since = at(13, 30).getTime() - DAY - 15 * MINUTE;
+  const since = last - DAY - 15 * MINUTE;
   const count = (DAY + 15 * MINUTE) / SLOT_MS + 1;
   const times = Array.from({ length: count }, (_, slot) => since + slot * SLOT_MS);
   const letters = (stateAt: (time: number) => State) =>
@@ -149,8 +151,8 @@ function slotsOf(
 }
 
 /** All providers together, without any trouble. */
-const steady = (count: number, step: number): Stretch[] => {
-  const end = (Math.floor(READER.now.getTime() / step) + 1) * step;
+const steady = (count: number, step: number, now: Date): Stretch[] => {
+  const end = (Math.floor(now.getTime() / step) + 1) * step;
   const whole = providers.length * step;
   return Array.from({ length: count }, (_, index) => ({
     from: new Date(end - (count - index) * step).toISOString(),

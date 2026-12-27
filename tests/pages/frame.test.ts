@@ -1,0 +1,44 @@
+import { expect, test } from "vitest";
+import { frameOf } from "../../src/pages/frame.ts";
+import { at, READER, sample } from "./sample.ts";
+
+const PAGE = { path: "/", name: "Live board", description: "What it shows" };
+const DATA = sample({ trouble: { "cohere/command": ["Down", at(13, 5)] } });
+
+test("the frame names the page, the last poll and what a search can find", () => {
+  const frame = frameOf(DATA, READER, { owner: {}, version: undefined }, PAGE);
+  expect(frame).toMatchObject({
+    title: "AI Frontier Status: Live board",
+    description: "What it shows",
+    zone: "America/New_York",
+    poll: { text: "Live · last poll 41 s ago", at: at(13, 30, 39).toISOString() },
+    navigation: [{ href: "/", name: "Live board", current: true }],
+  });
+  expect(frame.search).toHaveLength(8);
+  expect(frame.search).toContainEqual({
+    href: "/cohere",
+    code: "CO",
+    name: "Cohere",
+    hint: "Down",
+    state: "Down",
+  });
+});
+
+test("what nobody has filled in stays off the page", () => {
+  const frame = frameOf(DATA, READER, { owner: {}, version: { tag: "", timestamp: "" } }, PAGE);
+  expect(frame).toMatchObject({ builder: "", build: [] });
+  expect(frame.links.map(({ name }) => name)).toEqual(["GitHub", "Source"]);
+});
+
+test("the owner's name and links and the version show once they are there", () => {
+  const owner = {
+    name: "Jane Doe",
+    linkedin: "https://example.com/in",
+    resume: "https://example.com/cv",
+  };
+  const version = { tag: "1a2b3c4", timestamp: at(9, 14).toISOString() };
+  const frame = frameOf(DATA, READER, { owner, version }, PAGE);
+  expect(frame.builder).toBe("Jane Doe builds and runs this board.");
+  expect(frame.links.map(({ name }) => name)).toEqual(["LinkedIn", "GitHub", "Resume", "Source"]);
+  expect(frame.build).toEqual(["Build 1a2b3c4", "Last deploy Dec 17, 9:14 AM"]);
+});

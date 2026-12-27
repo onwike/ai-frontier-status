@@ -11,15 +11,25 @@ test.each([
   ["30d", 60, ["Nov 18", "Nov 25", "Dec 3", "Dec 10", "Dec 17"]],
   ["1y", 365, ["Dec 2025", "Mar 2026", "Jun 2026", "Sep 2026", "Dec 2026"]],
 ] as const)("the last %s has %i bars", (range, count, ticks) => {
-  const chart = historyChart(QUIET, READER, range);
-  expect(chart.buckets).toHaveLength(count);
-  expect(new Set(chart.buckets.map(({ value }) => value))).toEqual(new Set(["100.00%"]));
-  expect(chart.buckets.at(-1)?.time).toBe("Dec 17, 2026, 1:31 PM");
-  expect(chart.ticks).toEqual(ticks);
-  expect(chart.ranges.filter(({ current }) => current).map((one) => one.range)).toEqual([range]);
-  expect(chart.label).toMatch(
-    /^Availability across all providers, last .+: 100\.00% throughout\.$/,
-  );
+  const { ranges, full } = historyChart(QUIET, READER, range);
+  expect(full.bars).toHaveLength(count);
+  expect(new Set(full.bars.map(({ value }) => value))).toEqual(new Set(["100.00%"]));
+  expect(full.bars.at(-1)?.time).toBe("Dec 17, 2026, 1:31 PM");
+  expect(full.ticks).toEqual(ticks);
+  expect(ranges.filter(({ current }) => current).map((one) => one.range)).toEqual([range]);
+  expect(full.label).toMatch(/^Availability across all providers, last .+: 100\.00% throughout\.$/);
+});
+
+test.each([
+  ["24h", 48, "last 24 hours in 30-minute steps"],
+  ["7d", 42, "last 7 days in four-hour steps"],
+  ["30d", 30, "last 30 days in one-day steps"],
+  ["1y", 53, "last year in one-week steps"],
+] as const)("on a narrow screen the last %s has %i bars and says so", (range, count, span) => {
+  const { narrow } = historyChart(QUIET, READER, range);
+  expect(narrow.bars).toHaveLength(count);
+  expect(narrow.bars.at(-1)).toMatchObject({ share: 1, time: "Dec 17, 2026, 1:31 PM" });
+  expect(narrow.label).toBe(`Availability across all providers, ${span}: 100.00% throughout.`);
 });
 
 test("the ranges go by the names that the page gives them", () => {
@@ -32,8 +42,8 @@ describe("trouble at one of eight providers", () => {
   const data = sample({ trouble: { "openai/chatgpt": ["Down", at(12, 45)] } });
 
   test("shows in the bars of the day", () => {
-    const { buckets, floor, axis, label } = historyChart(data, READER, "24h");
-    expect(buckets.slice(-4).map(({ state, value }) => `${String(state)} ${value}`)).toEqual([
+    const { bars, floor, axis, label } = historyChart(data, READER, "24h").full;
+    expect(bars.slice(-4).map(({ state, value }) => `${String(state)} ${value}`)).toEqual([
       "Down 87.50%",
       "Down 87.50%",
       "Down 87.50%",
@@ -50,19 +60,30 @@ describe("trouble at one of eight providers", () => {
     const hours = data.hours.map((hour, index) =>
       index === 700 ? { ...hour, normal: hour.known - HOUR, down: 0 } : hour,
     );
-    const week = historyChart({ ...data, hours }, READER, "7d");
-    expect(week.buckets.filter(({ state }) => state === "Degraded")).toHaveLength(1);
-    const month = historyChart({ ...data, hours }, READER, "30d");
-    const [low] = month.buckets.filter(({ state }) => state !== "Operational");
+    const week = historyChart({ ...data, hours }, READER, "7d").full;
+    expect(week.bars.filter(({ state }) => state === "Degraded")).toHaveLength(1);
+    const month = historyChart({ ...data, hours }, READER, "30d").full;
+    const [low] = month.bars.filter(({ state }) => state !== "Operational");
     expect(low).toMatchObject({ state: "Degraded", value: "98.95%" });
     expect(month.axis).toEqual(["100.00%", "99.33%", "98.67%", "98.00%"]);
+  });
+
+  test("shows in the wider bars of a narrow screen, with its share of them", () => {
+    const later = sample({ trouble: { "openai/chatgpt": ["Down", at(13)] } });
+    const { bars } = historyChart(later, READER, "24h").narrow;
+    expect(bars.slice(-3).map(({ state, value }) => `${String(state)} ${value}`)).toEqual([
+      "Operational 100.00%",
+      "Down 93.75%",
+      "Down 87.50%",
+    ]);
   });
 });
 
 test("a bar without a reading says so and doesn't count as the lowest", () => {
-  const { buckets, label } = historyChart({ ...QUIET, days: QUIET.days.slice(-2) }, READER, "1y");
-  expect(buckets.map(({ value }) => value).slice(-3)).toEqual(["No data", "100.00%", "100.00%"]);
-  expect(buckets[0]).toMatchObject({ share: null, state: null });
+  const { bars, label } = historyChart({ ...QUIET, days: QUIET.days.slice(-2) }, READER, "1y").full;
+  expect(bars.map(({ value }) => value).slice(-3)).toEqual(["No data", "100.00%", "100.00%"]);
+  expect(bars[0]).toMatchObject({ share: null, state: null });
   expect(label).toMatch(/last year: 100\.00% throughout\.$/);
-  expect(historyChart({ ...QUIET, days: [] }, READER, "1y").label).toMatch(/last year: no data\.$/);
+  const empty = historyChart({ ...QUIET, days: [] }, READER, "1y").full;
+  expect(empty.label).toMatch(/last year: no data\.$/);
 });
