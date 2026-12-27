@@ -305,7 +305,44 @@ test("the theme that a reader chooses is there again before the next page shows"
   expect(await scheme()).toBe("dark");
 });
 
-test("a phone shows the menu on request", async () => {
+describe("the choices of a reader", () => {
+  const choices = (page: Page) =>
+    page.evaluate(() => ({
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      pressed: [...document.querySelectorAll(".bar [aria-pressed=true]")].map(
+        ({ ariaLabel }) => ariaLabel,
+      ),
+    }));
+  const made = { scheme: "dark", pressed: ["Pause motion", "Night theme"] };
+
+  test("hold on the page that they go back to, where the search is closed again", async () => {
+    const { page } = await site.visit({ colorScheme: "light" });
+    await mark(page);
+    await button(page, "Search providers and pages").click();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/openai");
+    await button(page, "Night theme").click();
+    await button(page, "Pause motion").click();
+    expect(await choices(page)).toEqual(made);
+
+    await page.goBack({ waitUntil: "commit" });
+    await expect.poll(() => choices(page)).toEqual(made);
+    expect(await page.getByRole("dialog").isVisible()).toBe(false);
+    expect(await isMarked(page)).toBe(true);
+  });
+
+  test("hold in every open tab", async () => {
+    const { page } = await site.visit({ colorScheme: "light" });
+    const other = await page.context().newPage();
+    await other.goto("/about");
+    await button(other, "Night theme").click();
+    await button(other, "Pause motion").click();
+    await expect.poll(() => choices(page)).toEqual(made);
+  });
+});
+
+test("a phone shows the menu on request, and closes it for a reader who comes back", async () => {
   const { page } = await site.visit({ viewport: { width: 390, height: 844 }, hasTouch: true });
   const menu = button(page, "Menu");
   const link = page.getByRole("navigation", { name: "Main" }).getByRole("link").first();
@@ -318,6 +355,12 @@ test("a phone shows the menu on request", async () => {
     "true",
     true,
   ]);
+  await mark(page);
+  await page.getByRole("link", { name: "Providers" }).first().tap();
+  await page.waitForURL("**/providers");
+  await page.goBack({ waitUntil: "commit" });
+  await expect.poll(() => link.isVisible()).toBe(false);
+  expect(await isMarked(page)).toBe(true);
 });
 
 test("without a script the page has every state, and no control that would do nothing", async () => {
