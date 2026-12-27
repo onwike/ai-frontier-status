@@ -388,17 +388,6 @@ describe("Meta", () => {
     });
   });
 
-  test.each([
-    ["no", ""],
-    ["null as its", ',"model_statuses":null'],
-  ])("an answer with %s list of models is complete", (_, models) => {
-    const { states } = read(edited("meta/all-clear.json", ',"model_statuses":[]', models));
-    expect(Object.fromEntries(states)).toEqual({
-      service_status: "Operational",
-      model_statuses: "Operational",
-    });
-  });
-
   test("an API that isn't alive is down, whatever its status says", () => {
     const { states } = read(edited("meta/all-clear.json", "true", "false"));
     expect(states.get("service_status")).toBe("Down");
@@ -500,6 +489,8 @@ describe("A malformed answer", () => {
       ['"operational"', '"fine"', "service_status"],
       ['true,"service_status":"operational"', 'false,"service_status":"fine"', "service_status"],
       ['"model_statuses":[]', '"model_statuses":[{"id":"a"}]', "model_statuses[0].status"],
+      [',"model_statuses":[]', "", "model_statuses"],
+      ['"model_statuses":[]', '"model_statuses":null', "model_statuses"],
     ],
     "aws/virginia-outage.xml": [
       ["#multipleservices-us-east-1", "", "item[0].guid"],

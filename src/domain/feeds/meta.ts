@@ -12,20 +12,16 @@ const STATES: Readonly<Record<string, ReportedState>> = {
 
 /**
  * Reads the Meta Model API's `/v1/status`. It rates the API as a whole, under "service_status", and
- * lists models, which count together under "model_statuses". The list is empty while none has trouble.
+ * lists models, which count together under "model_statuses".
  */
 export const readMeta: FeedReader = (body) => {
   const { is_alive, service_status, model_statuses } = record(parseJson(body), "The feed");
   if (typeof is_alive !== "boolean") throw new ShapeError("is_alive isn't true or false.");
   const state = translate(service_status, STATES, "service_status");
-  const models = each(
-    model_statuses ?? [],
+  const models = each(model_statuses, "model_statuses", ({ status }, place): ComponentState => [
     "model_statuses",
-    ({ status }, place): ComponentState => [
-      "model_statuses",
-      translate(status, STATES, `${place}.status`),
-    ],
-  );
+    translate(status, STATES, `${place}.status`),
+  ]);
   return fullList([
     ["service_status", is_alive ? state : "Down"],
     ["model_statuses", "Operational"],
