@@ -30,7 +30,8 @@ export interface Env {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    ctx.waitUntil(Promise.resolve());
     const url = new URL(request.url);
     const contact = isContact(url.pathname);
     const reads = request.method === "GET" || request.method === "HEAD";

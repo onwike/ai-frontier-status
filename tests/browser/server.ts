@@ -56,7 +56,10 @@ export async function serveSite(folder: string, content: Content, port = 0): Pro
   // The Worker has types of its own, which don't go together with those of a browser.
   const { default: worker } = (await import(
     new URL("../../src/site/index.ts", import.meta.url).href
-  )) as { default: { fetch: (request: Request, env: unknown) => Promise<Response> } };
+  )) as {
+    default: { fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> };
+  };
+  const ctx = { waitUntil: () => undefined };
   const files = filesIn(folder);
   const asset = async (address: string) => {
     if (new URL(address).pathname !== "/build.json") return files(address);
@@ -83,7 +86,7 @@ export async function serveSite(folder: string, content: Content, port = 0): Pro
     const { pathname } = new URL(request.url);
     const answer = pathname.startsWith("/assets/")
       ? await asset(request.url)
-      : await at(content.now, () => worker.fetch(request, env));
+      : await at(content.now, () => worker.fetch(request, env, ctx));
     return (content.change ?? enforced)(answer, pathname);
   }, port);
   env.ORIGIN = site.url;

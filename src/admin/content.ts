@@ -20,7 +20,8 @@ export async function readConsole(
     db.prepare("SELECT finished_at FROM jobs WHERE name = 'ping'").first<string>("finished_at"),
     readSubmissions(env, before),
   ]);
-  return { settings, lookChange, testAlarm, sent, pingedAt, submissions };
+  const diagnostics = { sources: [], alarms: [], summaries: [], fallbacks: [] };
+  return { settings, lookChange, testAlarm, sent, pingedAt, submissions, diagnostics };
 }
 
 /** How many emails of each class went out on a day of the mail service, which is one of UTC. */

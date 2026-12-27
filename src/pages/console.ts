@@ -18,6 +18,12 @@ export interface TestAlarm {
   outcome: string;
 }
 
+interface Problem {
+  subject: string;
+  detail: string;
+  at: string | null;
+}
+
 /** What the storage holds for the console. */
 export interface ConsoleData {
   settings: Settings;
@@ -31,6 +37,7 @@ export interface ConsoleData {
   pingedAt: string | null;
   /** A page of submissions with the newest one first, or null when nobody can read them. */
   submissions: { list: readonly Submission[]; more: boolean } | null;
+  diagnostics: Record<"sources" | "alarms" | "summaries" | "fallbacks", readonly Problem[]>;
 }
 
 /** Everything that the operations console shows. */
@@ -65,6 +72,7 @@ export interface ConsolePage {
     /** Empty before the first ping. */
     lastPing: string;
   };
+  diagnostics: { note: string; tables: readonly unknown[] };
 }
 
 export interface Switch {
@@ -94,6 +102,7 @@ export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => (
     locked: id === "real-requests",
   })),
   email: emailOf(data, reader),
+  diagnostics: { note: "", tables: [] },
 });
 
 function lookOf(

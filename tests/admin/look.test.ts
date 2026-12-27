@@ -1,4 +1,10 @@
+import {
+  createExecutionContext,
+  createScheduledController,
+  waitOnExecutionContext,
+} from "cloudflare:test";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import entry from "../../src/admin/index.ts";
 import site from "../../src/site/index.ts";
 import { DB, PAGES, rows } from "../collector/database.ts";
 import { wordsOf } from "../looks/markup.ts";
@@ -28,7 +34,9 @@ const read = async () => wordsOf(await (await visit(token)).text());
 async function publicLook(): Promise<string | undefined> {
   const ORIGIN = "https://status.example.com";
   const env = { PAGES, ASSETS: ENV.ASSETS, ORIGIN, ROBOTS: "all" };
-  const response = await site.fetch(new Request(`${ORIGIN}/`) as never, env);
+  const ctx = createExecutionContext();
+  const response = await site.fetch(new Request(`${ORIGIN}/`) as never, env, ctx);
+  await waitOnExecutionContext(ctx);
   return /stylesheet" href="\/assets\/(\w+)\.css/.exec(await response.text())?.[1];
 }
 const AT = "2026-12-17T18:31:00.000Z";
@@ -83,6 +91,19 @@ test("a second change within a second waits its turn, because KV takes one write
   vi.spyOn(PAGES, "put").mockRejectedValueOnce(new Error("KV PUT failed: 429 Too Many Requests"));
   expect((await choose("chart")).status).toBe(303);
   expect(await publicLook()).toBe("chart");
+});
+
+test("the hourly job brings back what the public site has lost, even when its email fails", async () => {
+  await choose("orbit");
+  await PAGES.delete("settings");
+  const away = {
+    prepare: () => {
+      throw new Error("The database is away.");
+    },
+  };
+  const env = { ...ENV, SUBMISSIONS: away as unknown as D1Database };
+  await expect(entry.scheduled(createScheduledController(), env)).rejects.toThrow("is away");
+  expect(await publicLook()).toBe("orbit");
 });
 
 describe("nothing changes", () => {

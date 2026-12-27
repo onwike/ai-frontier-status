@@ -5,6 +5,7 @@ import { readBuild } from "./assets.ts";
 
 /** The entry with the site's settings, such as {"look": "chart"}. */
 export const SETTINGS_KEY = "settings";
+export const FALLBACKS_KEY = "look-fallbacks";
 
 /** Without readable data every state is Unknown, and the page still answers. */
 export async function readData(pages: KVNamespace, now: Date): Promise<PageData> {

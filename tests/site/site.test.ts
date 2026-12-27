@@ -1,9 +1,10 @@
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BOARD_KEY } from "../../src/pages/data.ts";
 import { ENGINEERING_KEY } from "../../src/pages/engineering-data.ts";
 import { pathsOf } from "../../src/pages/paths.ts";
-import { SETTINGS_KEY } from "../../src/site/content.ts";
+import { FALLBACKS_KEY, SETTINGS_KEY } from "../../src/site/content.ts";
 import * as entry from "../../src/site/index.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.site.jsonc?raw";
@@ -29,19 +30,28 @@ const ASSETS = {
 /** The look of a page, going by its files. */
 const lookOf = (page: string) => [...page.matchAll(/assets\/(\w+)\./g)].map(([, name]) => name);
 
-const visit = (path = "/", init?: RequestInit<RequestInitCfProperties>) =>
-  entry.default.fetch(new Request(`https://status.example.com${path}`, init) as never, {
-    PAGES,
-    ASSETS,
-    ORIGIN: "https://status.example.com",
-    ROBOTS: "all",
-  });
+const visit = async (
+  path = "/",
+  init?: RequestInit<RequestInitCfProperties>,
+  pages = PAGES,
+): Promise<Response> => {
+  const ORIGIN = "https://status.example.com";
+  const ctx = createExecutionContext();
+  const response = await entry.default.fetch(
+    new Request(`${ORIGIN}${path}`, init) as never,
+    { PAGES: pages, ASSETS, ORIGIN, ROBOTS: "all" },
+    ctx,
+  );
+  await waitOnExecutionContext(ctx);
+  return response;
+};
 const read = async (...visited: Parameters<typeof visit>) => (await visit(...visited)).text();
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: READER.now });
   await PAGES.put(BOARD_KEY, JSON.stringify(sample()));
   await PAGES.put(SETTINGS_KEY, JSON.stringify({ look: "chart" }));
+  await PAGES.delete(FALLBACKS_KEY);
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -228,6 +238,7 @@ describe("another look", () => {
     "/nowhere",
   ])("shows on %s as soon as the settings name it", async (path) => {
     expect(lookOf(await read(path))).toEqual(["two", "two", "two"]);
+    expect(await PAGES.get(FALLBACKS_KEY)).toBeNull();
   });
 
   test("leaves a page alone that is open already", async () => {
@@ -278,7 +289,7 @@ describe("when something can't be read", () => {
     ["broken", "{"],
     ["unknown", '{"look": "constructor"}'],
   ])(
-    "a look that is %s gives way to the first one, and leaves a line in the log",
+    "a look that is %s gives way to the first one, and leaves its time and a line in the log",
     async (_, value) => {
       const lines = [
         vi.spyOn(console, "warn").mockReturnValue(),
@@ -288,8 +299,33 @@ describe("when something can't be read", () => {
       else await PAGES.put(SETTINGS_KEY, value);
       expect(lookOf(await read())).toEqual(["one", "one", "one"]);
       expect(lines.flatMap(({ mock }) => mock.calls)).toHaveLength(1);
+      expect(await PAGES.get(FALLBACKS_KEY, "json")).toEqual([READER.now.toISOString()]);
     },
   );
+
+  test("a look that stays away leaves one time an hour, and the last ten stay", async () => {
+    vi.spyOn(console, "warn").mockReturnValue();
+    await PAGES.delete(SETTINGS_KEY);
+    const hour = (count: number) =>
+      new Date(READER.now.getTime() + count * 3_600_000).toISOString();
+    const earlier = Array.from({ length: 10 }, (_, index) => hour(-1 - index));
+    await PAGES.put(FALLBACKS_KEY, JSON.stringify(earlier));
+    for (const count of [0, 0.99]) {
+      vi.setSystemTime(hour(count));
+      await visit();
+      const times = await PAGES.get(FALLBACKS_KEY, "json");
+      expect(times).toEqual([hour(0), ...earlier.slice(0, 9)]);
+    }
+  });
+
+  test("a store that is away leaves the page standing", async () => {
+    const lines = vi.spyOn(console, "error").mockReturnValue();
+    const away = { get: () => Promise.reject(new Error("The store is away.")) };
+    const response = await visit("/", undefined, away as unknown as KVNamespace);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(ALL_UNKNOWN);
+    expect(lines).toHaveBeenCalledTimes(3);
+  });
 });
 
 test("an address without a page says so", async () => {

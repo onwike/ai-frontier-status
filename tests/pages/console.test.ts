@@ -13,6 +13,7 @@ const ORBIT: ConsoleData = {
   sent: { alarm: 1, contact: 4, "test alarm": 2 },
   pingedAt: null,
   submissions: { list: [], more: false },
+  diagnostics: { sources: [], alarms: [], summaries: [], fallbacks: [] },
 };
 const seenAfter = (seconds: number, data = ORBIT) =>
   consolePage(data, { now: new Date(CHANGED.getTime() + seconds * 1000), zone: ZONE });
@@ -138,5 +139,34 @@ describe("the submissions", () => {
   test("have a line when there are none, and another one when nobody can read them", () => {
     expect(shown({ list: [], more: false }).note).toBe("No submissions.");
     expect(shown(null).note).toBe("No data");
+  });
+});
+
+describe("the diagnostics", () => {
+  const { diagnostics: NOTHING } = ORBIT;
+  const shown = (diagnostics: Partial<ConsoleData["diagnostics"]>) =>
+    seenAfter(0, { ...ORBIT, diagnostics: { ...NOTHING, ...diagnostics } }).diagnostics;
+
+  test("have a table for each kind of trouble, with the time or the lack of one", () => {
+    const at = CHANGED.toISOString();
+    const { note, tables } = shown({
+      sources: [{ subject: "https://a.example.com", detail: "refused: HTTP 503", at: null }],
+      fallbacks: [{ subject: "Chart", detail: "", at }],
+    });
+    expect(note).toBe("");
+    expect(tables).toEqual([
+      {
+        columns: ["Failed source", "Last reading"],
+        rows: [{ subject: "https://a.example.com", detail: "refused: HTTP 503", when: "No data" }],
+      },
+      {
+        columns: ["Look fallback", "Time"],
+        rows: [{ subject: "Chart", detail: "", when: "Dec 25, 8:40 PM" }],
+      },
+    ]);
+  });
+
+  test("have a line when nothing is wrong", () => {
+    expect(shown({})).toEqual({ note: "No entries.", tables: [] });
   });
 });
