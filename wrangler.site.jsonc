@@ -8,12 +8,12 @@
   // The one address that search engines and shared links name.
   "vars": { "ORIGIN": "https://ai-frontier-status.onwike.workers.dev", "ROBOTS": "all" },
   "build": { "command": "npm run build:site" },
-  // The Worker answers for every page, and Cloudflare serves the assets by itself.
+  // Cloudflare serves an asset by itself, and the Worker answers for everything else.
   "assets": {
     "directory": "dist/site",
     "binding": "ASSETS",
     "html_handling": "none",
-    "run_worker_first": ["/*", "!/assets/*"],
+    "run_worker_first": ["/assets.json"],
   },
   "kv_namespaces": [{ "binding": "PAGES" }],
   "version_metadata": { "binding": "VERSION" },
