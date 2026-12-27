@@ -27,4 +27,10 @@ export default defineConfig(
       "no-restricted-syntax": ["error", "[callee.name='Date'][arguments.length=0]"],
     },
   },
+  {
+    // Only the board, which shows probe results beside the official states, may import the probes.
+    files: ["src/**/*.ts"],
+    ignores: ["src/domain/board.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: ["**/probes.ts"] }] },
+  },
 );
