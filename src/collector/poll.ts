@@ -6,7 +6,7 @@ import { saveFigures } from "./figures.ts";
 import { feedsOf, gatherAll, type GatherOptions } from "./gather.ts";
 import { readHistories } from "./notices.ts";
 import { saveSnapshot } from "./snapshots.ts";
-import { finishPoll, lastReadings, saveGathers, startPoll } from "./store.ts";
+import { finishPoll, lastReadings, noteFreshness, saveGathers, startPoll } from "./store.ts";
 
 export interface Storage {
   db: D1Database;
@@ -21,7 +21,9 @@ export async function poll(
   options: GatherOptions,
 ): Promise<void> {
   if (!(await startPoll(db, scheduledAt, options.now()))) return;
-  const gathers = await gatherAll(feedsOf(catalog), options);
+  const feeds = feedsOf(catalog);
+  await noteFreshness(db, scheduledAt, feeds);
+  const gathers = await gatherAll(feeds, options);
   await saveGathers(db, scheduledAt, gathers);
   const now = options.now();
   const official = officialStates(catalog, await lastReadings(db), now);

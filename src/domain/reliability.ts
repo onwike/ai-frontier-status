@@ -1,0 +1,83 @@
+/** The share of polls that should be on time, in percent. */
+export const TARGET_PERCENT = 99.5;
+
+/** The figures cover this many days. */
+export const WINDOW_DAYS = 30;
+
+/** A poll that starts within this time after its scheduled one is on time once it finishes. */
+const ON_TIME_MS = 60_000;
+const HOUR_MS = 3_600_000;
+const WINDOW_MS = WINDOW_DAYS * 24 * HOUR_MS;
+
+/** When a poll was due, when it began and when it finished, in milliseconds. */
+export interface PollTimes {
+  scheduledAt: number;
+  startedAt: number;
+  finishedAt: number | null;
+}
+
+export interface Timing {
+  expected: number;
+  late: number;
+  missed: number;
+  /** The hours that had a late or a missed poll, the earliest first. */
+  hours: readonly { from: number; late: number; missed: number }[];
+}
+
+/** The last 30 days, or less while the first poll is younger. It ends with the poll before the latest. */
+export function pollWindow(
+  first: number,
+  now: number,
+  every: number,
+): { from: number; to: number } {
+  const slot = (at: number) => at * every;
+  return {
+    from: slot(Math.max(Math.ceil((now - WINDOW_MS) / every), Math.floor(first / every))),
+    to: slot(Math.floor(now / every)),
+  };
+}
+
+/** Holds the polls against the schedule, which has one for every step between the two times. */
+export function pollTiming(
+  polls: readonly PollTimes[],
+  { from, to }: { from: number; to: number },
+  every: number,
+): Timing {
+  const ran = new Map(polls.map((poll) => [Math.floor(poll.scheduledAt / every), poll]));
+  const hours = new Map<number, { from: number; late: number; missed: number }>();
+  for (let due = from; due < to; due += every) {
+    const outcome = outcomeOf(ran.get(due / every));
+    if (outcome === "on time") continue;
+    const hour = Math.floor(due / HOUR_MS) * HOUR_MS;
+    const counts = hours.get(hour) ?? { from: hour, late: 0, missed: 0 };
+    hours.set(hour, { ...counts, [outcome]: counts[outcome] + 1 });
+  }
+  const troubled = [...hours.values()];
+  return {
+    expected: Math.max(0, to - from) / every,
+    late: troubled.reduce((sum, { late }) => sum + late, 0),
+    missed: troubled.reduce((sum, { missed }) => sum + missed, 0),
+    hours: troubled,
+  };
+}
+
+/** A poll that left no record or never finished is missed. */
+function outcomeOf(poll: PollTimes | undefined): "on time" | "late" | "missed" {
+  if (!poll || poll.finishedAt === null) return "missed";
+  return poll.startedAt - poll.scheduledAt <= ON_TIME_MS ? "on time" : "late";
+}
+
+/** How many late and missed polls the target allows, and whether there were more. */
+export function errorBudget(
+  expected: number,
+  used: number,
+): { allowed: number; used: number; spent: boolean } {
+  const allowed = Math.floor((expected * (100 - TARGET_PERCENT)) / 100);
+  return { allowed, used, spent: used > allowed };
+}
+
+/** A share in percent, rounded down, or null without anything to share. */
+export function percentOf(part: number, whole: number, decimals: number): number | null {
+  const scale = 10 ** decimals;
+  return whole === 0 ? null : Math.floor((part * 100 * scale) / whole) / scale;
+}

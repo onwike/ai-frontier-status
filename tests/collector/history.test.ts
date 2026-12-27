@@ -85,18 +85,19 @@ describe("the record of single polls", () => {
     await expireRows(DB, after(30 * DAY));
     expect(await left()).toEqual({ polls: 2, gathers: 2, states: 2, probes: 2, hours: 1 });
     await expireRows(DB, after(31 * DAY));
-    expect(await left()).toEqual({ polls: 0, gathers: 0, states: 0, probes: 0, hours: 0 });
+    expect(await left()).toEqual({ polls: 2, gathers: 0, states: 0, probes: 0, hours: 0 });
     expect(await days()).toHaveLength(1);
   });
 });
 
-test("the record of alarms, digests, emails and neurons goes after 90 days", async () => {
+test("the record of poll times, alarms, digests, emails and neurons goes after 90 days", async () => {
   const day = "2026-12-27";
   await DB.batch(
     [
       `INSERT INTO digests (day, closed_at) VALUES ('${day}', '${day}T13:00:00.000Z'), ('2026-12-28', '2026-12-28T13:00:00.000Z')`,
       `INSERT INTO alarms VALUES ('stale source', 'cleared', '${day}T07:00:00.000Z', '${day}T08:00:00.000Z', '${day}')`,
       `INSERT INTO alarms VALUES ('stale source', 'open', '${day}T07:00:00.000Z', NULL, '2026-12-28')`,
+      `INSERT INTO polls (scheduled_at, started_at) VALUES ('${day}T07:00:00.000Z', '')`,
       `INSERT INTO sends VALUES ('${day}', 'alarm', 1)`,
       `INSERT INTO neurons VALUES ('${day}', 10)`,
     ].map((query) => DB.prepare(query)),
@@ -105,6 +106,7 @@ test("the record of alarms, digests, emails and neurons goes after 90 days", asy
     const queries = [
       "day FROM digests",
       "subject FROM alarms",
+      "substr(scheduled_at, 1, 10) FROM polls",
       "day FROM sends",
       "day FROM neurons",
     ];
@@ -112,9 +114,9 @@ test("the record of alarms, digests, emails and neurons goes after 90 days", asy
     return found.map((entries) => entries.map((entry) => Object.values(entry)[0] as string));
   };
   await expireRows(DB, after(90 * DAY));
-  expect(await left()).toEqual([[day, "2026-12-28"], ["cleared", "open"], [day], [day]]);
+  expect(await left()).toEqual([[day, "2026-12-28"], ["cleared", "open"], [day], [day], [day]]);
   await expireRows(DB, after(92 * DAY));
-  expect(await left()).toEqual([["2026-12-28"], ["open"], [], []]);
+  expect(await left()).toEqual([["2026-12-28"], ["open"], [], [], []]);
 });
 
 describe("snapshots", () => {

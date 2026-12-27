@@ -70,6 +70,17 @@ test("a poll writes one entry for each feed and marks itself as finished", async
   ]);
 });
 
+test("a poll notes how long every source was fresh since the poll before", async () => {
+  await run(0, respond(workos));
+  await run(5, respond("", 500));
+  await run(30, respond(workos));
+  expect(await rows("SELECT fresh_ms FROM polls ORDER BY scheduled_at")).toEqual([
+    { fresh_ms: null },
+    { fresh_ms: 5 * 60_000 },
+    { fresh_ms: 10 * 60_000 },
+  ]);
+});
+
 test("a second run for the same scheduled time changes nothing", async () => {
   await run(0, respond(saying("major_outage")));
   await run(0, respond(workos));

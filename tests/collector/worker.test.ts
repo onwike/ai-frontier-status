@@ -115,6 +115,9 @@ test.each([POLL_CRON, PROBE_CRON, SUMMARY_CRON])(
     expect(await PAGES.get("board", "json")).toMatchObject({
       polledAt: cron === POLL_CRON ? NOW.toISOString() : null,
     });
+    expect(await PAGES.get("engineering", "json")).toMatchObject({
+      reliability: { computedAt: NOW.toISOString() },
+    });
   },
 );
 
