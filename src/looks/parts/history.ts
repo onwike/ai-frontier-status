@@ -3,6 +3,7 @@ import type { HistoryChart, Plot } from "../../pages/history-chart.ts";
 import { html, type Html } from "../html.ts";
 import { ICONS } from "../icons.ts";
 import { hatchOf, runsOf, stateClass, tenth } from "../marks.ts";
+import { lostNotice } from "./frame.ts";
 import { behind } from "./table.ts";
 
 const { liveBoard: LINES } = COPY;
@@ -37,7 +38,7 @@ export function history({ ranges, full, narrow }: HistoryChart): Html {
         <p class="meta scripted">${LINES.reading}</p>
       </div>
       <div class="plots">
-        ${plot(full, "full")}${plot(narrow, "narrow")}
+        ${lostNotice} ${plot(full, "full")}${plot(narrow, "narrow")}
         ${behind("history", [COPY.columns.time, COPY.columns.availability], full.bars)}
       </div>
     </div>
