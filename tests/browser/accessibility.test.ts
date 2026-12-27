@@ -28,6 +28,50 @@ test("the page still fits when a reader spaces the text out", async () => {
   expect(await spacingFaults(page)).toEqual([]);
 });
 
+test("the page stays where it is while the focus goes through the bar", async () => {
+  const { page } = await site.visit({ reducedMotion: "reduce" });
+  await page.evaluate(() => {
+    scrollTo(0, 900);
+    document.querySelector<HTMLElement>(".brand")?.focus({ preventScroll: true });
+  });
+  const places: number[] = [];
+  while ((await page.locator(".bar:focus-within").count()) > 0) {
+    places.push(await page.evaluate(() => scrollY));
+    await page.keyboard.press("Tab");
+  }
+  expect(places.length).toBeGreaterThan(5);
+  expect(new Set(places)).toEqual(new Set([900]));
+});
+
+test("the bar covers nothing that has the focus", async () => {
+  const { page } = await site.visit({ path: "/openai", reducedMotion: "reduce" });
+  const covered = await page.evaluate(() => {
+    const end = document.querySelector(".bar")?.getBoundingClientRect().bottom ?? Infinity;
+    const parts = document.querySelectorAll<HTMLElement>("main :is(a, button, summary), .foot a");
+    return [...parts].reverse().flatMap((part) => {
+      part.focus();
+      return part.getBoundingClientRect().top < end ? [part.textContent.trim()] : [];
+    });
+  });
+  expect(covered).toEqual([]);
+});
+
+test("a low window shows the end of the open menu", async () => {
+  const { page } = await site.visit({ viewport: { width: 320, height: 256 } });
+  await page.getByRole("button", { name: "Menu" }).click();
+  const last = page.getByRole("button", { name: "System theme" });
+  await last.scrollIntoViewIfNeeded();
+  const box = await last.boundingBox();
+  expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual(256);
+});
+
+test("without the script, a phone leaves the open menu at the top of the page", async () => {
+  const viewport = { width: 390, height: 844 };
+  const { page } = await site.visit({ viewport, javaScriptEnabled: false });
+  await page.evaluate("scrollTo(0, 900)");
+  expect((await page.getByRole("banner").boundingBox())?.y).toBe(-900);
+});
+
 test("nothing moves for a reader who asked for less motion, until that reader wants it to", async () => {
   site.content.data = dataFor("cascade");
   const { page } = await site.visit({ reducedMotion: "reduce" });

@@ -18,7 +18,6 @@ export const liveBoard = (board: LiveBoard): Html =>
       <div class="tally">${counts(board)}</div>
       ${searchKey}
     </section>
-    ${board.timeline && timeline(board.timeline)} ${map(board)}
     <section class="part" aria-labelledby="providers">
       <div class="part-head">
         <div>
@@ -32,6 +31,7 @@ export const liveBoard = (board: LiveBoard): Html =>
         <li class="card no-issues">${LINES.noIssues}</li>
       </ul>
     </section>
+    ${board.timeline && timeline(board.timeline)} ${map(board)}
     <section class="part" aria-labelledby="platforms">
       <div class="part-head">
         <div>
