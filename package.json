@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit --project src/domain",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "test": "vitest run --coverage",
     "check": "npm run typecheck && npm run lint && npm test"

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title><![CDATA[Multiple services (N. Virginia) Service Status]]></title>
+    <link>https://status.aws.amazon.com/</link>
+    <language>en-us</language>
+    <lastBuildDate>Mon, 20 Oct 2025 01:03:13 PDT</lastBuildDate>
+    <generator>AWS Service Health Dashboard RSS Generator</generator>
+    <description><![CDATA[Receive the most recent update for events affecting the overall availability of Multiple services in N. Virginia. To receive personalized events about your specific AWS accounts and resources, try the aws.health source in EventBridge or the Health API.]]></description>
+    <ttl>5</ttl>
+
+
+	 <item>
+	  <title><![CDATA[Service degradation: Increased Error Rates and Latencies]]></title>
+	  <link>https://status.aws.amazon.com/</link>
+	  <pubDate>Mon, 20 Oct 2025 00:51:09 PDT</pubDate>
+	  <guid isPermaLink="false">https://status.aws.amazon.com/#multipleservices-us-east-1_1760946669</guid>
+	  <description><![CDATA[We can confirm increased error rates and latencies for multiple AWS Services in the US-EAST-1 Region. This issue may also be affecting Case Creation through the AWS Support Center or the Support API. We are actively engaged and working to both mitigate the issue and understand root cause. We will provide an update in 45 minutes, or sooner if we have additional information to share. ]]></description>
+	 </item>
+
+	 <item>
+	  <title><![CDATA[Service impact: Increased Error Rates and Latencies]]></title>
+	  <link>https://status.aws.amazon.com/</link>
+	  <pubDate>Mon, 20 Oct 2025 00:11:00 PDT</pubDate>
+	  <guid isPermaLink="false">https://status.aws.amazon.com/#multipleservices-us-east-1_1760944260</guid>
+	  <description><![CDATA[We are investigating increased error rates and latencies for multiple AWS services in the US-EAST-1 Region. We will provide another update in the next 30-45 minutes.]]></description>
+	 </item>
+
+  </channel>
+</rss>

@@ -1,4 +1,4 @@
-# The default rules, plus one exception.
+# The default rules, plus two exceptions.
 [extend]
 useDefault = true
 
@@ -8,3 +8,11 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 paths = ['''^tests/gates/planted/secret\.txt$''']
 regexes = ['''^k7Qz2vXw9LrT4mBn8sYc1HdJ6fGp3aEu$''']
+
+[[allowlists]]
+description = "Google Cloud's incident feed calls a public product id its service_key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^tests/fixtures/feeds/google-cloud/''']
+regexTarget = "match"
+regexes = ['''^service_key":"[A-Za-z0-9]{20}"$''']
