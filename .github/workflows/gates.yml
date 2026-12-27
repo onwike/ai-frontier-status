@@ -1,0 +1,103 @@
+# The gates look for personal details and listed words in the whole history and in the pull request's text.
+name: Gates
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [dev, main]
+
+permissions: {}
+
+env:
+  # A pull request from a fork doesn't get the stored lists, so both gates fail there.
+  GATE_NEEDS_LIST: "true"
+
+jobs:
+  commit-check:
+    name: Commit check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node tools/bin/commit-check.ts --pull-request "$GITHUB_EVENT_PATH"
+
+  pii:
+    name: PII gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git fetch --quiet origin '+refs/notes/*:refs/notes/*'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node tools/bin/gate.ts pii --pull-request "$GITHUB_EVENT_PATH"
+        env:
+          GATE_LIST: ${{ secrets.PII_GATE_HASHES }}
+          GATE_NEEDS_LIST: >-
+            ${{ github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name != github.repository }}
+
+  terms:
+    name: Term gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git fetch --quiet origin '+refs/notes/*:refs/notes/*'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node tools/bin/gate.ts terms --pull-request "$GITHUB_EVENT_PATH"
+        env:
+          GATE_LIST: ${{ secrets.TERM_GATE_HASHES }}
+
+  verdicts:
+    name: Pull request statuses
+    needs: [pii, terms]
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Set gate/pii and gate/terms
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PII: ${{ needs.pii.result }}
+          TERMS: ${{ needs.terms.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set_status() {
+            state=failure
+            if [ "$2" = success ]; then state=success; fi
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" --silent \
+              -f context="$1" -f state="$state" -f target_url="$RUN_URL"
+          }
+          set_status gate/pii "$PII"
+          set_status gate/terms "$TERMS"
