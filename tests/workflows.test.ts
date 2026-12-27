@@ -8,6 +8,7 @@ import { expectedProtection } from "../tools/protection/github.ts";
 interface Step {
   uses?: string;
   run?: string;
+  env?: Record<string, string>;
 }
 interface Job {
   name?: string;
@@ -99,4 +100,24 @@ test("CI reports on each push to dev and main once all its checks have passed", 
 test("every check in the report of a build comes from a workflow", () => {
   const jobs = files.flatMap(({ workflow }) => Object.values(workflow.jobs));
   expect(jobs.map(({ name }) => name)).toEqual(expect.arrayContaining(CHECKS));
+});
+
+test("a deploy waits for the checks of its commit and for its environment", () => {
+  const deploy = files.find(({ name }) => name === "deploy.yml")?.workflow;
+  expect(deploy?.on).toEqual({ push: { branches: ["dev", "main"] } });
+  const { checks, ...others } = deploy?.jobs ?? {};
+  expect(checks?.if).toBe("vars.DEPLOYS == 'on'");
+  for (const job of Object.values(others)) expect(job.needs).toBe("checks");
+  const holders = files
+    .flatMap(({ workflow }) => Object.values(workflow.jobs))
+    .filter(({ steps }) => steps.some(({ env }) => "CLOUDFLARE_API_TOKEN" in (env ?? {})));
+  expect(holders).toHaveLength(1);
+  expect(holders[0]?.environment).toMatchObject({
+    name: "${{ github.ref_name == 'main' && 'production' || 'preview' }}",
+  });
+});
+
+test("a deploy ends with a look at the deployed site", () => {
+  const deploy = files.find(({ name }) => name === "deploy.yml")?.workflow;
+  expect(deploy?.jobs["deploy"]?.steps.at(-1)?.run).toContain("node tools/bin/smoke-test.ts");
 });
