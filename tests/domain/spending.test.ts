@@ -1,0 +1,74 @@
+import { describe, expect, test } from "vitest";
+import { costOfNeurons } from "../../src/domain/prices.ts";
+import { DOLLAR, limitFrom, mayRun, monthOf, type Activity } from "../../src/domain/spending.ts";
+
+const CENT = DOLLAR / 100;
+const call = (changes: Partial<Activity> = {}): Activity => ({
+  on: true,
+  capped: false,
+  highestCost: 1,
+  ...changes,
+});
+
+describe("A paid call goes out", () => {
+  test("only while its switch is on", () => {
+    expect(mayRun(call(), { limit: DOLLAR, spent: 0 })).toBe(true);
+    expect(mayRun(call({ on: false }), { limit: DOLLAR, spent: 0 })).toBe(false);
+    expect(mayRun(call({ on: false, capped: true }), { limit: null, spent: 0 })).toBe(false);
+  });
+
+  test("without a limit only where a cap of its own bounds it", () => {
+    expect(mayRun(call(), { limit: null, spent: 0 })).toBe(false);
+    expect(mayRun(call({ capped: true }), { limit: null, spent: 0 })).toBe(true);
+    expect(mayRun(call({ capped: true }), { limit: DOLLAR, spent: DOLLAR })).toBe(false);
+  });
+
+  test("only while the limit has room for its highest cost, and for a cent at least", () => {
+    const amounts = [0, 1, CENT - 1, CENT, CENT + 1, 2 * CENT, DOLLAR - CENT, DOLLAR];
+    for (const limit of amounts) {
+      for (const spent of amounts) {
+        for (const highestCost of amounts) {
+          const fits = spent + Math.max(highestCost, CENT) <= limit;
+          expect(mayRun(call({ highestCost }), { limit, spent })).toBe(fits);
+        }
+      }
+    }
+  });
+
+  test("only when every figure is known", () => {
+    const budget = { limit: DOLLAR, spent: 0 };
+    expect(mayRun(call(), budget)).toBe(true);
+    expect(mayRun(call({ highestCost: Infinity }), budget)).toBe(false);
+    expect(mayRun(call({ highestCost: NaN }), budget)).toBe(false);
+    expect(mayRun(call(), { ...budget, spent: NaN })).toBe(false);
+    expect(mayRun(call(), { ...budget, limit: NaN })).toBe(false);
+  });
+});
+
+describe("The monthly limit", () => {
+  test("is an amount in dollars, and null while its setting is missing", () => {
+    expect(limitFrom(undefined)).toBeNull();
+    expect(limitFrom(5)).toBe(5 * DOLLAR);
+    expect(limitFrom(0.29)).toBe(29 * CENT);
+    expect(limitFrom(0)).toBe(0);
+  });
+
+  test.each([null, "5", true, -1, NaN, Infinity])("is zero when its setting is %j", (setting) => {
+    expect(limitFrom(setting)).toBe(0);
+  });
+});
+
+test("a month begins at midnight UTC and sorts before its days", () => {
+  expect(monthOf(new Date("2026-12-31T23:59:59.999Z"))).toBe("2026-12");
+  expect(monthOf(new Date("2026-12-31T19:00:00-05:00"))).toBe("2027-01");
+  expect(["2026-12-01", "2026-12", "2026-11-30"].toSorted()).toEqual([
+    "2026-11-30",
+    "2026-12",
+    "2026-12-01",
+  ]);
+});
+
+test("1,000 neurons cost 1.1 cents", () => {
+  expect(costOfNeurons(1_000)).toBe(11_000_000);
+  expect(costOfNeurons(1)).toBe(11_000);
+});
