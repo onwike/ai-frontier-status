@@ -89,6 +89,16 @@ test("the map names its rings and nodes where there is room, and leaves the name
   expect(await names()).toBe(0);
 });
 
+test("the nodes on the map keep the colours of their states in forced colours", async () => {
+  const { page } = await site.visit({ forcedColors: "active", reducedMotion: "reduce" });
+  const colours = (state: string) =>
+    page
+      .locator(`.node.${state} .dot`)
+      .evaluateAll((dots) => [...new Set(dots.map((dot) => getComputedStyle(dot).borderColor))]);
+  expect(await colours("degraded")).toEqual(["rgb(152, 86, 0)"]);
+  expect(await colours("operational")).toEqual(["rgb(10, 117, 82)"]);
+});
+
 test("the dots on the map rest while nobody can see them, and when the reader pauses them", async () => {
   const { page } = await site.visit();
   const rest = () =>
