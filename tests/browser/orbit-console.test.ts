@@ -157,6 +157,7 @@ test("with a script the console needs no key, and without one it has no theme to
   const { page, names } = await keys(true);
   expect(names).toEqual(["Day theme", "Night theme", "System theme", "Send a test alarm"]);
   await page.getByRole("button", { name: "Night theme" }).click();
+  await page.getByRole("button", { name: "Night theme", pressed: true }).waitFor();
   await page.reload();
   const scheme = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
   expect(scheme).toBe("dark");

@@ -33,6 +33,9 @@ const heard = (page: Page) => expect.poll(() => page.locator("[data-status]").te
 /** A page that is still there keeps the mark, and one that has been loaded again has none. */
 const mark = (page: Page) => page.evaluate(() => void Object.assign(window, { marked: true }));
 const isMarked = (page: Page) => page.evaluate(() => "marked" in window);
+/** Empties the status line, so that a test hears whether it speaks again. */
+const hush = (page: Page) =>
+  page.evaluate(() => document.querySelector("[data-status]")?.replaceChildren());
 
 describe("an open page", () => {
   test("brings itself up to date every minute, and leaves the reader's place alone", async () => {
@@ -71,7 +74,7 @@ describe("an open page", () => {
       .toBe("Friday, December 18 · 3:31 AM GMT+9");
   });
 
-  test("says since when it has had no connection, and fades once its readings are too old", async () => {
+  test("says one time since when it has had no connection, and fades once its readings are too old", async () => {
     const { page } = await site.visit();
     const notice = page.locator("[data-lost]").first();
     const isStale = () => page.evaluate(() => document.documentElement.matches(".stale"));
@@ -85,6 +88,13 @@ describe("an open page", () => {
     await heard(page).toBe(line);
     expect(await textOf(page, "[data-polled]")).toMatch(/^Last poll 10\d s ago$/);
     expect(await isStale()).toBe(false);
+
+    await hush(page);
+    const retry = page.waitForEvent("requestfailed");
+    await pass(page, 11);
+    await retry;
+    await pass(page, 1);
+    expect(await page.locator("[data-status]").textContent()).toBe("");
     await pass(page, 14 * 60);
     expect(await isStale()).toBe(true);
 
@@ -164,7 +174,7 @@ describe("the history", () => {
     await expect.poll(isInView).toBe(true);
     expect(await notice.innerText()).toBe(line);
     await heard(page).toBe(line);
-    await page.evaluate(() => document.querySelector("[data-status]")?.replaceChildren());
+    await hush(page);
     await page.getByRole("link", { name: "30 days" }).click();
     await heard(page).toBe(line);
 
@@ -239,35 +249,57 @@ describe("the history", () => {
     expect(await walk("Later point")).toEqual([...back.slice(0, -1).toReversed(), "2:01 AM"]);
   });
 
-  test("follows a finger that taps or goes sideways, and stays when one scrolls the page", async () => {
-    const { page } = await site.visit({ viewport: { width: 390, height: 844 }, hasTouch: true });
-    const plot = page.locator(".plot.narrow svg");
-    await plot.scrollIntoViewIfNeeded();
-    const { x = 0, y = 0, width = 0 } = (await plot.boundingBox()) ?? {};
-    const finger = await page.context().newCDPSession(page);
-    const touch = (type: "touchStart" | "touchMove" | "touchEnd", across = 0, down = 0) =>
-      finger.send("Input.dispatchTouchEvent", {
-        type,
-        touchPoints: type === "touchEnd" ? [] : [{ x: x + across * width, y: y + down }],
+  test.each([
+    ["/", ".plot.narrow svg", "Dec 16, 2026, 9:00 PM", "Dec 17, 2026, 4:30 AM"],
+    ["/openai", ".probe-plot svg", "8:45 PM to 9:00 PM", "4:00 AM to 4:15 AM"],
+  ])(
+    "on %s follows a finger that taps or goes sideways, while the page still scrolls and zooms",
+    async (path, selector, early, late) => {
+      const { page } = await site.visit({
+        path,
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
       });
-    const time = () => textOf(page, "[data-time]");
+      const plot = page.locator(selector);
+      await plot.scrollIntoViewIfNeeded();
+      const session = await page.context().newCDPSession(page);
+      /** Leads a finger from point to point: a share of the chart's width, and pixels from its top. */
+      const lead = async (...points: [across: number, down: number][]) => {
+        const { x = 0, y = 0, width = 0 } = (await plot.boundingBox()) ?? {};
+        for (const [index, [across, down]] of points.entries()) {
+          await session.send("Input.dispatchTouchEvent", {
+            type: index === 0 ? "touchStart" : "touchMove",
+            touchPoints: [{ x: x + across * width, y: y + down }],
+          });
+        }
+      };
+      const lift = () =>
+        session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      const time = () => textOf(page, "[data-time]");
+      const scrolled = () => page.evaluate(() => scrollY);
 
-    await plot.tap({ position: { x: 0.2 * width, y: 150 } });
-    expect(await time()).toBe("Dec 16, 2026, 6:30 PM");
+      await lead([0.3, 75]);
+      await lift();
+      await expect.poll(time).toBe(early);
+      await lead([0.3, 75], [0.4, 75], [0.5, 75], [0.6, 75]);
+      await expect.poll(time).toBe(late);
+      await lift();
+      await lead([0.6, 75], [0.5, 75], [0.4, 75], [0.3, 75]);
+      await expect.poll(time).toBe(early);
+      await lift();
 
-    await touch("touchStart", 0.2, 150);
-    for (const across of [0.3, 0.4, 0.5]) await touch("touchMove", across, 150);
-    await expect.poll(time).toBe("Dec 17, 2026, 2:00 AM");
-    await touch("touchEnd");
-
-    const scrolled = () => page.evaluate(() => scrollY);
-    const before = await scrolled();
-    await touch("touchStart", 0.8, 50);
-    for (const down of [90, 130, 170]) await touch("touchMove", 0.8, down);
-    await touch("touchEnd");
-    await expect.poll(scrolled).toBeLessThan(before);
-    expect(await time()).toBe("Dec 17, 2026, 2:00 AM");
-  });
+      for (const down of [40, -40]) {
+        const before = await scrolled();
+        await lead([0.8, 75], [0.81, 75 + down], [0.82, 75 + 2 * down], [0.83, 75 + 3 * down]);
+        await lift();
+        await expect.poll(scrolled).not.toBe(before);
+        expect(await time()).toBe(early);
+      }
+      expect(await plot.evaluate((chart) => getComputedStyle(chart).touchAction)).toBe(
+        "pan-y pinch-zoom",
+      );
+    },
+  );
 });
 
 describe("the board", () => {
@@ -401,6 +433,20 @@ describe("the choices of a reader", () => {
     await expect.poll(() => choices(page)).toEqual(made);
     expect(await page.getByRole("dialog").isVisible()).toBe(false);
     expect(await isMarked(page)).toBe(true);
+  });
+
+  test("hold on the open page when the browser keeps nothing", async () => {
+    const { page } = await site.visit({ colorScheme: "light" });
+    await page.addInitScript(() => {
+      const refuse = () => {
+        throw new DOMException("Access is denied for this document.", "SecurityError");
+      };
+      Object.defineProperty(window, "localStorage", { get: refuse });
+    });
+    await page.reload();
+    await button(page, "Night theme").click();
+    await button(page, "Pause motion").click();
+    expect(await choices(page)).toEqual(made);
   });
 
   test("hold in every open tab", async () => {
