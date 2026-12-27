@@ -38,6 +38,17 @@ test("two failed probes change nothing, and the third means Down", async () => {
   expect(classes).toEqual(["Reachability", "Reachability", "Down"]);
 });
 
+test("Down holds until an answer comes, also while a run is due or missing", async () => {
+  const silent = () => Promise.reject(new TypeError("no answer"));
+  for (const minute of [1, 6, 11, 16]) await run(minute, silent);
+  // The run of 7:21 is missing.
+  await run(26, silent);
+  const classes = await Promise.all([16, 20, 21, 25, 26, 31].map((m) => classOf("openai/api", m)));
+  expect(new Set(classes)).toEqual(new Set(["Down"]));
+  await run(31, answer(200));
+  expect(await classOf("openai/api", 31)).toBe("Reachability");
+});
+
 test("results stop counting after 15 minutes", async () => {
   await run(1, answer(200));
   expect(await classOf("openai/api", 16)).toBe("Reachability");
