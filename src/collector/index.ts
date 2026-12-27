@@ -1,5 +1,6 @@
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { sendDigest } from "./digest.ts";
+import { publishEngineering } from "./engineering.ts";
 import type { GatherOptions } from "./gather.ts";
 import { finishJob, type Job } from "./jobs.ts";
 import { poll } from "./poll.ts";
@@ -14,7 +15,7 @@ import { watch } from "./watchdog.ts";
 export interface Env {
   DB: D1Database;
   SNAPSHOTS: R2Bucket;
-  /** Holds the entry that the public site reads. */
+  /** Holds the entries that the public site reads. */
   PAGES: KVNamespace;
   AI: Models;
   RESEND_API_KEY: string;
@@ -32,6 +33,7 @@ const published =
   async (env, scheduledAt, options) => {
     await run(env, scheduledAt, options);
     await publish(env.DB, env.PAGES, SEED_CATALOG, options.now());
+    await publishEngineering(env.DB, env.PAGES, options.now());
   };
 
 const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {

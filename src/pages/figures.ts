@@ -104,7 +104,7 @@ export function responsesOf(data: PageData, reference: string, reader: Reader): 
   };
 }
 
-function median(values: readonly number[]): number | null {
+export function median(values: readonly number[]): number | null {
   const ordered = values.toSorted((a, b) => a - b);
   const upper = ordered[ordered.length >> 1];
   const lower = ordered[(ordered.length - 1) >> 1];

@@ -1,4 +1,5 @@
 import type { FeedReading } from "../domain/feeds/reading.ts";
+import { freshTime } from "../domain/freshness.ts";
 import type { Poll } from "../domain/official.ts";
 import type { ReportedState, State } from "../domain/state.ts";
 import type { Feed, Gather } from "./gather.ts";
@@ -10,6 +11,26 @@ export async function startPoll(db: D1Database, scheduledAt: Date, now: Date): P
     .bind(scheduledAt.toISOString(), now.toISOString())
     .run();
   return meta.changes === 1;
+}
+
+/** Notes how long every feed's last reading was fresh since the poll before. */
+export async function noteFreshness(
+  db: D1Database,
+  scheduledAt: Date,
+  feeds: readonly Feed[],
+): Promise<void> {
+  const at = scheduledAt.toISOString();
+  const before = await db
+    .prepare("SELECT max(scheduled_at) AS before FROM polls WHERE scheduled_at < ?")
+    .bind(at)
+    .first<string | null>("before");
+  if (before === null) return;
+  const readings = await lastReadings(db);
+  const times = feeds.map(({ url }) => readings.get(url)?.readAt);
+  await db
+    .prepare("UPDATE polls SET fresh_ms = ? WHERE scheduled_at = ?")
+    .bind(freshTime(times, new Date(before), scheduledAt), at)
+    .run();
 }
 
 /** Writes one entry for each feed and keeps each good reading unless a newer one is there. */
@@ -92,9 +113,3 @@ export async function finishPoll(
       .bind(now.toISOString(), at),
   ]);
 }
-
-export const noteFreshness: (
-  db: D1Database,
-  scheduledAt: Date,
-  feeds: readonly Feed[],
-) => Promise<void> = () => Promise.resolve();

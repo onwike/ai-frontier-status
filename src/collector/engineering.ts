@@ -1,5 +1,126 @@
-export const publishEngineering: (
+import {
+  errorBudget,
+  percentOf,
+  pollTiming,
+  pollWindow,
+  TARGET_PERCENT,
+  WINDOW_DAYS,
+} from "../domain/reliability.ts";
+import { STALE_AFTER_MINUTES } from "../domain/freshness.ts";
+import { SLOT_MS } from "../pages/data.ts";
+import {
+  ENGINEERING_KEY,
+  type EngineeringData,
+  type Reliability,
+} from "../pages/engineering-data.ts";
+import { median } from "../pages/figures.ts";
+
+const MINUTE_MS = 60_000;
+const WINDOW_MS = WINDOW_DAYS * 24 * 60 * MINUTE_MS;
+
+/** Writes the board's records about itself into their entry. The figures change once an hour. */
+export async function publishEngineering(
   db: D1Database,
   pages: KVNamespace,
   now: Date,
-) => Promise<void> = () => Promise.resolve();
+): Promise<void> {
+  const last = await pages.get<EngineeringData>(ENGINEERING_KEY, "json");
+  if (last !== null && hourOf(last.reliability.computedAt) === hourOf(now.toISOString())) return;
+  const data: EngineeringData = { reliability: await reliabilityOf(db, now) };
+  await pages.put(ENGINEERING_KEY, JSON.stringify(data));
+}
+
+const hourOf = (time: string): string => time.slice(0, 13);
+const textOf = (ms: number): string => new Date(ms).toISOString();
+
+async function reliabilityOf(db: D1Database, now: Date): Promise<Reliability> {
+  const first = await db.prepare("SELECT min(scheduled_at) AS at FROM polls").first<string>("at");
+  const window = pollWindow(Date.parse(first ?? now.toISOString()), now.getTime(), SLOT_MS);
+  const polls = await pollsIn(db, window);
+  const { expected, late, missed, hours } = pollTiming(polls, window, SLOT_MS);
+  const typical = median(
+    polls.flatMap(({ startedAt, finishedAt }) =>
+      finishedAt === null ? [] : [finishedAt - startedAt],
+    ),
+  );
+  const onTime = expected - late - missed;
+  return {
+    window: { days: WINDOW_DAYS, from: textOf(window.from), to: textOf(window.to) },
+    computedAt: now.toISOString(),
+    targetPercent: TARGET_PERCENT,
+    polls: {
+      everyMinutes: SLOT_MS / MINUTE_MS,
+      expected,
+      run: onTime + late,
+      onTime,
+      late,
+      missed,
+      onTimePercent: percentOf(onTime, expected, 1),
+      typicalSeconds: typical === null ? null : Math.round(typical / 100) / 10,
+    },
+    errorBudget: {
+      ...errorBudget(expected, late + missed),
+      allowedInFullWindow: errorBudget(WINDOW_MS / SLOT_MS, 0).allowed,
+    },
+    hours: hours.map((hour) => ({ ...hour, from: textOf(hour.from) })),
+    freshness: freshnessOf(polls),
+    alarms: await lastAlarms(db, new Date(now.getTime() - WINDOW_MS)),
+  };
+}
+
+interface PollRow {
+  scheduledAt: number;
+  startedAt: number;
+  finishedAt: number | null;
+  freshMs: number | null;
+}
+
+async function pollsIn(
+  db: D1Database,
+  { from, to }: { from: number; to: number },
+): Promise<PollRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT scheduled_at, started_at, finished_at, fresh_ms FROM polls
+       WHERE scheduled_at >= ? AND scheduled_at < ? ORDER BY scheduled_at`,
+    )
+    .bind(textOf(from), textOf(to))
+    .all<{
+      scheduled_at: string;
+      started_at: string;
+      finished_at: string | null;
+      fresh_ms: number | null;
+    }>();
+  return results.map(({ scheduled_at, started_at, finished_at, fresh_ms }) => ({
+    scheduledAt: Date.parse(scheduled_at),
+    startedAt: Date.parse(started_at),
+    finishedAt: finished_at === null ? null : Date.parse(finished_at),
+    freshMs: fresh_ms,
+  }));
+}
+
+/** Each poll answers for the time since the one before it, so the first of the window counts for none. */
+function freshnessOf(polls: readonly PollRow[]): Reliability["freshness"] {
+  const [first, ...later] = polls;
+  const last = later.at(-1);
+  const total = first && last ? last.scheduledAt - first.scheduledAt : 0;
+  const fresh = later.reduce((sum, { freshMs }) => sum + (freshMs ?? 0), 0);
+  return {
+    underMinutes: STALE_AFTER_MINUTES,
+    minutes: total / MINUTE_MS,
+    freshMinutes: Math.floor(fresh / MINUTE_MS),
+    percent: percentOf(fresh, total, 2),
+  };
+}
+
+/** The alarms that were open at some time since then, the newest first. */
+async function lastAlarms(db: D1Database, since: Date): Promise<Reliability["alarms"]> {
+  const { results } = await db
+    .prepare(
+      `SELECT kind, subject, raised_at AS raisedAt, cleared_at AS clearedAt FROM alarms
+       WHERE cleared_at IS NULL OR cleared_at >= ? ORDER BY raised_at DESC, kind, subject`,
+    )
+    .bind(since.toISOString())
+    .all<Reliability["alarms"][number]>();
+  return results;
+}
