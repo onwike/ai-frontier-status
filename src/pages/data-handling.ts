@@ -1,10 +1,13 @@
-import type { Catalog } from "../domain/catalog.ts";
+import type { Catalog, StatusPage, Tracked } from "../domain/catalog.ts";
 import { COPY } from "./copy.ts";
+import { linksOf } from "./links.ts";
+import { listed } from "./sentences.ts";
 
 /** An entry of a list, with a line about it and the addresses behind it. */
 export interface Term {
   name: string;
   text?: string;
+  /** Links that go by the same name say what each is about. */
   links?: readonly { href: string; name: string; about?: string }[];
 }
 
@@ -13,7 +16,6 @@ export interface DataSection {
   id: string;
   heading: string;
   text?: readonly string[];
-  terms?: readonly { name: string; text: string }[];
   lists?: readonly (readonly Term[])[];
   rules?: readonly string[];
 }
@@ -21,15 +23,12 @@ export interface DataSection {
 const { sources, rules, probes, figures, contact, retention } = COPY.data;
 const PLATFORMS: Readonly<Record<string, string>> = sources.platforms;
 
-export const dataHandling = ({ platforms }: Catalog): readonly DataSection[] => [
+export const dataHandling = (catalog: Catalog): readonly DataSection[] => [
   {
     id: "sources",
     heading: sources.heading,
     text: sources.text,
-    terms: platforms.flatMap(({ id, name }) => {
-      const text = PLATFORMS[id];
-      return text === undefined ? [] : [{ name, text }];
-    }),
+    lists: [feedsOf(catalog), pagesOf(catalog), needsOf(catalog)],
   },
   { id: "status-rules", heading: rules.heading, rules: rules.list },
   { id: "probe-classes", heading: probes.heading, rules: probes.list },
@@ -37,3 +36,56 @@ export const dataHandling = ({ platforms }: Catalog): readonly DataSection[] => 
   { id: "contact-pipeline", heading: contact.heading, rules: contact.list },
   { id: "retention", heading: retention.heading, text: retention.text },
 ];
+
+/** What the board reads from each platform. */
+const feedsOf = ({ platforms }: Catalog): Term[] =>
+  platforms.flatMap(({ id, name }) => {
+    const text = PLATFORMS[id];
+    return text === undefined ? [] : [{ name, text }];
+  });
+
+/** The official status pages of the providers and the platforms. */
+const pagesOf = ({ pages, providers, platforms }: Catalog): Term[] => [
+  ...providers.flatMap(({ name, products }) => termsOf(pages, name, products)),
+  ...platforms.flatMap(({ name, parts }) => termsOf(pages, name, parts)),
+];
+
+/** One entry for each status page. If there are several, each names what is on it too. */
+function termsOf(pages: Catalog["pages"], owner: string, items: readonly Tracked[]): Term[] {
+  const groups = [...Map.groupBy(items, ({ page }) => pages[page]?.url).values()];
+  return groups.map((group) => ({
+    name: groups.length === 1 ? owner : `${owner} / ${listed(group.map(({ name }) => name))}`,
+    links: group
+      .slice(0, 1)
+      .flatMap(({ page }) => pages[page] ?? [])
+      .flatMap(addressesOf),
+  }));
+}
+
+/** A status page, the page that names it, and the incidents it keeps. */
+function addressesOf({ url, namedBy, history }: StatusPage) {
+  const address = url.replace(/^https:\/\/|\/$/g, "");
+  return [
+    { href: url, name: address },
+    ...(namedBy ? [{ href: namedBy.url, name: sources.evidence, about: address }] : []),
+    ...(history
+      ? [{ href: history.url, name: COPY.detail.incidents.heading, about: address }]
+      : []),
+  ];
+}
+
+/** What each product depends on, with the source of that. */
+const needsOf = (catalog: Catalog): Term[] =>
+  catalog.providers.flatMap((provider) =>
+    provider.products.flatMap((product) =>
+      product.dependsOn.map((dependency) => {
+        const name = `${provider.name} / ${product.name}`;
+        const names = linksOf(catalog, [{ dependsOn: [dependency] }]).map((link) => link.name);
+        return {
+          name,
+          text: `${COPY.dependsOn} ${listed(names)}.`,
+          links: [{ href: dependency.evidence.url, name: sources.evidence, about: name }],
+        };
+      }),
+    ),
+  );

@@ -126,6 +126,7 @@ export const COPY = {
         "oracle-cloud": "Product feed.",
         workos: "Single sign-on and directory sync for some providers.",
       },
+      evidence: "Source",
     },
     rules: {
       heading: "Status rules",

@@ -1,5 +1,5 @@
 import { COPY } from "../../pages/copy.ts";
-import type { DataSection } from "../../pages/data-handling.ts";
+import type { DataSection, Term } from "../../pages/data-handling.ts";
 import { html, type Html } from "../html.ts";
 
 const { data: LINES } = COPY;
@@ -19,23 +19,12 @@ export const dataHandling = (sections: readonly DataSection[]): Html =>
       <div class="sheet long"><div class="long-in">${sections.map(passage)}</div></div>
     </div>`;
 
-const passage = ({ id, heading, text = [], terms = [], rules = [] }: DataSection): Html =>
+const passage = ({ id, heading, text = [], lists = [], rules = [] }: DataSection): Html =>
   html`<section id="${id}" class="passage" aria-labelledby="${id}-heading">
     <h2 id="${id}-heading">${heading}</h2>
     <div class="passage-in">
       ${text.map((paragraph) => html`<p>${paragraph}</p>`)}
-      ${
-        terms.length > 0 &&
-        html`<dl>
-          ${terms.map(
-            ({ name, text: line }) =>
-              html`<div>
-                <dt>${name}</dt>
-                <dd>${line}</dd>
-              </div>`,
-          )}
-        </dl>`
-      }
+      ${lists.map((terms) => html`<dl>${terms.map(entry)}</dl>`)}
       ${
         rules.length > 0 &&
         html`<ul class="rules">
@@ -44,3 +33,17 @@ const passage = ({ id, heading, text = [], terms = [], rules = [] }: DataSection
       }
     </div>
   </section>`;
+
+const entry = ({ name, text, links = [] }: Term): Html =>
+  html`<div>
+    <dt>${name}</dt>
+    <dd>
+      ${text}
+      ${links.map(
+        ({ href, name: label, about }) =>
+          html`<a class="name" href="${href}" ${about && html`aria-label="${label}, ${about}"`}
+            >${label}</a
+          > `,
+      )}
+    </dd>
+  </div>`;
