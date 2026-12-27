@@ -2,3 +2,50 @@
 export class ShapeError extends Error {
   override name = "ShapeError";
 }
+
+export type Fields = Readonly<Record<string, unknown>>;
+
+export function parseJson(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new ShapeError("The text isn't JSON.");
+  }
+}
+
+export function record(value: unknown, place: string): Fields {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new ShapeError(`${place} isn't an object.`);
+  }
+  return value as Fields;
+}
+
+/** Reads each object of a list, and hands its place along so an error can name it. */
+export function each<T>(
+  value: unknown,
+  place: string,
+  read: (entry: Fields, place: string) => T,
+): T[] {
+  if (!Array.isArray(value)) throw new ShapeError(`${place} isn't a list.`);
+  return value.map((entry: unknown, index) => {
+    const at = `${place}[${String(index)}]`;
+    return read(record(entry, at), at);
+  });
+}
+
+export function text(value: unknown, place: string): string {
+  if (typeof value !== "string" || value === "") throw new ShapeError(`${place} isn't text.`);
+  return value;
+}
+
+/** Translates a word from a fixed vocabulary. A word outside it is an error. */
+export function translate<T>(
+  value: unknown,
+  vocabulary: Readonly<Record<string, T>>,
+  place: string,
+): T {
+  const word = text(value, place);
+  const meaning = Object.hasOwn(vocabulary, word) ? vocabulary[word] : undefined;
+  if (meaning === undefined) throw new ShapeError(`${place} holds an unknown word.`);
+  return meaning;
+}
