@@ -78,12 +78,13 @@ describe("one feed", () => {
     },
   );
 
-  test.each([403, 429, 500])("status %i is refused, even with a readable body", async (status) => {
+  test.each([403, 429, 500])("status %i is refused, and its body is kept", async (status) => {
     expect(await gatherOne(answer(workos, status))).toEqual({
       url: WORKOS.url,
       at: NOW,
       outcome: "refused",
       detail: `HTTP ${String(status)}`,
+      body: workos,
     });
   });
 

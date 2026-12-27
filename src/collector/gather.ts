@@ -20,7 +20,7 @@ export interface GatherOptions {
   timeoutMs?: number;
 }
 
-/** A Worker can wait for six answers at a time, so a seventh request would spend its timeout in a queue. */
+/** The number of answers that a Worker can wait for at a time. */
 export const AT_ONCE = 6;
 export const TIMEOUT_MS = 10_000;
 export const HEADERS = {
@@ -60,11 +60,16 @@ async function gather(
   let body = "";
   try {
     const response = await fetch(url, { headers: HEADERS, cache: "no-store", signal });
-    if (!response.ok) {
-      await response.body?.cancel();
-      return { url, at: now(), outcome: "refused", detail: `HTTP ${String(response.status)}` };
-    }
     body = await response.text();
+    if (!response.ok) {
+      return {
+        url,
+        at: now(),
+        outcome: "refused",
+        detail: `HTTP ${String(response.status)}`,
+        body,
+      };
+    }
     return { url, at: now(), outcome: "read", reading: FEED_READERS[format](body), body };
   } catch (error) {
     if (error instanceof ShapeError) {
