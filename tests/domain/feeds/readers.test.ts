@@ -369,7 +369,10 @@ describe("Meta", () => {
     ["outage", "Down"],
   ])("%s means %s", (word, state) => {
     const { states } = read(edited("meta/all-clear.json", "operational", word));
-    expect([...states]).toEqual([["service_status", state]]);
+    expect(Object.fromEntries(states)).toEqual({
+      service_status: state,
+      model_statuses: "Operational",
+    });
     const model = `"model_statuses":[{"status":"${word}"}]`;
     const { states: withModel } = read(edited("meta/all-clear.json", '"model_statuses":[]', model));
     expect(withModel.get("model_statuses")).toBe(state);
@@ -390,7 +393,10 @@ describe("Meta", () => {
     ["null as its", ',"model_statuses":null'],
   ])("an answer with %s list of models is complete", (_, models) => {
     const { states } = read(edited("meta/all-clear.json", ',"model_statuses":[]', models));
-    expect([...states]).toEqual([["service_status", "Operational"]]);
+    expect(Object.fromEntries(states)).toEqual({
+      service_status: "Operational",
+      model_statuses: "Operational",
+    });
   });
 
   test("an API that isn't alive is down, whatever its status says", () => {
