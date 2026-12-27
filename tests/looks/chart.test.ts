@@ -32,9 +32,10 @@ test("an endpoint that is down keeps the arm of the probe, and a limited one has
 
 test("the state of the last days shows without its colour too", () => {
   const page = drawn("chart", "/openai", "cascade");
-  const marks = [...page.matchAll(/<rect class="(\w+)" x="[\d.]+" y="(\d+)"/g)];
-  const heights = new Map(marks.map(([, state = "", top]) => [state, top]));
-  expect(Object.fromEntries(heights)).toEqual({ operational: "16", degraded: "0" });
+  const all = page + drawn("chart", "/openai", "empty");
+  const marks = [...all.matchAll(/<rect class="(\w+)" x="[\d.]+" y="(\d+)"/g)];
+  const tops = new Map(marks.map(([, state = "", top]) => [state, top]));
+  expect(Object.fromEntries(tops)).toEqual({ operational: "16", degraded: "0", unknown: "41" });
   expect(page).toContain('fill="url(#hatch-degraded)"');
 });
 
