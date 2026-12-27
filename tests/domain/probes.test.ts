@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
+  agreement,
   currentClass,
+  disagreement,
   FAILED_PROBES_FOR_DOWN,
   probeClass,
   type Probe,
@@ -95,4 +97,41 @@ test("the class holds until the newest probe is 15 minutes old", () => {
   expect(currentClass(latest, later(15))).toBe("Reachability");
   expect(currentClass(latest, later(16))).toBeNull();
   expect(currentClass(undefined, at)).toBeNull();
+});
+
+describe("Probes beside the official state", () => {
+  test.each([
+    ["Operational", "Reachability", true],
+    ["Operational", "Authenticated", true],
+    ["Operational", "Down", false],
+    ["Down", "Down", true],
+    ["Down", "Reachability", false],
+    ["Down", "Authenticated", false],
+  ] as const)("%s and %s: agree is %s", (state, found, agree) => {
+    expect(agreement(state, found)).toBe(agree);
+  });
+
+  test("a state that says nothing about the endpoint can't be compared", () => {
+    for (const state of ["Degraded", "Unknown", "Not listed"] as const) {
+      expect(agreement(state, "Reachability")).toBeNull();
+      expect(agreement(state, "Down")).toBeNull();
+    }
+  });
+
+  test("a limit on public access and probes that settle nothing can't be compared", () => {
+    for (const state of ["Operational", "Down"] as const) {
+      expect(agreement(state, "Restricted")).toBeNull();
+      expect(agreement(state, null)).toBeNull();
+    }
+  });
+
+  test("readings in a row that disagree make one disagreement", () => {
+    let open = false;
+    const events = [true, false, false, null, false, true, true, false].map((agrees) => {
+      const event = disagreement(open, agrees);
+      if (event !== null) open = event === "begins";
+      return event;
+    });
+    expect(events).toEqual([null, "begins", null, null, null, "ends", null, "begins"]);
+  });
 });

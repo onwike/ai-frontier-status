@@ -1,4 +1,5 @@
 import { isFresh } from "./freshness.ts";
+import type { State } from "./state.ts";
 
 /** What the board's own probes found. */
 export type ProbeClass = "Reachability" | "Authenticated" | "Restricted" | "Down";
@@ -29,6 +30,13 @@ export function probeClass(probes: readonly Probe[]): ProbeClass | null {
 export function currentClass(latest: LatestProbes | undefined, now: Date): ProbeClass | null {
   return latest && isFresh(latest.at, now) ? probeClass(latest.results) : null;
 }
+
+export const agreement: (state: State, found: ProbeClass | null) => boolean | null = () => null;
+
+export const disagreement: (
+  open: boolean,
+  agrees: boolean | null,
+) => "begins" | "ends" | null = () => null;
 
 function failed(probe: Probe): boolean {
   return probe === null || probe.status >= 500;

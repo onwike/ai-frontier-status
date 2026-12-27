@@ -1,9 +1,11 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { GatherOptions } from "../../src/collector/gather.ts";
+import { poll } from "../../src/collector/poll.ts";
 import { latestProbes, probeAll } from "../../src/collector/probe.ts";
 import { currentClass } from "../../src/domain/probes.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-import { DB, rows } from "./database.ts";
+import { savedAnswer } from "./answers.ts";
+import { DB, rows, SNAPSHOTS } from "./database.ts";
 
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 27, 7, minute));
 const run = (minute: number, fetch: GatherOptions["fetch"]) =>
@@ -94,4 +96,49 @@ test("probes change no state and open no incident", async () => {
   await run(1, answer(500));
   expect(await rows("SELECT * FROM states")).toEqual([]);
   expect(await rows("SELECT * FROM incidents")).toEqual([]);
+});
+
+describe("probes beside the official states", () => {
+  /** A poll in which every status page reports normal operation, except those that don't answer. */
+  const pollAt = (minute: number, silent = "nothing") =>
+    poll({ db: DB, snapshots: SNAPSHOTS }, SEED_CATALOG, at(minute), {
+      fetch: (url) =>
+        Promise.resolve(
+          url.includes(silent)
+            ? new Response("", { status: 500 })
+            : new Response(savedAnswer(url) ?? "{}"),
+        ),
+      now: () => at(minute),
+    });
+  const compared = () =>
+    rows("SELECT compared, agreed FROM probe_days WHERE reference = 'openai/api'");
+  const disagreements = () =>
+    rows("SELECT started_at, ended_at FROM disagreements WHERE reference = 'openai/api'");
+
+  test("count for the day, and those that disagree in a row raise one disagreement", async () => {
+    for (const minute of [1, 6, 11, 16, 21]) {
+      await pollAt(minute - 1);
+      // The third answer in a row that fails means Down.
+      await run(minute, answer(minute === 1 ? 200 : 500));
+    }
+    expect(await compared()).toEqual([{ compared: 5, agreed: 3 }]);
+    expect(await disagreements()).toEqual([{ started_at: at(16).toISOString(), ended_at: null }]);
+    await run(21, answer(500));
+    expect(await disagreements()).toHaveLength(1);
+    await pollAt(25);
+    await run(26, answer(200));
+    expect(await compared()).toEqual([{ compared: 6, agreed: 4 }]);
+    expect(await disagreements()).toEqual([
+      { started_at: at(16).toISOString(), ended_at: at(26).toISOString() },
+    ]);
+  });
+
+  test("don't count while the status page can't be read", async () => {
+    await pollAt(0, "status.openai.com");
+    await run(1, answer(200));
+    expect(await compared()).toEqual([{ compared: 0, agreed: 0 }]);
+    expect(await rows("SELECT agrees FROM probes WHERE reference = 'openai/api'")).toEqual([
+      { agrees: null },
+    ]);
+  });
 });

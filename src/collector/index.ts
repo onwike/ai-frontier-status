@@ -33,7 +33,7 @@ const published =
   async (env, scheduledAt, options) => {
     await run(env, scheduledAt, options);
     await publish(env.DB, env.PAGES, SEED_CATALOG, options.now());
-    await publishEngineering(env.DB, env.PAGES, options.now());
+    await publishEngineering(env.DB, env.PAGES, SEED_CATALOG, options.now());
   };
 
 const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {

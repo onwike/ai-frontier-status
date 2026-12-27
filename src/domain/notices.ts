@@ -54,3 +54,10 @@ export function noticesOn(
       .toSorted((a, b) => a.startedAt.localeCompare(b.startedAt)),
   };
 }
+
+export const isConfirmed: (
+  incident: { openedAt: string; closedAt: string | null },
+  components: readonly Place[],
+  notices: readonly PageNotice[],
+  reads: ReadonlyMap<string, { readAt: string | null }>,
+) => boolean | null = () => null;

@@ -40,3 +40,14 @@ export function cascades(catalog: Catalog, states: ReadonlyMap<string, State>): 
     return [{ cause, state, dependents, atRisk, reach }];
   });
 }
+
+export interface Incident {
+  reference: string;
+  openedAt: string;
+  closedAt: string | null;
+}
+
+export const flaggedCascades: (
+  catalog: Catalog,
+  incidents: readonly Incident[],
+) => { cause: Incident; providers: string[] }[] = () => [];

@@ -2,7 +2,9 @@ import { describe, expect, test } from "vitest";
 import { publishEngineering } from "../../src/collector/engineering.ts";
 import { expireRows } from "../../src/collector/retention.ts";
 import { noteFreshness, saveGathers, startPoll } from "../../src/collector/store.ts";
+import type { Notice } from "../../src/domain/feeds/notices.ts";
 import type { EngineeringData } from "../../src/pages/engineering-data.ts";
+import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { DB, PAGES, rows } from "./database.ts";
 
 const MINUTE = 60_000;
@@ -21,7 +23,7 @@ const saved = (polls: readonly [minute: number, start: number, finish: number | 
     ),
   );
 async function published(now: Date): Promise<EngineeringData> {
-  await publishEngineering(DB, PAGES, now);
+  await publishEngineering(DB, PAGES, SEED_CATALOG, now);
   const data = await PAGES.get<EngineeringData>("engineering", "json");
   if (data === null) throw new Error("The entry is missing.");
   return data;
@@ -169,5 +171,122 @@ describe("freshness", () => {
       freshMinutes: 15,
       percent: 50,
     });
+  });
+});
+
+describe("the accuracy figures", () => {
+  const accuracy = async () => (await published(at(14 * 60))).accuracy;
+  const insert = (table: string, ...values: (string | number | null)[][]) =>
+    DB.batch(
+      values.map((row) =>
+        DB.prepare(`INSERT INTO ${table} VALUES (${row.map(() => "?").join(", ")})`).bind(...row),
+      ),
+    );
+  const incidents = (...entries: [reference: string, opened: number, closed: number | null][]) =>
+    insert(
+      "incidents (reference, opened_at, closed_at, worst)",
+      ...entries.map(([reference, opened, closed]) => [
+        reference,
+        iso(opened),
+        closed === null ? null : iso(closed),
+        "Down",
+      ]),
+    );
+
+  test("without a record there's nothing to score", async () => {
+    expect(await accuracy()).toEqual({
+      window: { days: 30, from: iso(-29 * DAY), to: iso(14 * 60) },
+      computedAt: iso(14 * 60),
+      probes: { compared: 0, agreed: 0, agreementPercent: null, disagreements: 0 },
+      cascades: { flagged: 0, confirmed: 0, list: [] },
+    });
+  });
+
+  test("the probes of 30 days and the disagreements that began in them count", async () => {
+    await insert(
+      "probe_days (reference, day, asked, answered, compared, agreed)",
+      ["openai/api", "2026-11-27", 288, 288, 288, 0],
+      ["openai/api", "2026-11-28", 288, 288, 288, 280],
+      ["cohere/embed", "2026-12-27", 288, 288, 200, 199],
+    );
+    await insert(
+      "disagreements",
+      ["openai/api", iso(-30 * DAY), iso(-29 * DAY + 60)],
+      ["openai/api", iso(-29 * DAY), iso(-29 * DAY + 60)],
+      ["cohere/embed", iso(0), null],
+    );
+    expect((await accuracy()).probes).toEqual({
+      compared: 488,
+      agreed: 479,
+      agreementPercent: 98.15,
+      disagreements: 2,
+    });
+  });
+
+  test("a cascade is confirmed once the platform's status page has written about it", async () => {
+    const notice: Notice = {
+      id: "1",
+      title: "Network trouble",
+      startedAt: iso(-60),
+      endedAt: iso(-30),
+      components: [],
+      steps: [],
+    };
+    await insert("notices", ["cloudflare", "1", iso(-30), JSON.stringify(notice)]);
+    await insert("histories", ["cloudflare", iso(-DAY), iso(0), null]);
+    await incidents(
+      ...(["cloudflare", "cloudflare/network", "openai", "openai/api"] as const).flatMap(
+        (reference): [string, number, number][] => [
+          [reference, -55, -25],
+          [reference, -5 * DAY, -5 * DAY + 60],
+        ],
+      ),
+      ["aws", -20, null],
+      ["aws/us-east-1", -20, null],
+      ["spacexsi", -15, null],
+      ["spacexsi/grok", -15, null],
+      ["perplexity", -10, null],
+      ["perplexity/agent-api", -10, null],
+    );
+    const { flagged, confirmed, list } = (await accuracy()).cascades;
+    expect([flagged, confirmed]).toEqual([3, 1]);
+    expect(list).toEqual([
+      {
+        startedAt: iso(-20),
+        endedAt: null,
+        platform: "AWS",
+        providers: ["SpaceXSI", "Perplexity"],
+        confirmed: null,
+      },
+      {
+        startedAt: iso(-55),
+        endedAt: iso(-25),
+        platform: "Cloudflare",
+        providers: ["OpenAI"],
+        confirmed: true,
+      },
+      {
+        startedAt: iso(-5 * DAY),
+        endedAt: iso(-5 * DAY + 60),
+        platform: "Cloudflare",
+        providers: ["OpenAI"],
+        confirmed: false,
+      },
+    ]);
+  });
+
+  test("only what the board itself found within the 30 days counts as flagged", async () => {
+    const cascade = (opened: number, closed: number) =>
+      incidents(
+        ...["cloudflare", "cloudflare/network", "openai/api"].map(
+          (reference): [string, number, number] => [reference, opened, closed],
+        ),
+      );
+    await cascade(-29 * DAY - 60, -29 * DAY - 1);
+    expect((await accuracy()).cascades.flagged).toBe(0);
+    await PAGES.delete("engineering");
+    await cascade(-60, -30);
+    await DB.prepare("UPDATE incidents SET source = 'import'").run();
+    expect((await accuracy()).cascades.flagged).toBe(0);
   });
 });

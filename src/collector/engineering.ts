@@ -1,3 +1,4 @@
+import type { Catalog } from "../domain/catalog.ts";
 import {
   errorBudget,
   percentOf,
@@ -22,11 +23,19 @@ const WINDOW_MS = WINDOW_DAYS * 24 * 60 * MINUTE_MS;
 export async function publishEngineering(
   db: D1Database,
   pages: KVNamespace,
-  now: Date,
+  ...[, now]: [catalog: Catalog, now: Date]
 ): Promise<void> {
   const last = await pages.get<EngineeringData>(ENGINEERING_KEY, "json");
   if (last !== null && hourOf(last.reliability.computedAt) === hourOf(now.toISOString())) return;
-  const data: EngineeringData = { reliability: await reliabilityOf(db, now) };
+  const data: EngineeringData = {
+    reliability: await reliabilityOf(db, now),
+    accuracy: {
+      window: { days: 0, from: "", to: "" },
+      computedAt: "",
+      probes: { compared: 0, agreed: 0, agreementPercent: null, disagreements: 0 },
+      cascades: { flagged: 0, confirmed: 0, list: [] },
+    },
+  };
   await pages.put(ENGINEERING_KEY, JSON.stringify(data));
 }
 
