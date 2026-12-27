@@ -112,6 +112,9 @@ describe("the overview", () => {
     expect(overview([openai, deepseek], [])).toBe(
       "DeepSeek’s latest reading is 22 minutes old. OpenAI reports normal operation.",
     );
+    expect(overview([openai, { ...deepseek, ageMinutes: 200 }], [])).toBe(
+      "DeepSeek’s latest reading is 3 h 20 min old. OpenAI reports normal operation.",
+    );
   });
 
   test("names the platforms that the headline leaves out", () => {
@@ -215,9 +218,10 @@ describe("the status of one provider", () => {
 
   test("gives the age of a reading that is too old", () => {
     const unknown = components("Unknown", "Unknown");
-    expect(providerStatus(reading("Unknown", 22), unknown)).toBe(
-      "The latest reading is 22 minutes old.",
-    );
+    const aged = (minutes: number) => providerStatus(reading("Unknown", minutes), unknown);
+    expect(aged(22)).toBe("The latest reading is 22 minutes old.");
+    expect(aged(119)).toBe("The latest reading is 119 minutes old.");
+    expect(aged(120)).toBe("The latest reading is 2 h old.");
     expect(providerStatus(reading("Unknown", null), unknown)).toBe(
       "No reading from the last 15 minutes.",
     );

@@ -51,6 +51,9 @@ const isToday = (at: Date, reader: Reader): boolean =>
   fullDate(at, reader) === fullDate(reader.now, reader);
 const fullDate = inWords({ year: "numeric", month: "numeric", day: "numeric" });
 
+/** "26 min", "3 h 20 min" or "6 d 20 h" */
+export const lengthOf = (ms: number): string => String(ms);
+
 /** "41 s ago", and "2 min ago" from the second minute on */
 export function agoOf(at: Date, { now }: Reader): string {
   const seconds = Math.max(0, Math.round((now.getTime() - at.getTime()) / 1000));
