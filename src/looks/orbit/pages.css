@@ -10,6 +10,14 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+:is(.page-keys, .history) .key {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 14px;
+}
 a.name {
   display: inline-block;
   padding: 2px 0;
@@ -117,15 +125,18 @@ a.name:hover {
 }
 .status {
   margin-top: -6px;
-  font: italic 400 clamp(21px, 3vw, 26px) / 1.25 var(--serif);
+  font: italic 400 clamp(18px, 3vw, 22px) / 1.35 var(--sans);
 }
 .status .marked {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   color: var(--state);
 }
 .status .glyph {
   width: 16px;
   height: 16px;
-  margin-right: 4px;
+  transform: translateY(2px);
 }
 .risk {
   display: flex;
@@ -343,11 +354,13 @@ a.name:hover {
 }
 
 /* The status page beside the probe */
+.official h2 span {
+  color: inherit;
+}
 .halves {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
   gap: 20px;
-  align-items: start;
 }
 .half {
   display: flex;
@@ -467,11 +480,16 @@ a.name:hover {
   height: 150px;
   overflow: visible;
   border-bottom: 1px solid var(--line2);
+  background: var(--dashes) 0 50% / 100% 1px no-repeat;
   cursor: crosshair;
 }
 .probe-plot path {
   fill: none;
   vector-effect: non-scaling-stroke;
+}
+.probe-plot .area {
+  fill: light-dark(#0a7552, #5be0b3);
+  opacity: 0.1;
 }
 .probe-plot .calm {
   stroke: light-dark(#0a7552, #5be0b3);
@@ -743,6 +761,9 @@ a.name:hover {
 .about-head h1 {
   max-width: 960px;
   font-size: clamp(34px, 7vw, 64px);
+}
+.about-head h1 span {
+  color: var(--accent);
 }
 .about {
   display: flex;
