@@ -47,8 +47,8 @@ test("jobs that stand still all night go into the next digest, once each", async
       raised("poll", 2),
       raised("probes", 2),
       raised("summaries", 2),
-      raised("bills", 5),
       raised("real-requests", 5),
+      raised("spending", 5),
     ].join("\n\n"),
   });
 });
