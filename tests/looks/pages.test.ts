@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { noRecords, type records } from "../pages/records.ts";
+import { noRecords, records } from "../pages/records.ts";
 import { scenarios } from "../pages/scenarios.ts";
 import { BOTH, count, drawn } from "./drawn.ts";
 import { expectWholeMarkup, wordsOf } from "./markup.ts";
@@ -70,22 +70,54 @@ describe.each(BOTH)("in the look %s", (look) => {
     const words = wordsAt("/engineering", "quiet");
     for (const line of [
       "Engineering This page tracks this site’s reliability, tests, architecture and cost.",
+      "polls on time, 30 days 99.6% polls run 8,638 typical poll 1.8 s missed polls 2",
+      "Poll reliability, last 30 days. Target: 99.5% of polls on time",
+      "Poll timing by hour On time Late Missed",
+      "Error budget, last 30 days 28 of 43 used, counting missed polls A 99.5% target allows 43 late polls a month. Past that limit, feature work stops until reliability recovers.",
       "How a status reaches this page. 01 Sources Official status pages 8 providers, 6 platforms 1:30 PM · succeeded",
       "Selected Poller A scheduled Worker reads every feed, runs the probes, applies the status rules and writes the result. Readings older than 15 minutes turn Unknown.",
       "Status rules Data handling document",
       "Stale readings turn Unknown. Any reading older than 15 minutes shows as Unknown.",
+      "Accuracy, last 30 days. Probe agreement with official status 99.96% Cascades flagged 3 Cascades the platform confirmed 1 Probe disagreements raised 3",
+      "Started Platform Providers Platform confirmed Dec 17, 1:10 PM Cloudflare OpenAI, SpaceXSI and Perplexity Yes",
     ]) {
       expect(words).toContain(line);
     }
   });
 
+  test("the timing of the polls is one picture, with its hours of trouble in a table", () => {
+    const pictures = (recorded = records()) =>
+      drawn(look, "/engineering", "quiet", recorded).match(
+        /<svg role="img" aria-label="Poll timing[^]*?<\/svg>/g,
+      );
+    const [picture = "", ...others] = pictures() ?? [];
+    expect(others).toEqual([]);
+    expect(picture).toContain('viewBox="0 0 310 240"');
+    // A late or a missed poll also has its pattern, for whoever can't tell the colours apart.
+    expect(count(picture, /<path/g)).toBe(5);
+    expect(count(picture, /M\d/g)).toBe(709 + 2 * 11 + 2 * 1);
+    expect(wordsAt("/engineering", "quiet")).toContain(
+      "Show as a table Time Poll timing by hour Nov 21, 2:00 AM 2 late, 0 missed",
+    );
+    const { reliability, ...rest } = records();
+    const calm = pictures({ ...rest, reliability: { ...reliability, hours: [] } });
+    expect(count(calm?.[0] ?? "", /<path/g)).toBe(1);
+  });
+
   test("a new board has no data yet, and one without records shows how it works", () => {
     const wordsWith = (recorded: ReturnType<typeof records> | null) =>
       wordsOf(drawn(look, "/engineering", "quiet", recorded));
-    expect(wordsWith(noRecords())).toContain("Poller Every 5 minutes No data Selected");
+    const before = wordsWith(noRecords());
+    expect(before).toContain("polls on time, 30 days No data polls run 0 typical poll No data");
+    expect(before).toContain(
+      "Poll timing by hour No data Error budget, last 30 days No data A 99.5%",
+    );
+    expect(before).toContain("Alarms, last 30 days No alarms in 30 days.");
+    expect(before).toContain("Poller Every 5 minutes No data Selected");
     const without = wordsWith(null);
-    expect(without).not.toContain("No data");
+    expect(without).not.toMatch(/polls run|Poll reliability|Accuracy|No data/);
     expect(without).toContain("Poller Every 5 minutes Selected Poller A scheduled Worker");
+    expect(without).toContain("Status rules Data handling document");
   });
 
   test("the page about the data has the approved lines", () => {

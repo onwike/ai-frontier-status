@@ -1,21 +1,31 @@
 import { COPY } from "../../pages/copy.ts";
-import type { EngineeringPage } from "../../pages/engineering.ts";
+import type { EngineeringPage, ReliabilityPart, Timing } from "../../pages/engineering.ts";
 import { html, type Html } from "../html.ts";
-import { halves } from "../marks.ts";
+import { halves, hatchOf, stateClass } from "../marks.ts";
 import { flow, handling } from "./architecture.ts";
+import { line, share, stats } from "./figures.ts";
+import { behind, table } from "./table.ts";
 
-const LINES = COPY.engineering;
+const { engineering: LINES, noData } = COPY;
 
-export function engineering({ stages, rules }: EngineeringPage): Html {
+export function engineering(page: EngineeringPage): Html {
+  const { reliability, accuracy, stages, rules } = page;
   const sections = [
+    reliability && {
+      id: "reliability",
+      name: LINES.reliability.name,
+      content: pollReliability(reliability),
+    },
     { id: "flow", name: LINES.flow.name, content: flow(stages) },
     { id: "handling", name: LINES.handling.name, content: handling(rules) },
-  ];
+    accuracy && { id: "accuracy", name: LINES.accuracy.name, content: scores(accuracy) },
+  ].filter((section) => section !== null);
   return html` <section class="page-head tracking" aria-labelledby="engineering">
       <div>
         <p class="kicker">${LINES.name}</p>
         <h1 id="engineering">${halves(LINES.heading)}</h1>
       </div>
+      ${page.stats.length > 0 && stats(page.stats)}
     </section>
     <div class="tabs scripted">
       <div role="tablist" aria-label="${LINES.sections}">
@@ -46,4 +56,109 @@ export function engineering({ stages, rules }: EngineeringPage): Html {
           ${content}
         </div>`,
     )}`;
+}
+
+function pollReliability(part: ReliabilityPart): Html {
+  const { reliability: lines } = LINES;
+  const { target, timing, budget, policy, freshness, alarms } = part;
+  return html`<div class="section-head">
+      <h2>${halves(lines.heading)}</h2>
+      <p class="mono">${line(target)}</p>
+    </div>
+    <div class="block">
+      <div class="block-head">
+        <h3 id="timing">${lines.timing}</h3>
+        ${timing && keys}
+      </div>
+      ${timing ? timingMap(timing) : html`<p>${noData}</p>`}
+    </div>
+    <div class="blocks">
+      <div class="block">
+        <h3>${lines.budget}</h3>
+        ${budget ? share(budget) : html`<p>${noData}</p>`}
+        <p>${line(policy)}</p>
+      </div>
+      <div class="block">
+        <h3>${lines.freshness}</h3>
+        ${freshness ? share(freshness) : html`<p>${noData}</p>`}
+      </div>
+    </div>
+    <div class="block">
+      <h3>${lines.alarms}</h3>
+      ${
+        alarms.length === 0
+          ? html`<p>${lines.noAlarms}</p>`
+          : table(
+              lines.alarms,
+              lines.alarmColumns,
+              alarms.map(({ kind, subject, raised, cleared }) => [
+                html`${kind}<span class="meta">${subject}</span>`,
+                raised,
+                cleared,
+              ]),
+            )
+      }
+    </div>`;
+}
+
+/** What can happen to a poll, from the best to the worst, and the state that lends each its colour. */
+const OUTCOMES = [
+  ["onTime", "Operational"],
+  ["late", "Degraded"],
+  ["missed", "Down"],
+] as const;
+
+const cellsOf = (path: string, state: (typeof OUTCOMES)[number][1]): Html => {
+  const pattern = hatchOf(state);
+  return html`<path
+      class="${stateClass(state)}"
+      d="${path}"
+    />${pattern !== null && html`<path d="${path}" fill="${pattern}" />`}`;
+};
+
+const keys: Html = html`<ul class="keys">
+  ${OUTCOMES.map(
+    ([outcome, state]) =>
+      html`<li>
+        <svg width="12" height="12" aria-hidden="true">${cellsOf("M0 0h12v12H0Z", state)}</svg
+        >${LINES.reliability.timings[outcome]}
+      </li>`,
+  )}
+</ul>`;
+
+/** A cell for each hour, a day in each column. */
+const timingMap = ({ days, cells, dates, summary, rows }: Timing): Html =>
+  html`<div class="timing">
+      <div class="timing-hours mono" aria-hidden="true">
+        ${LINES.reliability.hours.map((hour) => html`<span>${hour}</span>`)}
+      </div>
+      <svg
+        role="img"
+        aria-label="${summary}"
+        viewBox="0 0 ${days * 10} 240"
+        preserveAspectRatio="none"
+      >
+        ${OUTCOMES.map(([outcome, state]) => {
+          const path = cells[outcome]
+            .map(({ day, hour }) => `M${String(day * 10)} ${String(hour * 10)}h8.4v8.4h-8.4Z`)
+            .join("");
+          return path !== "" && cellsOf(path, state);
+        })}
+      </svg>
+      <div class="timing-dates mono" aria-hidden="true">
+        ${dates.map((date) => html`<span>${date}</span>`)}
+      </div>
+    </div>
+    ${rows.length > 0 && behind("timing", [COPY.columns.time, LINES.reliability.timing], rows)}`;
+
+function scores({ stats: all, cascades }: NonNullable<EngineeringPage["accuracy"]>): Html {
+  const { accuracy: lines } = LINES;
+  return html`<div class="section-head">
+      <h2>${halves(lines.heading)}</h2>
+    </div>
+    <div class="block">${stats(all)}</div>
+    ${
+      cascades.length > 0 &&
+      html`<div class="block">${table(lines.cascades, lines.cascadeColumns, cascades)}</div>`
+    }`;
 }
