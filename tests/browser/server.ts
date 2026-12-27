@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname } from "node:path";
 import { Readable } from "node:stream";
+import { constants, createBrotliCompress } from "node:zlib";
 import type { PageData } from "../../src/pages/data.ts";
 
 const TYPES: Readonly<Record<string, string>> = {
@@ -11,6 +12,12 @@ const TYPES: Readonly<Record<string, string>> = {
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
 };
+
+/** Cloudflare compresses text on its way to the browser, quickly rather than as much as it can. */
+const LIKE_CLOUDFLARE = { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } };
+const packs = (sent: Headers, asked: Headers): boolean =>
+  /text|javascript|json|svg/.test(sent.get("content-type") ?? "") &&
+  (asked.get("accept-encoding") ?? "").includes("br");
 
 /** What the site reads while a test runs. */
 export interface Content {
@@ -51,9 +58,19 @@ export async function serveSite(folder: string, content: Content, port = 0) {
       const response = new URL(address).pathname.startsWith("/assets/")
         ? await asset(address)
         : await at(content.now, () => worker.fetch(request, env));
-      outgoing.writeHead(response.status, Object.fromEntries(enforced(response.headers)));
-      if (response.body === null) outgoing.end();
-      else Readable.fromWeb(response.body as never).pipe(outgoing);
+      const sent = Object.fromEntries(enforced(response.headers));
+      if (response.body === null) {
+        outgoing.writeHead(response.status, sent).end();
+        return;
+      }
+      const body = Readable.fromWeb(response.body as never);
+      if (packs(response.headers, headers)) {
+        outgoing.writeHead(response.status, { ...sent, "Content-Encoding": "br" });
+        body.pipe(createBrotliCompress(LIKE_CLOUDFLARE)).pipe(outgoing);
+      } else {
+        outgoing.writeHead(response.status, sent);
+        body.pipe(outgoing);
+      }
     })().catch((error: unknown) => {
       outgoing.writeHead(500).end(String(error));
     });
