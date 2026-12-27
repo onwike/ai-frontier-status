@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { publishEngineering } from "../../src/collector/engineering.ts";
 import { feedsOf } from "../../src/collector/gather.ts";
 import { finishJob } from "../../src/collector/jobs.ts";
@@ -110,6 +110,21 @@ describe("the reliability figures", () => {
     const next = await published(at(61));
     expect(next.reliability.polls.expected).toBe(12);
     expect(next.accuracy.computedAt).toBe(iso(61));
+  });
+
+  test.each([
+    "{",
+    "{}",
+    "[]",
+    '{"reliability":null}',
+    `{"reliability":{"computedAt":"${iso(0)}"}}`,
+  ])("an entry such as %s gives way to new figures", async (entry) => {
+    const log = vi.spyOn(console, "error").mockReturnValue();
+    await PAGES.put("engineering", entry);
+    const { reliability: found, accuracy } = await published(at(1));
+    expect([found.computedAt, accuracy.computedAt]).toEqual([iso(1), iso(1)]);
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 
   test("the alarms are those that were open within the 30 days, the newest first", async () => {

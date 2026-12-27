@@ -262,6 +262,16 @@ test("the one rule with a number leads to its record", () => {
   ]);
 });
 
+test("the figures of 30 days stay out once they're older than two hours", () => {
+  const { computedAt } = records().reliability;
+  const after = (hours: number) =>
+    page(records(), { ...READER, now: new Date(Date.parse(computedAt) + hours * HOUR + 1) });
+  expect(after(1.9)).toMatchObject({ stats: { length: 4 }, reliability: {}, accuracy: {} });
+  const { stats, reliability, accuracy } = after(2);
+  expect([stats, reliability, accuracy]).toEqual([[], null, null]);
+  expect(runOf("poller", after(2))).toMatchObject({ text: { text: "1:30 PM · overdue" } });
+});
+
 describe("a new board", () => {
   test("has no figures before its first poll is over", () => {
     const { stats, reliability, accuracy } = page(noRecords());

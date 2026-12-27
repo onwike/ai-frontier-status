@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   errorBudget,
+  isUpToDate,
   percentOf,
   pollTiming,
   pollWindow,
@@ -105,6 +106,13 @@ describe("the error budget", () => {
       }
     }
   });
+});
+
+test("figures count for two hours", () => {
+  const at = (time: number) => new Date(time);
+  const computedAt = at(START).toISOString();
+  expect(isUpToDate(computedAt, at(START + 2 * HOUR))).toBe(true);
+  expect(isUpToDate(computedAt, at(START + 2 * HOUR + 1))).toBe(false);
 });
 
 test("a share is rounded down, so only everything reads 100", () => {

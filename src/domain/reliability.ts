@@ -79,6 +79,10 @@ export function errorBudget(
   return { allowed, used, spent: allowed > 0 && used > allowed };
 }
 
+/** Whether figures from that time still count. They change once an hour. */
+export const isUpToDate = (computedAt: string, now: Date): boolean =>
+  computedAt === now.toISOString();
+
 /** A share in percent, rounded down, or null without anything to share. */
 export function percentOf(part: number, whole: number, decimals: number): number | null {
   const scale = 10 ** decimals;
