@@ -5,8 +5,8 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": false,
   "preview_urls": false,
-  // The poll runs every 5 minutes, the watchdog 2 minutes after it and the daily figures after midnight UTC.
-  "triggers": { "crons": ["*/5 * * * *", "2-59/5 * * * *", "33 0 * * *"] },
+  // The poll runs every 5 minutes, the probes and the watchdog 1 and 2 minutes after it, and the daily figures after midnight UTC.
+  "triggers": { "crons": ["*/5 * * * *", "1-59/5 * * * *", "2-59/5 * * * *", "33 0 * * *"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "ai-frontier-status", "migrations_dir": "migrations" },
   ],

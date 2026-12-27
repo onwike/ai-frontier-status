@@ -1,7 +1,7 @@
 import { createScheduledController } from "cloudflare:test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as entry from "../../src/collector/index.ts";
-import { DAILY_CRON, POLL_CRON, WATCHDOG_CRON } from "../../src/collector/schedule.ts";
+import { DAILY_CRON, POLL_CRON, PROBE_CRON, WATCHDOG_CRON } from "../../src/collector/schedule.ts";
 import { feedsOf } from "../../src/collector/gather.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.collector.jsonc?raw";
@@ -38,7 +38,9 @@ test("the entry file exports the handler alone, because the runtime refuses anyt
 });
 
 test("the configuration schedules both jobs and keeps the Worker off the web", () => {
-  expect(config).toContain(`"crons": ["${POLL_CRON}", "${WATCHDOG_CRON}", "${DAILY_CRON}"]`);
+  expect(config).toContain(
+    `"crons": ["${POLL_CRON}", "${PROBE_CRON}", "${WATCHDOG_CRON}", "${DAILY_CRON}"]`,
+  );
   expect(config).toContain('"workers_dev": false');
   expect(config).toContain('"preview_urls": false');
 });

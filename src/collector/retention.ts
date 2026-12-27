@@ -3,8 +3,9 @@ export const KEEP_DAYS = 30;
 
 export async function expireRows(db: D1Database, now: Date): Promise<void> {
   const oldest = new Date(now.getTime() - KEEP_DAYS * 86_400_000).toISOString();
-  await db.batch(
-    ["states", "gathers", "polls"].map((table) =>
+  await db.batch([
+    db.prepare("DELETE FROM probes WHERE scheduled_at < ?").bind(oldest),
+    ...["states", "gathers", "polls"].map((table) =>
       // The day's figures have to be there before its states go.
       db
         .prepare(
@@ -14,5 +15,5 @@ export async function expireRows(db: D1Database, now: Date): Promise<void> {
         )
         .bind(oldest),
     ),
-  );
+  ]);
 }

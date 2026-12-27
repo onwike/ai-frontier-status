@@ -48,6 +48,8 @@ export interface Tracked {
 }
 
 interface Product extends Tracked {
+  /** The public address that the board's own probes ask, without a key. */
+  probe?: string;
   dependsOn: readonly Dependency[];
   /** A line on where the product runs, for a provider that hosts it itself. */
   hosting?: { text: string; evidence: Evidence | null };
