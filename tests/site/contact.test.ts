@@ -8,6 +8,7 @@ import config from "../../wrangler.site.jsonc?raw";
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
 const filesOf = (look: string) => ({
   style: `/assets/${look}.css`,
+  font: `/assets/${look}.woff2`,
   icon: `/assets/${look}.svg`,
   script: `/assets/${look}.js`,
 });

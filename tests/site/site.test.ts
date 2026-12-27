@@ -14,6 +14,7 @@ import { READER, sample } from "../pages/sample.ts";
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
 const filesOf = (look: string) => ({
   style: `/assets/${look}.css`,
+  font: `/assets/${look}.woff2`,
   icon: `/assets/${look}.svg`,
   script: `/assets/${look}.js`,
 });
@@ -122,6 +123,9 @@ describe("the Live board", () => {
     expect(page).toMatch(/^<!doctype html>\s*<html lang="en"/);
     expect(page).toContain("<title>AI Frontier Status: Live board</title>");
     expect(page).toContain('<link rel="stylesheet" href="/assets/one.css" />');
+    expect(page).toMatch(
+      /<link rel="preload" href="\/assets\/one.woff2" as="font"[^>]* crossorigin/,
+    );
     expect(page).toContain("providers report normal operation.");
   });
 
@@ -237,13 +241,13 @@ describe("another look", () => {
     "/about",
     "/nowhere",
   ])("shows on %s as soon as the settings name it", async (path) => {
-    expect(lookOf(await read(path))).toEqual(["two", "two", "two"]);
+    expect(lookOf(await read(path))).toEqual(["two", "two", "two", "two"]);
     expect(await PAGES.get(FALLBACKS_KEY)).toBeNull();
   });
 
   test("leaves a page alone that is open already", async () => {
     const page = await read("/", { headers: { "Page-Style": "/assets/one.css" } });
-    expect(lookOf(page)).toEqual(["one", "one", "one"]);
+    expect(lookOf(page)).toEqual(["one", "one", "one", "one"]);
   });
 });
 
@@ -297,7 +301,7 @@ describe("when something can't be read", () => {
       ];
       if (value === null) await PAGES.delete(SETTINGS_KEY);
       else await PAGES.put(SETTINGS_KEY, value);
-      expect(lookOf(await read())).toEqual(["one", "one", "one"]);
+      expect(lookOf(await read())).toEqual(["one", "one", "one", "one"]);
       expect(lines.flatMap(({ mock }) => mock.calls)).toHaveLength(1);
       expect(await PAGES.get(FALLBACKS_KEY, "json")).toEqual([READER.now.toISOString()]);
     },

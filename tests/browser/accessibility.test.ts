@@ -28,6 +28,31 @@ test("the page still fits when a reader spaces the text out", async () => {
   expect(await spacingFaults(page)).toEqual([]);
 });
 
+test.each([320, 768])("a page of %i px hardly moves when its fonts come in late", async (width) => {
+  const viewport = { width, height: 900 };
+  const { page } = await site.visit({ path: "/robots.txt", viewport, reducedMotion: "reduce" });
+  await page.route("**/*.woff2", async (route) => {
+    await new Promise((done) => setTimeout(done, 500));
+    await route.continue();
+  });
+  await page.goto("/about");
+  await page.evaluate("document.fonts.ready.then(() => true)");
+  const shift = await page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        let sum = 0;
+        new PerformanceObserver((list) => {
+          const moves = list.getEntries() as (PerformanceEntry & { value: number })[];
+          for (const { value } of moves) sum += value;
+        }).observe({ type: "layout-shift", buffered: true });
+        setTimeout(() => {
+          done(sum);
+        }, 100);
+      }),
+  );
+  expect(shift).toBeLessThan(0.1);
+});
+
 test("the page stays where it is while the focus goes through the bar", async () => {
   const { page } = await site.visit({ reducedMotion: "reduce" });
   await page.evaluate(() => {

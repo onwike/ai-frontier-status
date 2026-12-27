@@ -20,8 +20,19 @@ test("the list gives each part of a look an address that comes from its content"
   const addresses = Object.values(list).flatMap(Object.values) as string[];
   const files = await readdir(join(folder, "assets"));
   for (const address of addresses) {
-    expect(address).toMatch(/^\/assets\/[A-Z0-9]{8}\.(css|svg|js)$/);
+    expect(address).toMatch(/^\/assets\/[A-Z0-9]{8}\.(css|woff2|svg|js)$/);
     expect(files).toContain(address.slice("/assets/".length));
+  }
+});
+
+test("the font that the list names is one of the look's stylesheet", async () => {
+  const list = JSON.parse(await readFile(join(folder, "assets.json"), "utf8")) as Record<
+    string,
+    { style: string; font: string }
+  >;
+  for (const { style, font } of Object.values(list)) {
+    const text = await readFile(join(folder, style), "utf8");
+    expect(text).toContain(font.replace("/assets/", "./"));
   }
 });
 
@@ -53,9 +64,9 @@ test("the console has files of its own, and none of them goes to the public site
   const names = Object.values(list.console ?? {}).map((address) =>
     address.slice("/assets/".length),
   );
-  expect(names.map((name) => name.split(".")[1])).toEqual(["css", "svg", "js"]);
+  expect(names.map((name) => name.split(".")[1])).toEqual(["css", "woff2", "svg", "js"]);
   const ofSite = await readdir(join(folder, "assets"));
-  const [style = "", , script = ""] = names;
+  const [style = "", , , script = ""] = names;
   expect(await readdir(join(admin, "assets"))).toEqual(expect.arrayContaining(names));
   expect([style, script].filter((name) => ofSite.includes(name))).toEqual([]);
   await rm(admin, { recursive: true, force: true });
