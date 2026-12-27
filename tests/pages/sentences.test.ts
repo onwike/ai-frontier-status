@@ -226,12 +226,26 @@ describe("the status by components", () => {
     expect(providerStatus(reading(state), components(...states))).toBe(expected);
   });
 
-  test("counts two components that share a name", () => {
-    const [chatgpt, api, , login] = components("Operational", "Operational", "Unknown", "Down");
-    const shared = [chatgpt, api, login, login].filter((item) => item !== undefined);
-    expect(providerStatus(reading("Down"), shared)).toBe(
-      "Two of four components are down. Two of four components report normal operation.",
-    );
+  test.each<[string, State, State]>([
+    [
+      "Two of three components are down. One of three components reports normal operation.",
+      "Down",
+      "Down",
+    ],
+    [
+      "One of three components is down. One of three components reports degraded performance. One of three components reports normal operation.",
+      "Down",
+      "Degraded",
+    ],
+    [
+      "One of three components reports degraded performance. One of three components has no reading from the last 15 minutes. One of three components reports normal operation.",
+      "Degraded",
+      "Unknown",
+    ],
+    ["Login is down. Two of three components report normal operation.", "Down", "Operational"],
+  ])("two components called Login: %s", (expected, first, second) => {
+    const both = [first, second].map((state) => ({ name: "Login", state }));
+    expect(providerStatus(reading(first), [...components("Operational"), ...both])).toBe(expected);
   });
 
   test("gives the age of a reading that is too old", () => {
@@ -321,6 +335,18 @@ describe("the facts of a summary", () => {
       "components that share a name",
       { ...posture("component", []), items: [login, login, { name: "API", state: "Operational" }] },
       ["Two of three components are down.", "The other component reports normal operation."],
+    ],
+    [
+      "components that share a name in two states",
+      {
+        ...posture("component", []),
+        items: [login, { ...login, state: "Degraded" }, { name: "API", state: "Operational" }],
+      },
+      [
+        "One of three components is down.",
+        "One of three components reports degraded performance.",
+        "The other component reports normal operation.",
+      ],
     ],
   ])("%s", (_, given, expected) => {
     expect(factsOf(given)).toEqual(expected);
