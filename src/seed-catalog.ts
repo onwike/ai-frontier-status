@@ -268,7 +268,7 @@ export const SEED_CATALOG: Catalog = {
           name: "Gemini platform",
           kind: "Agent platform",
           page: "google-cloud",
-          probe: "https://aiplatform.googleapis.com/$discovery/rest?version=v1",
+          probe: "https://aiplatform.googleapis.com/v1/projects/-/locations/global/endpoints",
           components: [
             {
               id: "Z0FZJAMvEB4j3NbCJs6B/global",
@@ -526,14 +526,12 @@ export const SEED_CATALOG: Catalog = {
       id: "meta",
       name: "Meta",
       code: "ME",
-      drawn: "model-api",
       products: [
         {
           id: "model-api",
           name: "Meta Model API",
           kind: "Developer platform",
           page: "meta",
-          probe: "https://api.meta.ai/v1/models",
           components: [
             { id: "service_status", name: "Meta Model API", carries: "whole" },
             { id: "model_statuses", name: "Models" },
