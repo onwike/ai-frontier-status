@@ -36,6 +36,17 @@ test.each([
   expect(narrow.label).toBe(`Availability across all providers, ${span}: 100.00% throughout.`);
 });
 
+test.each([
+  ["24h", "2:00 AM", "Dec 17, 2026, 2:00 AM"],
+  ["7d", "Mon 5 AM", "Dec 14, 2026, 5:00 AM"],
+  ["30d", "Dec 3", "Dec 3, 2026, 7:00 AM"],
+  ["1y", "Jun 2026", "Jun 24, 2026, 8:00 PM"],
+] as const)("the middle label of a narrow %s chart names the middle bar", (range, label, time) => {
+  const { ticks, bars } = historyChart(QUIET, READER, range).narrow;
+  expect(ticks[2]).toBe(label);
+  expect(bars[(bars.length - 1) / 2]?.time).toBe(time);
+});
+
 test("the ranges go by the names that the page gives them", () => {
   const { ranges } = historyChart(QUIET, READER, "24h");
   expect(ranges.map(({ range }) => range)).toEqual(RANGES);
@@ -87,6 +98,14 @@ describe("trouble at one of eight providers", () => {
       "Down 87.50%",
     ]);
     expect(narrow.bars.at(-1)).toEqual(full.bars.at(-1));
+  });
+
+  test("ends with the same bars and latest value at every width when no newer reading comes", () => {
+    const earlier = sample({ trouble: { "openai/chatgpt": ["Down", at(13, 10)] } }, at(13, 10));
+    const { full, narrow } = historyChart(earlier, READER, "24h");
+    expect(full.bars.slice(-3).map(({ value }) => value)).toEqual(["95.83%", "87.50%", "No data"]);
+    expect(narrow.bars.slice(-2)).toEqual(full.bars.slice(-2));
+    for (const { label } of [full, narrow]) expect(label).toMatch(/, latest 87\.50%\.$/);
   });
 });
 
