@@ -108,7 +108,7 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
   });
   const text = summariesAt(data, reader.now).get("board") ?? overview(subjects, others);
   const states = subjects.map(({ state }) => state);
-  const tone = reach?.platform.state ?? worstOf(states);
+  const tone = boardState(data, board);
   const inTone = subjects.filter(({ state }) => state === tone).map(({ name }) => name);
   const told = text === "" ? [] : text.split(/(?<=\.) /);
   const marked =
@@ -130,6 +130,13 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
     history: historyChart(data, reader, range),
   };
 }
+
+/**
+ * The state of the whole board, in the headline and on the badge: that of a platform whose trouble
+ * reaches providers, or else the worst one of a provider.
+ */
+export const boardState = (data: PageData, board: Board): Rated =>
+  reachesOf(data, board)[0]?.platform.state ?? worstOf([...board.providers.values()]);
 
 /** The order in which the board counts the states. */
 const ORDER: readonly Rated[] = ["Operational", "Degraded", "Down", "Unknown"];
