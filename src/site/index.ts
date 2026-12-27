@@ -13,6 +13,10 @@ export interface Env {
   /** Holds what the collector publishes, and the setting that chooses the look. */
   PAGES: KVNamespace;
   ASSETS: Fetcher;
+  /** The site's own address, whichever one a request came to. */
+  ORIGIN: string;
+  /** What search engines may do with the pages. */
+  ROBOTS: string;
   VERSION?: Version;
   OWNER?: Owner;
 }

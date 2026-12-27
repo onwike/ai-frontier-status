@@ -22,6 +22,8 @@ const visit = (path = "/", init?: RequestInit<RequestInitCfProperties>) =>
   entry.default.fetch(new Request(`https://status.example.com${path}`, init) as never, {
     PAGES,
     ASSETS,
+    ORIGIN: "https://status.example.com",
+    ROBOTS: "all",
   });
 const read = async (...visited: Parameters<typeof visit>) => (await visit(...visited)).text();
 
@@ -63,6 +65,7 @@ describe("the Live board", () => {
       "referrer-policy": "no-referrer",
       "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
       "cross-origin-opener-policy": "same-origin",
+      "x-robots-tag": "all",
     });
   });
 
