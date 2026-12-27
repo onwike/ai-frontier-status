@@ -11,12 +11,12 @@ export default defineConfig({
         test: {
           name: "node",
           include: ["tests/**/*.test.ts"],
-          exclude: ["tests/collector/**"],
+          exclude: ["tests/{collector,site}/**"],
           testTimeout: 20_000,
         },
       },
       {
-        // The collector's tests run in Cloudflare's own runtime.
+        // The tests of the Workers run in Cloudflare's own runtime.
         plugins: [
           cloudflareTest(async () => ({
             miniflare: {
@@ -28,7 +28,7 @@ export default defineConfig({
             },
           })),
         ],
-        test: { name: "collector", include: ["tests/collector/**/*.test.ts"] },
+        test: { name: "workers", include: ["tests/{collector,site}/**/*.test.ts"] },
       },
     ],
     coverage: {

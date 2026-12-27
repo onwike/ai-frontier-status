@@ -1,0 +1,135 @@
+import { env } from "cloudflare:workers";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { BOARD_KEY } from "../../src/pages/data.ts";
+import { SETTINGS_KEY } from "../../src/site/content.ts";
+import * as entry from "../../src/site/index.ts";
+import config from "../../wrangler.site.jsonc?raw";
+import { READER, sample } from "../pages/sample.ts";
+
+const { PAGES } = env as unknown as { PAGES: KVNamespace };
+const FILES = { style: "/assets/a.css", icon: "/assets/b.svg" };
+const ASSETS = {
+  fetch: () => Promise.resolve(Response.json({ chart: FILES })),
+} as unknown as Fetcher;
+
+const visit = (path = "/", init?: RequestInit<RequestInitCfProperties>) =>
+  entry.default.fetch(new Request(`https://status.example.com${path}`, init) as never, {
+    PAGES,
+    ASSETS,
+  });
+const read = async (...visited: Parameters<typeof visit>) => (await visit(...visited)).text();
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: READER.now });
+  await PAGES.put(BOARD_KEY, JSON.stringify(sample()));
+  await PAGES.put(SETTINGS_KEY, JSON.stringify({ look: "chart" }));
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+test("the entry file exports the handler alone", () => {
+  expect(Object.keys(entry)).toEqual(["default"]);
+});
+
+test("the configuration sends every page through the Worker and leaves the assets alone", () => {
+  expect(config).toContain('"run_worker_first": ["/*", "!/assets/*"]');
+});
+
+describe("the Live board", () => {
+  test("comes with the headers of every page", async () => {
+    const response = await visit();
+    expect(response.status).toBe(200);
+    expect(Object.fromEntries(response.headers)).toEqual({
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "content-security-policy-report-only":
+        "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+      "cross-origin-opener-policy": "same-origin",
+    });
+  });
+
+  test("is a whole document with the files of the live look", async () => {
+    const page = await read();
+    expect(page).toMatch(/^<!doctype html>\s*<html lang="en"/);
+    expect(page).toContain("<title>AI Frontier Status: Live board</title>");
+    expect(page).toContain('<link rel="stylesheet" href="/assets/a.css" />');
+    expect(page).toContain("providers report normal operation.");
+  });
+
+  test("shows the range that its address asks for", async () => {
+    const current = async (path: string) =>
+      /aria-current="true"[^>]*>([^<]+)</.exec(await read(path));
+    expect((await current("/?range=7d"))?.[1]).toBe("7 days");
+    expect((await current("/"))?.[1]).toBe("24 hours");
+    expect((await current("/?range=toString"))?.[1]).toBe("24 hours");
+  });
+});
+
+describe("the time zone", () => {
+  const cf = { timezone: "Asia/Tokyo" } as RequestInitCfProperties;
+
+  test("is the one the browser names, and before that the one of its address", async () => {
+    expect(await read("/", { cf })).toContain("Friday, December 18 · 3:31 AM GMT+9");
+    const headers = { "Time-Zone": "America/New_York" };
+    expect(await read("/", { cf, headers })).toContain("Thursday, December 17 · 1:31 PM EST");
+  });
+
+  test("is UTC when neither is a zone", async () => {
+    const headers = { "Time-Zone": "Mars/Olympus" };
+    expect(await read("/", { headers })).toContain("Thursday, December 17 · 6:31 PM UTC");
+  });
+});
+
+describe("when something can't be read", () => {
+  const ALL_UNKNOWN = "have no reading from the last 15 minutes.";
+
+  test.each([
+    ["missing", null],
+    ["broken", "{"],
+    ["of another form", '{"catalog": {}}'],
+  ])("page data that is %s leaves every state Unknown", async (_, value) => {
+    vi.spyOn(console, "warn").mockReturnValue();
+    vi.spyOn(console, "error").mockReturnValue();
+    if (value === null) await PAGES.delete(BOARD_KEY);
+    else await PAGES.put(BOARD_KEY, value);
+    const response = await visit();
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(ALL_UNKNOWN);
+  });
+
+  test("a reading that has gone stale is Unknown too", async () => {
+    vi.setSystemTime(READER.now.getTime() + 16 * 60_000);
+    expect(await read()).toContain(ALL_UNKNOWN);
+  });
+
+  test.each([
+    ["missing", null],
+    ["broken", "{"],
+    ["unknown", '{"look": "constructor"}'],
+  ])(
+    "a look that is %s gives way to the first one, and leaves a line in the log",
+    async (_, value) => {
+      const lines = [
+        vi.spyOn(console, "warn").mockReturnValue(),
+        vi.spyOn(console, "error").mockReturnValue(),
+      ];
+      if (value === null) await PAGES.delete(SETTINGS_KEY);
+      else await PAGES.put(SETTINGS_KEY, value);
+      expect(await read()).toContain('href="/assets/a.css"');
+      expect(lines.flatMap(({ mock }) => mock.calls)).toHaveLength(1);
+    },
+  );
+});
+
+test("an address without a page answers 404, and only reading is allowed", async () => {
+  expect((await visit("/nowhere")).status).toBe(404);
+  expect((await visit("/assets.json")).status).toBe(404);
+  const sent = await visit("/", { method: "POST" });
+  expect([sent.status, sent.headers.get("Allow")]).toEqual([405, "GET, HEAD"]);
+});

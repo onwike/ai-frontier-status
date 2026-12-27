@@ -7,18 +7,22 @@
     "node": ">=24"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc --noEmit --project src/domain && tsc --noEmit --project src/pages && tsc --noEmit --project src/collector && tsc --noEmit --project tests/collector",
+    "typecheck": "for part in . src/domain src/pages src/looks src/collector src/site tests/collector tests/site; do tsc --noEmit --project $part || exit 1; done",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "test": "vitest run --coverage",
     "check": "npm run typecheck && npm run lint && npm test",
-    "readme": "node tools/bin/readme.ts"
+    "readme": "node tools/bin/readme.ts",
+    "build:site": "node tools/bin/build-site.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.13.2",
     "@cloudflare/workers-types": "5.20261217.1",
     "@eslint/js": "10.0.1",
+    "@fontsource-variable/chivo": "5.3.1",
+    "@fontsource-variable/chivo-mono": "5.3.1",
     "@types/node": "24.19.5",
     "@vitest/coverage-istanbul": "4.1.12",
+    "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3",

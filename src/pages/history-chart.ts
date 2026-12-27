@@ -1,5 +1,6 @@
 import { share, type Measured } from "../domain/availability.ts";
 import type { ReportedState } from "../domain/state.ts";
+import { COPY } from "./copy.ts";
 import type { PageData, Stretch } from "./data.ts";
 import {
   DAY_MS,
@@ -18,7 +19,14 @@ export type Range = (typeof RANGES)[number];
 
 export interface HistoryChart {
   ranges: readonly { range: Range; label: string; current: boolean }[];
-  buckets: readonly {
+  /** One bar for each step of the range. */
+  full: Plot;
+  /** Fewer and wider bars, for a narrow screen. */
+  narrow: Plot;
+}
+
+export interface Plot {
+  bars: readonly {
     /** Null without a reading. */
     share: number | null;
     state: ReportedState | null;
@@ -34,49 +42,77 @@ export interface HistoryChart {
   label: string;
 }
 
-const WORDS: Record<Range, { label: string; last: string; tick: (at: Date, r: Reader) => string }> =
-  {
-    "24h": { label: "24 hours", last: "24 hours", tick: timeOf },
-    "7d": { label: "7 days", last: "7 days", tick: hourOf },
-    "30d": { label: "30 days", last: "30 days", tick: dateOf },
-    "1y": { label: "12 months", last: "year", tick: monthOf },
-  };
+interface Words {
+  label: string;
+  last: string;
+  tick: (at: Date, reader: Reader) => string;
+  /** How many steps share a bar on a narrow screen, and what such a bar covers. */
+  joined: number;
+  steps: string;
+}
+
+const WORDS: Record<Range, Words> = {
+  "24h": { label: "24 hours", last: "24 hours", tick: timeOf, joined: 2, steps: "30-minute" },
+  "7d": { label: "7 days", last: "7 days", tick: hourOf, joined: 4, steps: "four-hour" },
+  "30d": { label: "30 days", last: "30 days", tick: dateOf, joined: 2, steps: "one-day" },
+  "1y": { label: "12 months", last: "year", tick: monthOf, joined: 7, steps: "one-week" },
+};
 
 /** The availability of all providers together. */
 export function historyChart(data: PageData, reader: Reader, range: Range): HistoryChart {
-  const all = bucketsOf(data, reader, range);
-  const buckets = all.map((bucket) => {
-    const available = share(bucket);
-    return {
-      share: available,
-      state: worstIn(bucket),
-      time: fullTimeOf(bucket.to, reader),
-      value: available === null ? "No data" : percent(available),
-    };
-  });
-  const { last, tick } = WORDS[range];
-  const known = buckets.flatMap((bucket) =>
-    bucket.share === null ? [] : [{ ...bucket, share: bucket.share }],
-  );
-  const lowest = known.reduce<(typeof known)[number] | null>(
-    (low, bucket) => (low !== null && low.share <= bucket.share ? low : bucket),
-    null,
-  );
-  const floor = floorFor(lowest?.share ?? 1);
+  const { last, tick, joined, steps } = WORDS[range];
+  const buckets = bucketsOf(data, reader, range);
   return {
     ranges: RANGES.map((name) => ({
       range: name,
       label: WORDS[name].label,
       current: name === range,
     })),
-    buckets,
+    full: plotOf(buckets, reader, tick, `last ${last}`),
+    narrow: plotOf(join(buckets, joined), reader, tick, `last ${last} in ${steps} steps`),
+  };
+}
+
+/** Joins neighbours, counted from the end, so that only the first group can hold fewer. */
+function join(buckets: readonly Bucket[], size: number): Bucket[] {
+  const missing = Math.ceil(buckets.length / size) * size - buckets.length;
+  const groups = Map.groupBy(buckets, (_, index) => Math.floor((index + missing) / size));
+  return [...groups.values()].flatMap((group) => {
+    const [first, last] = [group[0], group.at(-1)];
+    return first && last ? [{ from: first.from, to: last.to, ...together(group) }] : [];
+  });
+}
+
+function plotOf(
+  buckets: readonly Bucket[],
+  reader: Reader,
+  tick: Words["tick"],
+  span: string,
+): Plot {
+  const bars = buckets.map((bucket) => {
+    const available = share(bucket);
+    return {
+      share: available,
+      state: worstIn(bucket),
+      time: fullTimeOf(bucket.to, reader),
+      value: available === null ? COPY.noData : percent(available),
+    };
+  });
+  const known = bars.flatMap((bar) => (bar.share === null ? [] : [{ ...bar, share: bar.share }]));
+  const lowest = known.reduce<(typeof known)[number] | null>(
+    (low, bar) => (low !== null && low.share <= bar.share ? low : bar),
+    null,
+  );
+  const floor = floorFor(lowest?.share ?? 1);
+  return {
+    bars,
     floor,
     axis: axisFrom(floor),
     ticks: [0, 1, 2, 3, 4].map((step) => {
-      const bucket = all[Math.min(all.length - 1, Math.round((step * all.length) / 4))];
+      const bucket = buckets[Math.min(buckets.length - 1, Math.round((step * buckets.length) / 4))];
       return bucket ? tick(bucket.to, reader) : "";
     }),
-    label: `Availability across all providers, last ${last}: ${summary(lowest, buckets.at(-1))}`,
+    label: `Availability across all providers, ${span}: ${summary(lowest, bars.at(-1))}`,
   };
 }
 

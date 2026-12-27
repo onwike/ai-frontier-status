@@ -1,3 +1,5 @@
+import { isFresh } from "../domain/freshness.ts";
+
 /** The moment a page is for, and the time zone of its reader. */
 export interface Reader {
   now: Date;
@@ -49,4 +51,11 @@ const fullDate = inWords({ year: "numeric", month: "numeric", day: "numeric" });
 export function agoOf(at: Date, { now }: Reader): string {
   const seconds = Math.max(0, Math.round((now.getTime() - at.getTime()) / 1000));
   return seconds < 120 ? `${String(seconds)} s ago` : `${String(Math.floor(seconds / 60))} min ago`;
+}
+
+/** "Live · last poll 41 s ago". A poll that is too old leaves out the first word. */
+export function pollLine(polledAt: string | null, reader: Reader): string {
+  if (polledAt === null) return "";
+  const at = new Date(polledAt);
+  return `${isFresh(at, reader.now) ? "Live · last" : "Last"} poll ${agoOf(at, reader)}`;
 }

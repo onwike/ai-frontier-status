@@ -1,7 +1,7 @@
 import type { Board } from "../domain/board.ts";
-import { isFresh } from "../domain/freshness.ts";
 import type { Named, Rated } from "../domain/posture.ts";
 import type { ReportedState, State } from "../domain/state.ts";
+import { COPY } from "./copy.ts";
 import { boardAt, summariesAt, type PageData } from "./data.ts";
 import { dayShare, MINUTE_MS, percent, quartersOf, responsesOf, worstIn } from "./figures.ts";
 import { historyChart, type HistoryChart, type Range } from "./history-chart.ts";
@@ -15,7 +15,7 @@ import {
   type Headline,
   type Subject,
 } from "./sentences.ts";
-import { agoOf, momentOf, sinceOf, whenOf, type Reader } from "./time.ts";
+import { momentOf, pollLine, sinceOf, whenOf, type Reader } from "./time.ts";
 import {
   changeOf,
   currentRun,
@@ -123,7 +123,7 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
       : told.findIndex((sentence) => inTone.some((name) => sentence.includes(name)));
   return {
     time: momentOf(reader),
-    poll: pollLine(data, reader),
+    poll: pollLine(data.polledAt, reader),
     headline: { ...headline(subjects, spreadOf(reach)), mark: marked === null },
     overview: told.map((sentence, index) => ({ text: sentence, mark: index === marked })),
     tone,
@@ -152,14 +152,6 @@ const spreadOf = (reach: Reach | null) =>
     state: reach.platform.state,
     reached: reach.providers.length,
   };
-
-/** "Live · last poll 41 s ago" */
-export function pollLine({ polledAt }: PageData, reader: Reader): string {
-  if (polledAt === null) return "";
-  const at = new Date(polledAt);
-  const ago = agoOf(at, reader);
-  return isFresh(at, reader.now) ? `Live · last poll ${ago}` : `Last poll ${ago}`;
-}
 
 type Provider = PageData["catalog"]["providers"][number];
 type Platform = PageData["catalog"]["platforms"][number];
@@ -194,7 +186,7 @@ function providerRow(
     change: changeText(data, provider, state, since, reader),
     quarters: quarters.map(worstIn),
     quartersLabel: `Last 24 hours in 15-minute steps: ${dayText(data, provider, state, since, reader)}`,
-    availability: share === null ? "No data" : percent(share),
+    availability: share === null ? COPY.noData : percent(share),
     probe: probeOf(data, board, provider, troubledFrom, reader),
     platforms: platformsOf(data, links).map((platform) => ({
       id: platform.id,

@@ -15,5 +15,5 @@
     "resolveJsonModule": true
   },
   "include": ["src", "tools", "tests", "*.config.ts"],
-  "exclude": ["node_modules", "src/collector", "tests/collector"]
+  "exclude": ["node_modules", "src/collector", "src/site", "tests/collector", "tests/site"]
 }

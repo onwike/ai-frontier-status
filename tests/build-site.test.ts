@@ -1,0 +1,40 @@
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { buildSite } from "../tools/build-site.ts";
+
+let folder = "";
+beforeAll(async () => {
+  folder = await mkdtemp(join(tmpdir(), "site-"));
+  await buildSite(folder);
+});
+afterAll(() => rm(folder, { recursive: true, force: true }));
+
+test("the list gives each part of a look an address that comes from its content", async () => {
+  const list = JSON.parse(await readFile(join(folder, "assets.json"), "utf8")) as Record<
+    string,
+    Record<string, string>
+  >;
+  expect(Object.keys(list)).toEqual(["chart"]);
+  const addresses = Object.values(list).flatMap(Object.values) as string[];
+  const files = await readdir(join(folder, "assets"));
+  for (const address of addresses) {
+    expect(address).toMatch(/^\/assets\/[A-Z0-9]{8}\.(css|svg)$/);
+    expect(files).toContain(address.slice("/assets/".length));
+  }
+});
+
+test("the stylesheet brings its own fonts and asks no other site for anything", async () => {
+  const files = await readdir(join(folder, "assets"));
+  const [style = ""] = files.filter((file) => file.endsWith(".css"));
+  const text = await readFile(join(folder, "assets", style), "utf8");
+  const fonts = [...text.matchAll(/url\("?\.\/([A-Z0-9]+\.woff2)"?\)/g)].map(([, name]) => name);
+  expect(fonts.length).toBeGreaterThan(0);
+  for (const font of fonts) expect(files).toContain(font);
+  expect(text).not.toMatch(/https?:/);
+});
+
+test("a browser may keep the assets for good", async () => {
+  expect(await readFile(join(folder, "_headers"), "utf8")).toContain("immutable");
+});
