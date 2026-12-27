@@ -22,7 +22,7 @@ export interface Month {
   text: string;
 }
 
-type Incident = PageData["incidents"][number];
+type Incident = Pick<PageData["incidents"][number], "worst" | "openedAt" | "closedAt">;
 
 interface Day {
   date: string;
@@ -31,13 +31,18 @@ interface Day {
   incidents: readonly Incident[];
 }
 
-export function monthOf(data: PageData, reference: string, reader: Reader): Month {
+/** The last 30 days of one reference, with the incidents that its page lists. */
+export function monthOf(
+  data: PageData,
+  reference: string,
+  incidents: readonly Incident[],
+  reader: Reader,
+): Month {
   const record = recordOf(data, reference);
-  const own = data.incidents.filter((incident) => incident.reference === reference);
   const days = lastDays(reader).map((day): Day => {
     const measured = record(day);
-    const incidents = measured.known > 0 ? own.filter((incident) => touches(incident, day)) : [];
-    return { date: dateOf(day.from, reader), measured, incidents };
+    const during = measured.known > 0 ? incidents.filter((one) => touches(one, day)) : [];
+    return { date: dateOf(day.from, reader), measured, incidents: during };
   });
   const known = share(together(days.map(({ measured }) => measured)));
   const troubled = days.flatMap(({ date, incidents }, day) =>

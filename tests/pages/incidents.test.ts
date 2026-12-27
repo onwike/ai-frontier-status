@@ -23,6 +23,8 @@ test("an incident says who had it, when, and for how long", () => {
     {
       id: "openai-api-202612151814",
       worst: "Degraded",
+      openedAt: closed.openedAt,
+      closedAt: closed.closedAt,
       title: "Degraded performance",
       who: "API",
       when: "Dec 15, 1:14 PM to 1:40 PM",

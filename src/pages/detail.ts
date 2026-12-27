@@ -232,7 +232,12 @@ function headOf(
       state === "Unknown"
         ? ""
         : changeText(data, tracked, state, changeOf(data, reference, state), reader),
-    month: monthOf(data, reference, reader),
+    month: monthOf(
+      data,
+      reference,
+      data.incidents.filter((incident) => incident.reference === reference),
+      reader,
+    ),
   };
 }
 
