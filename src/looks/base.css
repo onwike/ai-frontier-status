@@ -154,6 +154,9 @@ main {
 :root:not(.js) :is(.cursor, .cursor-line) {
   display: none;
 }
+.plots .notice {
+  margin: 0 0 16px;
+}
 /* A finger reads a chart sideways and scrolls the page up and down */
 [data-points] {
   touch-action: pan-y pinch-zoom;

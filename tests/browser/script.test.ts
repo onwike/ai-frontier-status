@@ -73,7 +73,7 @@ describe("an open page", () => {
 
   test("says since when it has had no connection, and fades once its readings are too old", async () => {
     const { page } = await site.visit();
-    const notice = page.locator("[data-lost]");
+    const notice = page.locator("[data-lost]").first();
     const isStale = () => page.evaluate(() => document.documentElement.matches(".stale"));
     expect(await notice.isVisible()).toBe(false);
 
@@ -138,6 +138,30 @@ describe("the history", () => {
     expect(new URL(page.url()).search).toBe("?range=7d");
     expect(await focused(page)).toBe("7 days");
     expect(await isMarked(page)).toBe(true);
+  });
+
+  test("says beside its ranges that the connection is gone, and shows the range once it's back", async () => {
+    const { page } = await site.visit();
+    const notice = page.locator(".history [data-lost]");
+    const isInView = () =>
+      notice.evaluate((line) => {
+        const { top, bottom, height } = line.getBoundingClientRect();
+        return height > 0 && top > 0 && bottom < innerHeight;
+      });
+    const line = "This page lost its connection at 1:31 PM and shows the states from then.";
+
+    await page.context().setOffline(true);
+    await page.getByRole("link", { name: "7 days" }).click();
+    await expect.poll(isInView).toBe(true);
+    expect(await notice.innerText()).toBe(line);
+    await heard(page).toBe(line);
+    await page.evaluate(() => document.querySelector("[data-status]")?.replaceChildren());
+    await page.getByRole("link", { name: "30 days" }).click();
+    await heard(page).toBe(line);
+
+    await page.context().setOffline(false);
+    await page.locator("a[aria-current=true]", { hasText: "30 days" }).waitFor();
+    expect(await notice.isVisible()).toBe(false);
   });
 
   test("reads one bar at a time with the buttons and their keys", async () => {

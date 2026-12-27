@@ -13,7 +13,7 @@ let lost = false;
 let turns = 0;
 
 /** Brings the page up to date with what the site sends for its address. */
-async function load(show: () => void): Promise<void> {
+async function load(show: () => void, isAsked = false): Promise<void> {
   turns += 1;
   const turn = turns;
   askedAt = Date.now();
@@ -41,10 +41,10 @@ async function load(show: () => void): Promise<void> {
     show();
   } catch {
     if (turn !== turns) return;
-    const before = lost;
+    const isNews = !lost || isAsked;
     lost = true;
     showAge();
-    if (!before) say(one("[data-lost]")?.textContent ?? "");
+    if (isNews) say(one("[data-lost]")?.textContent ?? "");
   }
 }
 
@@ -72,7 +72,7 @@ export function keepFresh(show: () => void): void {
 export async function follow(link: HTMLAnchorElement, show: () => void): Promise<void> {
   history.replaceState(null, "", link.href);
   root.classList.add("loading");
-  await load(show);
+  await load(show, true);
   root.classList.remove("loading");
 }
 
@@ -88,8 +88,7 @@ export function showAge(): void {
   for (const line of all("[data-ago]")) {
     write(line, agoOf(new Date(line.dataset.ago ?? ""), reader));
   }
-  const notice = one("[data-lost]");
-  if (notice !== null) {
+  for (const notice of all("[data-lost]")) {
     write(
       notice,
       (notice.dataset.lost ?? "").replace("{time}", sinceOf(new Date(answeredAt), reader)),

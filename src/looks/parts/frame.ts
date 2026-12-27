@@ -11,14 +11,14 @@ export interface Brand {
   purpose: Html;
 }
 
+/** Says since when the page has had no connection. */
+export const lostNotice = html`<p class="notice unknown" data-lost="${COPY.lost}" hidden></p>`;
+
 export const frame = (page: Frame, brand: Brand, content: Html): Html =>
   html` <a class="skip" href="#content">${COPY.skip}</a>
     ${hatches} ${bar(page, brand)}
     <main id="content" tabindex="-1">
-      <div class="wrap">
-        <p class="notice unknown" data-lost="${COPY.lost}" hidden></p>
-        ${content}
-      </div>
+      <div class="wrap">${lostNotice} ${content}</div>
     </main>
     <p class="sr-only" role="status" data-status></p>
     ${search(page)} ${foot(page, brand)}`;
