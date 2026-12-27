@@ -1,5 +1,5 @@
 import { isFresh } from "../../domain/freshness.ts";
-import { pollLine, sinceOf } from "../../pages/time.ts";
+import { agoOf, pollLine, sinceOf } from "../../pages/time.ts";
 import { all, one, root, say } from "./dom.ts";
 import { morph } from "./morph.ts";
 
@@ -22,7 +22,10 @@ async function load(show: () => void): Promise<void> {
       headers: { "Time-Zone": zone, "Page-Style": filesOf(document)[0] ?? "" },
       signal: AbortSignal.timeout(EVERY_MS / 2),
     });
-    if (!response.ok) throw new Error(`The site answered ${String(response.status)}.`);
+    // An address without a page has a page of its own that says so.
+    if (!response.ok && response.status !== 404) {
+      throw new Error(`The site answered ${String(response.status)}.`);
+    }
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     // Another request may have followed, and then its answer counts.
     if (turn !== turns) return;
@@ -81,6 +84,9 @@ export function showAge(): void {
     const polledAt = line.dataset.polled ?? "";
     fresh = isFresh(new Date(polledAt), reader.now);
     write(line, pollLine(polledAt, reader, fresh && !lost));
+  }
+  for (const line of all("[data-ago]")) {
+    write(line, agoOf(new Date(line.dataset.ago ?? ""), reader));
   }
   const notice = one("[data-lost]");
   if (notice !== null) {

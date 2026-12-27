@@ -44,6 +44,9 @@ export function sample(
   const slot = Math.floor(now.getTime() / SLOT_MS) * SLOT_MS;
   const polledAt = new Date(slot + 39_000).toISOString();
   const slots = slotsOf(trouble, silent, slot);
+  const references = Object.entries(slots.states).flatMap(([reference, letters]) =>
+    letters.startsWith(LETTERS["Not listed"]) ? [] : [reference],
+  );
   return {
     catalog: SEED_CATALOG,
     polledAt,
@@ -62,10 +65,13 @@ export function sample(
     hours: steady(30 * 24, HOUR, now),
     days: steady(365, DAY, now),
     months: Object.fromEntries(
-      Object.keys(slots.states).map((reference) => [
-        reference,
-        { normal: 30 * DAY, down: 0, known: 30 * DAY, silent: [] },
-      ]),
+      // Nobody reports on a product without components, so it has no figures.
+      references.map((reference) => {
+        const [state, since] = troubleOf(reference, trouble);
+        const lasted = since === undefined ? 0 : now.getTime() - since.getTime();
+        const down = state === "Down" ? lasted : 0;
+        return [reference, { normal: 30 * DAY - lasted, down, known: 30 * DAY, silent: [] }];
+      }),
     ),
     incidents: Object.entries(trouble)
       .flatMap(([reference, [worst, since]]) =>
@@ -81,6 +87,15 @@ export function sample(
     ...more,
   };
 }
+
+/** The trouble of a product or a part, or the first one of a provider or a platform. */
+const troubleOf = (
+  reference: string,
+  trouble: NonNullable<Sample["trouble"]>,
+): readonly [Trouble, Date] | readonly [] =>
+  trouble[reference] ??
+  Object.entries(trouble).find(([one]) => one.startsWith(`${reference}/`))?.[1] ??
+  [];
 
 const probed = () =>
   providers.flatMap(({ id, products }) =>

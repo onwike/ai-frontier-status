@@ -11,7 +11,12 @@ export interface Frame {
   description: string;
   /** "Live · last poll 41 s ago", and the time it counts from. */
   poll: { text: string; at: string } | null;
-  navigation: readonly { href: string; name: string; current: boolean }[];
+  navigation: readonly {
+    href: string;
+    name: string;
+    /** What `aria-current` says: the page itself, or the one that this page belongs to. */
+    current: "page" | "true" | null;
+  }[];
   search: readonly {
     href: string;
     code: string;
@@ -39,16 +44,26 @@ export interface Version {
   timestamp: string;
 }
 
-/** The pages that every page links to. */
+/** A page and its place on the site. */
+export interface Address {
+  path: string;
+  name: string;
+  description: string;
+  /** The page in the navigation that this one belongs to. */
+  section?: string;
+}
+
+/** The pages in the bar and in the search. */
 const PAGES: readonly { href: string; name: string; code: string }[] = [
   { href: "/", name: COPY.liveBoard.name, code: "LB" },
+  { href: "/providers", name: COPY.providers.name, code: "PR" },
 ];
 
 export function frameOf(
   data: PageData,
   reader: Reader,
   site: { owner: Owner; version: Version | undefined },
-  page: { path: string; name: string; description: string },
+  page: Address,
 ): Frame {
   const board = boardAt(data, reader.now);
   const providers = data.catalog.providers.map(({ id, code, name }) => {
@@ -62,7 +77,11 @@ export function frameOf(
     description: page.description,
     poll:
       data.polledAt === null ? null : { text: pollLine(data.polledAt, reader), at: data.polledAt },
-    navigation: PAGES.map(({ href, name }) => ({ href, name, current: href === page.path })),
+    navigation: PAGES.map(({ href, name }) => ({
+      href,
+      name,
+      current: href === page.path ? "page" : href === page.section ? "true" : null,
+    })),
     search: [...providers, ...pages.map((one) => ({ ...one, hint: "Page", state: null }))],
     builder: site.owner.name ? COPY.builder(site.owner.name) : "",
     links: linksOf(site.owner),
@@ -71,7 +90,6 @@ export function frameOf(
 }
 
 const linksOf = ({ linkedin, resume }: Owner): Frame["links"] => [
-  ...PAGES.filter(({ href }) => href !== "/"),
   ...(linkedin ? [{ href: linkedin, name: "LinkedIn" }] : []),
   { href: "https://github.com/onwike", name: "GitHub" },
   ...(resume ? [{ href: resume, name: "Resume" }] : []),

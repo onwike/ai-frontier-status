@@ -1,0 +1,245 @@
+import type { State } from "../../domain/state.ts";
+import { COPY } from "../../pages/copy.ts";
+import type { Detail } from "../../pages/detail.ts";
+import type { ProductEntry } from "../../pages/products.ts";
+import { html, type Html } from "../html.ts";
+import { atRisk, glyph, riskGlyph, runsOf, stateClass, stateLine } from "../marks.ts";
+import { probe, results } from "./probe-chart.ts";
+import { tape } from "./tape.ts";
+
+const { detail: LINES } = COPY;
+
+/** The page about one provider, one product or one platform. */
+export function detail(page: Detail): Html {
+  const { products, components, dependencies } = page;
+  const listed = components.shown.length > 0;
+  return html` ${head(page)}
+    <div class="detail">
+      ${siblings(page)}
+      <div class="detail-in">
+        ${products.length > 0 && productList(products)}
+        ${(listed || page.probe !== null) && official(page)}
+        ${page.probe && results(page.probe.result)}
+        <div class="${dependencies && "pair"}">
+          ${incidentList(page)} ${dependencies && dependencyList(dependencies)}
+        </div>
+      </div>
+    </div>`;
+}
+
+const head = ({ trail, kind, polled, name, state, status, risk, change, month }: Detail): Html =>
+  html` <section class="page-head detail-head" aria-labelledby="name">
+    <div class="detail-head-text">
+      <nav aria-label="${LINES.trail}">
+        <ol class="trail">
+          ${trail.map(
+            (page) =>
+              html`<li><a href="${page.href}">${page.name}</a></li>
+                <li aria-hidden="true">/</li>`,
+          )}
+          <li><span aria-current="page">${name}</span></li>
+        </ol>
+      </nav>
+      <p class="kicker">
+        ${kind}${polled && html` · last poll <span data-ago="${polled.at}">${polled.ago}</span>`}
+      </p>
+      <h1 id="name">${name}</h1>
+      <p class="status">
+        <span class="marked ${stateClass(state)}">${glyph(state)} ${status}</span>
+      </p>
+      ${risk !== "" && html`<p class="risk">${riskGlyph}<span>${risk}</span></p>`}
+      ${change !== "" && html`<p class="mono change-line">${change}</p>`}
+    </div>
+    ${tape(month)}
+  </section>`;
+
+const siblings = ({ index }: Detail): Html =>
+  html`<nav class="sheet siblings" aria-label="${index.name}">
+    <ul>
+      ${index.entries.map(
+        ({ href, code, name, state, current }) =>
+          html`<li>
+            <a
+              class="${stateClass(state)}"
+              href="${href}"
+              ${current && html`aria-current="${current}"`}
+              ><span class="tile mono" aria-hidden="true">${code}</span><span>${name}</span>${glyph(
+                state,
+              )}<span class="sr-only">, ${state.toLowerCase()}</span></a
+            >
+          </li>`,
+      )}
+    </ul>
+  </nav>`;
+
+const productList = (products: Detail["products"]): Html =>
+  html` <section class="sheet" aria-labelledby="products">
+    <div class="sheet-head"><h2 id="products">${LINES.products}</h2></div>
+    <ul>
+      ${products.map(
+        (product) =>
+          html`<li class="product">
+            <div>
+              <div class="product-name">
+                <h3><a class="name" href="${product.href}">${product.name}</a></h3>
+                ${stateLine(product.state)} ${product.atRisk && atRisk}
+              </div>
+              <p class="meta">${product.kind}</p>
+              ${product.probe !== "" && html`<p class="mono product-probe">${product.probe}</p>`}
+            </div>
+            ${
+              product.components.shown.length > 0 &&
+              html`<div>
+                <h4 class="index">${LINES.components}</h4>
+                ${componentLines(product.components)}
+              </div>`
+            }
+            ${needs(product)}
+          </li>`,
+      )}
+    </ul>
+  </section>`;
+
+function needs({ dependsOn, ownInfrastructure }: ProductEntry): Html | null {
+  if (dependsOn.length === 0 && !ownInfrastructure) return null;
+  return html`<div class="product-needs">
+    <h4 class="index">${COPY.dependsOn}</h4>
+    ${
+      dependsOn.length > 0
+        ? html`<ul class="lines">
+            ${dependsOn.map(line)}
+          </ul>`
+        : html`<p class="own">${COPY.ownInfrastructure}</p>`
+    }
+  </div>`;
+}
+
+const line = ({ name, state, href }: { name: string; state: State; href?: string | null }): Html =>
+  html`<li>
+    ${href ? html`<a href="${href}">${name}</a>` : html`<span>${name}</span>`}${stateLine(state)}
+  </li>`;
+
+/** The components, with the ones that take no attention behind a line that counts them. */
+function componentLines({ shown, rest }: Detail["components"]): Html {
+  const states = runsOf(rest.map(({ state }) => state));
+  const [only] = states;
+  return html`<ul class="lines">
+      ${shown.map(line)}
+    </ul>
+    ${
+      rest.length > 0 &&
+      html`<details class="rest">
+        <summary>
+          <span>${LINES.more(rest.length)}</span>${
+            only && states.length === 1 && stateLine(only.value)
+          }
+        </summary>
+        <ul class="lines">
+          ${rest.map(line)}
+        </ul>
+      </details>`
+    }`;
+}
+
+/** What the status page says, beside what the probe found. */
+function official({ name, state, components, probe: card }: Detail): Html {
+  const listed = components.shown.length > 0 ? components : { shown: [{ name, state }], rest: [] };
+  if (card === null) {
+    return html` <section class="sheet" aria-labelledby="official">
+      <div class="sheet-head"><h2 id="official">${LINES.official.heading}</h2></div>
+      <div class="half">${componentLines(listed)}</div>
+    </section>`;
+  }
+  return html` <section class="sheet" aria-labelledby="official">
+    <div class="sheet-head"><h2 id="official">${LINES.both}</h2></div>
+    <div class="halves">
+      <div class="half">
+        <div class="half-head">
+          <h3>${LINES.official.heading}</h3>
+          <span class="tag primary">${LINES.official.tag}</span>
+        </div>
+        ${componentLines(listed)}
+      </div>
+      ${probe(card)}
+    </div>
+  </section>`;
+}
+
+const incidentList = ({ incidents: { shown, rest }, month }: Detail): Html =>
+  html` <section class="sheet" aria-labelledby="incidents">
+    <div class="sheet-head">
+      <div>
+        <p class="index">${LINES.incidents.index}</p>
+        <h2 id="incidents">${LINES.incidents.heading}</h2>
+      </div>
+    </div>
+    ${shown.length === 0 && html`<p class="nothing">${month.text}</p>`}
+    <ol>
+      ${shown.map(incident)}
+    </ol>
+    ${
+      rest.length > 0 &&
+      html`<details class="rest">
+        <summary><span>${LINES.more(rest.length)}</span></summary>
+        <ol>
+          ${rest.map(incident)}
+        </ol>
+      </details>`
+    }
+  </section>`;
+
+const incident = ({ worst, title, who, when, length }: Detail["incidents"]["shown"][number]) =>
+  html`<li class="incident ${stateClass(worst)}">
+    <p class="incident-title">${title}</p>
+    <p class="mono meta">${who !== "" && `${who} · `}${when} · ${length}</p>
+  </li>`;
+
+/** The height of a row in the drawing of the wires. The rows all have the same one. */
+const ROW = 56;
+
+function dependencyList({ kind, text, from, entries }: NonNullable<Detail["dependencies"]>): Html {
+  const height = Math.max(1, entries.length) * ROW;
+  return html` <section class="sheet" aria-labelledby="dependencies">
+    <div class="sheet-head">
+      <div>
+        ${kind !== "" && html`<p class="index">${kind}</p>`}
+        <h2 id="dependencies">${text}</h2>
+      </div>
+    </div>
+    ${
+      entries.length > 0 &&
+      html`<div class="needs">
+        <span class="tile large mono ${from.platform && "round"}" aria-hidden="true"
+          >${from.code}</span
+        >
+        <svg
+          class="needs-wires"
+          viewBox="0 0 72 ${height}"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          ${entries.map(({ state }, row) => {
+            const y = row * ROW + ROW / 2;
+            const troubled = state === "Degraded" || state === "Down";
+            return html`<path
+              class="wire ${troubled && "troubled"}"
+              d="M0 ${height / 2} C34 ${height / 2} 32 ${y} 72 ${y}"
+            />`;
+          })}
+        </svg>
+        <ul>
+          ${entries.map(
+            ({ name, href, note, state, atRisk: risk }) =>
+              html`<li class="${stateClass(state)}">
+                <p>
+                  ${href ? html`<a class="name" href="${href}">${name}</a>` : html`<span class="name">${name}</span>`}
+                  ${note !== "" && html`<span class="meta">${note}</span>`}
+                </p>
+                <p class="needs-states">${stateLine(state)} ${risk && atRisk}</p>
+              </li>`,
+          )}
+        </ul>
+      </div>`
+    }
+  </section>`;
+}

@@ -1,6 +1,6 @@
 import { noData, SLOT_MS, type PageData } from "../../src/pages/data.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-import { sample } from "./sample.ts";
+import { READER, sample } from "./sample.ts";
 
 /** A time on the grid of the polls. */
 const before = (now: Date, minutes: number): Date =>
@@ -13,7 +13,7 @@ function lively(data: PageData): PageData {
       reference,
       Array.from({ length: 292 }, (_, slot) => {
         const wave = Math.sin((slot + line * 40) / 23) * 40 + Math.sin(slot * (line + 2)) * 25;
-        return slot % 97 === 60 ? 640 : Math.round(170 + line * 35 + wave);
+        return slot % 97 === 60 ? 640 : Math.round(170 + line * 15 + wave);
       }),
     ]),
   );
@@ -55,3 +55,10 @@ export const scenarios: Readonly<Record<string, (now: Date) => PageData>> = {
     ),
   empty: (now) => noData(SEED_CATALOG, now),
 };
+
+/** The data of a scenario, as if it had been collected just before the given time. */
+export function dataFor(scenario: string, now = READER.now): PageData {
+  const make = scenarios[scenario];
+  if (make === undefined) throw new Error(`There is no scenario ${scenario}.`);
+  return make(now);
+}

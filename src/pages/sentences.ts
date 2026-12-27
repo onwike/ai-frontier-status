@@ -50,7 +50,7 @@ export function headline(providers: readonly Subject[], spread: Spread | null): 
   const says = plural(normal, SAYS.Operational);
   if (normal === 0) return { lead: "No provider", marked: `${SAYS.Operational[0]}.` };
   if (total === 1) return { lead: "One provider", marked: `${says}.` };
-  const lead = normal === total ? `All ${inWords(total)}` : shareOf(normal, total);
+  const lead = normal === total ? all(total) : shareOf(normal, total);
   return { lead, marked: `providers ${says}.` };
 }
 
@@ -95,7 +95,7 @@ export function providerStatus(
   if (normal.length === total) {
     return total === 1
       ? sentences([clause(namesOf(normal), SAYS.Operational)])
-      : `All ${inWords(total)} components ${SAYS.Operational[1]}.`;
+      : `${all(total)} components ${SAYS.Operational[1]}.`;
   }
   const counted = (items: readonly Named[], says: Forms) =>
     items.length > MOST_NAMES
@@ -143,6 +143,8 @@ const sentences = (clauses: readonly string[]): string =>
     .filter((text) => text !== "")
     .map((text) => `${text}.`)
     .join(" ");
+
+const all = (total: number): string => (total === 2 ? "Both" : `All ${inWords(total)}`);
 
 const shareOf = (part: number, total: number): string =>
   `${capitalized(inWords(part))} of ${inWords(total)}`;

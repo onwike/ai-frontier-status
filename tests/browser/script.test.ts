@@ -1,7 +1,7 @@
 import type { Page } from "playwright-core";
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { READER } from "../pages/sample.ts";
-import { scenarios } from "../pages/scenarios.ts";
+import { dataFor } from "../pages/scenarios.ts";
 import { openSite, type Site } from "./visit.ts";
 
 let site: Site;
@@ -12,13 +12,8 @@ beforeEach(() => {
   site.content.now = READER.now;
   site.content.data = dataFor("cascade");
 });
+afterEach(() => site.leave());
 afterAll(() => site.close());
-
-function dataFor(scenario: string, now = READER.now) {
-  const make = scenarios[scenario];
-  if (make === undefined) throw new Error(`There is no scenario ${scenario}.`);
-  return make(now);
-}
 
 /** Lets time pass for the site and for the page. */
 async function pass(page: Page, seconds: number): Promise<void> {
@@ -262,7 +257,7 @@ test("the theme that a reader chooses is there again before the next page shows"
 test("a phone shows the menu on request", async () => {
   const { page } = await site.visit({ viewport: { width: 390, height: 844 }, hasTouch: true });
   const menu = button(page, "Menu");
-  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link");
+  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link").first();
   expect([await menu.getAttribute("aria-expanded"), await link.isVisible()]).toEqual([
     "false",
     false,

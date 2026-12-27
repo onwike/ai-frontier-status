@@ -36,7 +36,7 @@ const whole = ({ lead, marked }: { lead: string; marked: string }) => `${lead} $
 describe("the headline", () => {
   test.each<[string, Rated[]]>([
     ["One provider reports normal operation.", ["Operational"]],
-    ["All two providers report normal operation.", repeated(2, "Operational")],
+    ["Both providers report normal operation.", repeated(2, "Operational")],
     ["All eight providers report normal operation.", repeated(8, "Operational")],
     ["All nine providers report normal operation.", repeated(9, "Operational")],
     ["All 10 providers report normal operation.", repeated(10, "Operational")],

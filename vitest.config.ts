@@ -32,7 +32,12 @@ export default defineConfig({
       },
       {
         // These open the built site in Chrome.
-        test: { name: "browser", include: ["tests/browser/**/*.test.ts"], testTimeout: 60_000 },
+        test: {
+          name: "browser",
+          include: ["tests/browser/**/*.test.ts"],
+          testTimeout: 60_000,
+          hookTimeout: 60_000,
+        },
       },
     ],
     coverage: {

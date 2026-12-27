@@ -1,0 +1,59 @@
+import axe from "axe-core";
+import type { Page } from "playwright-core";
+import { layoutFaults } from "./layout.ts";
+
+export const WIDTHS = [320, 390, 1280];
+const THEMES = ["light", "dark"] as const;
+const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+
+/** The spacing that a reader may set, as the accessibility guidelines name it. */
+const SPACING = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }`;
+
+/** What a scan finds on a page at any width in either theme. */
+export async function scan(page: Page): Promise<string[]> {
+  const faults: string[] = [];
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    // The bar covers whatever has scrolled below it.
+    await page.evaluate(() => {
+      scrollTo(0, 0);
+    });
+    for (const colorScheme of THEMES) {
+      await page.emulateMedia({ colorScheme });
+      const found = await violations(page);
+      if (colorScheme === "light") found.push(...(await layoutFaults(page)));
+      faults.push(...found.map((fault) => `${String(width)} ${colorScheme}: ${fault}`));
+    }
+  }
+  return faults;
+}
+
+async function violations(page: Page): Promise<string[]> {
+  await page.evaluate(axe.source);
+  const found = await page.evaluate(async (values) => {
+    const { axe: scanner } = window as unknown as { axe: typeof axe };
+    return (await scanner.run(document, { runOnly: { type: "tag", values } })).violations;
+  }, RULES);
+  return found.flatMap(({ id, help, nodes }) =>
+    nodes.map(({ html }) => `${id}: ${help}: ${html.slice(0, 160)}`),
+  );
+}
+
+/** What no longer fits at any width once a reader spaces the text out. */
+export async function spacingFaults(page: Page): Promise<string[]> {
+  const faults: string[] = [];
+  await page.evaluate((text) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    document.adoptedStyleSheets = [sheet];
+  }, SPACING);
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    faults.push(...(await layoutFaults(page)).map((fault) => `${String(width)}: ${fault}`));
+  }
+  return faults;
+}

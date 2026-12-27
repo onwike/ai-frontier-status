@@ -3,21 +3,16 @@ import type { Named, Rated } from "../domain/posture.ts";
 import type { ReportedState, State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import { boardAt, summariesAt, type PageData } from "./data.ts";
-import { dayShare, MINUTE_MS, percent, quartersOf, responsesOf, worstIn } from "./figures.ts";
+import { useLines, usersOf, whereItRuns } from "./dependencies.ts";
+import { dayShare, percent, quartersOf, responsesOf, worstIn } from "./figures.ts";
 import { historyChart, type HistoryChart, type Range } from "./history-chart.ts";
 import { linksOf, type Link } from "./links.ts";
+import { headline, overview, type Headline, type Subject } from "./sentences.ts";
+import { momentOf, sinceOf, type Reader } from "./time.ts";
 import {
-  headline,
-  listed,
-  overview,
-  plural,
-  runsOn,
-  type Headline,
-  type Subject,
-} from "./sentences.ts";
-import { momentOf, sinceOf, whenOf, type Reader } from "./time.ts";
-import {
+  ageOf,
   changeOf,
+  changeText,
   currentRun,
   isTrouble,
   issueCount,
@@ -102,7 +97,7 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
       id: provider.id,
       name: provider.name,
       state,
-      ageMinutes: ageOf(data, provider, reader),
+      ageMinutes: ageOf(data, provider.products, reader),
     };
   });
   const reaches = reachesOf(data, board);
@@ -154,11 +149,6 @@ const spreadOf = (reach: Reach | null) =>
 type Provider = PageData["catalog"]["providers"][number];
 type Platform = PageData["catalog"]["platforms"][number];
 
-function ageOf(data: PageData, provider: Provider, reader: Reader): number | null {
-  const at = lastReadingOf(data, provider, reader);
-  return at === null ? null : Math.ceil((reader.now.getTime() - at.getTime()) / MINUTE_MS);
-}
-
 function providerRow(
   data: PageData,
   board: Board,
@@ -174,14 +164,14 @@ function providerRow(
     isTrouble(state) && since !== null ? quarters.findIndex(({ to }) => to > since) : null;
   const share = dayShare(data, id, reader);
   const links = linksOf(data.catalog, products);
-  const line = whereItRuns(provider, links);
+  const line = whereItRuns(products, links);
   const said = `${name}, ${state.toLowerCase()}.`;
   return {
     id,
     code,
     name,
     state,
-    change: changeText(data, provider, state, since, reader),
+    change: changeText(data, products, state, since, reader),
     quarters: quarters.map(worstIn),
     quartersLabel: `Last 24 hours in 15-minute steps: ${dayText(data, provider, state, since, reader)}`,
     availability: share === null ? COPY.noData : percent(share),
@@ -199,30 +189,9 @@ function providerRow(
   };
 }
 
-/** "Runs on Azure and Cloudflare.", or the catalog's line for a provider that hosts itself. */
-export function whereItRuns({ products }: Provider, links: readonly Link[]): string {
-  const platforms = links.filter(({ kind }) => kind === "platform");
-  if (platforms.length > 0) return runsOn(platforms);
-  return products.find(({ hosting }) => hosting !== undefined)?.hosting?.text ?? "";
-}
-
 function platformsOf({ catalog }: PageData, links: readonly Link[]): Platform[] {
   const ids = new Set(links.map(({ reference }) => reference?.split("/")[0]));
   return catalog.platforms.filter(({ id }) => ids.has(id));
-}
-
-function changeText(
-  data: PageData,
-  provider: Provider,
-  state: Rated,
-  since: Date | null,
-  reader: Reader,
-): string {
-  if (state === "Unknown") {
-    const age = ageOf(data, provider, reader);
-    return age === null ? "" : `Last reading ${String(age)} min ago`;
-  }
-  return since === null ? "" : `Changed ${whenOf(since, reader)}`;
 }
 
 function dayText(
@@ -233,7 +202,7 @@ function dayText(
   reader: Reader,
 ): string {
   if (state === "Unknown") {
-    const last = lastReadingOf(data, provider, reader);
+    const last = lastReadingOf(data, provider.products, reader);
     return last === null ? "no reading." : `no reading since ${sinceOf(last, reader)}.`;
   }
   const run = currentRun(data, provider.id);
@@ -275,14 +244,8 @@ function platformRow(
   const state = board.platforms.get(id) ?? "Unknown";
   const change = isTrouble(state) ? changeOf(data, id, state) : null;
   const since = change && sinceOf(change, reader);
-  const users = data.catalog.providers.map((provider) => ({
-    provider,
-    links: linksOf(data.catalog, provider.products).filter(
-      ({ reference }) => reference?.split("/")[0] === id,
-    ),
-  }));
-  const using = users.filter(({ links }) => links.length > 0);
-  const lines = useLines(using.map(({ provider, links }) => ({ name: provider.name, links })));
+  const users = usersOf(data.catalog, id);
+  const lines = useLines(users);
   const shows = lines.purposes.includes(null)
     ? "run on it"
     : lines.purposes.length === 1
@@ -297,7 +260,7 @@ function platformRow(
     name,
     state,
     stateText,
-    providers: using.map(({ provider }) => ({ id: provider.id, code: provider.code })),
+    providers: users.map((provider) => ({ id: provider.id, code: provider.code })),
     panel: {
       // The words on the screen, so that a reader who speaks them presses this button.
       hint: `${name}, ${stateText.charAt(0).toLowerCase()}${stateText.slice(1)}. Shows which providers ${shows}.`,
@@ -307,25 +270,3 @@ function platformRow(
 }
 
 const TROUBLE = { Degraded: "Degraded performance", Down: "Down" } as const;
-
-/** One sentence for the providers that run on a platform, and one for each other use. */
-function useLines(users: readonly { name: string; links: readonly Link[] }[]): {
-  purposes: (string | null)[];
-  text: string;
-} {
-  const purposes = [
-    ...new Set(users.flatMap(({ links }) => links.map(({ purpose }) => purpose))),
-  ].toSorted((a, b) => (a === null ? -1 : b === null ? 1 : 0));
-  const text = purposes.map((purpose) => {
-    const names = users
-      .filter(({ links }) => links.some((link) => link.purpose === purpose))
-      .map(({ name }) => name);
-    return purpose === null
-      ? `${listed(names)} ${plural(names.length, ["runs", "run"])} on it.`
-      : `${listed(names)} ${plural(names.length, ["uses", "use"])} it for ${purpose}.`;
-  });
-  return {
-    purposes,
-    text: text.length === 0 ? "No provider on this board runs on it." : text.join(" "),
-  };
-}

@@ -10,6 +10,7 @@ import {
   search,
   showFound,
 } from "./search.ts";
+import { chooseTab, moveInTabs, showTabs } from "./tabs.ts";
 import { chooseTheme, showChoices, toggleMotion } from "./theme.ts";
 
 /** Runs the page. A look can add what it has to arrange whenever something on the page moves. */
@@ -22,6 +23,7 @@ export function start(arrange: () => void): void {
     showMenu();
     showBoard();
     showReading();
+    showTabs();
     showFound();
     showAge();
     arrange();
@@ -57,6 +59,10 @@ export function start(arrange: () => void): void {
   document.addEventListener("keydown", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest("#search")) moveInSearch(event);
+    if (target?.matches("[role=tab]")) {
+      moveInTabs(event, target);
+      showTabs();
+    }
     if (target?.closest("[data-step]") && (event.key === "Home" || event.key === "End")) {
       event.preventDefault();
       step(event.key === "Home" ? -Infinity : Infinity);
@@ -93,4 +99,5 @@ function press(control: HTMLElement): void {
   else if (dataset.select !== undefined) select(dataset.select);
   else if ("clear" in dataset) clearSelection();
   else if (dataset.step !== undefined) step(Number(dataset.step));
+  else if (control.role === "tab") chooseTab(control);
 }

@@ -1,15 +1,13 @@
 import { chart } from "../looks/chart/look.ts";
 import { document } from "../looks/document.ts";
 import type { Look } from "../looks/look.ts";
-import { COPY } from "../pages/copy.ts";
 import { noData, type PageData } from "../pages/data.ts";
 import { frameOf, type Owner, type Version } from "../pages/frame.ts";
-import { RANGES } from "../pages/history-chart.ts";
-import { liveBoard } from "../pages/live-board.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readAssets } from "./assets.ts";
 import { readData, readLook } from "./content.ts";
 import { HEADERS } from "./headers.ts";
+import { pageAt } from "./pages.ts";
 import { readerOf } from "./reader.ts";
 
 export interface Env {
@@ -28,8 +26,11 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response(null, { status: 405, headers: { ...HEADERS, Allow: "GET, HEAD" } });
     }
-    const { pathname, searchParams } = new URL(request.url);
-    if (pathname !== "/") return new Response("Not found", { status: 404, headers: HEADERS });
+    const url = new URL(request.url);
+    if (/.\/$/.test(url.pathname)) {
+      url.pathname = url.pathname.replace(/\/+$/, "");
+      return new Response(null, { status: 308, headers: { ...HEADERS, Location: url.href } });
+    }
     const reader = readerOf(request);
     const [data, live, assets] = await Promise.all([
       readData(env.PAGES, reader.now),
@@ -42,17 +43,12 @@ export default {
     const look = LOOKS[name];
     const files = assets[name];
     if (look === undefined || files === undefined) throw new Error(`No look is named ${name}.`);
-    const range = RANGES.find((one) => one === searchParams.get("range")) ?? "24h";
     const render = (shown: PageData): Response => {
+      const { address, status, draw } = pageAt(url, shown, reader);
       const site = { owner: env.OWNER ?? {}, version: env.VERSION };
-      const { name: title, lead } = COPY.liveBoard;
-      const frame = frameOf(shown, reader, site, {
-        path: pathname,
-        name: title,
-        description: lead,
-      });
-      const page = look.frame(frame, look.liveBoard(liveBoard(shown, reader, range)));
-      return new Response(document(frame, files, page), { headers: HEADERS });
+      const frame = frameOf(shown, reader, site, address);
+      const page = document(frame, files, look.frame(frame, draw(look)));
+      return new Response(page, { status, headers: HEADERS });
     };
     try {
       return render(data);

@@ -3,6 +3,7 @@ import type { HistoryChart, Plot } from "../../pages/history-chart.ts";
 import { html, type Html } from "../html.ts";
 import { ICONS } from "../icons.ts";
 import { hatchOf, runsOf, stateClass, tenth } from "../marks.ts";
+import { behind } from "./table.ts";
 
 const { liveBoard: LINES } = COPY;
 const WIDTH = 1000;
@@ -37,28 +38,7 @@ export function history({ ranges, full, narrow }: HistoryChart): Html {
       </div>
       <div class="plots">
         ${plot(full, "full")}${plot(narrow, "narrow")}
-        <details class="behind">
-          <summary>${LINES.table}</summary>
-          <div class="behind-in" role="region" aria-labelledby="history" tabindex="0">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">${LINES.columnsOfTable.time}</th>
-                  <th scope="col">${LINES.columnsOfTable.availability}</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${full.bars.map(
-                  ({ time, value }) =>
-                    html`<tr>
-                      <th scope="row">${time}</th>
-                      <td>${value}</td>
-                    </tr>`,
-                )}
-              </tbody>
-            </table>
-          </div>
-        </details>
+        ${behind("history", [COPY.columns.time, COPY.columns.availability], full.bars)}
       </div>
     </div>
   </section>`;

@@ -15,6 +15,8 @@ export interface Visit {
 export interface Site {
   content: Content;
   visit: (options?: BrowserContextOptions & { path?: string }) => Promise<Visit>;
+  /** Closes the open pages, so that they take no time from the next ones. */
+  leave: () => Promise<void>;
   close: () => Promise<void>;
 }
 
@@ -45,6 +47,9 @@ export async function openSite(content: Content): Promise<Site> {
       await page.goto(path);
       await page.evaluate("document.fonts.ready.then(() => true)");
       return { page, problems };
+    },
+    async leave() {
+      await Promise.all(browser.contexts().map((context) => context.close()));
     },
     async close() {
       await browser.close();
