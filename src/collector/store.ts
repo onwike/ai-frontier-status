@@ -54,8 +54,9 @@ export async function lastReadings(db: D1Database): Promise<Map<string, Poll>> {
 }
 
 /**
- * Opens, worsens and closes incidents, and marks the poll as finished in the same transaction.
- * A poll that a later one has overtaken changes no incident. Unknown neither opens nor closes one.
+ * Opens, worsens and closes incidents, and marks the poll as finished in the same transaction. An
+ * incident ends when its state is Operational again, or once the catalog no longer has its reference.
+ * A poll that a later one has overtaken changes no incident.
  */
 export async function finishPoll(
   db: D1Database,
@@ -74,13 +75,18 @@ export async function finishPoll(
   const close = db.prepare(
     `UPDATE incidents SET closed_at = ?1 WHERE reference = ?2 AND closed_at IS NULL AND ${current}`,
   );
+  const retire = db.prepare(
+    `UPDATE incidents SET closed_at = ?1 WHERE closed_at IS NULL AND ${current}
+     AND reference NOT IN (SELECT value FROM json_each(?2))`,
+  );
   const record = db.prepare("INSERT INTO states (scheduled_at, reference, state) VALUES (?, ?, ?)");
   await db.batch([
     ...[...states].map(([reference, state]) => record.bind(at, reference, state)),
     ...[...states].flatMap(([reference, state]) => {
       if (state === "Degraded" || state === "Down") return [open.bind(at, reference, state)];
-      return state === "Unknown" ? [] : [close.bind(at, reference)];
+      return state === "Operational" ? [close.bind(at, reference)] : [];
     }),
+    retire.bind(at, JSON.stringify([...states.keys()])),
     db
       .prepare("UPDATE polls SET finished_at = ? WHERE scheduled_at = ? AND finished_at IS NULL")
       .bind(now.toISOString(), at),
