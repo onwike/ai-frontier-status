@@ -110,6 +110,20 @@ describe("an open page", () => {
 });
 
 describe("the history", () => {
+  test("has one latest value at every width, with a script and without", async () => {
+    const latest = async (width: number, javaScriptEnabled: boolean) => {
+      const { page } = await site.visit({ viewport: { width, height: 900 }, javaScriptEnabled });
+      const chart = page.getByRole("img", { name: /^Availability across/ });
+      const name = (await chart.getAttribute("aria-label")) ?? "";
+      return [await textOf(page, "[data-value]"), name.replace(/.*, latest /, "")];
+    };
+    for (const width of [1280, 390]) {
+      for (const javaScriptEnabled of [true, false]) {
+        expect(await latest(width, javaScriptEnabled)).toEqual(["62.50%", "62.50%."]);
+      }
+    }
+  });
+
   test("changes its range in place", async () => {
     const { page } = await site.visit();
     await mark(page);

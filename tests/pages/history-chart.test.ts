@@ -21,9 +21,9 @@ test.each([
 });
 
 test.each([
-  ["24h", 48, "last 24 hours in 30-minute steps"],
-  ["7d", 42, "last 7 days in four-hour steps"],
-  ["30d", 30, "last 30 days in one-day steps"],
+  ["24h", 49, "last 24 hours in 30-minute steps"],
+  ["7d", 43, "last 7 days in four-hour steps"],
+  ["30d", 31, "last 30 days in one-day steps"],
   ["1y", 53, "last year in one-week steps"],
 ] as const)("on a narrow screen the last %s has %i bars and says so", (range, count, span) => {
   const { narrow } = historyChart(QUIET, READER, range);
@@ -69,13 +69,14 @@ describe("trouble at one of eight providers", () => {
   });
 
   test("shows in the wider bars of a narrow screen, with its share of them", () => {
-    const later = sample({ trouble: { "openai/chatgpt": ["Down", at(13)] } });
-    const { bars } = historyChart(later, READER, "24h").narrow;
-    expect(bars.slice(-3).map(({ state, value }) => `${String(state)} ${value}`)).toEqual([
+    const later = sample({ trouble: { "openai/chatgpt": ["Down", at(13, 15)] } });
+    const { full, narrow } = historyChart(later, READER, "24h");
+    expect(narrow.bars.slice(-3).map(({ state, value }) => `${String(state)} ${value}`)).toEqual([
       "Operational 100.00%",
       "Down 93.75%",
       "Down 87.50%",
     ]);
+    expect(narrow.bars.at(-1)).toEqual(full.bars.at(-1));
   });
 });
 
