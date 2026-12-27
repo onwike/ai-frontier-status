@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:a10="http://www.w3.org/2005/Atom"
+  version="2.0">
+  <channel xmlns:slash="http://purl.org/rss/1.0/modules/slash/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <title>Azure Status</title>
+    <link>https://azure.status.microsoft/en-us/status/</link>
+    <description>Azure Status</description>
+    <language>en-us</language>
+    <lastBuildDate>Mon, 14 Dec 2026 02:40:06 Z</lastBuildDate>
+    <item>
+      <guid
+        isPermaLink="false">azure-storage-experiencing-issues-across-multiple-regions</guid>
+      <link>https://azure.status.microsoft/en-us/status/</link>
+      <category>Web Apps</category>
+      <category>Azure Cosmos DB</category>
+      <category>Azure Data Explorer</category>
+      <category>Container Registry</category>
+      <category>Key Vault</category>
+      <category>Logic Apps</category>
+      <category>Service Bus</category>
+      <category>Storage Accounts</category>
+      <category>Virtual Machine Scale Sets</category>
+      <category>Virtual Machines</category>
+      <category>Central US</category>
+      <category>East Asia</category>
+      <category>East US</category>
+      <category>East US 2</category>
+      <category>France Central</category>
+      <category>Japan East</category>
+      <category>Korea Central</category>
+      <category>North Central US</category>
+      <category>North Europe</category>
+      <category>Norway West</category>
+      <category>Southeast Asia</category>
+      <category>Switzerland North</category>
+      <category>West Central US</category>
+      <category>West Europe</category>
+      <category>Australia Central</category>
+      <category>Australia Central 2</category>
+      <category>Australia East</category>
+      <category>Australia Southeast</category>
+      <category>Brazil South</category>
+      <category>Canada Central</category>
+      <category>Canada East</category>
+      <category>Central India</category>
+      <category>France South</category>
+      <category>Germany North</category>
+      <category>Germany West Central</category>
+      <category>Japan West</category>
+      <category>Korea South</category>
+      <category>Norway East</category>
+      <category>South Africa North</category>
+      <category>South Africa West</category>
+      <category>South Central US</category>
+      <category>South India</category>
+      <category>Switzerland West</category>
+      <category>UAE Central</category>
+      <category>UAE North</category>
+      <category>UK South</category>
+      <category>UK West</category>
+      <category>West India</category>
+      <category>West US</category>
+      <category>West US 2</category>
+      <category>Public Non-Regional</category>
+      <title>Azure Storage experiencing issues across multiple regions</title>
+      <description>&lt;p&gt;&lt;strong&gt;What happened&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;Starting at approximately 17:30 UTC on 13 December 2026, we identified an issue affecting a subset of Azure Storage infrastructure across multiple regions, resulting in some storage resources becoming unavailable and causing failures for customers accessing affected resources. Other Azure services that depend on the impacted storage infrastructure may also experience disruption.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;What we currently understand&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;Our investigation has identified failures involving a software component responsible for managing the underlying servers that support Azure Storage. This component, known as the Host Agent (RDAgent), is unexpectedly terminating or failing to start, causing affected servers to enter an unhealthy state and become unavailable to serve storage requests.&lt;/p&gt;&lt;p&gt;Our initial analysis has found no evidence of a cybersecurity event. We have identified indications of memory corruption within the Host Agent, which may explain why it is failing to start or remain operational.&lt;/p&gt;&lt;p&gt;Based on the timing of the issue and the reduction in new server failures after deployment activity was paused, we believe the failures may be associated with a recent software or configuration change. However, we have not yet confirmed the specific change or the underlying root cause, and our investigation is continuing.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Mitigation and recovery&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;We continue to observe strong recovery across impacted regions and services, following the broad application of our automated recovery procedure. The activity responsible for triggering the issue has been identified and stopped, and the recovery procedure has now been applied across the impacted storage infrastructure.&lt;/p&gt;&lt;p&gt;Azure Database for PostgreSQL has largely recovered, while SQL DB, Cosmos DB, and other dependent services continue to report strong improvements in availability. A tail of resources may require additional recovery time or intervention before full mitigation is declared.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Next steps&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;Our immediate priority remains restoring affected storage resources safely and at scale while continuing to investigate the underlying cause of the Host Agent failures.&lt;/p&gt;&lt;p&gt;We are closely monitoring the rollout procedure as resources and services across regions continue to recover. There is a subset of stamps which need additional investigation and manual recovery effort and are being worked in parallel.&lt;/p&gt;&lt;p&gt;We will continue to provide more updates on overall recovery status or as events warrant.&lt;/p&gt;</description>
+      <pubDate>Sun, 13 Dec 2026 18:00:00 Z</pubDate>
+    </item>
+  </channel>
+</rss>

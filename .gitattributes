@@ -1,0 +1,2 @@
+# A captured feed stays exactly as it was served, so git leaves its line endings alone.
+tests/fixtures/feeds/** -text linguist-generated
