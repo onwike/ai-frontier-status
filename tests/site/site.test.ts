@@ -71,6 +71,29 @@ describe("the Live board", () => {
   });
 });
 
+describe("the other pages", () => {
+  test.each([
+    ["/providers", "Providers", "8 providers and 19 products"],
+    ["/anthropic", "Anthropic", "All four components report normal operation."],
+    ["/openai/api", "OpenAI / API", "All 14 components report normal operation."],
+    ["/platforms/aws", "AWS", "Both components report normal operation."],
+  ])("%s has its own title and content", async (path, title, content) => {
+    const response = await visit(path);
+    const page = await response.text();
+    expect(response.status).toBe(200);
+    expect(page).toContain(`<title>AI Frontier Status: ${title}</title>`);
+    expect(page).toContain(content);
+  });
+
+  test("an address that ends in a slash leads to the one without", async () => {
+    const response = await visit("/openai/?range=7d");
+    expect([response.status, response.headers.get("Location")]).toEqual([
+      308,
+      "https://status.example.com/openai?range=7d",
+    ]);
+  });
+});
+
 describe("the time zone", () => {
   const cf = { timezone: "Asia/Tokyo" } as RequestInitCfProperties;
 
@@ -127,9 +150,12 @@ describe("when something can't be read", () => {
   );
 });
 
-test("an address without a page answers 404, and only reading is allowed", async () => {
-  expect((await visit("/nowhere")).status).toBe(404);
-  expect((await visit("/assets.json")).status).toBe(404);
+test("an address without a page says so, and only reading is allowed", async () => {
+  for (const path of ["/nowhere", "/assets.json", "/openai/nothing", "/platforms", "/a/b/c"]) {
+    const response = await visit(path);
+    expect(response.status).toBe(404);
+    expect(await response.text()).toContain("Page not found");
+  }
   const sent = await visit("/", { method: "POST" });
   expect([sent.status, sent.headers.get("Allow")]).toEqual([405, "GET, HEAD"]);
 });

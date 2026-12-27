@@ -12,9 +12,12 @@ test("the frame names the page, the last poll and what a search can find", () =>
     description: "What it shows",
     zone: "America/New_York",
     poll: { text: "Live · last poll 41 s ago", at: at(13, 30, 39).toISOString() },
-    navigation: [{ href: "/", name: "Live board", current: true }],
+    navigation: [
+      { href: "/", name: "Live board", current: "page" },
+      { href: "/providers", name: "Providers", current: null },
+    ],
   });
-  expect(frame.search).toHaveLength(8);
+  expect(frame.search).toHaveLength(9);
   expect(frame.search).toContainEqual({
     href: "/cohere",
     code: "CO",
@@ -22,6 +25,13 @@ test("the frame names the page, the last poll and what a search can find", () =>
     hint: "Down",
     state: "Down",
   });
+  expect(frame.search.at(-1)).toMatchObject({ href: "/providers", hint: "Page", state: null });
+});
+
+test("a page below another one marks that one in the navigation", () => {
+  const page = { ...PAGE, path: "/openai", section: "/providers" };
+  const { navigation } = frameOf(DATA, READER, { owner: {}, version: undefined }, page);
+  expect(navigation.map(({ current }) => current)).toEqual([null, "true"]);
 });
 
 test("the poll line stops saying Live once the last poll is too old", () => {

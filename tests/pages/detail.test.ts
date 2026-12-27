@@ -1,0 +1,243 @@
+import { describe, expect, test } from "vitest";
+import { postures } from "../../src/domain/posture.ts";
+import type { PageData } from "../../src/pages/data.ts";
+import { platformPage, productPage, providerPage, type Detail } from "../../src/pages/detail.ts";
+import { componentList, folded } from "../../src/pages/products.ts";
+import { at, READER, sample } from "./sample.ts";
+
+const QUIET = sample();
+const CASCADE = sample({
+  trouble: {
+    "cloudflare/network": ["Degraded", at(13, 10)],
+    "openai/chatgpt": ["Degraded", at(13, 15)],
+  },
+});
+
+const found = (page: Detail | null): Detail => {
+  if (page === null) throw new Error("There is no such page.");
+  return page;
+};
+const provider = (id: string, data: PageData = QUIET) => found(providerPage(data, READER, id));
+const product = (path: string, data: PageData = QUIET) => {
+  const [id = "", name = ""] = path.split("/");
+  return found(productPage(data, READER, id, name));
+};
+const platform = (id: string, data: PageData = QUIET) => found(platformPage(data, READER, id));
+
+test("a name that the catalog doesn't hold has no page", () => {
+  expect(providerPage(QUIET, READER, "nobody")).toBeNull();
+  expect(productPage(QUIET, READER, "openai", "nothing")).toBeNull();
+  expect(productPage(QUIET, READER, "nobody", "api")).toBeNull();
+  expect(platformPage(QUIET, READER, "openai")).toBeNull();
+});
+
+describe("the page of a provider", () => {
+  test("starts with what its status page says", () => {
+    expect(provider("anthropic")).toMatchObject({
+      trail: [{ href: "/providers", name: "Providers" }],
+      kind: "Provider",
+      polled: { ago: "41 s ago" },
+      name: "Anthropic",
+      state: "Operational",
+      status: "All four components report normal operation.",
+      risk: "",
+      change: "",
+    });
+  });
+
+  test("names what is in trouble, what that puts at risk, and since when", () => {
+    expect(provider("openai", CASCADE)).toMatchObject({
+      state: "Degraded",
+      status:
+        "Conversations reports degraded performance. 28 of 29 components report normal operation.",
+      risk: "API and dots are at risk while Cloudflare and ChatGPT report degraded performance.",
+      change: "Changed 1:15 PM today",
+    });
+    expect(provider("anthropic", CASCADE).risk).toBe(
+      "Claude API, claude.ai and Claude Code are at risk while Cloudflare reports degraded performance.",
+    );
+  });
+
+  test("shows a checked summary in place of the generated status", () => {
+    const polls = new Map(
+      Object.entries(QUIET.readings).map(([url, { readAt, states, unnamed }]) => [
+        url,
+        { readAt: new Date(readAt), reading: { states: new Map(states), unnamed } },
+      ]),
+    );
+    const posture = postures(QUIET.catalog, polls, READER.now).get("anthropic");
+    const summary = { posture: JSON.stringify(posture), text: "Everything at Anthropic works." };
+    const data = { ...QUIET, summaries: { anthropic: summary } };
+    expect(provider("anthropic", data).status).toBe("Everything at Anthropic works.");
+  });
+
+  test("gives the age of a stale reading once", () => {
+    const { state, status, change } = provider(
+      "deepseek",
+      sample({ silent: { deepseek: at(13, 9) } }),
+    );
+    expect([state, status, change]).toEqual([
+      "Unknown",
+      "The latest reading is 23 minutes old.",
+      "",
+    ]);
+  });
+
+  test("lists each product with its components, its dependencies and its probe", () => {
+    const [chat, api, dots] = provider("openai", CASCADE).products;
+    expect(chat).toMatchObject({
+      name: "ChatGPT",
+      href: "/openai/chatgpt",
+      state: "Degraded",
+      atRisk: false,
+      probe: "Probe: reachable, 300 ms nominal",
+    });
+    expect(chat?.components.shown[0]).toEqual({ name: "Conversations", state: "Degraded" });
+    expect(api).toMatchObject({ state: "Operational", atRisk: true });
+    expect(dots?.dependsOn).toEqual([
+      { name: "ChatGPT", state: "Degraded", href: "/openai/chatgpt" },
+    ]);
+  });
+
+  test("shows the probe of the product that stands for it, if there is one", () => {
+    expect(provider("openai").probe).toMatchObject({
+      product: { name: "API", href: "/openai/api" },
+      result: "Reachability",
+    });
+    expect(provider("meta").probe).toBeNull();
+  });
+
+  test("lists the platforms it runs on, each with the parts that the board reads", () => {
+    const { dependencies } = provider("openai", CASCADE);
+    expect(dependencies).toMatchObject({
+      kind: "Platforms",
+      text: "Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.",
+      from: { code: "OA", platform: false },
+    });
+    expect(dependencies?.entries).toContainEqual({
+      name: "AWS",
+      href: "/platforms/aws",
+      state: "Operational",
+      note: "US East (N. Virginia) and US West (Oregon)",
+      atRisk: false,
+    });
+    expect(dependencies?.entries.at(-1)).toMatchObject({ name: "WorkOS", note: "Directory Sync" });
+    expect(provider("deepseek").dependencies).toMatchObject({
+      text: "The hosted API and chat app run on in-house infrastructure.",
+      entries: [],
+    });
+    expect(provider("meta").dependencies).toBeNull();
+  });
+
+  test("marks its own place among the providers", () => {
+    const { entries } = provider("openai").index;
+    expect(entries).toHaveLength(8);
+    expect(entries.filter(({ current }) => current !== null)).toEqual([
+      { href: "/openai", code: "OA", name: "OpenAI", state: "Operational", current: "page" },
+    ]);
+  });
+});
+
+describe("the page of a product", () => {
+  test("covers that product alone, below its provider", () => {
+    const page = product("openai/api", CASCADE);
+    expect(page).toMatchObject({
+      trail: [
+        { href: "/providers", name: "Providers" },
+        { href: "/openai", name: "OpenAI" },
+      ],
+      kind: "Developer platform",
+      name: "API",
+      status: "All 14 components report normal operation.",
+      risk: "API is at risk while Cloudflare reports degraded performance.",
+      products: [],
+      probe: { product: null, result: "Reachability" },
+      dependencies: { text: "Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare." },
+    });
+    expect(page.index.entries.find(({ current }) => current === "true")?.name).toBe("OpenAI");
+  });
+
+  test("an outage of ChatGPT puts dots at risk and leaves the API as it is", () => {
+    const data = sample({ trouble: { "openai/chatgpt": ["Down", at(13)] } });
+    expect(product("openai/dots", data)).toMatchObject({
+      state: "Operational",
+      risk: "dots is at risk while ChatGPT reports an outage.",
+      dependencies: { kind: "", text: "Depends on ChatGPT." },
+    });
+    expect(product("openai/api", data)).toMatchObject({ state: "Operational", risk: "" });
+  });
+
+  test("says when the status page doesn't list it", () => {
+    expect(product("meta/muse")).toMatchObject({
+      state: "Not listed",
+      status: "The official status page doesn’t list this product.",
+      month: { availability: "No data", text: "No data" },
+      dependencies: { text: "Depends on WhatsApp.", entries: [{ href: null, state: "Unknown" }] },
+    });
+  });
+});
+
+describe("the page of a platform", () => {
+  test("lists its parts and the providers that depend on it", () => {
+    const page = platform("cloudflare", CASCADE);
+    expect(page).toMatchObject({
+      trail: [{ href: "/", name: "Live board" }],
+      kind: "Platform",
+      state: "Degraded",
+      status:
+        "Network reports degraded performance. One of two components reports normal operation.",
+      change: "Changed 1:10 PM today",
+      index: { name: "Platforms" },
+      probe: null,
+      dependencies: {
+        kind: "Providers",
+        text: "OpenAI, Anthropic, SpaceXSI and Perplexity run on it.",
+        from: { code: "CF", platform: true },
+      },
+    });
+    expect(page.components.shown.map(({ name }) => name)).toEqual(["Network", "CDN/Cache"]);
+    expect(page.dependencies?.entries.slice(0, 2)).toEqual([
+      {
+        name: "OpenAI",
+        href: "/openai",
+        state: "Degraded",
+        note: "ChatGPT and API",
+        atRisk: false,
+      },
+      {
+        name: "Anthropic",
+        href: "/anthropic",
+        state: "Operational",
+        note: "Claude API, claude.ai and Claude Code",
+        atRisk: true,
+      },
+    ]);
+  });
+
+  test("says what it's used for when nobody runs on it", () => {
+    expect(platform("workos")).toMatchObject({
+      status: "Both components report normal operation.",
+      dependencies: {
+        text: "OpenAI uses it for directory sync. Anthropic and SpaceXSI use it for single sign-on.",
+      },
+    });
+  });
+});
+
+test("a provider's incidents name its products", () => {
+  const { shown } = provider("openai", CASCADE).incidents;
+  expect(shown).toMatchObject([{ who: "ChatGPT", when: "Dec 17, 1:15 PM" }]);
+});
+
+test("a long list folds, and everything in trouble stays in view", () => {
+  expect(folded([1, 2, 3], 2)).toEqual({ shown: [1, 2, 3], rest: [] });
+  expect(folded([1, 2, 3, 4], 2)).toEqual({ shown: [1, 2], rest: [3, 4] });
+  const components = Array.from({ length: 12 }, (_, index) => ({
+    name: String(index),
+    state: index > 4 ? ("Degraded" as const) : ("Operational" as const),
+  }));
+  components.push({ name: "last", state: "Down" as never });
+  const { shown, rest } = componentList(components);
+  expect(shown.map(({ name }) => name)).toEqual(["last", "5", "6", "7", "8", "9", "10", "11"]);
+  expect(rest).toHaveLength(5);
+});

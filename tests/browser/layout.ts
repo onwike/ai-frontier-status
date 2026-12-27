@@ -26,12 +26,9 @@ export const layoutFaults = (page: Page): Promise<string[]> =>
         faults.push(`"${one.text}" sticks out of the window`);
       }
       for (const other of texts.slice(index + 1)) {
-        if (
-          one.owner === other.owner ||
-          one.owner.closest(".bar") !== other.owner.closest(".bar")
-        ) {
-          continue;
-        }
+        // A word inside a sentence stands close to the rest of it.
+        if (one.owner.contains(other.owner) || other.owner.contains(one.owner)) continue;
+        if (one.owner.closest(".bar") !== other.owner.closest(".bar")) continue;
         const wide =
           Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left);
         const high =
