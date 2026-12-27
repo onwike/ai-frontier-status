@@ -11,7 +11,7 @@ export const layoutFaults = (page: Page): Promise<string[]> =>
       element.checkVisibility({ visibilityProperty: true }) &&
       !clipped.some((one) => one.contains(element));
     // What scrolls or closes on its own may be larger than the window.
-    const isFree = (element: Element) => element.closest("dialog, .behind-in, svg") === null;
+    const isFree = (element: Element) => element.closest("dialog, .behind-in, .tabs, svg") === null;
     const texts: { text: string; owner: Element; box: DOMRect }[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {

@@ -123,6 +123,7 @@ describe("the other pages", () => {
     ["/anthropic", "Anthropic", "All four components report normal operation."],
     ["/openai/api", "OpenAI / API", "All 14 components report normal operation."],
     ["/platforms/aws", "AWS", "Both components report normal operation."],
+    ["/engineering", "Engineering", "Every state on the board comes from an official status page."],
     ["/data", "Data handling", "Any reading older than 15 minutes shows as Unknown."],
     ["/about", "About", "I built this board to read every one of those official pages"],
   ])("%s has its own title and content", async (path, title, content) => {
@@ -143,6 +144,22 @@ describe("the other pages", () => {
 });
 
 describe("the board's records about itself", () => {
+  test("show on the engineering page, which leaves out what isn't there", async () => {
+    await PAGES.put(ENGINEERING_KEY, JSON.stringify(records()));
+    expect(await read("/engineering")).toContain(
+      '<a class="figure" href="/engineering/runs.json">6:30 PM · succeeded</a>',
+    );
+    for (const value of ["null", '{"runs": null}']) {
+      vi.spyOn(console, "error").mockReturnValue();
+      await PAGES.put(ENGINEERING_KEY, value);
+      const response = await visit("/engineering");
+      expect(response.status).toBe(200);
+      const page = await response.text();
+      expect(page).toContain("How it works");
+      expect(page).not.toContain("succeeded");
+    }
+  });
+
   test("stand at an address each, as the collector wrote them", async () => {
     await PAGES.put(ENGINEERING_KEY, JSON.stringify(records()));
     for (const [part, record] of Object.entries(records())) {
@@ -179,6 +196,7 @@ describe("another look", () => {
     "/openai",
     "/openai/api",
     "/platforms/aws",
+    "/engineering",
     "/data",
     "/about",
     "/nowhere",

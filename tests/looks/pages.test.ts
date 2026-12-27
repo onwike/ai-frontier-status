@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { noRecords, type records } from "../pages/records.ts";
 import { scenarios } from "../pages/scenarios.ts";
 import { BOTH, count, drawn } from "./drawn.ts";
 import { expectWholeMarkup, wordsOf } from "./markup.ts";
@@ -13,6 +14,7 @@ const PATHS = [
   "/meta/muse",
   "/platforms/cloudflare",
   "/platforms/workos",
+  "/engineering",
   "/data",
   "/about",
   "/nowhere",
@@ -62,6 +64,28 @@ describe.each(BOTH)("in the look %s", (look) => {
     ]) {
       expect(words).toContain(line);
     }
+  });
+
+  test("the engineering page has the approved lines", () => {
+    const words = wordsAt("/engineering", "quiet");
+    for (const line of [
+      "Engineering This page tracks this site’s reliability, tests, architecture and cost.",
+      "How a status reaches this page. 01 Sources Official status pages 8 providers, 6 platforms 1:30 PM · succeeded",
+      "Selected Poller A scheduled Worker reads every feed, runs the probes, applies the status rules and writes the result. Readings older than 15 minutes turn Unknown.",
+      "Status rules Data handling document",
+      "Stale readings turn Unknown. Any reading older than 15 minutes shows as Unknown.",
+    ]) {
+      expect(words).toContain(line);
+    }
+  });
+
+  test("a new board has no data yet, and one without records shows how it works", () => {
+    const wordsWith = (recorded: ReturnType<typeof records> | null) =>
+      wordsOf(drawn(look, "/engineering", "quiet", recorded));
+    expect(wordsWith(noRecords())).toContain("Poller Every 5 minutes No data Selected");
+    const without = wordsWith(null);
+    expect(without).not.toContain("No data");
+    expect(without).toContain("Poller Every 5 minutes Selected Poller A scheduled Worker");
   });
 
   test("the page about the data has the approved lines", () => {

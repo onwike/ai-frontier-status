@@ -15,11 +15,12 @@ test("the frame names the page, the last poll and what a search can find", () =>
     navigation: [
       { href: "/", name: "Live board", current: "page" },
       { href: "/providers", name: "Providers", current: null },
+      { href: "/engineering", name: "Engineering", current: null },
       { href: "/about", name: "About", current: null },
     ],
     documents: [{ href: "/data", name: "Data handling" }],
   });
-  expect(frame.search).toHaveLength(11);
+  expect(frame.search).toHaveLength(12);
   expect(frame.search).toContainEqual({
     href: "/cohere",
     code: "CO",
@@ -27,8 +28,9 @@ test("the frame names the page, the last poll and what a search can find", () =>
     hint: "Down",
     state: "Down",
   });
-  expect(frame.search.slice(-3)).toEqual([
+  expect(frame.search.slice(-4)).toEqual([
     { href: "/providers", code: "PR", name: "Providers", hint: "Page", state: null },
+    { href: "/engineering", code: "EN", name: "Engineering", hint: "Page", state: null },
     { href: "/data", code: "DH", name: "Data handling", hint: "Page", state: null },
     { href: "/about", code: "AB", name: "About", hint: "Page", state: null },
   ]);
@@ -37,7 +39,7 @@ test("the frame names the page, the last poll and what a search can find", () =>
 test("a page below another one marks that one in the navigation", () => {
   const page = { ...PAGE, path: "/openai", section: "/providers" };
   const { navigation } = frameOf(DATA, READER, { owner: {}, version: undefined }, page);
-  expect(navigation.map(({ current }) => current)).toEqual([null, "true", null]);
+  expect(navigation.map(({ current }) => current)).toEqual([null, "true", null, null]);
 });
 
 test("the poll line stops saying Live once the last poll is too old", () => {
@@ -57,7 +59,7 @@ test("the poll line stops saying Live once the last poll is too old", () => {
 test("what nobody has filled in stays off the page", () => {
   const frame = frameOf(DATA, READER, { owner: {}, version: { tag: "", timestamp: "" } }, PAGE);
   expect(frame).toMatchObject({ builder: "", build: [] });
-  expect(frame.links.map(({ name }) => name)).toEqual(["About", "GitHub", "Source"]);
+  expect(frame.links.map(({ name }) => name)).toEqual(["Engineering", "About", "GitHub", "Source"]);
 });
 
 test("the owner's name and links and the version show once they are there", () => {
@@ -70,6 +72,7 @@ test("the owner's name and links and the version show once they are there", () =
   const frame = frameOf(DATA, READER, { owner, version }, PAGE);
   expect(frame.builder).toBe("Jane Doe builds and runs this board.");
   expect(frame.links.map(({ name }) => name)).toEqual([
+    "Engineering",
     "About",
     "LinkedIn",
     "GitHub",
