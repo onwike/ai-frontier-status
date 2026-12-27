@@ -29,6 +29,12 @@ export function mayRun({ on, capped, highestCost }: Activity, { limit, spent }: 
   return spent !== null && spent <= ceilingFor(limit, highestCost);
 }
 
+/** Whether the limit has no more room for any paid call, or null while the cost of the month isn't known. */
+export function limitReached({ limit, spent }: Budget): boolean | null {
+  if (limit === null) return false;
+  return spent === null ? null : spent > ceilingFor(limit, 0);
+}
+
 /** Whether a bill whose amounts reach up to the given time still tells what its source costs. */
 export const isCurrent = (asOf: string | null, now: Date): boolean =>
   asOf !== null && now.getTime() - Date.parse(asOf) <= DAY_MS;

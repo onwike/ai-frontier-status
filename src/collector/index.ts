@@ -17,6 +17,7 @@ import { probeAll } from "./probe.ts";
 import { publish } from "./publish.ts";
 import { expireRows } from "./retention.ts";
 import { expireSnapshots } from "./snapshots.ts";
+import { publishSpending } from "./spending-figures.ts";
 import { summarize, type Models } from "./summarize.ts";
 import { watch } from "./watchdog.ts";
 
@@ -42,6 +43,7 @@ const published =
     await run(env, scheduledAt, options);
     await publish(env.DB, env.PAGES, SEED_CATALOG, options.now());
     await publishEngineering(env.DB, env.PAGES, SEED_CATALOG, options.now());
+    await publishSpending(env.DB, env.PAGES, options.now());
   };
 
 const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
@@ -59,7 +61,7 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
     "summaries",
     published(({ DB, AI }, _, { now }) => summarize(DB, AI, SEED_CATALOG, now())),
   ],
-  [BILLS_CRON]: ["bills", (env, _, options) => readBills(env.DB, env, options)],
+  [BILLS_CRON]: ["bills", published((env, _, options) => readBills(env.DB, env, options))],
   [DAILY_CRON]: [
     "clean-up",
     async ({ DB, SNAPSHOTS }, _, { now }) => {
