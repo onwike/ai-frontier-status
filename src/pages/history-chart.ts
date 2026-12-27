@@ -63,14 +63,16 @@ const WORDS: Record<Range, Words> = {
 export function historyChart(data: PageData, reader: Reader, range: Range): HistoryChart {
   const { label, tick, joined, steps } = WORDS[range];
   const buckets = bucketsOf(data, reader, range);
+  // A wide bar can hide a step without a reading, so the single steps decide for both charts.
+  const isCalm = buckets.every((bucket) => share(bucket) === 1);
   return {
     ranges: RANGES.map((name) => ({
       range: name,
       label: WORDS[name].label,
       current: name === range,
     })),
-    full: plotOf(buckets, reader, tick, `last ${label}`),
-    narrow: plotOf(join(buckets, joined), reader, tick, `last ${label} in ${steps} steps`),
+    full: plotOf(buckets, reader, tick, `last ${label}`, isCalm),
+    narrow: plotOf(join(buckets, joined), reader, tick, `last ${label} in ${steps} steps`, isCalm),
   };
 }
 
@@ -92,6 +94,7 @@ function plotOf(
   reader: Reader,
   tick: Words["tick"],
   span: string,
+  isCalm: boolean,
 ): Plot {
   const bars = buckets.map((bucket) => {
     const available = share(bucket);
@@ -116,7 +119,7 @@ function plotOf(
       const bucket = buckets[Math.min(buckets.length - 1, Math.floor((step * buckets.length) / 4))];
       return bucket ? tick(bucket.to, reader) : "";
     }),
-    label: `Availability across all providers, ${span}: ${summary(bars, lowest, known.at(-1))}`,
+    label: `Availability across all providers, ${span}: ${summary(isCalm, lowest, known.at(-1))}`,
   };
 }
 
@@ -165,11 +168,11 @@ function axisFrom(floor: number): string[] {
 }
 
 function summary(
-  bars: Plot["bars"],
+  isCalm: boolean,
   lowest: { time: string; value: string } | null,
   latest: { value: string } | undefined,
 ): string {
-  if (bars.every(({ share }) => share === 1)) return "100.00% throughout.";
+  if (isCalm) return "100.00% throughout.";
   if (lowest === null || latest === undefined) return "no data.";
   return `lowest ${lowest.value} at ${lowest.time}, latest ${latest.value}.`;
 }
