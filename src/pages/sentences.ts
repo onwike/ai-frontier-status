@@ -54,17 +54,24 @@ export function headline(providers: readonly Subject[], spread: Spread | null): 
   return { lead, marked: `providers ${says}.` };
 }
 
-/** What the headline leaves open: which providers it means. Nothing while all of them are fine. */
-export function overview(providers: readonly Subject[]): string {
+/**
+ * What the headline leaves open: which providers it means, and the platforms in trouble that it doesn't
+ * name. Nothing while everything is fine.
+ */
+export function overview(providers: readonly Subject[], platforms: readonly Named[]): string {
   const named = (state: Rated) => providers.filter((provider) => provider.state === state);
+  const upstream = (["Down", "Degraded"] as const).map((state) =>
+    clause(namesOf(platforms.filter((platform) => platform.state === state)), SAYS[state]),
+  );
   const normal = named("Operational");
-  if (normal.length === providers.length) return "";
+  if (normal.length === providers.length) return sentences(upstream);
   const unknown = named("Unknown");
   const [first] = unknown;
   const age = unknown.length === 1 ? (first?.ageMinutes ?? null) : null;
   return sentences([
     clause(namesOf(named("Down")), SAYS.Down),
     clause(namesOf(named("Degraded")), SAYS.Degraded),
+    ...upstream,
     first && age !== null
       ? `${first.name}’s latest reading is ${minutes(age)} old`
       : clause(namesOf(unknown), NO_READING),

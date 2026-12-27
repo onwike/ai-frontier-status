@@ -97,7 +97,7 @@ describe("the overview", () => {
     ],
     ["OpenAI has no reading from the last 15 minutes.", ["Unknown"]],
   ])("%s", (expected, states) => {
-    expect(overview(providers(...states))).toBe(expected);
+    expect(overview(providers(...states), [])).toBe(expected);
   });
 
   test("gives the age of the one reading that is too old", () => {
@@ -105,8 +105,21 @@ describe("the overview", () => {
       { name: "OpenAI", state: "Operational" as const, ageMinutes: 1 },
       { name: "DeepSeek", state: "Unknown" as const, ageMinutes: 22 },
     ];
-    expect(overview([openai, deepseek])).toBe(
+    expect(overview([openai, deepseek], [])).toBe(
       "DeepSeek’s latest reading is 22 minutes old. OpenAI reports normal operation.",
+    );
+  });
+
+  test("names the platforms that the headline leaves out", () => {
+    const [azure, aws] = [
+      { name: "Azure", state: "Degraded" as const },
+      { name: "AWS", state: "Down" as const },
+    ];
+    expect(overview(providers("Operational", "Operational"), [azure])).toBe(
+      "Azure reports degraded performance.",
+    );
+    expect(overview(providers("Degraded", "Operational"), [azure, aws])).toBe(
+      "OpenAI reports degraded performance. AWS reports an outage. Azure reports degraded performance. Anthropic reports normal operation.",
     );
   });
 
@@ -118,7 +131,7 @@ describe("the overview", () => {
           { length: count },
           (_, index) => states[(seed >> ((index % 3) * 2)) & 3] ?? "Down",
         );
-        const text = overview(providers(...mix));
+        const text = overview(providers(...mix), []);
         const named = NAMES.slice(0, count).map((name) => text.split(name).length - 1);
         const quiet = mix.every((state) => state === "Operational");
         expect(named).toEqual(named.map(() => (quiet ? 0 : 1)));
