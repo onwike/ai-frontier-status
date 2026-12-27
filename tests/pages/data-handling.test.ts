@@ -18,6 +18,7 @@ test("the page has its sections in order", () => {
     "Status rules",
     "Probe classes",
     "Figures",
+    "Contact pipeline",
     "Retention",
   ]);
 });
@@ -37,4 +38,11 @@ test("the rules give the numbers that the board works with", () => {
   expect(linesOf("status-rules")).toContain(stale);
   const failed = inWords(FAILED_PROBES_FOR_DOWN);
   expect(linesOf("status-rules")).toContain(`a server error on ${failed} consecutive probes.`);
+});
+
+test("the page says what the contact pipeline shows, and from when on", () => {
+  expect(linesOf("contact-pipeline").split("\n")).toEqual([
+    "The public pipeline stays hidden until the first request reaches the server.",
+    "The pipeline shows only the stages and their timings, so names, addresses and message content stay private.",
+  ]);
 });
