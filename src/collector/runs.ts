@@ -13,7 +13,7 @@ const DIGEST_LIMIT_MINUTES = 26 * 60;
 
 /** Each part's last run that succeeded. */
 export async function lastRuns(db: D1Database, catalog: Catalog, now: Date): Promise<Runs> {
-  const { probes, summaries, poll, ping, digest } = await finishedRuns(db);
+  const { probes, answers, poll, ping, digest } = await finishedRuns(db);
   const settings = await currentSettings(db);
   const polled = await lastPoll(db);
   const run = (succeededAt: string | null, limitMinutes: number, isOff = false): Run => ({
@@ -32,7 +32,7 @@ export async function lastRuns(db: D1Database, catalog: Catalog, now: Date): Pro
       sources: run(await lastFullReading(db, catalog), STALE_AFTER_MINUTES),
       probes: run(probes, JOBS.probes),
       poller: run(polled, JOBS.poll),
-      summarizer: run(summaries, JOBS.summaries, !settings.summaries),
+      summarizer: run(answers, JOBS.summaries, !settings.summaries),
       database: run(polled, JOBS.poll),
       snapshots: run(poll, JOBS.poll),
       cache: run(now.toISOString(), JOBS.poll),
@@ -42,7 +42,7 @@ export async function lastRuns(db: D1Database, catalog: Catalog, now: Date): Pro
   };
 }
 
-type Finished = Record<"probes" | "summaries" | "poll" | "ping" | "digest", string | null>;
+type Finished = Record<"probes" | "answers" | "poll" | "ping" | "digest", string | null>;
 
 /** A digest is done once its email has gone out, or at once when it holds no alarm to send. */
 async function finishedRuns(db: D1Database): Promise<Finished> {
@@ -55,7 +55,7 @@ async function finishedRuns(db: D1Database): Promise<Finished> {
        OR (slot_taken = 0 AND day NOT IN (SELECT digest FROM alarms WHERE digest IS NOT NULL))`,
     )
     .all<{ name: string; at: string | null }>();
-  const none: Finished = { probes: null, summaries: null, poll: null, ping: null, digest: null };
+  const none: Finished = { probes: null, answers: null, poll: null, ping: null, digest: null };
   return { ...none, ...Object.fromEntries(results.map(({ name, at }) => [name, at])) };
 }
 

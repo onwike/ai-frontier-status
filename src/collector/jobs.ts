@@ -10,7 +10,7 @@ export const JOBS = {
 
 export type Job = keyof typeof JOBS;
 
-/** Notes that a job, or the ping to the outside check, has finished a run. */
+/** Notes when a job finished, the outside check took a ping, or every summary had its answer. */
 export async function finishJob(
   db: D1Database,
   job: Job | "ping" | "answers",

@@ -47,7 +47,8 @@ export interface Models {
 /**
  * Writes the summaries that are due, for the board and for each provider. The pages say a single fact
  * themselves, so a summary takes two. A posture with a state that is Unknown or Not listed gets none,
- * and the last summary holds again once every state is back.
+ * and the last summary holds again once every state is back. Returns whether a model has answered for
+ * each one that is due.
  */
 export async function summarize(
   db: D1Database,
@@ -56,21 +57,27 @@ export async function summarize(
   now: Date,
 ): Promise<boolean> {
   const last = await lastSummaries(db);
+  let answered = true;
   for (const [subject, posture] of postures(catalog, await lastReadings(db), now)) {
     if (posture.items.some(({ state }) => state === "Unknown" || state === "Not listed")) continue;
     if (factsOf(posture).length < 2) continue;
     const story = JSON.stringify(posture);
     const before = last.get(subject);
-    const hours = before?.objection === NO_ANSWER ? RETRY_AFTER_HOURS : REWRITE_AFTER_HOURS;
+    const isOpen = before?.objection === NO_ANSWER;
+    const hours = isOpen ? RETRY_AFTER_HOURS : REWRITE_AFTER_HOURS;
     const due = new Date(now.getTime() - hours * 3_600_000).toISOString();
-    if (before?.posture === story && before.written_at > due) continue;
+    if (before?.posture === story && before.written_at > due) {
+      answered &&= !isOpen;
+      continue;
+    }
     const money = await setAside(db, "workers-ai", SUMMARY, now);
-    if (money === null) return true;
+    if (money === null) return false;
     if (!(await setNeuronsAside(db, now))) {
       await settle(db, money, { nanos: 0, tokens: 0 }).run();
-      return true;
+      return false;
     }
     const { text, refused, used, tokens } = await write(ai, posture);
+    answered &&= refused !== NO_ANSWER;
     const neurons = Math.ceil(used);
     await db.batch([
       settle(db, money, { nanos: costOfNeurons(neurons), tokens }),
@@ -88,7 +95,7 @@ export async function summarize(
         .bind(subject, story, refused === null ? text : null, refused, now.toISOString()),
     ]);
   }
-  return true;
+  return answered;
 }
 
 interface Summary {
