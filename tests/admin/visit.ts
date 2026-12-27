@@ -27,6 +27,7 @@ export const ENV = {
     },
   } as unknown as Fetcher,
   SITE: "https://status.example.com",
+  COLLECTOR: { sendTestAlarm: () => Promise.resolve() },
 };
 
 /** Sends a request to the admin, with a token if there is one. */
@@ -48,9 +49,15 @@ export const send = (
   path: string,
   fields: Record<string, string>,
   headers: Record<string, string> = {},
+  env = ENV,
 ): Promise<Response> =>
-  visit(token, path, {
-    method: "POST",
-    headers: { Origin: HOST, ...headers },
-    body: new URLSearchParams(fields),
-  });
+  visit(
+    token,
+    path,
+    {
+      method: "POST",
+      headers: { Origin: HOST, ...headers },
+      body: new URLSearchParams(fields),
+    },
+    env,
+  );

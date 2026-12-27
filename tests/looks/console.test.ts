@@ -9,6 +9,9 @@ import { count } from "./drawn.ts";
 const CHANGED: ConsoleData = {
   settings: { ...DEFAULTS, look: "orbit" },
   lookChange: { at: READER.now.toISOString(), old: "chart", new: "orbit" },
+  testAlarm: { at: READER.now.toISOString(), outcome: "Sent." },
+  sent: { alarm: 1, contact: 4, "test alarm": 2 },
+  pingedAt: READER.now.toISOString(),
 };
 const drawn = (data = CHANGED) =>
   compact(operationsConsole(consolePage(data, READER), "https://status.example.com").text);
@@ -24,6 +27,11 @@ test("the console is whole markup with the approved lines", () => {
     "Spending Spending switches AI summaries Workers AI writes the status summary for the board and for each provider.",
     "Real-request probes Sends one minimal real request to each provider. Off until the Cost Center kill-switches pass and the owner turns it on.",
     "Alarm emails Emails the site owner one daily digest when a source goes missing, the data goes stale or the poller misses a run.",
+    "Email and alerts Send a test alarm Test alarm at 1:31 PM: Sent.",
+    "All alarms go out as one daily digest. Once the day’s sends pass 100, every other message waits and goes out the next day as one combined email.",
+    "7 of 100 sent today Class Sent today Daily budget",
+    "Alarm digest 1 1 Contact 4 94 Test alarm 2 Held contact 0 1 Catalog 0 3 Log scan 0 1",
+    "Dead-man’s switch: last ping at 1:31 PM.",
   ]) {
     expect(words).toContain(line);
   }
@@ -60,10 +68,10 @@ test("each look has a picture of its own, which a screen reader skips", () => {
   expect(pictures.map(([, picture]) => picture).join("")).not.toMatch(/<text|<title/);
 });
 
-test("before the first change nothing stands in for the two lines", () => {
-  const page = drawn({ ...CHANGED, lookChange: null });
-  expect(count(page, /role="status"><\/p>/g)).toBe(1);
-  expect(page).not.toContain("Last changed");
+test("nothing stands in for a line that has nothing to say", () => {
+  const page = drawn({ ...CHANGED, lookChange: null, testAlarm: null, pingedAt: null });
+  expect(count(page, /role="status"><\/p>/g)).toBe(2);
+  expect(page).not.toMatch(/Last changed|last ping/);
 });
 
 test("a switch says what it is, whether it's on, and what a click on it asks for", () => {
@@ -84,4 +92,18 @@ test("a switch says what it is, whether it's on, and what a click on it asks for
     ["real-requests", "false", "true", true],
     ["alarm-emails", "false", "true", false],
   ]);
+});
+
+test("the bar shows the part of the day's emails that has gone out", () => {
+  const [, all, sent] =
+    /<svg class="[^"]*meter[^"]*" viewBox="0 0 (\d+) \d+"[^>]*><rect width="(\d+)"/.exec(drawn()) ??
+    [];
+  expect([sent, all]).toEqual(["7", "100"]);
+});
+
+test("contact and test alarms share one cell with their budget", () => {
+  expect(drawn()).toContain(
+    '<tr><th scope="row">Contact</th><td>4</td><td rowspan="2">94</td></tr>' +
+      '<tr><th scope="row">Test alarm</th><td>2</td></tr>',
+  );
 });

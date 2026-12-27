@@ -28,7 +28,8 @@ document.addEventListener("click", ({ target }) => {
 
 // A choice counts as soon as somebody makes it.
 document.addEventListener("change", ({ target }) => {
-  if (target instanceof HTMLInputElement) target.form?.requestSubmit();
+  const isChoice = target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
+  if (isChoice) target.form?.requestSubmit();
 });
 
 document.addEventListener("submit", (event) => {

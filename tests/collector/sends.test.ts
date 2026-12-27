@@ -1,11 +1,7 @@
 import { expect, test } from "vitest";
-import {
-  DAILY_BUDGET,
-  MONTHLY_GUARD,
-  takeSlot,
-  type SendClass,
-} from "../../src/collector/sends.ts";
-import { DB } from "./database.ts";
+import { MONTHLY_GUARD, takeSlot } from "../../src/collector/sends.ts";
+import { DAILY_BUDGET, type SendClass } from "../../src/domain/sends.ts";
+import { DB, rows } from "./database.ts";
 
 const DAY = new Date("2026-12-27T23:59:59Z");
 const NEXT_DAY = new Date("2026-12-28T00:00:00Z");
@@ -33,11 +29,25 @@ test.each(Object.entries(DAILY_BUDGET) as [SendClass, number][])(
   },
 );
 
+test("a test alarm comes out of the budget of contact", async () => {
+  const asked = Array.from({ length: 60 }, () => [
+    takeSlot(DB, "contact", DAY),
+    takeSlot(DB, "test alarm", DAY),
+  ]);
+  expect((await Promise.all(asked.flat())).filter(Boolean)).toHaveLength(DAILY_BUDGET.contact);
+  expect(await rows("SELECT sum(count) AS sent FROM sends")).toEqual([
+    { sent: DAILY_BUDGET.contact },
+  ]);
+  expect(await takeSlot(DB, "catalog", DAY)).toBe(true);
+  expect(await takeSlot(DB, "test alarm", NEXT_DAY)).toBe(true);
+});
+
 test("near the month's limit only an alarm still goes out", async () => {
   await spend("2026-12-01", "contact", MONTHLY_GUARD - 1);
   expect(await takeSlot(DB, "contact", DAY)).toBe(true);
   expect(await takeSlot(DB, "contact", DAY)).toBe(false);
   expect(await takeSlot(DB, "catalog", DAY)).toBe(false);
+  expect(await takeSlot(DB, "test alarm", DAY)).toBe(false);
   expect(await takeSlot(DB, "alarm", DAY)).toBe(true);
   expect(await takeSlot(DB, "contact", NEXT_MONTH)).toBe(true);
 });

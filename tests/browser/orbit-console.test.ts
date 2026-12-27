@@ -16,7 +16,7 @@ afterEach(() => site.leave());
 afterAll(() => site.close());
 
 const look = (page: Page, name: string) => page.getByRole("radio", { name });
-const confirmation = (page: Page) => page.getByRole("status");
+const confirmation = (page: Page) => page.getByRole("status").first();
 const CONFIRMED = "Orbit is on, and visitors will see it in about two minutes.";
 const changes = () => site.query("SELECT who, name, new FROM audit");
 const TO_ORBIT = [{ who: OWNER, name: "look", new: '"orbit"' }];
@@ -61,7 +61,7 @@ describe("the look", () => {
   test("changes without a script, with a key", async () => {
     const { page } = await site.visit({ javaScriptEnabled: false });
     await look(page, "Orbit").check();
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.locator("#look").getByRole("button", { name: "Save" }).click();
     await page.getByText(CONFIRMED).waitFor();
     expect(new URL(page.url()).hash).toBe("#look");
     expect(await look(page, "Orbit").isChecked()).toBe(true);
@@ -102,6 +102,41 @@ describe("a switch", () => {
   });
 });
 
+describe("the emails", () => {
+  const hour = (page: Page) => page.getByRole("combobox", { name: "Daily digest" });
+  const AT_SIX = [{ who: OWNER, name: "digest-hour", new: "18" }];
+
+  test("a test alarm goes out at the press of a key, and a screen reader hears it", async () => {
+    const { page, problems } = await site.visit();
+    const line = page.getByRole("status").last();
+    expect(await line.textContent()).toBe("");
+    await page.getByRole("button", { name: "Send a test alarm" }).press("Enter");
+    await expect.poll(() => line.textContent()).toBe("Test alarm at 1:31 PM: Sent.");
+    expect(problems).toEqual([]);
+  });
+
+  test("the digest gets another hour in place", async () => {
+    const { page } = await site.visit();
+    expect(await hour(page).inputValue()).toBe("8");
+    await hour(page).selectOption("6:00 PM Eastern");
+    await expect.poll(changes).toEqual(AT_SIX);
+    await page.reload();
+    expect(await hour(page).inputValue()).toBe("18");
+  });
+
+  test("both work without a script, and lead back to their place", async () => {
+    const { page } = await site.visit({ javaScriptEnabled: false });
+    await page.getByRole("button", { name: "Send a test alarm" }).click();
+    await page.getByText(/^Test alarm at .+: Sent\.$/).waitFor();
+    expect(new URL(page.url()).hash).toBe("#test-alarm");
+    await site.query("DELETE FROM audit");
+    await hour(page).selectOption("6:00 PM Eastern");
+    await page.locator("#digest-hour").getByRole("button", { name: "Save" }).click();
+    await expect.poll(changes).toEqual(AT_SIX);
+    expect(new URL(page.url()).hash).toBe("#digest-hour");
+  });
+});
+
 test("the console gives its times in the reader's own zone", async () => {
   await site.query(
     `INSERT INTO audit (at, who, name, old, new)
@@ -118,9 +153,9 @@ test("with a script the console needs no key, and without one it has no theme to
   };
   const namesOf = (all: Element[]) =>
     all.map((one) => one.getAttribute("aria-label") ?? one.textContent.trim());
-  expect((await keys(false)).names).toEqual(["Save"]);
+  expect((await keys(false)).names).toEqual(["Save", "Send a test alarm", "Save"]);
   const { page, names } = await keys(true);
-  expect(names).toEqual(["Day theme", "Night theme", "System theme"]);
+  expect(names).toEqual(["Day theme", "Night theme", "System theme", "Send a test alarm"]);
   await page.getByRole("button", { name: "Night theme" }).click();
   await page.reload();
   const scheme = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);

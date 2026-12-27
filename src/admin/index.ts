@@ -29,7 +29,10 @@ const answer = (status: number, headers: Record<string, string> = {}): Response 
   new Response(null, { status, headers: { ...HEADERS, ...headers } });
 
 async function page(reader: Reader, { DB, ASSETS, SITE }: Env): Promise<Response> {
-  const [data, { console: files }] = await Promise.all([readConsole(DB), readAssets(ASSETS)]);
+  const [data, { console: files }] = await Promise.all([
+    readConsole(DB, reader.now),
+    readAssets(ASSETS),
+  ]);
   if (files === undefined) throw new Error("The build has no files for the console.");
   const shown = consolePage(data, reader);
   const text = document(shown, files, { origin: "", path: "" }, operationsConsole(shown, SITE));

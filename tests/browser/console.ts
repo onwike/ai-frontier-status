@@ -36,7 +36,8 @@ export async function openConsole(): Promise<Console> {
     new URL("../../src/admin/index.ts", import.meta.url).href
   )) as { default: { fetch: (request: Request, env: unknown) => Promise<Response> } };
   const pages = await openPages(buildAdmin, (folder) => {
-    const bound = { ...env, ...DOOR, ASSETS: { fetch: filesIn(folder) } };
+    const COLLECTOR = { sendTestAlarm: () => Promise.resolve() };
+    const bound = { ...env, ...DOOR, COLLECTOR, ASSETS: { fetch: filesIn(folder) } };
     return serve((request) => {
       request.headers.set("Cf-Access-Jwt-Assertion", token);
       return at(READER.now, () => worker.fetch(request, bound));

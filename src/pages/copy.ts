@@ -366,5 +366,25 @@ export const COPY = {
         text: "Emails the site owner one daily digest when a source goes missing, the data goes stale or the poller misses a run.",
       },
     },
+    email: {
+      heading: "Email and alerts",
+      sendTest: "Send a test alarm",
+      testAlarm: (when: string, outcome: string) => `Test alarm ${when}: ${outcome}`,
+      rules: (limit: number) =>
+        `All alarms go out as one daily digest. Once the day’s sends pass ${String(limit)}, every other message waits and goes out the next day as one combined email.`,
+      digest: "Daily digest",
+      hour: (time: string) => `${time} Eastern`,
+      sent: (sent: number, limit: number) => `${String(sent)} of ${String(limit)} sent today`,
+      columns: ["Class", "Sent today", "Daily budget"],
+      classes: {
+        alarm: "Alarm digest",
+        contact: "Contact",
+        "test alarm": "Test alarm",
+        "held contact": "Held contact",
+        catalog: "Catalog",
+        "log scan": "Log scan",
+      },
+      lastPing: (when: string) => `Dead-man’s switch: last ping ${when}.`,
+    },
   },
 } as const;
