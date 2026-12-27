@@ -120,6 +120,15 @@ test("the probes ask every address in the catalog", async () => {
 test("the summaries run on the states of the last poll", async () => {
   await run(POLL_CRON);
   await run(SUMMARY_CRON);
+  expect(await finished()).toEqual([{ name: "poll" }, { name: "answers" }, { name: "summaries" }]);
+});
+
+test("a summary that gets no answer still lets the job finish", async () => {
+  await run(POLL_CRON);
+  await DB.prepare(
+    "UPDATE readings SET states = replace(states, 'Operational', 'Down') WHERE url LIKE '%cohere%'",
+  ).run();
+  await run(SUMMARY_CRON);
   expect(await finished()).toEqual([{ name: "poll" }, { name: "summaries" }]);
 });
 
@@ -132,6 +141,7 @@ test.each([POLL_CRON, PROBE_CRON, SUMMARY_CRON, BILLS_CRON, REAL_REQUEST_CRON])(
     });
     expect(await PAGES.get("engineering", "json")).toMatchObject({
       reliability: { computedAt: NOW.toISOString() },
+      runs: { parts: { poller: { succeededAt: cron === POLL_CRON ? NOW.toISOString() : null } } },
     });
     expect(await PAGES.get("spending", "json")).toMatchObject({ computedAt: NOW.toISOString() });
   },

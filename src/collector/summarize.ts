@@ -54,7 +54,7 @@ export async function summarize(
   ai: Models,
   catalog: Catalog,
   now: Date,
-): Promise<void> {
+): Promise<boolean> {
   const last = await lastSummaries(db);
   for (const [subject, posture] of postures(catalog, await lastReadings(db), now)) {
     if (posture.items.some(({ state }) => state === "Unknown" || state === "Not listed")) continue;
@@ -65,10 +65,10 @@ export async function summarize(
     const due = new Date(now.getTime() - hours * 3_600_000).toISOString();
     if (before?.posture === story && before.written_at > due) continue;
     const money = await setAside(db, "workers-ai", SUMMARY, now);
-    if (money === null) return;
+    if (money === null) return true;
     if (!(await setNeuronsAside(db, now))) {
       await settle(db, money, { nanos: 0, tokens: 0 }).run();
-      return;
+      return true;
     }
     const { text, refused, used, tokens } = await write(ai, posture);
     const neurons = Math.ceil(used);
@@ -88,6 +88,7 @@ export async function summarize(
         .bind(subject, story, refused === null ? text : null, refused, now.toISOString()),
     ]);
   }
+  return true;
 }
 
 interface Summary {
