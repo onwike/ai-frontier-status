@@ -1,1 +1,57 @@
 /* The picture for shared links, drawn once at its full size */
+:root {
+  color-scheme: dark;
+}
+.share {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  width: 1200px;
+  height: 630px;
+  padding: 64px 72px;
+  overflow: hidden;
+}
+/* The mark, enlarged: its rings with small bodies on them */
+.share > .logo {
+  position: absolute;
+  z-index: -1;
+  top: -85px;
+  right: -240px;
+  width: 800px;
+  height: 800px;
+  transform: rotate(-90deg);
+}
+.share > .logo circle {
+  vector-effect: non-scaling-stroke;
+}
+.share > .logo .logo-ring {
+  r: 11.2px;
+}
+.share > .logo .logo-core {
+  r: 0.6px;
+}
+.share > .logo .logo-provider {
+  r: 0.9px;
+}
+.share .brand {
+  gap: 20px;
+  margin: 0;
+  font-size: 36px;
+}
+.share .brand i {
+  font-size: 44px;
+}
+.share .brand .logo {
+  width: 64px;
+  height: 64px;
+}
+.share h1 {
+  max-width: 780px;
+  margin: auto 0;
+  font-size: 112px;
+  line-height: 1;
+}
+.share .foot-purpose {
+  font-size: 48px;
+}

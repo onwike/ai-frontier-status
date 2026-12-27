@@ -1,6 +1,7 @@
 import { COPY } from "../../pages/copy.ts";
 import type { Frame } from "../../pages/frame.ts";
 import { html, type Html } from "../html.ts";
+import { card as sharedCard } from "../parts/card.ts";
 import { frame as shared } from "../parts/frame.ts";
 
 /** A provider on its way around the probe. */
@@ -31,3 +32,5 @@ const brand = {
 };
 
 export const frame = (page: Frame, content: Html): Html => shared(page, brand, content);
+
+export const card = (page: string): Html => sharedCard(brand, page);
