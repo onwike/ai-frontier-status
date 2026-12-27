@@ -1,5 +1,5 @@
 import { STALE_AFTER_MINUTES } from "../domain/freshness.ts";
-import { inWords, type Named, type Rated } from "../domain/posture.ts";
+import { inWords, MOST_NAMES, type Named, type Rated } from "../domain/posture.ts";
 
 /** A provider as the sentences speak of it. */
 export interface Subject extends Named {
@@ -32,9 +32,6 @@ const NO_READING: Forms = [
   `has no reading from the last ${String(STALE_AFTER_MINUTES)} minutes`,
   `have no reading from the last ${String(STALE_AFTER_MINUTES)} minutes`,
 ];
-
-/** This many names fit in a sentence. Beyond it, the sentence counts. */
-const MOST_NAMES = 3;
 
 export function headline(providers: readonly Subject[], spread: Spread | null): Headline {
   if (spread) {

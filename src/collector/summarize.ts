@@ -26,7 +26,9 @@ export const DAILY_NEURONS = 5_000;
 export const NEURONS_SET_ASIDE = 100;
 
 const REWRITE_AFTER_HOURS = 5;
+const RETRY_AFTER_HOURS = 1;
 const MAX_TOKENS = 120;
+const NO_ANSWER = "no answer";
 
 /** The part of the Workers AI binding that summaries use. */
 export interface Models {
@@ -40,7 +42,10 @@ export interface Models {
   ): Promise<unknown>;
 }
 
-/** Writes the summaries that are due: one for the board and one for each provider. */
+/**
+ * Writes the summaries that are due: one for the board and one for each provider. A posture with an
+ * Unknown state gets none, and the last summary holds again once every state is back.
+ */
 export async function summarize(
   db: D1Database,
   ai: Models,
@@ -49,9 +54,11 @@ export async function summarize(
 ): Promise<void> {
   const last = await lastSummaries(db);
   for (const [subject, posture] of await postures(db, catalog, now)) {
+    if (posture.items.some(({ state }) => state === "Unknown")) continue;
     const story = JSON.stringify(posture);
     const before = last.get(subject);
-    const due = new Date(now.getTime() - REWRITE_AFTER_HOURS * 3_600_000).toISOString();
+    const hours = before?.objection === NO_ANSWER ? RETRY_AFTER_HOURS : REWRITE_AFTER_HOURS;
+    const due = new Date(now.getTime() - hours * 3_600_000).toISOString();
     if (before?.posture === story && before.written_at > due) continue;
     if (!(await setNeuronsAside(db, now))) return;
     const { text, refused, used } = await write(ai, posture);
@@ -107,12 +114,13 @@ async function postures(
 interface Summary {
   posture: string;
   text: string | null;
+  objection: string | null;
   written_at: string;
 }
 
 async function lastSummaries(db: D1Database): Promise<Map<string, Summary>> {
   const { results } = await db
-    .prepare("SELECT subject, posture, text, written_at FROM summaries")
+    .prepare("SELECT subject, posture, text, objection, written_at FROM summaries")
     .all<Summary & { subject: string }>();
   return new Map(results.map((summary) => [summary.subject, summary]));
 }
@@ -137,7 +145,8 @@ const SAID: Record<Rated, string> = {
 
 const RULES = `You write the overview of a status board. Write one or two short, plain sentences.
 Use only the states given. Name everything that does not report normal operation.
-Use the exact phrases "normal operation", "degraded performance", "an outage" and "Unknown".
+Give each state as "reports normal operation", "reports degraded performance" or "reports an outage".
+For the rest, write "All other providers report normal operation." or the same with "components".
 Write numbers up to nine as words. Add no advice, causes, times or opinions.`;
 
 /** Asks for a summary, then checks it against the posture and for safety. */
@@ -181,7 +190,7 @@ async function write(
     ]);
     return { text, refused: isSafe(verdict) ? null : "unsafe", used };
   } catch {
-    return { text: "", refused: "no answer", used: NEURONS_SET_ASIDE };
+    return { text: "", refused: NO_ANSWER, used: NEURONS_SET_ASIDE };
   }
 }
 
