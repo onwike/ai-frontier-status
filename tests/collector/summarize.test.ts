@@ -4,13 +4,11 @@ import { saveGathers, startPoll } from "../../src/collector/store.ts";
 import { pageData } from "../../src/collector/publish.ts";
 import {
   DAILY_NEURONS,
-  factsOf,
   NEURONS_SET_ASIDE,
   summarize,
   type Models,
 } from "../../src/collector/summarize.ts";
 import type { Catalog } from "../../src/domain/catalog.ts";
-import type { Posture, Rated } from "../../src/domain/posture.ts";
 import { DOLLAR } from "../../src/domain/spending.ts";
 import { summariesAt } from "../../src/pages/data.ts";
 import { DB, rows, setting } from "./database.ts";
@@ -94,7 +92,7 @@ const run = (minute: number, ai: Models) => summarize(DB, ai, CATALOG, after(min
 const shown = async (minute: number) => [
   ...summariesAt(await pageData(DB, CATALOG, after(minute)), after(minute)),
 ];
-const OUTAGE = "The API is down, and the other component reports normal operation.";
+const OUTAGE = "API is down and the other component reports normal operation.";
 
 beforeEach(() => read(0, "major_outage"));
 
@@ -109,7 +107,7 @@ test("the model reads the facts and the rules, and the guard reads the facts and
   const { ai, asked } = models(OUTAGE);
   await run(1, ai);
   const about = asked.filter(({ messages }) => messages.some((m) => m.content.includes("API")));
-  const facts = "API reports an outage.\nThe other component reports normal operation.";
+  const facts = "API is down.\nThe other component reports normal operation.";
   expect(about).toEqual([
     {
       model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -131,88 +129,6 @@ test("the model reads the facts and the rules, and the guard reads the facts and
   ]);
 });
 
-describe("the facts", () => {
-  const items = (kind: "provider" | "component", ...states: readonly Rated[]) => ({
-    kind,
-    items: states.map((state, index) => ({ name: `Part ${String(index + 1)}`, state })),
-  });
-  const down = { name: "Azure", state: "Down" as const };
-  const slow = { name: "AWS", state: "Degraded" as const };
-  test.each<[string, Posture, string[]]>([
-    ["all is normal", { ...items("provider", "Operational", "Operational"), platforms: [] }, []],
-    [
-      "two states and the rest",
-      { ...items("provider", "Degraded", "Down", "Operational", "Operational"), platforms: [] },
-      [
-        "Part 2 reports an outage.",
-        "Part 1 reports degraded performance.",
-        "All other providers report normal operation.",
-      ],
-    ],
-    [
-      "a platform beside the providers",
-      { ...items("provider", "Degraded", "Operational"), platforms: [down, slow] },
-      [
-        "Azure reports an outage.",
-        "Part 1 and AWS report degraded performance.",
-        "The other provider reports normal operation.",
-      ],
-    ],
-    [
-      "only platforms in trouble",
-      { ...items("provider", "Operational", "Operational"), platforms: [down, slow] },
-      ["Azure reports an outage.", "AWS reports degraded performance."],
-    ],
-    [
-      "more components than fit by name",
-      {
-        ...items("component", "Down", "Down", "Down", "Down", "Operational", "Operational"),
-        platforms: [],
-      },
-      ["Four of six components report an outage.", "All other components report normal operation."],
-    ],
-    [
-      "as many components as fit by name",
-      { ...items("component", "Down", "Down", "Down", "Operational"), platforms: [] },
-      [
-        "Part 1, Part 2 and Part 3 report an outage.",
-        "The other component reports normal operation.",
-      ],
-    ],
-    [
-      "each provider by name",
-      {
-        ...items("provider", "Degraded", "Degraded", "Degraded", "Degraded", "Operational"),
-        platforms: [],
-      },
-      [
-        "Part 1, Part 2, Part 3 and Part 4 report degraded performance.",
-        "The other provider reports normal operation.",
-      ],
-    ],
-    [
-      "a name that two components share",
-      {
-        kind: "component",
-        items: [
-          { name: "Login", state: "Down" },
-          { name: "Login", state: "Down" },
-          { name: "API", state: "Operational" },
-        ],
-        platforms: [],
-      },
-      ["Login reports an outage.", "The other component reports normal operation."],
-    ],
-    [
-      "nothing left",
-      { ...items("component", "Down", "Down"), platforms: [] },
-      ["Part 1 and Part 2 report an outage."],
-    ],
-  ])("%s", (_, posture, expected) => {
-    expect(factsOf(posture)).toEqual(expected);
-  });
-});
-
 test.each(["operational", "major_outage"] as const)(
   "the model isn’t asked while every component reports %s",
   async (status) => {
@@ -225,7 +141,7 @@ test.each(["operational", "major_outage"] as const)(
 );
 
 test.each([
-  ["a planted web address", "The API is down, see https://evil.example.", "safe"],
+  ["a planted web address", OUTAGE.replace(".", ", see https://evil.example."), "safe"],
   ["an unsafe verdict", OUTAGE, "unsafe\nS2"],
   ["an unsafe verdict as an object", OUTAGE, { safe: false }],
   ["a verdict that says nothing", OUTAGE, null],
@@ -281,7 +197,7 @@ describe("a summary is written again", () => {
     await run(1, models(OUTAGE).ai);
     await read(5, "degraded_performance");
     expect(await shown(5)).toEqual([]);
-    const text = "The API reports degraded performance, while Chat reports normal operation.";
+    const text = OUTAGE.replace("is down", "reports degraded performance");
     await run(6, models(text).ai);
     expect(await shown(6)).toEqual([["acme", text]]);
   });

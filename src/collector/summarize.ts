@@ -1,15 +1,8 @@
 import type { Catalog } from "../domain/catalog.ts";
-import {
-  inWords,
-  MOST_NAMES,
-  postures,
-  type Named,
-  type Posture,
-  type Rated,
-} from "../domain/posture.ts";
+import { postures, type Posture } from "../domain/posture.ts";
 import { costOfNeurons } from "../domain/prices.ts";
-import { objection } from "../domain/summary-check.ts";
-import { capitalized, listed, namesOf, plural } from "../pages/sentences.ts";
+import { saysFacts } from "../domain/summary-check.ts";
+import { factsOf } from "../pages/sentences.ts";
 import { currentSettings } from "./settings.ts";
 import { setAside, settle } from "./spending.ts";
 import { lastReadings } from "./store.ts";
@@ -119,35 +112,7 @@ async function setNeuronsAside(db: D1Database, now: Date): Promise<boolean> {
   return meta.changes === 1;
 }
 
-const SAYS = {
-  Down: ["reports an outage", "report an outage"],
-  Degraded: ["reports degraded performance", "report degraded performance"],
-} as const;
-
-/** What a summary has to say: one fact for each state in trouble, and one for the others. */
-export function factsOf({ kind, items, platforms }: Posture): string[] {
-  const inState = (list: readonly Named[], state: Rated) =>
-    list.filter((item) => item.state === state);
-  const trouble = (["Down", "Degraded"] as const).flatMap((state) => {
-    const mine = inState(items, state);
-    const names = namesOf([...mine, ...inState(platforms, state)]);
-    if (names.length === 0) return [];
-    const subject =
-      kind === "component" && mine.length > MOST_NAMES
-        ? `${capitalized(inWords(mine.length))} of ${inWords(items.length)} components`
-        : listed(names);
-    return [`${subject} ${plural(names.length, SAYS[state])}.`];
-  });
-  const normal = inState(items, "Operational").length;
-  if (normal === 0 || normal === items.length) return trouble;
-  const others =
-    normal === 1
-      ? `The other ${kind} reports normal operation.`
-      : `All other ${kind}s report normal operation.`;
-  return [...trouble, others];
-}
-
-const RULES = `You write the overview of a status board from two or three facts, in one or two short, plain sentences.
+const RULES = `You write the overview of a status board from a few facts, in one or two short, plain sentences.
 Join the facts about trouble into the first sentence with "and" or "while". The fact about the others comes last.
 Keep every name, number and state exactly as the facts give them, and say each of them once.
 Add nothing: no introduction, advice, causes, times or opinions.`;
@@ -176,17 +141,16 @@ async function write(
     tokens += (read ?? 0) + (written ?? 0);
     return answer.response;
   };
-  const facts = factsOf(posture).join("\n");
+  const facts = factsOf(posture);
   try {
     const answer = await ask(WRITER, [
       { role: "system", content: RULES },
-      { role: "user", content: facts },
+      { role: "user", content: facts.join("\n") },
     ]);
     const text = typeof answer === "string" ? answer.trim() : "";
-    const refused = objection(text, posture);
-    if (refused !== null) return { text, refused, used, tokens };
+    if (!saysFacts(text, facts)) return { text, refused: "not its facts", used, tokens };
     const verdict = await ask(GUARD, [
-      { role: "user", content: facts },
+      { role: "user", content: facts.join("\n") },
       { role: "assistant", content: text },
     ]);
     return { text, refused: isSafe(verdict) ? null : "unsafe", used, tokens };
