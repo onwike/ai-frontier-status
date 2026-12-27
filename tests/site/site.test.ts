@@ -77,6 +77,8 @@ describe("the other pages", () => {
     ["/anthropic", "Anthropic", "All four components report normal operation."],
     ["/openai/api", "OpenAI / API", "All 14 components report normal operation."],
     ["/platforms/aws", "AWS", "Both components report normal operation."],
+    ["/data", "Data handling", "Any reading older than 15 minutes shows as Unknown."],
+    ["/about", "About", "I built this board to read every one of those official pages"],
   ])("%s has its own title and content", async (path, title, content) => {
     const response = await visit(path);
     const page = await response.text();

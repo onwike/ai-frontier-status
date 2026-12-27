@@ -24,6 +24,8 @@ test.each([
   ["/openai/api", "limited"],
   ["/meta/muse", "quiet"],
   ["/platforms/cloudflare", "cascade"],
+  ["/data", "quiet"],
+  ["/about", "quiet"],
   ["/nowhere", "quiet"],
 ])("a scan finds no fault on %s, %s, at any width in either theme", async (path, scenario) => {
   site.content.data = dataFor(scenario);
@@ -36,7 +38,7 @@ test.each([
   expect([...(await scan(page)), ...others]).toEqual([]);
 });
 
-test.each(["/providers", "/openai", "/platforms/cloudflare"])(
+test.each(["/providers", "/openai", "/platforms/cloudflare", "/data", "/about"])(
   "%s still fits when a reader spaces the text out",
   async (path) => {
     const { page } = await site.visit({ path, reducedMotion: "reduce" });
@@ -88,6 +90,15 @@ describe("the page of a provider", () => {
     }
     expect(await page.getByRole("tab").count()).toBe(0);
   });
+});
+
+test("a link on the page about the data leads to its heading, below the bar", async () => {
+  const { page } = await site.visit({ path: "/data", viewport: { width: 1280, height: 700 } });
+  await page.getByRole("link", { name: "Figures" }).click();
+  const heading = await page.getByRole("heading", { name: "Figures" }).boundingBox();
+  const bar = await page.getByRole("banner").boundingBox();
+  expect(heading?.y).toBeGreaterThan(bar?.height ?? Infinity);
+  expect(heading?.y).toBeLessThan(700);
 });
 
 test("an address without a page keeps quiet about the connection, and offers the search", async () => {

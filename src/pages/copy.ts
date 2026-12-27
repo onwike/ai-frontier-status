@@ -106,6 +106,85 @@ export const COPY = {
     incidents: { index: "Last 30 days", heading: "Incidents" },
     notListed: "The official status page doesn’t list this product.",
   },
+  data: {
+    name: "Data handling",
+    kicker: "Document",
+    lead: "The sources and rules behind every state here.",
+    index: "On this page",
+    sources: {
+      heading: "Sources",
+      text: [
+        "Each provider’s state comes from its official status page, and every 5 minutes a probe sends one lightweight request to a public endpoint to check that state.",
+        "Public records show which cloud platforms each provider runs on. When one of those platforms reports degraded performance, the board lists that platform as a possible cause for every provider on it.",
+      ],
+      /** What the board reads from each platform. */
+      platforms: {
+        azure: "One shared feed for all services.",
+        cloudflare: "Edge and network.",
+        aws: "Per-region feed.",
+        "google-cloud": "Product feed.",
+        "oracle-cloud": "Product feed.",
+        workos: "Single sign-on for some providers.",
+      },
+    },
+    rules: {
+      heading: "Status rules",
+      list: [
+        "The provider’s official status page sets each state. Probes reach out to the provider’s servers to independently confirm the official status.",
+        "Any reading older than 15 minutes shows as Unknown.",
+        "When a status page doesn’t list a product, the board shows Not listed beside its probe results.",
+        "Down requires no response or a server error on three consecutive probes.",
+        "When probes report Down and the official page reports normal operation, the board shows both states side by side.",
+        "A product is at risk when something it depends on reports degraded performance and its own status page reports normal operation.",
+      ],
+    },
+    probes: {
+      heading: "Probe classes",
+      list: [
+        "An Authenticated endpoint counts as reachable when it answers with a sign-in challenge.",
+        "For a Restricted endpoint, the board shows the official status alone.",
+      ],
+    },
+    figures: {
+      heading: "Figures",
+      list: [
+        "Availability counts the minutes in which the official status page reports normal operation, over the window shown.",
+        "Availability leaves out time without a reading.",
+        "Probe checks answered counts the probe checks that received a response, over 30 days.",
+        "Nominal response is the median probe response time over the window shown.",
+        "Every chart and figure carries the time it covers, in the viewer’s time zone.",
+      ],
+    },
+    retention: {
+      heading: "Retention",
+      text: [
+        "Each full snapshot expires after 30 days, leaving the daily figures and the stretches with a problem.",
+      ],
+    },
+  },
+  about: {
+    name: "About",
+    heading: "One view of every frontier AI provider, and the platforms beneath them.",
+    lead: (name: string) => `I’m ${name}, and I build and run this board.`,
+    me: "About me",
+    problem: {
+      heading: "The problem",
+      text: "Each frontier AI provider publishes its own status page, and when a shared platform such as Cloudflare has an outage, the outage reaches several providers at once. I built this board to read every one of those official pages and check each provider with a probe every 5 minutes. It also maps which provider runs on which platform, so a single view shows whether the providers are up and, when one isn’t, which platform sits behind the problem.",
+    },
+    stack: {
+      heading: "Stack",
+      list: [
+        "Cloudflare Workers",
+        "D1",
+        "R2",
+        "KV",
+        "Workers AI",
+        "Resend",
+        "healthchecks.io",
+        "GitHub Actions",
+      ],
+    },
+  },
   missing: {
     name: "Page not found",
     lead: "Search providers and pages, or start from the Live board.",

@@ -34,6 +34,8 @@ export interface Frame {
 /** Who runs the site. What is missing here stays off the pages. */
 export interface Owner {
   name?: string;
+  /** A paragraph about the owner, for the About page. */
+  about?: string;
   linkedin?: string;
   resume?: string;
 }

@@ -44,8 +44,8 @@ export default {
     const files = assets[name];
     if (look === undefined || files === undefined) throw new Error(`No look is named ${name}.`);
     const render = (shown: PageData): Response => {
-      const { address, status, draw } = pageAt(url, shown, reader);
       const site = { owner: env.OWNER ?? {}, version: env.VERSION };
+      const { address, status, draw } = pageAt(url, shown, reader, site.owner);
       const frame = frameOf(shown, reader, site, address);
       const page = document(frame, files, look.frame(frame, draw(look)));
       return new Response(page, { status, headers: HEADERS });

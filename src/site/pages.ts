@@ -1,9 +1,11 @@
 import type { Html } from "../looks/html.ts";
 import type { Look } from "../looks/look.ts";
+import { aboutPage } from "../pages/about.ts";
 import { COPY } from "../pages/copy.ts";
+import { dataHandling } from "../pages/data-handling.ts";
 import type { PageData } from "../pages/data.ts";
 import { platformPage, productPage, providerPage, type Detail } from "../pages/detail.ts";
-import type { Address } from "../pages/frame.ts";
+import type { Address, Owner } from "../pages/frame.ts";
 import { RANGES } from "../pages/history-chart.ts";
 import { liveBoard } from "../pages/live-board.ts";
 import { providersPage } from "../pages/providers.ts";
@@ -17,7 +19,12 @@ export interface Page {
 }
 
 /** What stands at an address. */
-export function pageAt({ pathname, searchParams }: URL, data: PageData, reader: Reader): Page {
+export function pageAt(
+  { pathname, searchParams }: URL,
+  data: PageData,
+  reader: Reader,
+  owner: Owner,
+): Page {
   const parts = pathname.split("/").slice(1);
   const [first = "", second, ...more] = parts;
   if (pathname === "/") {
@@ -31,6 +38,18 @@ export function pageAt({ pathname, searchParams }: URL, data: PageData, reader: 
     const page = providersPage(data, reader);
     const address = { path: pathname, name: COPY.providers.name, description: page.intro };
     return shown(address, (look) => look.providers(page));
+  }
+  if (pathname === "/data") {
+    const { name, lead } = COPY.data;
+    return shown({ path: pathname, name, description: lead }, (look) =>
+      look.dataHandling(dataHandling(data.catalog)),
+    );
+  }
+  if (pathname === "/about") {
+    const { name, heading } = COPY.about;
+    return shown({ path: pathname, name, description: heading }, (look) =>
+      look.about(aboutPage(owner)),
+    );
   }
   const page =
     more.length > 0
