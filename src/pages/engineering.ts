@@ -16,11 +16,51 @@ export interface Figure {
 /** A line of text with figures in it. */
 export type Line = readonly (string | Figure)[];
 
-/** What the engineering page shows. */
+/** A figure with its name. Without a value, the text says so. */
+export interface Stat {
+  name: string;
+  value: string | Figure;
+  state: ReportedState | null;
+}
+
+/** A share as a bar, with the line that names it. */
+export interface Share {
+  share: number;
+  state: ReportedState;
+  line: Line;
+}
+
+/** What the engineering page shows. What has no record yet is null, or an empty list. */
 export interface EngineeringPage {
+  stats: readonly Stat[];
+  reliability: ReliabilityPart | null;
   stages: readonly Stage[];
   rules: readonly { title: string; text: Line }[];
+  accuracy: { stats: readonly Stat[]; cascades: readonly (readonly string[])[] } | null;
 }
+
+export interface ReliabilityPart {
+  target: Line;
+  timing: Timing | null;
+  budget: Share | null;
+  policy: Line;
+  freshness: Share | null;
+  alarms: readonly { kind: string; subject: string; raised: string; cleared: string }[];
+}
+
+/** The worst that happened to the polls of each hour, one column for each of the reader's days. */
+export interface Timing {
+  days: number;
+  cells: Record<Outcome, readonly { day: number; hour: number }[]>;
+  /** The first day, the one in the middle and the last. */
+  dates: readonly string[];
+  /** What the picture shows, for a screen reader. */
+  summary: string;
+  /** The hours with a late or a missed poll. */
+  rows: readonly { time: string; value: string }[];
+}
+
+type Outcome = "onTime" | "late" | "missed";
 
 /** A step on the way from a source to the page. */
 export interface Stage {
@@ -57,11 +97,14 @@ export function engineeringPage(
   reader: Reader,
 ): EngineeringPage {
   return {
+    stats: [],
+    reliability: null,
     stages: stagesOf(data?.runs.parts ?? {}, catalog, reader),
     rules: LINES.handling.rules.map(({ title, text }) => ({
       title,
       text: lineOf(text, data && "runs"),
     })),
+    accuracy: null,
   };
 }
 

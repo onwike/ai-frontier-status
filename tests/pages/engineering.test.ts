@@ -3,7 +3,7 @@ import type { EngineeringData } from "../../src/pages/engineering-data.ts";
 import { engineeringPage, type Line } from "../../src/pages/engineering.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { noRecords, records } from "./records.ts";
-import { READER } from "./sample.ts";
+import { at, READER } from "./sample.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -14,6 +14,145 @@ const written = (line: Line) =>
   line.map((part) => (typeof part === "string" ? part : `[${part.text}]`)).join("");
 const partsOf = (shown = page()) => shown.stages.flatMap(({ parts }) => parts);
 const runOf = (name: string, shown = page()) => partsOf(shown).find(({ id }) => id === name)?.run;
+
+test("the page starts with four figures, each with the record it comes from", () => {
+  const source = "/engineering/reliability.json";
+  expect(page().stats).toEqual([
+    {
+      name: "polls on time, 30 days",
+      value: { text: "99.6%", source },
+      state: "Operational",
+    },
+    { name: "polls run", value: { text: "8,638", source }, state: null },
+    { name: "typical poll", value: { text: "1.8 s", source }, state: null },
+    { name: "missed polls", value: { text: "2", source }, state: "Down" },
+  ]);
+});
+
+test("the figures stand out only while the target is met or a poll is missed", () => {
+  const { reliability, ...others } = records();
+  const polls = { ...reliability.polls, onTimePercent: 99.4, missed: 0 };
+  const { stats } = page({ ...others, reliability: { ...reliability, polls } });
+  expect(stats.map(({ state }) => state)).toEqual([null, null, null, null]);
+});
+
+describe("the reliability of the polls", () => {
+  const reliability = (data = records()) => {
+    const part = page(data).reliability;
+    if (part === null) throw new Error("The part is missing.");
+    return part;
+  };
+
+  test("stands against its target and its budget", () => {
+    const { target, budget, policy, freshness } = reliability();
+    expect(written(target)).toBe("Target: [99.5%] of polls on time");
+    expect(budget).toMatchObject({ share: 28 / 43, state: "Degraded" });
+    expect(budget && written(budget.line)).toBe("[28 of 43] used, counting missed polls");
+    expect(written(policy)).toBe(
+      "A [99.5%] target allows [43 late polls] a month. Past that limit, feature work stops until reliability recovers.",
+    );
+    expect(freshness).toMatchObject({ share: 0.9994, state: "Operational" });
+    expect(freshness && written(freshness.line)).toBe(
+      "[99.94%] of minutes with every source under 15 minutes old",
+    );
+  });
+
+  test("the bar of the budget is empty at first and full once the budget is spent", () => {
+    const { reliability: known, ...others } = records();
+    const budgetOf = (allowed: number, used: number) => {
+      const errorBudget = { ...known.errorBudget, allowed, used, spent: used > allowed };
+      return reliability({ ...others, reliability: { ...known, errorBudget } }).budget;
+    };
+    expect(budgetOf(0, 0)).toMatchObject({ share: 0, state: "Degraded" });
+    expect(budgetOf(43, 43)).toMatchObject({ share: 1, state: "Degraded" });
+    expect(budgetOf(43, 50)).toMatchObject({ share: 1, state: "Down" });
+  });
+
+  test("the alarms say when each was raised and cleared", () => {
+    expect(reliability().alarms).toEqual([
+      {
+        kind: "Stale source",
+        subject: "https://status.cloud.google.com/incidents.json",
+        raised: "Dec 17, 12:52 PM",
+        cleared: "Open",
+      },
+      {
+        kind: "Overdue job",
+        subject: "summaries",
+        raised: "Dec 4, 4:17 AM",
+        cleared: "Dec 4, 4:27 AM",
+      },
+    ]);
+  });
+});
+
+describe("the timing of the polls", () => {
+  const timing = (data = records(), zone = READER.zone, now = READER.now) => {
+    const found = page(data, { now, zone }).reliability?.timing;
+    if (!found) throw new Error("The timing is missing.");
+    return found;
+  };
+
+  test("has a cell for each hour of the 30 days, on the reader's own days", () => {
+    const { days, dates, cells, summary } = timing();
+    expect(days).toBe(31);
+    expect(dates).toEqual(["Nov 17", "Dec 2", "Dec 17"]);
+    expect(cells.onTime).toHaveLength(709);
+    expect(cells.onTime[0]).toEqual({ day: 0, hour: 13 });
+    expect(cells.late).toHaveLength(11);
+    expect(cells.late[0]).toEqual({ day: 4, hour: 2 });
+    expect(cells.late.at(-1)).toEqual({ day: 30, hour: 13 });
+    expect(cells.missed).toEqual([{ day: 17, hour: 4 }]);
+    expect(summary).toBe("Poll timing by hour, last 30 days: 26 late, 2 missed, the rest on time.");
+  });
+
+  test("follows the reader's clock", () => {
+    const tokyo = timing(records(), "Asia/Tokyo");
+    expect(tokyo.dates).toEqual(["Nov 18", "Dec 3", "Dec 18"]);
+    expect(tokyo.cells.missed).toEqual([{ day: 16, hour: 18 }]);
+    const kolkata = timing(records(), "Asia/Kolkata");
+    expect(kolkata.cells.missed).toEqual([{ day: 17, hour: 14 }]);
+  });
+
+  test("keeps its 24 hours when the clock goes back", () => {
+    const now = new Date("2026-11-10T18:31:20.000Z");
+    const { days, cells } = timing(records(now), READER.zone, now);
+    expect(days).toBe(31);
+    const all = [...cells.onTime, ...cells.late, ...cells.missed];
+    expect(all).toHaveLength(721);
+    expect(all.filter(({ day, hour }) => day === 21 && hour === 1)).toHaveLength(2);
+  });
+
+  test("leaves the time before the first poll empty", () => {
+    const { reliability, ...others } = records();
+    const window = { ...reliability.window, from: at(12, 10).toISOString() };
+    const { days, cells } = timing({
+      ...others,
+      reliability: { ...reliability, window, hours: [] },
+    });
+    expect(days).toBe(31);
+    expect(cells).toEqual({
+      onTime: [
+        { day: 30, hour: 12 },
+        { day: 30, hour: 13 },
+      ],
+      late: [],
+      missed: [],
+    });
+  });
+
+  test("shows an hour as missed even when others of its polls were late", () => {
+    const { reliability, ...others } = records();
+    const hours = [{ from: at(9).toISOString(), late: 3, missed: 1 }];
+    const { cells } = timing({ ...others, reliability: { ...reliability, hours } });
+    expect([cells.late, cells.missed]).toEqual([[], [{ day: 30, hour: 9 }]]);
+  });
+
+  test("lists the hours with trouble", () => {
+    expect(timing().rows).toHaveLength(12);
+    expect(timing().rows[5]).toEqual({ time: "Dec 4, 4:00 AM", value: "0 late, 2 missed" });
+  });
+});
 
 describe("how a status reaches the page", () => {
   test("the parts stand in five stages", () => {
@@ -62,6 +201,27 @@ describe("how a status reaches the page", () => {
   });
 });
 
+test("the accuracy of the probes and the cascades", () => {
+  const source = "/engineering/accuracy.json";
+  expect(page().accuracy).toEqual({
+    stats: [
+      {
+        name: "Probe agreement with official status",
+        value: { text: "99.96%", source },
+        state: null,
+      },
+      { name: "Cascades flagged", value: { text: "3", source }, state: null },
+      { name: "Cascades the platform confirmed", value: { text: "1", source }, state: null },
+      { name: "Probe disagreements raised", value: { text: "3", source }, state: null },
+    ],
+    cascades: [
+      ["Dec 17, 1:10 PM", "Cloudflare", "OpenAI, SpaceXSI and Perplexity", "Yes"],
+      ["Dec 9, 9:40 AM", "AWS", "Anthropic", "No data"],
+      ["Nov 28, 8:25 PM", "Google Cloud", "Google Gemini and Cohere", "No"],
+    ],
+  });
+});
+
 test("the one rule with a number leads to its record", () => {
   expect(page().rules.map(({ text }) => written(text))).toEqual([
     "Probes confirm the official status.",
@@ -71,11 +231,26 @@ test("the one rule with a number leads to its record", () => {
   ]);
 });
 
-test("a new board has no run yet, and one without records leaves the runs out", () => {
-  expect(runOf("poller", page(noRecords()))).toEqual({ state: null, text: "No data" });
-  const { stages, rules } = page(null);
-  expect(stages.flatMap(({ parts }) => parts).every(({ run }) => run === null)).toBe(true);
-  expect(rules[1] && written(rules[1].text)).toBe(
-    "Any reading older than 15 minutes shows as Unknown.",
-  );
+describe("a new board", () => {
+  test("has no figures before its first poll is over", () => {
+    const { stats, reliability, accuracy } = page(noRecords());
+    expect(stats.map(({ value }) => (typeof value === "string" ? value : value.text))).toEqual([
+      "No data",
+      "0",
+      "No data",
+      "0",
+    ]);
+    expect(reliability).toMatchObject({ timing: null, budget: null, freshness: null, alarms: [] });
+    expect(accuracy?.stats[0]?.value).toBe("No data");
+    expect(runOf("poller", page(noRecords()))).toEqual({ state: null, text: "No data" });
+  });
+
+  test("leaves out what has no record at all", () => {
+    const { stats, reliability, accuracy, stages, rules } = page(null);
+    expect([stats, reliability, accuracy]).toEqual([[], null, null]);
+    expect(stages.flatMap(({ parts }) => parts).every(({ run }) => run === null)).toBe(true);
+    expect(rules[1] && written(rules[1].text)).toBe(
+      "Any reading older than 15 minutes shows as Unknown.",
+    );
+  });
 });

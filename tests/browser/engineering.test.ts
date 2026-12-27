@@ -8,8 +8,8 @@ import { dataFor } from "../pages/scenarios.ts";
 import { scan, spacingFaults } from "./scan.ts";
 import { openSite, type Site } from "./visit.ts";
 
-const { flow, handling } = COPY.engineering;
-const TABS = [flow.name, handling.name];
+const { reliability, flow, handling, accuracy } = COPY.engineering;
+const TABS = [reliability.name, flow.name, handling.name, accuracy.name];
 
 let site: Site;
 beforeAll(async () => {
@@ -73,7 +73,7 @@ test.each([
   site.content.records = recorded;
   const { page, problems } = await visit();
   const figures = await figuresOn(page);
-  expect(figures.length).toBeGreaterThan(7);
+  expect(figures.length).toBeGreaterThan(20);
   const untraced: string[] = [];
   for (const { text, sources } of figures) {
     const answers = await Promise.all(sources.map((source) => page.request.get(source)));
@@ -107,6 +107,14 @@ test("every tab still fits when a reader spaces the text out", async () => {
     await open(page, tab);
     expect(await spacingFaults(page)).toEqual([]);
   }
+});
+
+test("a phone reaches the last tab, and only the tabs move for it", async () => {
+  const viewport = { width: 320, height: 700 };
+  const { page } = await site.visit({ path: "/engineering", viewport });
+  await open(page, accuracy.name);
+  expect(await page.getByRole("tabpanel").innerText()).toContain(accuracy.flagged);
+  expect(await page.evaluate(() => scrollX)).toBe(0);
 });
 
 test("a part of the drawing shows its text when a reader chooses it, and keeps it", async () => {
@@ -149,8 +157,9 @@ test("the bar and the tabs never cover what has the focus", async () => {
 test("without the script every section and every text is there", async () => {
   const { page } = await site.visit({ path: "/engineering", javaScriptEnabled: false });
   const words = (await page.locator("main").innerText()).replace(/\s+/g, " ");
+  const headings = [reliability, flow, accuracy].map(({ heading }) => heading.join(" "));
   const texts = Object.values(flow.parts).map(({ text }) => text);
-  for (const text of [flow.heading.join(" "), handling.heading, ...texts]) {
+  for (const text of [...headings, handling.heading, ...texts]) {
     expect(words).toContain(text);
   }
   expect(await page.getByRole("tab").count()).toBe(0);

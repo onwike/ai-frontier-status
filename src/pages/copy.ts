@@ -168,6 +168,34 @@ export const COPY = {
     name: "Engineering",
     heading: ["This page tracks", "this site’s reliability, tests, architecture and cost."],
     sections: "Engineering sections",
+    stats: {
+      onTime: "polls on time, 30 days",
+      run: "polls run",
+      typical: "typical poll",
+      missed: "missed polls",
+    },
+    reliability: {
+      name: "Reliability",
+      heading: ["Poll reliability,", "last 30 days."],
+      target: (share: string) => `Target: [${share}] of polls on time`,
+      timing: "Poll timing by hour",
+      timings: { onTime: "On time", late: "Late", missed: "Missed" },
+      hours: ["12 AM", "12 PM", "11 PM"],
+      timingSummary: (late: string, missed: string) =>
+        `Poll timing by hour, last 30 days: ${late} late, ${missed} missed, the rest on time.`,
+      troubled: (late: string, missed: string) => `${late} late, ${missed} missed`,
+      budget: "Error budget, last 30 days",
+      used: (used: string, allowed: string) =>
+        `[${used} of ${allowed}] used, counting missed polls`,
+      policy: (share: string, allowed: string) =>
+        `A [${share}] target allows [${allowed} late polls] a month. Past that limit, feature work stops until reliability recovers.`,
+      freshness: "Freshness, last 30 days",
+      fresh: (share: string) => `[${share}] of minutes with every source under 15 minutes old`,
+      alarms: "Alarms, last 30 days",
+      alarmColumns: ["Alarm", "Raised", "Cleared"],
+      open: "Open",
+      noAlarms: "No alarms in 30 days.",
+    },
     flow: {
       name: "How it works",
       heading: ["How a status", "reaches this page."],
@@ -264,6 +292,18 @@ export const COPY = {
           text: "When a status page doesn’t list a product, the board shows Not listed with the product’s probe results beside it.",
         },
       ],
+    },
+    accuracy: {
+      name: "Accuracy",
+      heading: ["Accuracy,", "last 30 days."],
+      agreement: "Probe agreement with official status",
+      flagged: "Cascades flagged",
+      confirmed: "Cascades the platform confirmed",
+      disagreements: "Probe disagreements raised",
+      cascades: "Cascades flagged in the last 30 days",
+      cascadeColumns: ["Started", "Platform", "Providers", "Platform confirmed"],
+      yes: "Yes",
+      no: "No",
     },
   },
   about: {
