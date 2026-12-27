@@ -101,3 +101,20 @@ export interface Run {
   /** Whether a setting has switched the part off. */
   off: boolean;
 }
+
+/** What CI found out about the code of a build. */
+export interface BuildReport {
+  computedAt: string;
+  commit: string;
+  /** The address of the CI run. */
+  run: string;
+  /** The names of the checks that passed. */
+  checks: string[];
+  /** How many tests passed. */
+  tests: { unit: number; workers: number; browser: number };
+  /** How much of the code the tests cover, in percent. */
+  coverage: { lines: number; functions: number; statements: number };
+  accessibility: { standard: string; scans: number; issues: number };
+  /** The scores of the measured pages, out of 100. */
+  lighthouse: { pages: number; lowest: number; highest: number };
+}

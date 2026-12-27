@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
@@ -59,4 +59,15 @@ test("the console has files of its own, and none of them goes to the public site
   expect(await readdir(join(admin, "assets"))).toEqual(expect.arrayContaining(names));
   expect([style, script].filter((name) => ofSite.includes(name))).toEqual([]);
   await rm(admin, { recursive: true, force: true });
+});
+
+test("the report of the build comes along when there is one", async () => {
+  const place = await mkdtemp(join(tmpdir(), "site-"));
+  const [site, report] = [join(place, "site"), join(place, "build.json")];
+  await buildSite(site, report);
+  expect(await readdir(site)).not.toContain("build.json");
+  await writeFile(report, '{"commit":"1a2b3c4"}');
+  await buildSite(site, report);
+  expect(await readFile(join(site, "build.json"), "utf8")).toBe('{"commit":"1a2b3c4"}');
+  await rm(place, { recursive: true, force: true });
 });

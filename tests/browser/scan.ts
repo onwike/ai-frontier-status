@@ -1,5 +1,7 @@
 import axe from "axe-core";
 import type { Page } from "playwright-core";
+import { TestRunner, type RunnerTestCase } from "vitest";
+import type { Scanned } from "../../tools/build-report.ts";
 import { layoutFaults } from "./layout.ts";
 
 export const WIDTHS = [320, 390, 1280];
@@ -46,9 +48,18 @@ async function violations(page: Page): Promise<string[]> {
     const { axe: scanner } = window as unknown as { axe: typeof axe };
     return (await scanner.run(document, { runOnly: { type: "tag", values } })).violations;
   }, RULES);
-  return found.flatMap(({ id, help, nodes }) =>
+  const issues = found.flatMap(({ id, help, nodes }) =>
     nodes.map(({ html }) => `${id}: ${help}: ${html.slice(0, 160)}`),
   );
+  noteScan(issues.length);
+  return issues;
+}
+
+/** Adds a scan to those of the running test, for the report of the build. */
+function noteScan(found: number): void {
+  const { meta } = TestRunner.getCurrentTest<RunnerTestCase>();
+  const { scans, issues }: Scanned = meta.scanned ?? { scans: 0, issues: 0 };
+  meta.scanned = { scans: scans + 1, issues: issues + found };
 }
 
 /** What no longer fits at any width once a reader spaces the text out. */

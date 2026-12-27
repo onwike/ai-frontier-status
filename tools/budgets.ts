@@ -6,6 +6,11 @@ export interface Report {
   audits: Partial<Record<string, { numericValue?: number }>>;
 }
 
+/** The scores of a page out of 100. What the report leaves out counts as 0. */
+export const scoresOf = ({ categories }: Report): Record<string, number> => ({
+  pages: Object.keys(categories).length,
+});
+
 /** Where a page misses the budgets of its look. What the report leaves out counts as missed. */
 export function misses({ categories, audits }: Report, look: string): string[] {
   const { scores, kilobytes } = budgets as {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import budgets from "../config/budgets.json" with { type: "json" };
 import { LOOKS } from "../src/looks/looks.ts";
-import { misses, type Report } from "../tools/budgets.ts";
+import { misses, scoresOf, type Report } from "../tools/budgets.ts";
 
 const report = (scores: Record<string, number | null>, kilobytes: number): Report => ({
   categories: Object.fromEntries(
@@ -45,5 +45,14 @@ describe("A page", () => {
 
   test("misses everything when its report is empty", () => {
     expect(misses({ categories: {}, audits: {} }, "chart")).toHaveLength(5);
+  });
+});
+
+test("the scores of a page are whole numbers out of 100, and 0 where nobody could measure", () => {
+  expect(scoresOf(report({ performance: 0.978, seo: null }, 80))).toEqual({
+    performance: 98,
+    accessibility: 100,
+    "best-practices": 100,
+    seo: 0,
   });
 });

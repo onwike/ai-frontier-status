@@ -31,7 +31,7 @@ const HEADERS = `/assets/*
 `;
 
 /** Writes the assets of every look of the public site. */
-export async function buildSite(folder: string): Promise<void> {
+export async function buildSite(...[folder]: [folder: string, report?: string]): Promise<void> {
   await buildAssets(folder, SITE);
   await writeFile(`${folder}/_headers`, HEADERS);
 }
