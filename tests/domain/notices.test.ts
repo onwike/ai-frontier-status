@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { componentsBehind, noticesOn, type PageNotice } from "../../src/domain/notices.ts";
+import {
+  componentsBehind,
+  isConfirmed,
+  noticesOn,
+  type PageNotice,
+} from "../../src/domain/notices.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 
 const at = (time: string) => `2026-12-17T${time}:00.000Z`;
@@ -90,4 +95,21 @@ describe("The components behind a reference", () => {
     const pages = new Set((components.get("aws/us-east-1") ?? []).map(({ page }) => page));
     expect([...pages]).toEqual(["aws-us-east-1", "aws-us-east-1-ec2"]);
   });
+});
+
+test("an incident is confirmed when its status page wrote about it", () => {
+  const confirmed = (notices: PageNotice[], readAt: string | null, page = "acme") =>
+    isConfirmed(
+      { openedAt: at("10:00"), closedAt: at("11:00") },
+      COMPONENTS,
+      notices,
+      new Map([[page, { readAt: readAt === null ? null : at(readAt) }]]),
+    );
+  const during = notice("during", "10:05", "10:40", ["chat"]);
+  expect(confirmed([during], "10:10")).toBe(true);
+  expect(confirmed([notice("before", "08:00", "09:00")], "10:10")).toBe(false);
+  expect(confirmed([notice("other product", "10:05", null, ["search"])], "10:10")).toBe(false);
+  expect(confirmed([during], "09:55")).toBeNull();
+  expect(confirmed([during], null)).toBeNull();
+  expect(confirmed([during], "10:10", "other")).toBeNull();
 });

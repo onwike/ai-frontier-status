@@ -1,4 +1,5 @@
 import { isFresh } from "./freshness.ts";
+import type { State } from "./state.ts";
 
 /** What the board's own probes found. */
 export type ProbeClass = "Reachability" | "Authenticated" | "Restricted" | "Down";
@@ -28,6 +29,22 @@ export function probeClass(probes: readonly Probe[]): ProbeClass | null {
 /** The class at the given time. Probes say nothing about it once the newest one is stale. */
 export function currentClass(latest: LatestProbes | undefined, now: Date): ProbeClass | null {
   return latest && isFresh(latest.at, now) ? probeClass(latest.results) : null;
+}
+
+/**
+ * Whether the probes and the official state agree. A probe shows if an endpoint answers, so it can be
+ * held against normal operation and an outage alone, and a limit on public access hides even that.
+ */
+export function agreement(state: State, found: ProbeClass | null): boolean | null {
+  if (state !== "Operational" && state !== "Down") return null;
+  if (found === null || found === "Restricted") return null;
+  return (state === "Down") === (found === "Down");
+}
+
+/** Readings in a row that disagree make one disagreement, and the next one that agrees ends it. */
+export function disagreement(open: boolean, agrees: boolean | null): "begins" | "ends" | null {
+  if (agrees === null || agrees !== open) return null;
+  return open ? "ends" : "begins";
 }
 
 function failed(probe: Probe): boolean {

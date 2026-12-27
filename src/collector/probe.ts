@@ -1,6 +1,15 @@
 import type { Catalog } from "../domain/catalog.ts";
-import { FAILED_PROBES_FOR_DOWN, type LatestProbes, type Probe } from "../domain/probes.ts";
+import { officialStates } from "../domain/official.ts";
+import {
+  agreement,
+  currentClass,
+  disagreement,
+  FAILED_PROBES_FOR_DOWN,
+  type LatestProbes,
+  type Probe,
+} from "../domain/probes.ts";
 import { AT_ONCE, HEADERS, inTurn, TIMEOUT_MS, type GatherOptions } from "./gather.ts";
+import { lastReadings } from "./store.ts";
 
 /** The headers that tell a limit on public access from a sign-in. */
 const KEPT_HEADERS = ["cf-mitigated", "content-type"];
@@ -8,14 +17,17 @@ const KEPT_HEADERS = ["cf-mitigated", "content-type"];
 /** Probes older than this no longer count beside the newest one. */
 const RECENT_MINUTES = 30;
 
-/** Asks each product's public address once, saves the answers and counts them for the day. */
+/**
+ * Asks each product's public address once, saves the answers, holds them against the official states
+ * and counts them for the day.
+ */
 export async function probeAll(
   db: D1Database,
-  { providers }: Catalog,
+  catalog: Catalog,
   scheduledAt: Date,
   options: GatherOptions,
 ): Promise<void> {
-  const targets = providers.flatMap(({ id: provider, products }) =>
+  const targets = catalog.providers.flatMap(({ id: provider, products }) =>
     products.flatMap(({ id, probe }) =>
       probe === undefined ? [] : [{ reference: `${provider}/${id}`, url: probe }],
     ),
@@ -29,13 +41,14 @@ export async function probeAll(
      VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
   );
   const count = db.prepare(
-    `INSERT INTO probe_days (reference, day, asked, answered)
-     SELECT reference, ?1, count(*), count(status) FROM probes
+    `INSERT INTO probe_days (reference, day, asked, answered, compared, agreed)
+     SELECT reference, ?1, count(*), count(status), count(agrees), coalesce(sum(agrees), 0) FROM probes
      WHERE scheduled_at >= ?1 AND scheduled_at < ?1 || 'T24' GROUP BY reference
-     ON CONFLICT (reference, day) DO UPDATE SET asked = excluded.asked, answered = excluded.answered`,
+     ON CONFLICT (reference, day) DO UPDATE SET asked = excluded.asked, answered = excluded.answered,
+       compared = excluded.compared, agreed = excluded.agreed`,
   );
-  await db.batch([
-    ...results.map(({ reference, probe, ms }) =>
+  await db.batch(
+    results.map(({ reference, probe, ms }) =>
       insert.bind(
         scheduledAt.toISOString(),
         reference,
@@ -44,8 +57,46 @@ export async function probeAll(
         ms,
       ),
     ),
+  );
+  await db.batch([
+    ...(await comparisons(db, catalog, scheduledAt, options.now())),
     count.bind(scheduledAt.toISOString().slice(0, 10)),
   ]);
+}
+
+/** The statements that note which probes agree with the official states, and what that begins or ends. */
+async function comparisons(
+  db: D1Database,
+  catalog: Catalog,
+  scheduledAt: Date,
+  now: Date,
+): Promise<D1PreparedStatement[]> {
+  const states = officialStates(catalog, await lastReadings(db), now);
+  const { results } = await db
+    .prepare("SELECT reference FROM disagreements WHERE ended_at IS NULL")
+    .all<{ reference: string }>();
+  const open = new Set(results.map(({ reference }) => reference));
+  const compare = db.prepare(
+    "UPDATE probes SET agrees = ? WHERE scheduled_at = ? AND reference = ?",
+  );
+  const change = {
+    begins: db.prepare(
+      "INSERT INTO disagreements (started_at, reference) VALUES (?, ?) ON CONFLICT DO NOTHING",
+    ),
+    ends: db.prepare(
+      "UPDATE disagreements SET ended_at = ? WHERE reference = ? AND ended_at IS NULL",
+    ),
+  };
+  const at = scheduledAt.toISOString();
+  return [...(await latestProbes(db, now))].flatMap(([reference, latest]) => {
+    const agrees = agreement(states.get(reference) ?? "Unknown", currentClass(latest, now));
+    if (agrees === null) return [];
+    const event = disagreement(open.has(reference), agrees);
+    return [
+      compare.bind(agrees ? 1 : 0, at, reference),
+      ...(event === null ? [] : [change[event].bind(at, reference)]),
+    ];
+  });
 }
 
 async function ask(

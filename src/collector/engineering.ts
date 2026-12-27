@@ -1,3 +1,4 @@
+import type { Catalog } from "../domain/catalog.ts";
 import {
   errorBudget,
   percentOf,
@@ -14,6 +15,7 @@ import {
   type Reliability,
 } from "../pages/engineering-data.ts";
 import { median } from "../pages/figures.ts";
+import { accuracyOf } from "./accuracy.ts";
 
 const MINUTE_MS = 60_000;
 const WINDOW_MS = WINDOW_DAYS * 24 * 60 * MINUTE_MS;
@@ -22,11 +24,15 @@ const WINDOW_MS = WINDOW_DAYS * 24 * 60 * MINUTE_MS;
 export async function publishEngineering(
   db: D1Database,
   pages: KVNamespace,
+  catalog: Catalog,
   now: Date,
 ): Promise<void> {
   const last = await pages.get<EngineeringData>(ENGINEERING_KEY, "json");
   if (last !== null && hourOf(last.reliability.computedAt) === hourOf(now.toISOString())) return;
-  const data: EngineeringData = { reliability: await reliabilityOf(db, now) };
+  const data: EngineeringData = {
+    reliability: await reliabilityOf(db, now),
+    accuracy: await accuracyOf(db, catalog, now),
+  };
   await pages.put(ENGINEERING_KEY, JSON.stringify(data));
 }
 

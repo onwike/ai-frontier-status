@@ -79,7 +79,7 @@ describe("the record of single polls", () => {
     await DB.batch(
       [
         "INSERT INTO gathers SELECT scheduled_at, 'https://example.com', scheduled_at, 'read', '' FROM polls",
-        "INSERT INTO probes SELECT scheduled_at, 'acme/api', 200, '{}', 12 FROM polls",
+        "INSERT INTO probes SELECT scheduled_at, 'acme/api', 200, '{}', 12, 1 FROM polls",
       ].map((query) => DB.prepare(query)),
     );
     await expireRows(DB, after(30 * DAY));
@@ -90,7 +90,7 @@ describe("the record of single polls", () => {
   });
 });
 
-test("the record of poll times, alarms, digests, emails and neurons goes after 90 days", async () => {
+test("the record of poll times, alarms, digests, disagreements, emails and neurons goes after 90 days", async () => {
   const day = "2026-12-27";
   await DB.batch(
     [
@@ -98,6 +98,8 @@ test("the record of poll times, alarms, digests, emails and neurons goes after 9
       `INSERT INTO alarms VALUES ('stale source', 'cleared', '${day}T07:00:00.000Z', '${day}T08:00:00.000Z', '${day}')`,
       `INSERT INTO alarms VALUES ('stale source', 'open', '${day}T07:00:00.000Z', NULL, '2026-12-28')`,
       `INSERT INTO polls (scheduled_at, started_at) VALUES ('${day}T07:00:00.000Z', '')`,
+      `INSERT INTO disagreements VALUES ('over', '${day}T07:00:00.000Z', '${day}T08:00:00.000Z')`,
+      `INSERT INTO disagreements VALUES ('open', '${day}T07:00:00.000Z', NULL)`,
       `INSERT INTO sends VALUES ('${day}', 'alarm', 1)`,
       `INSERT INTO neurons VALUES ('${day}', 10)`,
     ].map((query) => DB.prepare(query)),
@@ -107,6 +109,7 @@ test("the record of poll times, alarms, digests, emails and neurons goes after 9
       "day FROM digests",
       "subject FROM alarms",
       "substr(scheduled_at, 1, 10) FROM polls",
+      "reference FROM disagreements ORDER BY 1 DESC",
       "day FROM sends",
       "day FROM neurons",
     ];
@@ -114,9 +117,16 @@ test("the record of poll times, alarms, digests, emails and neurons goes after 9
     return found.map((entries) => entries.map((entry) => Object.values(entry)[0] as string));
   };
   await expireRows(DB, after(90 * DAY));
-  expect(await left()).toEqual([[day, "2026-12-28"], ["cleared", "open"], [day], [day], [day]]);
+  expect(await left()).toEqual([
+    [day, "2026-12-28"],
+    ["cleared", "open"],
+    [day],
+    ["over", "open"],
+    [day],
+    [day],
+  ]);
   await expireRows(DB, after(92 * DAY));
-  expect(await left()).toEqual([["2026-12-28"], ["open"], [], [], []]);
+  expect(await left()).toEqual([["2026-12-28"], ["open"], [], ["open"], [], []]);
 });
 
 describe("snapshots", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { readBoard } from "../../src/domain/board.ts";
 import type { Catalog, Tracked } from "../../src/domain/catalog.ts";
-import { cascades } from "../../src/domain/cascade.ts";
+import { cascades, flaggedCascades, type Incident } from "../../src/domain/cascade.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { capture, edited, googleIncident } from "./feeds/captures.ts";
 import { FEED, NOW, pollsWith, withComponents } from "./polls.ts";
@@ -292,5 +292,66 @@ describe("What a dependency names", () => {
   test("a dependency on chat doesn't cover chat-work, and one on cloud doesn't cover big-cloud", () => {
     expect(atRisk("lab/chat")).toEqual([["lab/chat", "lab/pocket"]]);
     expect(atRisk("lab/chat-work", "big-cloud/east")).toEqual([]);
+  });
+});
+
+describe("Flagged cascades", () => {
+  const at = (minute: number) => new Date(NOW.getTime() + minute * 60_000).toISOString();
+  const incident = (reference: string, opened: number, closed: number | null): Incident => ({
+    reference,
+    openedAt: at(opened),
+    closedAt: closed === null ? null : at(closed),
+  });
+  const flagged = (...incidents: Incident[]) =>
+    flaggedCascades(SEED_CATALOG, incidents).map(({ cause, providers }) => [
+      cause.reference,
+      cause.openedAt,
+      providers,
+    ]);
+  const cloudflare = (opened: number, closed: number | null) => [
+    incident("cloudflare", opened, closed),
+    incident("cloudflare/network", opened, closed),
+  ];
+
+  test("name the platform and every provider in trouble that depends on the part in trouble", () => {
+    expect(
+      flagged(
+        ...cloudflare(0, 30),
+        incident("spacexsi/grok", 10, 20),
+        incident("openai/chatgpt", 5, 60),
+        incident("openai/api", -5, 40),
+        incident("cohere/embed", 5, 20),
+      ),
+    ).toEqual([["cloudflare", at(0), ["openai", "spacexsi"]]]);
+  });
+
+  test("need trouble at the same time", () => {
+    expect(flagged(...cloudflare(0, 30), incident("openai/api", 30, null))).toEqual([]);
+    expect(flagged(...cloudflare(0, 30), incident("openai/api", -10, 0))).toEqual([]);
+    expect(flagged(...cloudflare(0, 30), incident("openai/api", 29, null))).toHaveLength(1);
+    expect(flagged(...cloudflare(0, null), incident("openai/api", 900, null))).toHaveLength(1);
+  });
+
+  test("need a product that depends on the part itself", () => {
+    const workos = (part: string) =>
+      flagged(
+        incident("workos", 0, 30),
+        incident(`workos/${part}`, 0, 30),
+        incident("openai/chatgpt", 0, 30),
+      );
+    expect(workos("sso")).toEqual([]);
+    expect(workos("directory-sync")).toEqual([["workos", at(0), ["openai"]]]);
+  });
+
+  test("start at a platform, and each of its incidents makes one", () => {
+    const products = [incident("openai/chatgpt", 0, 90), incident("openai/dots", 0, 90)];
+    expect(flagged(incident("openai", 0, 90), ...products)).toEqual([]);
+    expect(flagged(...cloudflare(40, 50), ...cloudflare(0, 30), ...products)).toEqual([
+      ["cloudflare", at(40), ["openai"]],
+      ["cloudflare", at(0), ["openai"]],
+    ]);
+    expect(
+      flagged(...cloudflare(40, 50), ...cloudflare(0, 30), incident("openai/api", 42, 45)),
+    ).toEqual([["cloudflare", at(40), ["openai"]]]);
   });
 });
