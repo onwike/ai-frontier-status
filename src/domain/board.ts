@@ -1,10 +1,12 @@
 import { cascades, type Cascade } from "./cascade.ts";
 import type { Catalog } from "./catalog.ts";
 import { officialStates, type Polls } from "./official.ts";
+import { providerStates, type Rated } from "./posture.ts";
 import { probeClass, type Probe, type ProbeClass } from "./probes.ts";
 import type { State } from "./state.ts";
 
 export interface Board {
+  providers: ReadonlyMap<string, Rated>;
   /** Under references such as "openai/chatgpt". */
   products: ReadonlyMap<string, ProductReading>;
   /** The state of each platform and of each of its parts, such as "aws" and "aws/us-east-1". */
@@ -49,6 +51,7 @@ export function readBoard(catalog: Catalog, { polls, probes }: Readings, now: Da
     }
   }
   return {
+    providers: providerStates(catalog, states),
     products,
     platforms: new Map([...states].filter(([reference]) => !products.has(reference))),
     cascades: spreading,

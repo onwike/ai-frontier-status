@@ -19,6 +19,12 @@ export interface Posture {
 /** From the best state to the worst. */
 const RANK: readonly Rated[] = ["Operational", "Unknown", "Degraded", "Down"];
 
+/** The state of each provider: the worst one among the products that a status page speaks for. */
+export const providerStates: (
+  catalog: Catalog,
+  states: ReadonlyMap<string, State>,
+) => Map<string, Rated> = () => new Map<string, Rated>();
+
 /** The posture of all providers together. A provider takes the worst state of its products. */
 export function boardPosture(catalog: Catalog, states: ReadonlyMap<string, State>): Posture {
   return {

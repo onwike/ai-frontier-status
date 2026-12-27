@@ -51,7 +51,8 @@ const respond =
     Promise.resolve(new Response(body, { status }));
 const run = (minute: number, fetch: () => Promise<Response>, now = at(minute)) =>
   poll({ db: DB, snapshots: SNAPSHOTS }, CATALOG, at(minute), { fetch, now: () => now });
-const incidents = () => rows("SELECT * FROM incidents ORDER BY opened_at");
+const incidents = () =>
+  rows("SELECT * FROM incidents WHERE reference = 'acme/api' ORDER BY opened_at");
 
 test("a poll writes one entry for each feed and marks itself as finished", async () => {
   await run(0, respond(workos));
@@ -79,6 +80,22 @@ test("a malformed answer with status 200 is recorded and the last good reading s
     { outcome: "malformed" },
   ]);
   expect((await lastReadings(DB)).get(URL)?.readAt).toEqual(at(0));
+});
+
+test("a poll records the state of the product and of its provider", async () => {
+  await run(0, respond(saying("major_outage")));
+  await run(5, respond(workos));
+  expect(await rows("SELECT * FROM states ORDER BY scheduled_at, reference")).toEqual(
+    [
+      { reference: "acme", scheduled_at: at(0), state: "Down" },
+      { reference: "acme/api", scheduled_at: at(0), state: "Down" },
+      { reference: "acme", scheduled_at: at(5), state: "Operational" },
+      { reference: "acme/api", scheduled_at: at(5), state: "Operational" },
+    ].map((row) => ({ ...row, scheduled_at: row.scheduled_at.toISOString() })),
+  );
+  expect(await rows("SELECT worst, closed_at FROM incidents WHERE reference = 'acme'")).toEqual([
+    { worst: "Down", closed_at: at(5).toISOString() },
+  ]);
 });
 
 describe("incidents", () => {

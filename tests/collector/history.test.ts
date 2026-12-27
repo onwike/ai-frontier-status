@@ -52,19 +52,37 @@ describe("the figures of a day", () => {
   });
 });
 
-test("single polls go after 30 days, once their day has its figures", async () => {
-  const count = () =>
+test("the history of one product is read without the others", async () => {
+  const plan = await rows<{ detail: string }>(
+    "EXPLAIN QUERY PLAN SELECT state FROM states WHERE reference = 'acme/api' AND scheduled_at >= '2026'",
+  );
+  expect(plan.map(({ detail }) => detail)).toEqual([
+    "SEARCH states USING PRIMARY KEY (reference=? AND scheduled_at>?)",
+  ]);
+});
+
+describe("the record of single polls", () => {
+  const left = () =>
     rows("SELECT (SELECT count(*) FROM polls) AS polls, (SELECT count(*) FROM states) AS states");
-  await pollsOf(0, 10, () => "Operational");
   const late = after((KEEP_DAYS + 1) * DAY);
-  await expireRows(DB, late);
-  expect(await count()).toEqual([{ polls: 2, states: 2 }]);
-  await saveDays(DB, late);
-  await expireRows(DB, after(KEEP_DAYS * DAY));
-  expect(await count()).toEqual([{ polls: 2, states: 2 }]);
-  await expireRows(DB, late);
-  expect(await count()).toEqual([{ polls: 0, states: 0 }]);
-  expect(await days()).toHaveLength(1);
+
+  test("goes after 30 days, and the day's figures stay", async () => {
+    await pollsOf(0, 10, () => "Operational");
+    await saveDays(DB, late);
+    await expireRows(DB, after(KEEP_DAYS * DAY));
+    expect(await left()).toEqual([{ polls: 2, states: 2 }]);
+    await expireRows(DB, late);
+    expect(await left()).toEqual([{ polls: 0, states: 0 }]);
+    expect(await days()).toHaveLength(1);
+  });
+
+  test("keeps the states of a day that has no figures yet", async () => {
+    await pollsOf(0, 10, () => "Operational");
+    await expireRows(DB, late);
+    expect(await left()).toMatchObject([{ states: 2 }]);
+    await saveDays(DB, late);
+    expect(await days()).toEqual([{ day: "2026-12-27", normal: 20, known: 20 }]);
+  });
 });
 
 describe("snapshots", () => {
