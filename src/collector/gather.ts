@@ -1,6 +1,7 @@
 import type { Catalog } from "../domain/catalog.ts";
-import type { FeedFormat } from "../domain/feeds/readers.ts";
+import { FEED_READERS, type FeedFormat } from "../domain/feeds/readers.ts";
 import type { FeedReading } from "../domain/feeds/reading.ts";
+import { ShapeError } from "../domain/shape.ts";
 
 export interface Feed {
   url: string;
@@ -19,11 +20,50 @@ export interface GatherOptions {
   timeoutMs?: number;
 }
 
+/** A Worker can wait for six answers at a time, so a seventh request would spend its timeout in a queue. */
+const AT_ONCE = 6;
+const TIMEOUT_MS = 10_000;
+const HEADERS = {
+  "user-agent": "ai-frontier-status (+https://github.com/onwike/ai-frontier-status)",
+};
+
 /** Every feed the catalog reads, once. */
-export const feedsOf: (catalog: Catalog) => Feed[] = () => [];
+export function feedsOf({ pages }: Catalog): Feed[] {
+  const named = Object.values(pages).filter(({ namedBy }) => namedBy !== null);
+  return [...new Map(named.flatMap(({ feeds }) => feeds).map((feed) => [feed.url, feed])).values()];
+}
 
 /** Reads every feed and returns one entry for each, in the order given. */
-export const gatherAll: (
-  feeds: readonly Feed[],
-  options: GatherOptions,
-) => Promise<Gather[]> = () => Promise.resolve([]);
+export async function gatherAll(feeds: readonly Feed[], options: GatherOptions): Promise<Gather[]> {
+  const gathers: Gather[] = [];
+  const queue = feeds.entries();
+  const work = async () => {
+    for (const [index, feed] of queue) gathers[index] = await gather(feed, options);
+  };
+  await Promise.all(Array.from({ length: AT_ONCE }, work));
+  return gathers;
+}
+
+async function gather(
+  { url, format }: Feed,
+  { fetch, now, timeoutMs = TIMEOUT_MS }: GatherOptions,
+): Promise<Gather> {
+  const signal = AbortSignal.timeout(timeoutMs);
+  try {
+    const response = await fetch(url, { headers: HEADERS, cache: "no-store", signal });
+    if (!response.ok) {
+      await response.body?.cancel();
+      return { url, at: now(), outcome: "refused", detail: `HTTP ${String(response.status)}` };
+    }
+    const reading = FEED_READERS[format](await response.text());
+    return { url, at: now(), outcome: "read", reading };
+  } catch (error) {
+    if (error instanceof ShapeError) {
+      return { url, at: now(), outcome: "malformed", detail: error.message };
+    }
+    if (signal.aborted) {
+      return { url, at: now(), outcome: "timeout", detail: `${String(timeoutMs)} ms` };
+    }
+    return { url, at: now(), outcome: "unreachable", detail: "The connection failed." };
+  }
+}
