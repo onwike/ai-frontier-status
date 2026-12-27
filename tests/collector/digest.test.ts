@@ -40,10 +40,14 @@ test("jobs that stand still all night go into the next digest, once each", async
   expect(sent).toHaveLength(1);
   expect(sent[0]?.body).toMatchObject({
     to: ["owner@example.com"],
-    subject: "AI Frontier Status Alarm: 4 alarms, 2026-12-27",
-    text: [raised("poll", 2), raised("probes", 2), raised("summaries", 2), raised("bills", 5)].join(
-      "\n\n",
-    ),
+    subject: "AI Frontier Status Alarm: 5 alarms, 2026-12-27",
+    text: [
+      raised("poll", 2),
+      raised("probes", 2),
+      raised("summaries", 2),
+      raised("bills", 5),
+      raised("real-requests", 5),
+    ].join("\n\n"),
   });
 });
 

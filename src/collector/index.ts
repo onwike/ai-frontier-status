@@ -10,18 +10,20 @@ import {
   DAILY_CRON,
   POLL_CRON,
   PROBE_CRON,
+  REAL_REQUEST_CRON,
   SUMMARY_CRON,
   WATCHDOG_CRON,
 } from "./schedule.ts";
 import { probeAll } from "./probe.ts";
 import { publish } from "./publish.ts";
+import { sendRealRequests, type ModelSecrets } from "./real-requests.ts";
 import { expireRows } from "./retention.ts";
 import { expireSnapshots } from "./snapshots.ts";
 import { publishSpending } from "./spending-figures.ts";
 import { summarize, type Models } from "./summarize.ts";
 import { watch } from "./watchdog.ts";
 
-export interface Env extends BillSecrets {
+export interface Env extends BillSecrets, ModelSecrets {
   DB: D1Database;
   SNAPSHOTS: R2Bucket;
   /** Holds the entries that the public site reads. */
@@ -62,6 +64,10 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
     published(({ DB, AI }, _, { now }) => summarize(DB, AI, SEED_CATALOG, now())),
   ],
   [BILLS_CRON]: ["bills", published((env, _, options) => readBills(env.DB, env, options))],
+  [REAL_REQUEST_CRON]: [
+    "real-requests",
+    published((env, scheduledAt, options) => sendRealRequests(env.DB, env, scheduledAt, options)),
+  ],
   [DAILY_CRON]: [
     "clean-up",
     async ({ DB, SNAPSHOTS }, _, { now }) => {

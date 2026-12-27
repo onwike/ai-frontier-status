@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": false,
   "preview_urls": false,
-  // The poll runs every 5 minutes, the probes, the watchdog and the summaries 1, 2 and 3 minutes after it, the bills once an hour, and the clean-up once a day.
+  // The poll runs every 5 minutes, the probes, the watchdog and the summaries 1, 2 and 3 minutes after it, the bills and the real requests once an hour, and the clean-up once a day.
   "triggers": {
     "crons": [
       "*/5 * * * *",
@@ -13,6 +13,7 @@
       "2-59/5 * * * *",
       "3-59/5 * * * *",
       "4 * * * *",
+      "9 * * * *",
       "33 0 * * *",
     ],
   },

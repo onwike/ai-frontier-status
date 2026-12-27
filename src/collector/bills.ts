@@ -6,7 +6,7 @@ import {
   type Bill,
 } from "../domain/bills.ts";
 import { isCurrent } from "../domain/spending.ts";
-import { ask, AT_ONCE, inTurn, type GatherOptions, type KeyedRequest } from "./gather.ts";
+import { ask, AT_ONCE, bearer, inTurn, type GatherOptions, type KeyedRequest } from "./gather.ts";
 
 type Secret =
   | "OPENAI_ADMIN_KEY"
@@ -34,7 +34,6 @@ const DAY_MS = 86_400_000;
 /** The longest month, and the most days that each provider gives out at a time. */
 const DAYS = 31;
 
-const bearer = (key: string) => ({ authorization: `Bearer ${key}` });
 const withQuery = (address: string, values: Record<string, string>) =>
   `${address}?${new URLSearchParams(values).toString()}`;
 const dayOf = (time: Date) => time.toISOString().slice(0, 10);
