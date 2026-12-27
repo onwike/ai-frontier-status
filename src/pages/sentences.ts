@@ -22,6 +22,11 @@ export interface Headline {
   marked: string;
 }
 
+interface Component {
+  name: string;
+  state: State;
+}
+
 type Forms = readonly [one: string, many: string];
 
 const SAYS: Record<"Operational" | "Degraded" | "Down", Forms> = {
@@ -94,39 +99,34 @@ export function issueCount(states: readonly Rated[]): string {
 /** The state of a provider, a product or a platform, by the components that its status page lists. */
 export function providerStatus(
   { state, ageMinutes }: { state: State; ageMinutes: number | null },
-  components: readonly { name: string; state: State }[],
+  components: readonly Component[],
 ): string {
   if (state === "Not listed") return state;
-  const total = components.filter((item) => item.state !== "Not listed").length;
-  const named = (wanted: Rated) => components.filter((item) => item.state === wanted);
-  if (named("Unknown").length === total) {
+  const shown = components.filter((item) => item.state !== "Not listed");
+  if (shown.every((item) => item.state === "Unknown")) {
     return ageMinutes === null
       ? `No reading from the last ${String(STALE_AFTER_MINUTES)} minutes.`
       : `The latest reading is ${minutes(ageMinutes)} old.`;
   }
-  const normal = named("Operational");
+  const normal = shown.filter((item) => item.state === "Operational").length;
   return sentences([
-    componentsIn(named("Down"), total, IS_DOWN),
-    componentsIn(named("Degraded"), total, SAYS.Degraded),
-    componentsIn(named("Unknown"), total, NO_READING),
-    total === 1
-      ? componentsIn(normal, total, SAYS.Operational)
-      : counted(normal.length, total, SAYS.Operational),
+    componentsIn("Down", shown, IS_DOWN),
+    componentsIn("Degraded", shown, SAYS.Degraded),
+    componentsIn("Unknown", shown, NO_READING),
+    shown.length === 1
+      ? componentsIn("Operational", shown, SAYS.Operational)
+      : counted(normal, shown.length, SAYS.Operational),
   ]).join(" ");
 }
 
 /** What a summary has to say: a sentence for each state in trouble, and one for all the others. */
 export function factsOf({ kind, items, platforms }: Posture): string[] {
-  const named = (state: Rated) => items.filter((item) => item.state === state);
-  const normal = named("Operational").length;
+  const normal = items.filter((item) => item.state === "Operational").length;
   const others = normal === 1 ? `The other ${kind}` : `All other ${kind}s`;
   return sentences([
     ...(kind === "provider"
       ? troubleOf(items)
-      : [
-          componentsIn(named("Down"), items.length, IS_DOWN),
-          componentsIn(named("Degraded"), items.length, SAYS.Degraded),
-        ]),
+      : [componentsIn("Down", items, IS_DOWN), componentsIn("Degraded", items, SAYS.Degraded)]),
     ...troubleOf(platforms),
     normal === 0 || normal === items.length ? "" : `${others} ${plural(normal, SAYS.Operational)}`,
   ]);
@@ -171,11 +171,16 @@ const troubleOf = (items: readonly Named[]): string[] =>
     clause(namesOf(items.filter((item) => item.state === state)), SAYS[state]),
   );
 
-/** Components in one state by name, or counted where the names don't fit or two of them share one. */
-const componentsIn = (items: readonly { name: string }[], total: number, says: Forms): string =>
-  items.length > MOST_NAMES || namesOf(items).length < items.length
-    ? counted(items.length, total, says)
-    : clause(namesOf(items), says);
+/** Components in one state by name, or counted where the names don't fit or two in trouble share one. */
+function componentsIn(state: State, components: readonly Component[], says: Forms): string {
+  const those = components.filter((item) => item.state === state);
+  const troubled = components.filter((item) => item.state !== "Operational");
+  const isShared = ({ name }: Component) =>
+    troubled.filter((item) => item.name === name).length > 1;
+  return those.length > MOST_NAMES || those.some(isShared)
+    ? counted(those.length, components.length, says)
+    : clause(namesOf(those), says);
+}
 
 const counted = (count: number, total: number, says: Forms): string =>
   count === 0 ? "" : `${shareOf(count, total)} components ${plural(count, says)}`;
