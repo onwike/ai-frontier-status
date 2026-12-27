@@ -136,6 +136,25 @@ test("a bar without a reading says so and doesn't count as the lowest", () => {
   expect(empty.label).toMatch(/: no data\.$/);
 });
 
+test("neither name says throughout after an hour without a reading, even if a wide bar hides it", () => {
+  // Nobody could read a status page from 5 to 6 AM.
+  const hours = Object.fromEntries(
+    Object.entries(QUIET.hours).map(([reference, runs]) => [
+      reference,
+      runs.flatMap((run) => [
+        { ...run, hours: run.hours - 8 },
+        { ...run, hours: 7, from: at(6).toISOString() },
+      ]),
+    ]),
+  );
+  const { full, narrow } = historyChart({ ...QUIET, hours }, READER, "7d");
+  expect(full.bars.filter(({ share }) => share === null)).toHaveLength(1);
+  expect(narrow.bars.filter(({ share }) => share === null)).toEqual([]);
+  for (const { label } of [full, narrow]) {
+    expect(label).toMatch(/: lowest 100\.00% at Dec 10, 2026, .+, latest 100\.00%\.$/);
+  }
+});
+
 test("the latest value is that of the last bar with a reading", () => {
   const data = sample({ trouble: { "openai/chatgpt": ["Down", at(13)] } });
   const { bars, label } = historyChart(data, { ...READER, now: at(14, 20) }, "7d").full;
