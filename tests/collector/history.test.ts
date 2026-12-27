@@ -1,10 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { saveFigures } from "../../src/collector/figures.ts";
 import type { Gather } from "../../src/collector/gather.ts";
-import { expireRows } from "../../src/collector/retention.ts";
+import { expireRows, KEEP_DAYS } from "../../src/collector/retention.ts";
 import { expireSnapshots, saveSnapshot } from "../../src/collector/snapshots.ts";
 import { finishPoll, startPoll } from "../../src/collector/store.ts";
 import type { State } from "../../src/domain/state.ts";
+import { COPY } from "../../src/pages/copy.ts";
 import { DB, rows, SNAPSHOTS } from "./database.ts";
 
 const MINUTE = 60_000;
@@ -152,4 +153,9 @@ describe("snapshots", () => {
       "trouble/2026-12-27T00:05:00.000Z.json.gz",
     ]);
   });
+});
+
+test("the page about the data gives the time that a snapshot stays", () => {
+  const expiry = `Each full snapshot expires after ${String(KEEP_DAYS)} days`;
+  expect(COPY.data.retention.text[0]).toContain(expiry);
 });

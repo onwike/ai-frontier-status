@@ -36,7 +36,7 @@ export async function serveSite(folder: string, content: Content, port = 0) {
       get: (key: string) => Promise.resolve(key === "board" ? content.data : content.settings),
     },
     ASSETS: { fetch: asset },
-    OWNER: { name: "Jane Doe" },
+    OWNER: { name: "Jane Doe", about: "I’ve kept services running for ten years." },
     VERSION: { tag: "1a2b3c4", timestamp: "2026-12-17T18:14:00Z" },
   };
   const server = createServer((incoming, outgoing) => {

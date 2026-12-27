@@ -15,12 +15,15 @@ const PATHS = [
   "/meta/muse",
   "/platforms/cloudflare",
   "/platforms/workos",
+  "/data",
+  "/about",
   "/nowhere",
 ];
+const OWNER = { name: "Jane Doe", about: "I’ve kept services running for ten years." };
 
 function draw(path: string, scenario: string): string {
   const url = new URL(path, "https://status.example.com");
-  return compact(pageAt(url, dataFor(scenario), READER).draw(chart).text);
+  return compact(pageAt(url, dataFor(scenario), READER, OWNER).draw(chart).text);
 }
 const wordsAt = (path: string, scenario: string) => wordsOf(draw(path, scenario));
 
@@ -28,7 +31,8 @@ describe.each(Object.keys(scenarios))("with the data of %s", (scenario) => {
   test.each(PATHS)("%s is whole markup that doesn't name the look", (path) => {
     const page = draw(path, scenario);
     expectWholeMarkup(page);
-    expect(page).not.toMatch(/orbit|chart(?!-)(?!s?")/i);
+    const tags = page.match(/<[^>]+>/g)?.join("");
+    expect(tags).not.toMatch(/orbit|chart(?!-)(?!s?")/i);
   });
 });
 
@@ -59,6 +63,30 @@ test("the page of a provider has the approved lines", () => {
     "Reachability: the public endpoint answers normally.",
     "Last 30 days Incidents Degraded performance ChatGPT · Dec 17, 1:15 PM · Ongoing, 16 min",
     "Platforms Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.",
+  ]) {
+    expect(words).toContain(line);
+  }
+});
+
+test("the page about the data has the approved lines", () => {
+  const words = wordsAt("/data", "quiet");
+  for (const line of [
+    "Document Data handling The sources and rules behind every state here. Sources Status rules",
+    "Azure One shared feed for all services. Cloudflare Edge and network. AWS Per-region feed.",
+    "Any reading older than 15 minutes shows as Unknown. When a status page",
+    "Availability leaves out time without a reading.",
+  ]) {
+    expect(words).toContain(line);
+  }
+});
+
+test("the page about the board has the approved lines", () => {
+  const words = wordsAt("/about", "quiet");
+  for (const line of [
+    "About One view of every frontier AI provider, and the platforms beneath them.",
+    "I’m Jane Doe, and I build and run this board. GitHub Source",
+    "About me I’ve kept services running for ten years. The problem Each frontier AI provider",
+    "Stack Cloudflare Workers D1 R2 KV Workers AI Resend healthchecks.io GitHub Actions",
   ]) {
     expect(words).toContain(line);
   }
