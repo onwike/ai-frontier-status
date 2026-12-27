@@ -77,7 +77,10 @@ export function flaggedCascades(catalog: Catalog, incidents: readonly Incident[]
       .flatMap((part) => {
         const dependents = dependentsOf(catalog, part.reference);
         return incidents.filter(
-          (incident) => dependents.includes(incident.reference) && overlap(incident, part),
+          (incident) =>
+            dependents.includes(incident.reference) &&
+            overlap(incident, part) &&
+            overlap(incident, cause),
         );
       });
     const providers = catalog.providers
