@@ -60,6 +60,13 @@ describe.each(files)("$name", ({ text, workflow }) => {
   });
 });
 
+test("CI checks the addresses that the Wrangler files open", () => {
+  const steps = files
+    .flatMap(({ workflow }) => Object.values(workflow.jobs))
+    .flatMap(({ steps }) => steps);
+  expect(steps.map(({ run }) => run)).toContain("node tools/bin/deploy-check.ts");
+});
+
 test("every check the branch rulesets require comes from a workflow", () => {
   const names = files.flatMap(({ workflow }) =>
     Object.values(workflow.jobs).map(({ name }) => name),

@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-frontier-status-admin",
+  "main": "src/admin/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  "secrets": { "required": ["TEAM_DOMAIN", "POLICY_AUD"] },
+  // The log holds the Worker's own messages.
+  "observability": { "logs": { "enabled": true, "invocation_logs": false } },
+  "env": {
+    // Preview also runs without the secrets.
+    "preview": { "secrets": { "required": [] } },
+  },
+}
