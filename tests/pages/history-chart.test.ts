@@ -17,15 +17,18 @@ test.each([
   expect(new Set(full.bars.map(({ value }) => value))).toEqual(new Set(["100.00%"]));
   expect(full.bars.at(-1)?.time).toBe("Dec 17, 2026, 1:31 PM");
   expect(full.ticks).toEqual(ticks);
-  expect(ranges.filter(({ current }) => current).map((one) => one.range)).toEqual([range]);
-  expect(full.label).toMatch(/^Availability across all providers, last .+: 100\.00% throughout\.$/);
+  const [chosen, ...others] = ranges.filter(({ current }) => current);
+  expect([chosen?.range, others]).toEqual([range, []]);
+  expect(full.label).toBe(
+    `Availability across all providers, last ${String(chosen?.label)}: 100.00% throughout.`,
+  );
 });
 
 test.each([
   ["24h", 49, "last 24 hours in 30-minute steps"],
   ["7d", 43, "last 7 days in four-hour steps"],
   ["30d", 31, "last 30 days in one-day steps"],
-  ["1y", 53, "last year in one-week steps"],
+  ["1y", 53, "last 12 months in one-week steps"],
 ] as const)("on a narrow screen the last %s has %i bars and says so", (range, count, span) => {
   const { narrow } = historyChart(QUIET, READER, range);
   expect(narrow.bars).toHaveLength(count);
@@ -109,9 +112,14 @@ test("a bar without a reading says so and doesn't count as the lowest", () => {
   const { bars, label } = historyChart(short, READER, "1y").full;
   expect(bars.map(({ value }) => value).slice(-3)).toEqual(["No data", "100.00%", "100.00%"]);
   expect(bars[0]).toMatchObject({ share: null, state: null });
-  expect(label).toMatch(/last year: 100\.00% throughout\.$/);
-  const later = historyChart(QUIET, { ...READER, now: at(14, 20) }, "7d").full;
-  expect(later.bars.map(({ value }) => value).slice(-2)).toEqual(["100.00%", "No data"]);
+  expect(label).toMatch(/: lowest 100\.00% at Dec 16, 2026, 7:00 PM, latest 100\.00%\.$/);
   const empty = historyChart(noData(SEED_CATALOG, READER.now), READER, "1y").full;
-  expect(empty.label).toMatch(/last year: no data\.$/);
+  expect(empty.label).toMatch(/: no data\.$/);
+});
+
+test("the latest value is that of the last bar with a reading", () => {
+  const data = sample({ trouble: { "openai/chatgpt": ["Down", at(13)] } });
+  const { bars, label } = historyChart(data, { ...READER, now: at(14, 20) }, "7d").full;
+  expect(bars.map(({ value }) => value).slice(-3)).toEqual(["100.00%", "87.50%", "No data"]);
+  expect(label).toMatch(/: lowest 87\.50% at Dec 17, 2026, 2:00 PM, latest 87\.50%\.$/);
 });

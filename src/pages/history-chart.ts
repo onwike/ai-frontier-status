@@ -46,7 +46,6 @@ export interface Plot {
 
 interface Words {
   label: string;
-  last: string;
   tick: (at: Date, reader: Reader) => string;
   /** How many steps share a bar on a narrow screen, and what such a bar covers. */
   joined: number;
@@ -54,15 +53,15 @@ interface Words {
 }
 
 const WORDS: Record<Range, Words> = {
-  "24h": { label: "24 hours", last: "24 hours", tick: timeOf, joined: 2, steps: "30-minute" },
-  "7d": { label: "7 days", last: "7 days", tick: hourOf, joined: 4, steps: "four-hour" },
-  "30d": { label: "30 days", last: "30 days", tick: dateOf, joined: 2, steps: "one-day" },
-  "1y": { label: "12 months", last: "year", tick: monthOf, joined: 7, steps: "one-week" },
+  "24h": { label: "24 hours", tick: timeOf, joined: 2, steps: "30-minute" },
+  "7d": { label: "7 days", tick: hourOf, joined: 4, steps: "four-hour" },
+  "30d": { label: "30 days", tick: dateOf, joined: 2, steps: "one-day" },
+  "1y": { label: "12 months", tick: monthOf, joined: 7, steps: "one-week" },
 };
 
 /** The availability of all providers together. */
 export function historyChart(data: PageData, reader: Reader, range: Range): HistoryChart {
-  const { last, tick, joined, steps } = WORDS[range];
+  const { label, tick, joined, steps } = WORDS[range];
   const buckets = bucketsOf(data, reader, range);
   return {
     ranges: RANGES.map((name) => ({
@@ -70,8 +69,8 @@ export function historyChart(data: PageData, reader: Reader, range: Range): Hist
       label: WORDS[name].label,
       current: name === range,
     })),
-    full: plotOf(buckets, reader, tick, `last ${last}`),
-    narrow: plotOf(join(buckets, joined), reader, tick, `last ${last} in ${steps} steps`),
+    full: plotOf(buckets, reader, tick, `last ${label}`),
+    narrow: plotOf(join(buckets, joined), reader, tick, `last ${label} in ${steps} steps`),
   };
 }
 
@@ -113,7 +112,7 @@ function plotOf(
       const bucket = buckets[Math.min(buckets.length - 1, Math.round((step * buckets.length) / 4))];
       return bucket ? tick(bucket.to, reader) : "";
     }),
-    label: `Availability across all providers, ${span}: ${summary(lowest, bars.at(-1))}`,
+    label: `Availability across all providers, ${span}: ${summary(bars, lowest, known.at(-1))}`,
   };
 }
 
@@ -162,10 +161,11 @@ function axisFrom(floor: number): string[] {
 }
 
 function summary(
-  lowest: { share: number; time: string; value: string } | null,
+  bars: Plot["bars"],
+  lowest: { time: string; value: string } | null,
   latest: { value: string } | undefined,
 ): string {
+  if (bars.every(({ share }) => share === 1)) return "100.00% throughout.";
   if (lowest === null || latest === undefined) return "no data.";
-  if (lowest.share === 1) return "100.00% throughout.";
   return `lowest ${lowest.value} at ${lowest.time}, latest ${latest.value}.`;
 }
