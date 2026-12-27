@@ -280,6 +280,9 @@ a.name:hover {
   font-size: 13px;
   color: var(--text2);
 }
+.product-lists {
+  display: contents;
+}
 .product-needs {
   grid-column: 3;
 }
@@ -294,7 +297,7 @@ a.name:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: 4px 8px;
   min-height: 32px;
   padding: 4px 0;
 }
@@ -403,7 +406,7 @@ a.name:hover {
 }
 .figures-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  grid-template-columns: repeat(4, minmax(min-content, 1fr));
   gap: 12px 16px;
   margin: 0;
 }
@@ -582,8 +585,7 @@ section > .rest summary {
   border-bottom: 0;
 }
 .needs li p:first-child {
-  flex: 1 1 0;
-  min-width: min-content;
+  flex: 1 1 120px;
 }
 .needs li::before {
   content: "";
@@ -706,7 +708,7 @@ section > .rest summary {
   }
   .siblings ul {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
   }
   .detail-head {
@@ -726,8 +728,17 @@ section > .rest summary {
 @media (max-width: 959px) {
   .detail-head,
   .halves,
-  .pair {
+  .pair,
+  .product {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .product-lists {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 16px 40px;
+  }
+  .product-needs {
+    grid-column: auto;
   }
   .half + .half {
     border-top: 1px solid var(--line);
@@ -765,11 +776,7 @@ section > .rest summary {
     margin: 0 -16px;
   }
   .product {
-    grid-template-columns: minmax(0, 1fr);
     padding: 18px 16px;
-  }
-  .product-needs {
-    grid-column: 1;
   }
   .half {
     padding: 16px;
@@ -799,7 +806,7 @@ section > .rest summary {
     padding: 16px;
   }
   .siblings ul {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .siblings a {
     gap: 8px;
@@ -817,6 +824,9 @@ section > .rest summary {
   }
   section > .rest summary {
     padding: 0 16px;
+  }
+  .figures-row {
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
   }
   .needs {
     grid-template-columns: 44px 36px minmax(0, 1fr);

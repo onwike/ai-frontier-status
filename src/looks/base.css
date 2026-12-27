@@ -72,6 +72,14 @@ main {
 :is(.strip, .meter) rect[class] {
   fill: var(--state);
 }
+/* A state stands beside its name, or below a name that leaves it no room */
+.lines li {
+  flex-wrap: wrap;
+}
+.lines li > span:first-child {
+  flex: 1 1 0;
+  min-width: min-content;
+}
 /* An incident opens into what its status page wrote */
 .incident :is(.incident-title, .meta) {
   display: block;

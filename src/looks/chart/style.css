@@ -649,10 +649,11 @@ h2 {
 }
 .recorder-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
   min-height: 72px;
-  padding: 0 16px 0 20px;
+  padding: 8px 16px 8px 20px;
 }
 .recorder-title {
   margin-right: auto;
@@ -1434,7 +1435,6 @@ h2 {
     font-size: 28px;
   }
   .recorder-head {
-    flex-wrap: wrap;
     min-height: 0;
     padding: 14px 16px;
   }

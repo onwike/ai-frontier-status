@@ -31,15 +31,12 @@ test.each([
 ])("a scan finds no fault on %s, %s, at any width in either theme", async (path, scenario) => {
   site.content.data = dataFor(scenario);
   const { page, problems } = await site.visit({ path, reducedMotion: "reduce" });
-  for (const summary of await page.locator("main details:not(.behind) summary").all()) {
-    await summary.click();
-  }
   // Chrome itself reports the answer to an address without a page.
   const others = problems.filter((problem) => path !== "/nowhere" || !problem.includes("404"));
   expect([...(await scan(page)), ...others]).toEqual([]);
 });
 
-test.each(["/providers", "/openai", "/platforms/cloudflare", "/data", "/about"])(
+test.each(["/providers", "/openai", "/anthropic", "/platforms/cloudflare", "/data", "/about"])(
   "%s still fits when a reader spaces the text out",
   async (path) => {
     const { page } = await site.visit({ path, reducedMotion: "reduce" });

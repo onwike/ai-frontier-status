@@ -272,14 +272,15 @@ a.name:hover {
   background: var(--panel);
 }
 .product {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
-  align-content: start;
-  gap: 14px 24px;
   padding: 22px;
 }
-.product > :first-child {
-  grid-column: 1 / -1;
+.product-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 14px 24px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 .product-name {
   display: flex;

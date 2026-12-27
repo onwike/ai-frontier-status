@@ -86,18 +86,29 @@ const productList = (products: Detail["products"]): Html =>
               <p class="meta">${product.kind}</p>
               ${product.probe !== "" && html`<p class="mono product-probe">${product.probe}</p>`}
             </div>
-            ${
-              product.components.shown.length > 0 &&
-              html`<div>
-                <h4 class="index">${LINES.components}</h4>
-                ${componentLines(product.components)}
-              </div>`
-            }
-            ${needs(product)}
+            ${productLists(product)}
           </li>`,
       )}
     </ul>
   </section>`;
+
+/** The components of a product, and what it depends on. */
+function productLists(product: ProductEntry): Html | null {
+  const { components } = product;
+  const isListed = components.shown.length > 0;
+  const dependsOn = needs(product);
+  if (!isListed && dependsOn === null) return null;
+  return html`<div class="product-lists">
+    ${
+      isListed &&
+      html`<div>
+        <h4 class="index">${LINES.components}</h4>
+        ${componentLines(components)}
+      </div>`
+    }
+    ${dependsOn}
+  </div>`;
+}
 
 function needs({ dependsOn, ownInfrastructure }: ProductEntry): Html | null {
   if (dependsOn.length === 0 && !ownInfrastructure) return null;

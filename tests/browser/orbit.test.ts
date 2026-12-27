@@ -80,3 +80,14 @@ test("the dots on the map rest while nobody can see them, and when the reader pa
   await page.getByRole("button", { name: "Pause motion" }).click();
   expect(await rest()).toBe(true);
 });
+
+test("what a product depends on ends at the edge of its card, alone or beside the components", async () => {
+  const { page } = await site.visit({ path: "/google" });
+  const [alone, beside] = await page.locator(".product").evaluateAll((cards) =>
+    cards.map((card) => {
+      const list = card.querySelector(".product-needs")?.getBoundingClientRect();
+      return card.getBoundingClientRect().right - (list?.right ?? 0);
+    }),
+  );
+  expect(alone).toBe(beside);
+});
