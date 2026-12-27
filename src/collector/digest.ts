@@ -1,5 +1,6 @@
 import type { GatherOptions } from "./gather.ts";
 import { slot } from "./sends.ts";
+import { currentSettings } from "./settings.ts";
 import type { Alarm } from "./watchdog.ts";
 
 const TIME_ZONE = "America/New_York";
@@ -22,6 +23,7 @@ type Row = Alarm & { raised_at: string; cleared_at: string | null };
 export async function sendDigest(db: D1Database, mail: Mail, now: Date): Promise<void> {
   const { day, hour } = newYork(now);
   if (hour < DIGEST_HOUR || now.toISOString().slice(0, 10) !== day) return;
+  if (!(await currentSettings(db))["alarm-emails"]) return;
   await closeDigest(db, day, now);
   const digest = await db
     .prepare(

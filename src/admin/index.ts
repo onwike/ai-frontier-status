@@ -43,7 +43,7 @@ async function asset({ href }: URL, { ASSETS }: Env): Promise<Response> {
   return new Response(file.body, { headers: { ...HEADERS, "Content-Type": type } });
 }
 
-/** Carries out a form and leads back to its section, which has the same name as its address. */
+/** Carries out a form and leads back to its part of the page, which has the same name as its address. */
 async function change(request: Request, url: URL, hand: Hand, env: Env): Promise<Response> {
   if (!isFromConsole(request, url)) return answer(403);
   const make = CHANGES[url.pathname];

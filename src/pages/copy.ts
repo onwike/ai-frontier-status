@@ -205,5 +205,23 @@ export const COPY = {
       lastChange: (when: string, old: string, look: string) =>
         `Last changed ${when}, from ${old} to ${look}.`,
     },
+    spending: {
+      heading: "Spending",
+      switches: "Spending switches",
+    },
+    switches: {
+      summaries: {
+        name: "AI summaries",
+        text: "Workers AI writes the status summary for the board and for each provider.",
+      },
+      "real-requests": {
+        name: "Real-request probes",
+        text: "Sends one minimal real request to each provider. Off until the Cost Center kill-switches pass and the owner turns it on.",
+      },
+      "alarm-emails": {
+        name: "Alarm emails",
+        text: "Emails the site owner one daily digest when a source goes missing, the data goes stale or the poller misses a run.",
+      },
+    },
   },
 } as const;

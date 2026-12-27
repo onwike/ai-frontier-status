@@ -50,7 +50,12 @@ export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => (
   description: WORDS.name,
   zone: reader.zone,
   look: lookOf(data, reader),
-  switches: [],
+  switches: (["summaries", "real-requests", "alarm-emails"] as const).map((id) => ({
+    id,
+    ...WORDS.switches[id],
+    on: data.settings[id],
+    locked: id === "real-requests",
+  })),
 });
 
 function lookOf(

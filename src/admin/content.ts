@@ -1,5 +1,6 @@
+import { currentSettings } from "../collector/settings.ts";
 import type { ConsoleData } from "../pages/console.ts";
-import { currentSettings, lastChange } from "./settings.ts";
+import { lastChange } from "./settings.ts";
 
 /** What the console shows. */
 export async function readConsole(db: D1Database): Promise<ConsoleData> {

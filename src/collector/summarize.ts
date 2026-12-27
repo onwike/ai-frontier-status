@@ -10,7 +10,7 @@ import {
 import { costOfNeurons } from "../domain/prices.ts";
 import { objection } from "../domain/summary-check.ts";
 import { capitalized, listed, namesOf, plural } from "../pages/sentences.ts";
-import { settingsIn } from "./settings.ts";
+import { currentSettings } from "./settings.ts";
 import { setAside, settle } from "./spending.ts";
 import { lastReadings } from "./store.ts";
 
@@ -57,12 +57,8 @@ export async function summarize(
   catalog: Catalog,
   now: Date,
 ): Promise<void> {
-  const { summaries: on = true } = await settingsIn(db);
-  const activity = {
-    on: on === true,
-    capped: true,
-    highestCost: costOfNeurons(NEURONS_SET_ASIDE),
-  };
+  const { summaries: on } = await currentSettings(db);
+  const activity = { on, capped: true, highestCost: costOfNeurons(NEURONS_SET_ASIDE) };
   const last = await lastSummaries(db);
   for (const [subject, posture] of postures(catalog, await lastReadings(db), now)) {
     if (posture.items.some(({ state }) => state === "Unknown")) continue;
