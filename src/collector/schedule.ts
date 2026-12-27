@@ -1,4 +1,5 @@
 export const POLL_CRON = "*/5 * * * *";
 export const WATCHDOG_CRON = "2-59/5 * * * *";
 export const PROBE_CRON = "1-59/5 * * * *";
+export const SUMMARY_CRON = "3-59/5 * * * *";
 export const DAILY_CRON = "33 0 * * *";
