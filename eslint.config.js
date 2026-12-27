@@ -28,9 +28,12 @@ export default defineConfig(
     },
   },
   {
-    // Only the collector's probes and the board, which shows them beside the official states, may import these.
+    // Only the probes themselves, their schedule and the board, which shows them beside the official
+    // states, may import these.
     files: ["src/**/*.ts"],
-    ignores: ["src/domain/board.ts", "src/collector/probe.ts"],
-    rules: { "no-restricted-imports": ["error", { patterns: ["**/probes.ts"] }] },
+    ignores: ["src/domain/board.ts", "src/collector/probe.ts", "src/collector/index.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: ["**/probes.ts", "**/probe.ts"] }],
+    },
   },
 );
