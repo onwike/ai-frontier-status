@@ -337,7 +337,7 @@ h2 {
 :is(.strip, .meter) rect[class] {
   fill: var(--state);
 }
-.roll {
+.long {
   padding: 0 30px;
   background-image:
     radial-gradient(circle at 15px 16px, var(--field) 4.6px, transparent 5.2px),
@@ -348,7 +348,7 @@ h2 {
     100% 0;
   background-repeat: repeat-y;
 }
-.roll-in {
+.long-in {
   border: dashed var(--line2);
   border-width: 0 1px;
 }
@@ -451,7 +451,7 @@ h2 {
 :root.lost .live::before {
   background: none;
 }
-.field-key {
+.bar-key {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -467,20 +467,20 @@ h2 {
   font-size: 14px;
   font-weight: 600;
 }
-.field-key:hover {
+.bar-key:hover {
   background: var(--field2);
 }
-.field-key[aria-pressed="true"] {
+.bar-key[aria-pressed="true"] {
   background: var(--on-field);
   color: var(--field);
 }
-.field-keys {
+.bar-keys {
   flex: none;
   display: inline-flex;
   border: 1px solid var(--field-line);
   border-radius: 6px;
 }
-.field-keys .field-key {
+.bar-keys .bar-key {
   min-height: 36px;
   border: 0;
   border-radius: 5px;
@@ -1389,7 +1389,7 @@ h2 {
     flex-wrap: wrap;
     margin-left: 0;
   }
-  .menu .field-key {
+  .menu .bar-key {
     min-width: 44px;
     min-height: 44px;
   }
@@ -1497,11 +1497,11 @@ h2 {
   .lead {
     font-size: 16px;
   }
-  .roll {
+  .long {
     padding: 0;
     background-image: none;
   }
-  .roll-in {
+  .long-in {
     border: 0;
   }
   .hero {

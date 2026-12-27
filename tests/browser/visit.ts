@@ -49,7 +49,11 @@ export async function openSite(content: Content): Promise<Site> {
       return { page, problems };
     },
     async leave() {
-      await Promise.all(browser.contexts().map((context) => context.close()));
+      const contexts = browser.contexts();
+      // A page may still wait for an answer that its test changes on the way.
+      const pages = contexts.flatMap((context) => context.pages());
+      await Promise.all(pages.map((page) => page.unrouteAll({ behavior: "ignoreErrors" })));
+      await Promise.all(contexts.map((context) => context.close()));
     },
     async close() {
       await browser.close();

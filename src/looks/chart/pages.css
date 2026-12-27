@@ -37,7 +37,7 @@ a.name:hover {
 }
 
 /* All providers */
-.roll:has(.provider) {
+.long:has(.provider) {
   margin-bottom: 56px;
 }
 .provider {

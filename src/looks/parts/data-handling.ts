@@ -16,7 +16,7 @@ export const dataHandling = (sections: readonly DataSection[]): Html =>
           ${sections.map(({ id, heading }) => html`<li><a href="#${id}">${heading}</a></li>`)}
         </ul>
       </nav>
-      <div class="sheet roll"><div class="roll-in">${sections.map(passage)}</div></div>
+      <div class="sheet long"><div class="long-in">${sections.map(passage)}</div></div>
     </div>`;
 
 const passage = ({ id, heading, text = [], terms = [], rules = [] }: DataSection): Html =>

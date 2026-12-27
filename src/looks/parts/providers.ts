@@ -11,8 +11,8 @@ export const providers = ({ intro, providers: all }: ProvidersPage): Html =>
       <h1 id="providers">${LINES.name}</h1>
       <p class="lead">${intro}</p>
     </section>
-    <section class="sheet roll" aria-label="${LINES.list}">
-      <ul class="roll-in">
+    <section class="sheet long" aria-label="${LINES.list}">
+      <ul class="long-in">
         ${all.map(
           ({ id, code, name, state, count, products }) =>
             html`<li class="provider ${stateClass(state)}">
