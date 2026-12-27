@@ -2,15 +2,17 @@ import { SEED_CATALOG } from "../seed-catalog.ts";
 import { saveDays } from "./days.ts";
 import { sendDigests } from "./digest.ts";
 import { poll } from "./poll.ts";
-import { DAILY_CRON, POLL_CRON, PROBE_CRON, WATCHDOG_CRON } from "./schedule.ts";
+import { DAILY_CRON, POLL_CRON, PROBE_CRON, SUMMARY_CRON, WATCHDOG_CRON } from "./schedule.ts";
 import { probeAll } from "./probe.ts";
 import { expireRows } from "./retention.ts";
 import { expireSnapshots } from "./snapshots.ts";
+import { summarize, type Models } from "./summarize.ts";
 import { watch } from "./watchdog.ts";
 
 export interface Env {
   DB: D1Database;
   SNAPSHOTS: R2Bucket;
+  AI: Models;
   RESEND_API_KEY: string;
   ALARM_RECIPIENT: string;
   /** The address of an outside check that raises its own alarm when the pings stop. */
@@ -30,6 +32,10 @@ export default {
     }
     if (cron === PROBE_CRON) {
       await probeAll(env.DB, SEED_CATALOG, new Date(scheduledTime), { fetch: send, now });
+      return;
+    }
+    if (cron === SUMMARY_CRON) {
+      await summarize(env.DB, env.AI, SEED_CATALOG, now());
       return;
     }
     if (cron === DAILY_CRON) {
