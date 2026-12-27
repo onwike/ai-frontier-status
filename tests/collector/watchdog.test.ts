@@ -1,41 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { feedsOf, type Gather } from "../../src/collector/gather.ts";
 import { finishPoll, saveGathers, startPoll } from "../../src/collector/store.ts";
-import { findAlarms, watch } from "../../src/collector/watchdog.ts";
+import { finishJob, type Job } from "../../src/collector/jobs.ts";
+import { sourceAlarms, watch } from "../../src/collector/watchdog.ts";
 import { FEED_READERS } from "../../src/domain/feeds/readers.ts";
 import type { Poll } from "../../src/domain/official.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
+import { savedAnswer } from "./answers.ts";
 import { DB, rows } from "./database.ts";
 
-const saved = import.meta.glob<string>("../fixtures/feeds/**/*.{json,xml}", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-const capture = (path: string): string => {
-  const body = saved[`../fixtures/feeds/${path}`];
-  if (body === undefined) throw new Error(`No response is saved at ${path}.`);
-  return body;
-};
-
-/** A saved answer for each feed, by a part of its address. */
-const ANSWERS: readonly (readonly [part: string, path: string])[] = [
-  ["status.openai.com/api/v2", "statuspage/openai-components.json"],
-  ["status.openai.com/api/v1", "incident-io/openai-all-clear.json"],
-  ["status.claude.com", "statuspage/claude-open-incident.json"],
-  ["status.cloud.google.com", "google-cloud/open-incident.json"],
-  ["status.x.ai", "spacexsi/all-clear.xml"],
-  ["status.deepseek.com", "flashduty/deepseek-all-clear.json"],
-  ["status.cohere.com", "statuspage/cohere-components.json"],
-  ["status.perplexity.com/api/v2", "statuspage/perplexity-components.json"],
-  ["status.perplexity.com/api/v1", "incident-io/perplexity-all-clear.json"],
-  ["api.meta.ai", "meta/all-clear.json"],
-  ["azure.status.microsoft", "azure/all-clear.xml"],
-  ["status.aws.amazon.com", "aws/oregon-all-clear.xml"],
-  ["ocistatus.oraclecloud.com", "oracle/all-clear.json"],
-  ["cloudflarestatus.com", "statuspage/cloudflare-minor-headline.json"],
-  ["status.workos.com", "statuspage/workos-all-clear.json"],
-];
 const FEEDS = feedsOf(SEED_CATALOG);
 const URLS = FEEDS.map(({ url }) => url);
 const [FIRST = ""] = URLS;
@@ -44,36 +17,52 @@ const at = (minute: number) => new Date(Date.UTC(2026, 11, 27, 7, minute));
 const pollsAt = (readAt: Date): Map<string, Poll> =>
   new Map(
     FEEDS.map(({ url, format }) => {
-      const answer = ANSWERS.find(([part]) => url.includes(part));
-      if (answer === undefined) throw new Error(`No saved answer for ${url}.`);
-      return [url, { readAt, reading: FEED_READERS[format](capture(answer[1])) }];
+      const answer = savedAnswer(url);
+      if (answer === null) throw new Error(`No saved answer for ${url}.`);
+      return [url, { readAt, reading: FEED_READERS[format](answer) }];
     }),
   );
-const lastPoll = (minute: number, urls = URLS) => ({
-  scheduledAt: at(minute),
-  gathered: new Set(urls),
-});
+/** Every feed, asked by each poll of the last hour. */
+const askedUntil = (last: Date) =>
+  new Map(URLS.map((url) => [url, { first: new Date(last.getTime() - 55 * 60_000), last }]));
 
 describe("what counts as an alarm", () => {
+  const alarms = (minute: number, polls = pollsAt(at(0)), asked = askedUntil(at(0))) =>
+    sourceAlarms(SEED_CATALOG, at(0), asked, polls, at(minute));
+
   test("a healthy board raises none", () => {
-    expect(findAlarms(SEED_CATALOG, lastPoll(0), pollsAt(at(0)), at(2))).toEqual([]);
+    expect(alarms(2)).toEqual([]);
   });
 
   test("a source that the last poll has no entry for is missing", () => {
-    const alarms = findAlarms(SEED_CATALOG, lastPoll(0, URLS.slice(1)), pollsAt(at(0)), at(2));
-    expect(alarms).toEqual([{ kind: "missing source", subject: FIRST }]);
+    const asked = askedUntil(at(0));
+    asked.set(FIRST, { first: at(-55), last: at(-5) });
+    expect(alarms(2, pollsAt(at(0)), asked)).toEqual([{ kind: "missing source", subject: FIRST }]);
   });
 
   test("a source without a good reading for more than 15 minutes is stale", () => {
-    const polls = pollsAt(at(20));
+    const polls = pollsAt(at(0));
     const reading = polls.get(FIRST)?.reading;
     if (reading === undefined) throw new Error("The first feed has no reading.");
-    polls.set(FIRST, { readAt: at(5), reading });
-    expect(findAlarms(SEED_CATALOG, lastPoll(20), polls, at(20))).toEqual([]);
-    expect(findAlarms(SEED_CATALOG, lastPoll(20), polls, at(21))).toContainEqual({
-      kind: "stale source",
-      subject: FIRST,
-    });
+    polls.set(FIRST, { readAt: at(-13), reading });
+    expect(alarms(2, polls)).toEqual([]);
+    expect(alarms(3, polls)).toContainEqual({ kind: "stale source", subject: FIRST });
+  });
+
+  test("a source that never gave a good reading is stale 15 minutes after it was first asked", () => {
+    const polls = pollsAt(at(0));
+    polls.delete(FIRST);
+    const asked = askedUntil(at(0)).set(FIRST, { first: at(-10), last: at(0) });
+    expect(alarms(5, polls, asked)).toEqual([]);
+    expect(alarms(6, polls, asked)).toContainEqual({ kind: "stale source", subject: FIRST });
+  });
+
+  test("a source that no poll has asked yet raises nothing", () => {
+    const polls = pollsAt(at(0));
+    polls.delete(FIRST);
+    const asked = askedUntil(at(0));
+    asked.delete(FIRST);
+    expect(alarms(2, polls, asked)).toEqual([]);
   });
 
   test("a component that leaves its page is missing", () => {
@@ -88,21 +77,15 @@ describe("what counts as an alarm", () => {
       throw new Error("WorkOS isn't in the catalog.");
     const states = new Map([...workos.reading.states].filter(([id]) => id !== component.id));
     polls.set(url, { ...workos, reading: { ...workos.reading, states } });
-    expect(findAlarms(SEED_CATALOG, lastPoll(0), polls, at(2))).toEqual([
+    expect(alarms(2, polls)).toEqual([
       { kind: "missing component", subject: `${component.name} (${component.id}) on workos` },
-    ]);
-  });
-
-  test.each([null, lastPoll(0)])("a frozen poll is the only alarm: %j", (last) => {
-    expect(findAlarms(SEED_CATALOG, last, new Map(), at(16))).toEqual([
-      { kind: "frozen poll", subject: "collector" },
     ]);
   });
 });
 
 describe("the alarm record", () => {
-  /** Finishes a poll in which every feed answered, except the ones given. */
-  const finish = async (minute: number, silent: readonly string[] = []) => {
+  /** Finishes a poll in which every feed answered, except the ones given, and the other jobs with it. */
+  const finish = async (minute: number, silent: readonly string[] = [], late: Job[] = []) => {
     await startPoll(DB, at(minute), at(minute));
     const gathers = [...pollsAt(at(minute))].map(([url, { reading }]): Gather =>
       silent.includes(url)
@@ -111,36 +94,59 @@ describe("the alarm record", () => {
     );
     await saveGathers(DB, at(minute), gathers);
     await finishPoll(DB, at(minute), new Map(), at(minute));
+    for (const job of ["poll", "probes", "summaries"] as const) {
+      if (!late.includes(job)) await finishJob(DB, job, at(minute));
+    }
   };
-  const alarms = () => rows("SELECT kind, raised_at, cleared_at FROM alarms ORDER BY raised_at");
-
-  test("a poll that stays frozen raises one alarm, which clears when the poll is back", async () => {
-    await finish(0);
-    expect(await watch(DB, SEED_CATALOG, at(2))).toBe(true);
-    for (const minute of [17, 22, 27])
-      expect(await watch(DB, SEED_CATALOG, at(minute))).toBe(false);
-    await finish(30);
-    expect(await watch(DB, SEED_CATALOG, at(32))).toBe(true);
-    expect(await alarms()).toEqual([
-      { kind: "frozen poll", raised_at: at(17).toISOString(), cleared_at: at(32).toISOString() },
-    ]);
+  const alarms = () =>
+    rows("SELECT kind, subject, raised_at, cleared_at FROM alarms ORDER BY raised_at, subject");
+  const alarm = (kind: string, subject: string, raised: number, cleared: number | null = null) => ({
+    kind,
+    subject,
+    raised_at: at(raised).toISOString(),
+    cleared_at: cleared === null ? null : at(cleared).toISOString(),
   });
 
-  test("a single failed read raises nothing", async () => {
+  test("the first look, before any poll, raises nothing", async () => {
+    expect(await watch(DB, SEED_CATALOG, at(2))).toBe(true);
+    expect(await alarms()).toEqual([]);
+  });
+
+  test("a job that stays overdue raises one alarm, which clears once the job is back", async () => {
     await finish(0);
+    expect(await watch(DB, SEED_CATALOG, at(2))).toBe(true);
+    for (const minute of [5, 10, 15, 20]) {
+      await finish(minute, [], ["probes"]);
+      expect(await watch(DB, SEED_CATALOG, at(minute + 2))).toBe(minute < 15);
+    }
+    await finish(25);
+    expect(await watch(DB, SEED_CATALOG, at(27))).toBe(true);
+    expect(await alarms()).toEqual([alarm("overdue job", "probes", 17, 27)]);
+  });
+
+  test("a single failed read raises nothing, not even the first one of a new source", async () => {
+    await finish(0);
+    // As if the source had joined the catalog after that poll.
+    const forget = ["gathers", "readings"].map((table) =>
+      DB.prepare(`DELETE FROM ${table} WHERE url = ?`).bind(FIRST),
+    );
+    await DB.batch(forget);
+    await watch(DB, SEED_CATALOG, at(2));
     await finish(5, [FIRST]);
     await watch(DB, SEED_CATALOG, at(7));
     expect(await alarms()).toEqual([]);
   });
 
-  test("a stale source keeps its alarm while the poll is frozen", async () => {
+  test("a stale source keeps its alarm while the poll is overdue", async () => {
     await finish(0);
     for (const minute of [5, 10, 15, 20]) await finish(minute, [FIRST]);
     await watch(DB, SEED_CATALOG, at(22));
     await watch(DB, SEED_CATALOG, at(40));
     expect(await alarms()).toEqual([
-      { kind: "stale source", raised_at: at(22).toISOString(), cleared_at: null },
-      { kind: "frozen poll", raised_at: at(40).toISOString(), cleared_at: null },
+      alarm("stale source", FIRST, 22),
+      alarm("overdue job", "poll", 40),
+      alarm("overdue job", "probes", 40),
+      alarm("overdue job", "summaries", 40),
     ]);
   });
 });

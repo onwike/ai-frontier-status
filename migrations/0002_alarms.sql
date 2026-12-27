@@ -1,3 +1,10 @@
+-- When each scheduled job last finished a run, and since when the watchdog has been waiting for one.
+CREATE TABLE jobs (
+  name TEXT PRIMARY KEY,
+  watched_from TEXT NOT NULL,
+  finished_at TEXT
+) STRICT;
+
 CREATE TABLE digests (
   day TEXT PRIMARY KEY,
   closed_at TEXT NOT NULL,
@@ -5,9 +12,9 @@ CREATE TABLE digests (
   sent_at TEXT
 ) STRICT;
 
--- An alarm goes out with one digest, the first that closes after it was raised.
+-- An alarm goes out with one digest. A digest that wasn't sent hands its alarms to the next one.
 CREATE TABLE alarms (
-  kind TEXT NOT NULL CHECK (kind IN ('frozen poll', 'missing source', 'stale source', 'missing component')),
+  kind TEXT NOT NULL CHECK (kind IN ('overdue job', 'missing source', 'stale source', 'missing component')),
   subject TEXT NOT NULL,
   raised_at TEXT NOT NULL,
   cleared_at TEXT,

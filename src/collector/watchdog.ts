@@ -2,40 +2,42 @@ import type { Catalog } from "../domain/catalog.ts";
 import { isFresh } from "../domain/freshness.ts";
 import type { Polls } from "../domain/official.ts";
 import { feedsOf } from "./gather.ts";
+import { overdueJobs } from "./jobs.ts";
 import { lastReadings } from "./store.ts";
 
 export interface Alarm {
-  kind: "frozen poll" | "missing source" | "stale source" | "missing component";
-  /** The feed's address, the component's name with its page, or "collector". */
+  kind: "overdue job" | "missing source" | "stale source" | "missing component";
+  /** The job's name, the feed's address, or the component's name with its page. */
   subject: string;
 }
 
-interface LastPoll {
-  scheduledAt: Date;
-  /** The feeds it has an entry for. */
-  gathered: ReadonlySet<string>;
+/** The polls of the last hour as far as they asked a feed. */
+export interface Asked {
+  first: Date;
+  last: Date;
 }
 
-/** What is wrong with the board itself. A frozen poll explains everything else, so it stands alone. */
-export function findAlarms(
+const ASKED_WITHIN_MS = 3_600_000;
+
+/** What is wrong with the sources, given the last finished poll and when each feed was asked. */
+export function sourceAlarms(
   catalog: Catalog,
-  last: LastPoll | null,
+  lastPoll: Date,
+  asked: ReadonlyMap<string, Asked>,
   polls: Polls,
   now: Date,
 ): Alarm[] {
-  if (last === null || !isFresh(last.scheduledAt, now)) {
-    return [{ kind: "frozen poll", subject: "collector" }];
-  }
-  const feeds = feedsOf(catalog).map(({ url }) => url);
-  const stale = feeds.filter((url) => {
-    const poll = polls.get(url);
-    return poll === undefined || !isFresh(poll.readAt, now);
+  const feeds = feedsOf(catalog).flatMap(({ url }) => {
+    const times = asked.get(url);
+    return times ? [{ url, ...times }] : [];
   });
   return [
     ...feeds
-      .filter((url) => !last.gathered.has(url))
-      .map((subject): Alarm => ({ kind: "missing source", subject })),
-    ...stale.map((subject): Alarm => ({ kind: "stale source", subject })),
+      .filter(({ last }) => last < lastPoll)
+      .map(({ url }): Alarm => ({ kind: "missing source", subject: url })),
+    ...feeds
+      .filter(({ url, first }) => !isFresh(polls.get(url)?.readAt ?? first, now))
+      .map(({ url }): Alarm => ({ kind: "stale source", subject: url })),
     ...missingComponents(catalog, polls, now),
   ];
 }
@@ -63,16 +65,26 @@ function missingComponents(
   return [...new Set(missing)].map((subject) => ({ kind: "missing component", subject }));
 }
 
-/** Raises what is new, clears what is over, and says whether the poll is running. */
+/** Raises what is new, clears what is over, and says whether every job runs on time. */
 export async function watch(db: D1Database, catalog: Catalog, now: Date): Promise<boolean> {
-  const found = findAlarms(catalog, await lastPoll(db), await lastReadings(db), now);
-  const frozen = found.some(({ kind }) => kind === "frozen poll");
+  const overdue = await overdueJobs(db, now);
+  const lastPoll = await lastFinishedPoll(db);
+  const polling = lastPoll !== null && isFresh(lastPoll, now);
+  const found = [
+    ...overdue.map((subject): Alarm => ({ kind: "overdue job", subject })),
+    ...(polling
+      ? sourceAlarms(catalog, lastPoll, await askedFeeds(db, now), await lastReadings(db), now)
+      : []),
+  ];
   const at = now.toISOString();
   const { results: open } = await db
     .prepare("SELECT kind, subject FROM alarms WHERE cleared_at IS NULL")
     .all<Alarm>();
-  // Nothing is known about the sources while the poll is frozen, so their alarms stay as they are.
-  const over = frozen ? [] : open.filter((alarm) => !found.some((f) => same(f, alarm)));
+  // Without a recent poll, nothing new is known about the sources, and their alarms stay as they are.
+  const over = open.filter(
+    (alarm) =>
+      (polling || alarm.kind === "overdue job") && !found.some((other) => same(other, alarm)),
+  );
   const raise = db.prepare(
     "INSERT INTO alarms (kind, subject, raised_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
   );
@@ -84,19 +96,27 @@ export async function watch(db: D1Database, catalog: Catalog, now: Date): Promis
     ...over.map(({ kind, subject }) => clear.bind(at, kind, subject)),
   ];
   if (changes.length > 0) await db.batch(changes);
-  return !frozen;
+  return overdue.length === 0;
 }
 
 const same = (a: Alarm, b: Alarm) => a.kind === b.kind && a.subject === b.subject;
 
-async function lastPoll(db: D1Database): Promise<LastPoll | null> {
-  const scheduledAt = await db
+async function lastFinishedPoll(db: D1Database): Promise<Date | null> {
+  const last = await db
     .prepare("SELECT max(scheduled_at) AS last FROM polls WHERE finished_at IS NOT NULL")
     .first<string | null>("last");
-  if (scheduledAt === null) return null;
+  return last === null ? null : new Date(last);
+}
+
+async function askedFeeds(db: D1Database, now: Date): Promise<Map<string, Asked>> {
   const { results } = await db
-    .prepare("SELECT url FROM gathers WHERE scheduled_at = ?")
-    .bind(scheduledAt)
-    .all<{ url: string }>();
-  return { scheduledAt: new Date(scheduledAt), gathered: new Set(results.map(({ url }) => url)) };
+    .prepare(
+      `SELECT url, min(scheduled_at) AS first, max(scheduled_at) AS last
+       FROM gathers WHERE scheduled_at >= ? GROUP BY url`,
+    )
+    .bind(new Date(now.getTime() - ASKED_WITHIN_MS).toISOString())
+    .all<{ url: string; first: string; last: string }>();
+  return new Map(
+    results.map(({ url, first, last }) => [url, { first: new Date(first), last: new Date(last) }]),
+  );
 }
