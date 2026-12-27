@@ -62,6 +62,22 @@ describe("An incident on the board", () => {
     expect(told("10:00", "12:30", notices)).toEqual(["second", "first", "second", "third"]);
   });
 
+  test("has a notice without a component only when both began or ended within an hour", () => {
+    const gives = (startedAt: string, endedAt: string | null, closedAt: string | null) =>
+      told("10:00", closedAt, [notice("billing", startedAt, endedAt)]) !== null;
+    expect([gives("09:00", null, null), gives("08:59", null, null)]).toEqual([true, false]);
+    expect([gives("11:00", null, null), gives("11:01", null, null)]).toEqual([true, false]);
+    expect([gives("03:00", "13:00", "14:00"), gives("03:00", "12:59", "14:00")]).toEqual([
+      true,
+      false,
+    ]);
+    expect(gives("03:00", "13:00", null)).toBe(false);
+    expect(told("10:00", null, [notice("chat", "03:00", null, ["chat"])])).toEqual([
+      "chat",
+      "chat",
+    ]);
+  });
+
   test("is told by its own status page alone", () => {
     const other = notice("elsewhere", "10:00", null, [], "other");
     expect(told("10:00", null, [other])).toBeNull();
