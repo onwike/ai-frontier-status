@@ -361,18 +361,20 @@ describe("the accuracy figures", () => {
     });
   });
 
-  test("the probes of 30 days and the disagreements that began in them count", async () => {
+  test("the probes and disagreements of 30 days count for each product of the catalog", async () => {
     await insert(
       "probe_days (reference, day, asked, answered, compared, agreed)",
       ["openai/api", "2026-11-27", 288, 288, 288, 0],
       ["openai/api", "2026-11-28", 288, 288, 288, 280],
       ["cohere/embed", "2026-12-27", 288, 288, 200, 199],
+      ["cohere/retired", "2026-12-27", 288, 288, 288, 0],
     );
     await insert(
       "disagreements",
       ["openai/api", iso(-30 * DAY), iso(-29 * DAY + 60)],
       ["openai/api", iso(-29 * DAY), iso(-29 * DAY + 60)],
       ["cohere/embed", iso(0), null],
+      ["cohere/retired", iso(0), null],
     );
     expect((await accuracy()).probes).toEqual({
       compared: 488,

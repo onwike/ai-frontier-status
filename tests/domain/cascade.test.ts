@@ -323,6 +323,20 @@ describe("Flagged cascades", () => {
     expect(flagged(...cloudflare(0, null), incident("openai/api", 900, null))).toHaveLength(1);
   });
 
+  test("need it while the platform's incident and that of its part both last", () => {
+    const platform = [
+      incident("cloudflare/network", 0, null),
+      incident("cloudflare", 0, 30),
+      incident("cloudflare", 900, 930),
+    ];
+    expect(flagged(...platform, incident("openai/api", 60, 90))).toEqual([]);
+    expect(flagged(...platform, incident("openai/api", 60, 910))).toEqual([
+      ["cloudflare", at(900), ["openai"]],
+    ]);
+    const workos = [incident("workos", 0, 90), incident("workos/directory-sync", 0, 30)];
+    expect(flagged(...workos, incident("openai/chatgpt", 60, 70))).toEqual([]);
+  });
+
   test("need a product that depends on the part itself", () => {
     const workos = (part: string) =>
       flagged(
