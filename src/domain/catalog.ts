@@ -28,7 +28,7 @@ interface Provider {
   /** Two letters that stand for the name where room is short. */
   code: string;
   /** The product whose probe is drawn beside the provider's name. */
-  drawn: string;
+  drawn?: string;
   products: readonly Product[];
 }
 
