@@ -2,6 +2,7 @@ import { DAILY_BUDGET, type SendClass } from "../domain/sends.ts";
 import { DIGEST_HOURS, type Settings } from "../domain/settings.ts";
 import { COPY } from "./copy.ts";
 import { HOUR_MS, MINUTE_MS } from "./figures.ts";
+import type { ShownSubmission, Submission } from "./submissions.ts";
 import { atOf, dateOf, timeOf, type Reader } from "./time.ts";
 
 /** A change of a setting, as the audit has it. */
@@ -28,6 +29,7 @@ export interface ConsoleData {
   sent: Partial<Record<SendClass, number>>;
   /** When the outside check last answered a ping, or null before the first one. */
   pingedAt: string | null;
+  submissions: { list: readonly Submission[]; more: boolean } | null;
 }
 
 /** Everything that the operations console shows. */
@@ -41,6 +43,7 @@ export interface ConsolePage {
     confirmation: string;
     lastChange: string;
   };
+  submissions: { note: string; items: readonly ShownSubmission[]; older: string | null };
   switches: readonly Switch[];
   email: {
     /** What came of the last test alarm. Empty before the first one. */
@@ -76,6 +79,7 @@ export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => (
   description: WORDS.name,
   zone: reader.zone,
   look: lookOf(data, reader),
+  submissions: { note: "", items: [], older: null },
   switches: (["summaries", "real-requests", "alarm-emails"] as const).map((id) => ({
     id,
     ...WORDS.switches[id],

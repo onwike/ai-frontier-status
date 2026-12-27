@@ -10,4 +10,8 @@ export interface Env extends Door {
   SITE: string;
   /** The part of the collector that sends a test alarm. */
   COLLECTOR: { sendTestAlarm: () => Promise<void> };
+  /** The database of the contact Worker, which seals each message in an envelope. */
+  SUBMISSIONS: D1Database;
+  /** What opens the envelopes: PKCS #8 in base64. */
+  SUBMISSIONS_PRIVATE_KEY: string;
 }

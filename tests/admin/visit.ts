@@ -11,6 +11,11 @@ const filesOf = (name: string) => ({
 });
 const LIST = { console: filesOf("console"), chart: filesOf("chart"), orbit: filesOf("orbit") };
 
+/** A database without a row. */
+const empty = {
+  prepare: () => ({ bind: () => ({ all: () => Promise.resolve({ results: [] }) }) }),
+} as unknown as D1Database;
+
 /** Everything that the admin is bound to, with files in place of those from the build. */
 export const ENV = {
   ...DOOR,
@@ -28,6 +33,8 @@ export const ENV = {
   } as unknown as Fetcher,
   SITE: "https://status.example.com",
   COLLECTOR: { sendTestAlarm: () => Promise.resolve() },
+  SUBMISSIONS: empty,
+  SUBMISSIONS_PRIVATE_KEY: "",
 };
 
 /** Sends a request to the admin, with a token if there is one. */

@@ -2,24 +2,32 @@ import { readD1Migrations } from "@cloudflare/vitest-plugin";
 import { getPlatformProxy } from "wrangler";
 import { buildAdmin } from "../../tools/build-site.ts";
 import { DOOR, makeKey, publishKeys, tokenOf } from "../admin/access.ts";
+import { makeSeal, seal, TABLES } from "../admin/envelope.ts";
+import { MESSAGE } from "../pages/messages.ts";
 import { READER } from "../pages/sample.ts";
 import { at, filesIn, serve } from "./server.ts";
 import { openPages, type Pages } from "./visit.ts";
 
 /** As much of D1 as the tests need. */
 interface Database {
-  prepare: (statement: string) => { all: () => Promise<{ results: unknown[] }> };
-  batch: (statements: unknown[]) => Promise<unknown>;
+  prepare: (query: string) => Statement;
+  batch: (statements: Statement[]) => Promise<unknown>;
+}
+interface Statement {
+  bind: (...values: string[]) => Statement;
+  all: () => Promise<{ results: unknown[] }>;
 }
 
 export interface Console extends Pages {
   /** Runs a statement in the database behind the console. */
   query: (statement: string) => Promise<unknown[]>;
+  /** Puts these messages in the place of all others, the newest one first. */
+  receive: (...messages: Partial<typeof MESSAGE>[]) => Promise<void>;
 }
 
 /** Opens the console in Chrome behind an open door, with a database and a store on this computer. */
 export async function openConsole(): Promise<Console> {
-  const { env, dispose } = await getPlatformProxy<{ DB: Database }>({
+  const { env, dispose } = await getPlatformProxy<{ DB: Database; SUBMISSIONS: Database }>({
     configPath: "wrangler.admin.jsonc",
     environment: "preview",
     persist: false,
@@ -28,6 +36,8 @@ export async function openConsole(): Promise<Console> {
   for (const { queries } of await readD1Migrations("migrations")) {
     await env.DB.batch(queries.map((query) => env.DB.prepare(query)));
   }
+  await env.SUBMISSIONS.batch(TABLES.map((table) => env.SUBMISSIONS.prepare(table)));
+  const { publicKey, privateKey } = await makeSeal();
   const key = await makeKey("console");
   await publishKeys(key);
   const token = await tokenOf(key);
@@ -37,7 +47,8 @@ export async function openConsole(): Promise<Console> {
   )) as { default: { fetch: (request: Request, env: unknown) => Promise<Response> } };
   const pages = await openPages(buildAdmin, (folder) => {
     const COLLECTOR = { sendTestAlarm: () => Promise.resolve() };
-    const bound = { ...env, ...DOOR, COLLECTOR, ASSETS: { fetch: filesIn(folder) } };
+    const files = { ASSETS: { fetch: filesIn(folder) } };
+    const bound = { ...env, ...DOOR, ...files, COLLECTOR, SUBMISSIONS_PRIVATE_KEY: privateKey };
     return serve((request) => {
       request.headers.set("Cf-Access-Jwt-Assertion", token);
       return at(READER.now, () => worker.fetch(request, bound));
@@ -46,6 +57,23 @@ export async function openConsole(): Promise<Console> {
   return {
     ...pages,
     query: async (statement) => (await env.DB.prepare(statement).all()).results,
+    async receive(...messages) {
+      const row = (query: string, ...values: string[]) =>
+        env.SUBMISSIONS.prepare(query).bind(...values);
+      const rows = await Promise.all(
+        messages.map(async (message, index) => {
+          const id = `m${String(index)}`;
+          const time = new Date(READER.now.getTime() - (index + 1) * 60_000).toISOString();
+          const envelope = await seal({ ...MESSAGE, ...message }, publicKey);
+          return [
+            row("INSERT INTO requests VALUES (?1, ?2, 'Dave', 'Delivered', ?2, NULL)", id, time),
+            row("INSERT INTO submissions VALUES (?, ?, ?, 0)", id, time, envelope),
+          ];
+        }),
+      );
+      const clear = [row("DELETE FROM submissions"), row("DELETE FROM requests")];
+      await env.SUBMISSIONS.batch([...clear, ...rows.flat()]);
+    },
     async close() {
       await pages.close();
       await dispose();

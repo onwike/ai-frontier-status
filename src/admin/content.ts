@@ -12,7 +12,7 @@ export async function readConsole(db: D1Database, now: Date): Promise<ConsoleDat
     sentOn(db, now),
     db.prepare("SELECT finished_at FROM jobs WHERE name = 'ping'").first<string>("finished_at"),
   ]);
-  return { settings, lookChange, testAlarm, sent, pingedAt };
+  return { settings, lookChange, testAlarm, sent, pingedAt, submissions: null };
 }
 
 /** How many emails of each class went out on a day of the mail service, which is one of UTC. */
