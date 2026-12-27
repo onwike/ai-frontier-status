@@ -23,6 +23,9 @@ export default {
     if (url.pathname.startsWith("/assets/")) return asset(url, env);
     return url.pathname === "/" ? page(url, reader, env) : answer(404);
   },
+  scheduled: async (_, { DB }) => {
+    await DB.prepare("SELECT 1").run();
+  },
 } satisfies ExportedHandler<Env>;
 
 const answer = (status: number, headers: Record<string, string> = {}): Response =>

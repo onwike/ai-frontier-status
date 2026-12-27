@@ -38,7 +38,7 @@ test("the entry file exports the handler alone", () => {
 });
 
 test("the configuration names the secrets of the door and keeps no log of single requests", () => {
-  expect(config).toContain('"required": ["TEAM_DOMAIN", "POLICY_AUD"');
+  expect(config).toMatch(/"required": \[\s*"TEAM_DOMAIN",\s*"POLICY_AUD"/);
   expect(config).toContain('"logs": { "enabled": true, "invocation_logs": false }');
 });
 
