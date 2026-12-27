@@ -200,7 +200,8 @@ test("the incidents of the last 31 days are there, and when each reference last 
     ).bind(reference, at(from).toISOString(), to === null ? null : at(to).toISOString());
   await DB.batch([
     incident("acme", -40 * DAY, null),
-    incident("other", -40 * DAY, -39 * DAY),
+    incident("other", -40 * DAY, 690 - 31 * DAY),
+    incident("cloud", -40 * DAY, 695 - 31 * DAY),
     incident("acme/api", -2 * DAY, -DAY),
     incident("acme/api", -4 * DAY, -3 * DAY),
   ]);
@@ -209,6 +210,7 @@ test("the incidents of the last 31 days are there, and when each reference last 
     ["acme/api", at(-DAY).toISOString()],
     ["acme/api", at(-3 * DAY).toISOString()],
     ["acme", null],
+    ["cloud", at(695 - 31 * DAY).toISOString()],
   ]);
   expect(incidents[0]).toEqual({
     reference: "acme/api",
@@ -218,6 +220,7 @@ test("the incidents of the last 31 days are there, and when each reference last 
   });
   expect(ended).toEqual({
     "acme/api": at(-DAY).toISOString(),
-    other: at(-39 * DAY).toISOString(),
+    cloud: at(695 - 31 * DAY).toISOString(),
+    other: at(690 - 31 * DAY).toISOString(),
   });
 });
