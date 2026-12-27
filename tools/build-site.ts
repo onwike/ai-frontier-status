@@ -6,6 +6,7 @@ import { build } from "esbuild";
 const PARTS = {
   style: (look: string) => `src/looks/${look}/style.css`,
   icon: (look: string) => `src/looks/${look}/icon.svg`,
+  script: (look: string) => `src/site/browser/${look}.ts`,
 };
 const LOOKS = ["chart"];
 

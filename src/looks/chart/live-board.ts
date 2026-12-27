@@ -120,31 +120,23 @@ const providersHead = ({ providers, issues }: LiveBoard): Html =>
     </div>`;
 
 const providerRow = (provider: ProviderRow): Html => {
-  const { id, code, name, state, change, platforms, availability, probe, panel } = provider;
+  const { id, code, name, state, change, platforms, availability, probe } = provider;
   return html` <li
     class="row ${stateClass(state)}"
     data-node="${id}"
     data-links="${platforms.map((platform) => platform.id).join(" ")}"
   >
     <div class="who">
-      <h3>
-        <button
-          class="pick"
-          type="button"
-          aria-pressed="false"
-          aria-label="${panel.hint}"
-          data-select="${id}"
+      <div class="who-in">
+        <span class="tile mono" aria-hidden="true">${code}</span>
+        ${pick(provider, stateLine(state))}
+        <span class="chips mono" aria-hidden="true"
+          >${platforms.map(
+            (platform) =>
+              html`<span class="${platform.troubled && "troubled"}">${platform.code}</span>`,
+          )}</span
         >
-          <span class="tile mono" aria-hidden="true">${code}</span
-          ><span class="who-text"><span class="name">${name}</span>${stateLine(state)}</span
-          ><span class="chips mono" aria-hidden="true"
-            >${platforms.map(
-              (platform) =>
-                html`<span class="${platform.troubled && "troubled"}">${platform.code}</span>`,
-            )}</span
-          >
-        </button>
-      </h3>
+      </div>
       <p class="meta change">${change}</p>
     </div>
     <div class="trace">
@@ -164,6 +156,20 @@ const providerRow = (provider: ProviderRow): Html => {
     </div>
   </li>`;
 };
+
+/** The name and the state of a row, as the button that selects it on the map. */
+const pick = ({ id, name, panel }: ProviderRow | PlatformRow, state: Html): Html =>
+  html`<h3>
+    <button
+      class="pick"
+      type="button"
+      aria-pressed="false"
+      aria-label="${panel.hint}"
+      data-select="${id}"
+    >
+      <span class="name">${name}</span> ${state}
+    </button>
+  </h3>`;
 
 /** The highest response time that a trace still shows in full, in milliseconds. */
 const TRACE_TOP = 1200;
@@ -199,34 +205,22 @@ function pen(probe: ProviderRow["probe"]): Html | null {
   if (probe === null || ("word" in probe && probe.word === "Restricted")) return null;
   const last = "word" in probe ? undefined : probe.quarters.findLast((ms) => ms !== null);
   const y = tenth(last === undefined ? 30 : 9 + (traceY(last) * 42) / 44);
-  const troubled = "word" in probe || probe.troubledFrom !== null;
-  return html`<svg class="arm ${troubled && "troubled"}" height="75" aria-hidden="true">
+  const tone = "word" in probe ? "down" : probe.troubledFrom !== null && "troubled";
+  return html`<svg class="arm ${tone}" height="75" aria-hidden="true">
     <line x1="5" x2="100%" y1="${y}" y2="${y}" />
     <circle cx="5" cy="${y}" r="5.75" />
   </svg>`;
 }
 
 const platformRow = (platform: PlatformRow): Html => {
-  const { id, code, name, state, stateText, providers, panel } = platform;
+  const { id, code, state, stateText, providers, panel } = platform;
   return html` <li
     class="platform ${stateClass(state)}"
     data-node="${id}"
     data-links="${providers.map((provider) => provider.id).join(" ")}"
   >
-    <h3>
-      <button
-        class="pick"
-        type="button"
-        aria-pressed="false"
-        aria-label="${panel.hint}"
-        data-select="${id}"
-      >
-        <span class="tile round mono" aria-hidden="true">${code}</span
-        ><span class="who-text"
-          ><span class="name">${name}</span>${stateLine(state, stateText)}</span
-        >
-      </button>
-    </h3>
+    <span class="tile round mono" aria-hidden="true">${code}</span>
+    ${pick(platform, stateLine(state, stateText))}
     <span class="chips mono" aria-hidden="true"
       >${providers.map((provider) => html`<span>${provider.code}</span>`)}</span
     >

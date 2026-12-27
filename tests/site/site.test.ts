@@ -7,7 +7,7 @@ import config from "../../wrangler.site.jsonc?raw";
 import { READER, sample } from "../pages/sample.ts";
 
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
-const FILES = { style: "/assets/a.css", icon: "/assets/b.svg" };
+const FILES = { style: "/assets/a.css", icon: "/assets/b.svg", script: "/assets/c.js" };
 const ASSETS = {
   fetch: () => Promise.resolve(Response.json({ chart: FILES })),
 } as unknown as Fetcher;

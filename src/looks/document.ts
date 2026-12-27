@@ -5,9 +5,10 @@ import { html, type Html } from "./html.ts";
 export interface Assets {
   style: string;
   icon: string;
+  script: string;
 }
 
-/** A whole page. */
+/** A whole page. The script comes first, so that the reader's theme is there before anything shows. */
 export const document = ({ title, description, zone }: Frame, assets: Assets, body: Html): string =>
   html`<!doctype html>
     <html lang="en" data-zone="${zone}">
@@ -18,6 +19,7 @@ export const document = ({ title, description, zone }: Frame, assets: Assets, bo
         <meta name="description" content="${description}" />
         <link rel="icon" href="${assets.icon}" type="image/svg+xml" />
         <link rel="stylesheet" href="${assets.style}" />
+        <script src="${assets.script}"></script>
       </head>
       <body>
         ${body}

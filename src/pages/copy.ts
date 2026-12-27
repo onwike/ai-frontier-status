@@ -14,6 +14,8 @@ export const COPY = {
   details: "Details",
   detailsFor: (name: string) => `Details for ${name}`,
   noData: "No data",
+  /** What an open page says while the site is out of reach. The script fills in the time. */
+  lost: "This page lost its connection at {time} and shows the states from then.",
   search: {
     name: "Search",
     open: "Search providers and pages",

@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "typecheck": "for part in . src/domain src/pages src/looks src/collector src/site tests/collector tests/site; do tsc --noEmit --project $part || exit 1; done",
+    "typecheck": "for part in . src/domain src/pages src/looks src/collector src/site src/site/browser tests/collector tests/site tests/browser; do tsc --noEmit --project $part || exit 1; done",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "test": "vitest run --coverage",
     "check": "npm run typecheck && npm run lint && npm test",
@@ -22,8 +22,10 @@
     "@fontsource-variable/chivo-mono": "5.3.1",
     "@types/node": "24.19.5",
     "@vitest/coverage-istanbul": "4.1.12",
+    "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
+    "playwright-core": "1.66.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",

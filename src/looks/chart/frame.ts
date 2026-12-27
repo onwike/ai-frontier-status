@@ -7,7 +7,12 @@ import { hatches, stateClass } from "../marks.ts";
 export const frame = (page: Frame, content: Html): Html =>
   html` <a class="skip" href="#content">${COPY.skip}</a>
     ${hatches} ${bar(page)}
-    <main id="content" tabindex="-1"><div class="wrap">${content}</div></main>
+    <main id="content" tabindex="-1">
+      <div class="wrap">
+        <p class="notice unknown" data-lost="${COPY.lost}" hidden></p>
+        ${content}
+      </div>
+    </main>
     <p class="sr-only" role="status" data-status></p>
     ${search(page)} ${foot(page)}`;
 
@@ -59,7 +64,7 @@ const bar = ({ navigation, poll }: Frame): Html =>
           </ul>
         </nav>
         <div class="tools">
-          ${poll.text !== "" && html`<span class="live" data-polled="${poll.at}">${poll.text}</span>`}
+          ${poll && html`<span class="live" data-polled="${poll.at}">${poll.text}</span>`}
           <button
             class="field-key scripted"
             type="button"

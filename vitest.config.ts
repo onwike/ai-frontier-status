@@ -11,7 +11,7 @@ export default defineConfig({
         test: {
           name: "node",
           include: ["tests/**/*.test.ts"],
-          exclude: ["tests/{collector,site}/**"],
+          exclude: ["tests/{browser,collector,site}/**"],
           testTimeout: 20_000,
         },
       },
@@ -30,12 +30,17 @@ export default defineConfig({
         ],
         test: { name: "workers", include: ["tests/{collector,site}/**/*.test.ts"] },
       },
+      {
+        // These open the built site in Chrome.
+        test: { name: "browser", include: ["tests/browser/**/*.test.ts"], testTimeout: 60_000 },
+      },
     ],
     coverage: {
       provider: "istanbul",
       include: ["src/**/*.ts", "tools/**/*.ts"],
       // The files in tools/bin are short commands around the code in tools/, which the tests cover.
-      exclude: ["tools/bin/**"],
+      // The tests in Chrome cover the page's script, where the coverage doesn't reach.
+      exclude: ["tools/bin/**", "src/site/browser/**"],
       reporter: ["text", "json-summary"],
       thresholds: {
         ...all(targets.overall),
