@@ -7,6 +7,7 @@ import { expectedProtection } from "../tools/protection/github.ts";
 
 interface Step {
   uses?: string;
+  with?: Record<string, unknown>;
   run?: string;
   env?: Record<string, string>;
 }
@@ -54,6 +55,13 @@ describe.each(files)("$name", ({ text, workflow }) => {
     for (const job of jobs) {
       expect(job.environment).toBeUndefined();
       for (const step of job.steps) expect(step.run ?? "").not.toMatch(/wrangler/);
+    }
+  });
+
+  test("checks out this repository alone", () => {
+    for (const { uses, with: inputs, run } of jobs.flatMap((job) => job.steps)) {
+      if (uses?.startsWith("actions/checkout@")) expect(inputs).not.toHaveProperty("repository");
+      expect(run ?? "").not.toMatch(/\bclone\b/);
     }
   });
 
