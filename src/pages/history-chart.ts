@@ -73,10 +73,9 @@ export function historyChart(data: PageData, reader: Reader, range: Range): Hist
   };
 }
 
-/** Joins neighbours, counted from the end, so that only the first group can hold fewer. */
+/** Joins neighbours, counted back from the step in progress, which keeps a bar of its own. */
 function join(buckets: readonly Bucket[], size: number): Bucket[] {
-  const missing = Math.ceil(buckets.length / size) * size - buckets.length;
-  const groups = Map.groupBy(buckets, (_, index) => Math.floor((index + missing) / size));
+  const groups = Map.groupBy(buckets, (_, index) => Math.ceil((buckets.length - 1 - index) / size));
   return [...groups.values()].flatMap((group) => {
     const [first, last] = [group[0], group.at(-1)];
     return first && last ? [{ from: first.from, to: last.to, ...together(group) }] : [];
