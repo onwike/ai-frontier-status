@@ -1,5 +1,7 @@
 import type { Catalog } from "../domain/catalog.ts";
 import { officialStates } from "../domain/official.ts";
+import { providerStates } from "../domain/posture.ts";
+import type { State } from "../domain/state.ts";
 import { feedsOf, gatherAll, type GatherOptions } from "./gather.ts";
 import { saveSnapshot } from "./snapshots.ts";
 import { finishPoll, lastReadings, saveGathers, startPoll } from "./store.ts";
@@ -20,7 +22,8 @@ export async function poll(
   const gathers = await gatherAll(feedsOf(catalog), options);
   await saveGathers(db, scheduledAt, gathers);
   const now = options.now();
-  const states = officialStates(catalog, await lastReadings(db), now);
+  const official = officialStates(catalog, await lastReadings(db), now);
+  const states = new Map<string, State>([...official, ...providerStates(catalog, official)]);
   await finishPoll(db, scheduledAt, states, now);
   await saveSnapshot(snapshots, scheduledAt, gathers, states);
 }

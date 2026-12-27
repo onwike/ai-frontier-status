@@ -1,9 +1,9 @@
--- What the board said about each product and platform at each poll. Rows go after 30 days.
+-- What the board said about each provider, product and platform at each poll. Rows go after 30 days.
 CREATE TABLE states (
-  scheduled_at TEXT NOT NULL REFERENCES polls (scheduled_at),
   reference TEXT NOT NULL,
+  scheduled_at TEXT NOT NULL,
   state TEXT NOT NULL CHECK (state IN ('Operational', 'Degraded', 'Down', 'Unknown', 'Not listed')),
-  PRIMARY KEY (scheduled_at, reference)
+  PRIMARY KEY (reference, scheduled_at)
 ) STRICT, WITHOUT ROWID;
 
 -- One row for each day (UTC), kept for good.

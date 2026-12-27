@@ -20,19 +20,24 @@ export interface Posture {
 const RANK: readonly Rated[] = ["Operational", "Unknown", "Degraded", "Down"];
 
 /** The state of each provider: the worst one among the products that a status page speaks for. */
-export const providerStates: (
+export function providerStates(
   catalog: Catalog,
   states: ReadonlyMap<string, State>,
-) => Map<string, Rated> = () => new Map<string, Rated>();
+): Map<string, Rated> {
+  return new Map(
+    catalog.providers.map((provider) => [
+      provider.id,
+      worst(ratedProducts(catalog, provider, states)),
+    ]),
+  );
+}
 
-/** The posture of all providers together. A provider takes the worst state of its products. */
+/** The posture of all providers together. */
 export function boardPosture(catalog: Catalog, states: ReadonlyMap<string, State>): Posture {
+  const rated = providerStates(catalog, states);
   return {
     kind: "provider",
-    items: catalog.providers.map((provider) => ({
-      name: provider.name,
-      state: worst(ratedProducts(catalog, provider, states)),
-    })),
+    items: catalog.providers.map(({ id, name }) => ({ name, state: rated.get(id) ?? "Unknown" })),
     platforms: catalog.platforms.flatMap(({ id, name }) => {
       const state = states.get(id);
       return state === "Degraded" || state === "Down" ? [{ name, state }] : [];
