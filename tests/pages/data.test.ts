@@ -21,7 +21,7 @@ function stored(more: Partial<PageData> = {}): PageData {
     summaries: {},
     slots: { since: later(-24 * 60 - 15), states: {}, responses: {} },
     probes: {},
-    hours: [],
+    hours: {},
     days: [],
     months: {},
     incidents: [],

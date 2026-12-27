@@ -333,7 +333,7 @@ test("a board without any data shows every provider as Unknown", () => {
     readings: {},
     slots: { since: at(13, 15 - 24 * 60).toISOString(), states: {}, responses: {} },
     probes: {},
-    hours: [],
+    hours: {},
     days: [],
     months: {},
     incidents: [],

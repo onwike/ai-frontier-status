@@ -42,6 +42,12 @@ export function quartersOf(data: PageData, reference: string, reader: Reader): B
 export const dayShare = (data: PageData, reference: string, { now }: Reader): number | null =>
   share(measure(historyOf(data, reference), new Date(now.getTime() - DAY_MS), now));
 
+/** Measures any stretch of the last 31 days of one reference. */
+export function recordOf(data: PageData, reference: string) {
+  const history = historyOf(data, reference);
+  return ({ from, to }: { from: Date; to: Date }): Measured => measure(history, from, to);
+}
+
 /** The worst state in a stretch, or null without a reading. */
 export function worstIn({ normal, down, known }: Measured): ReportedState | null {
   if (known === 0) return null;

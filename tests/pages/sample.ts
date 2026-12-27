@@ -64,8 +64,10 @@ export function sample(
         return [reference, { latest, asked: 8_640, answered: 8_638 }];
       }),
     ),
-    hours: steady(30 * 24, HOUR, now),
-    days: steady(365, DAY, now),
+    hours: Object.fromEntries(
+      references.map((reference) => [reference, hoursOf(troubleOf(reference, trouble), now)]),
+    ),
+    days: finishedDays(now),
     months: Object.fromEntries(
       // Nobody reports on a product without components, so it has no figures.
       references.map((reference) => {
@@ -169,12 +171,34 @@ function slotsOf(
   };
 }
 
+/** The finished hours of the last 31 days: before the trouble, the one in which it began, and since. */
+function hoursOf(
+  [state, since]: ReturnType<typeof troubleOf>,
+  now: Date,
+): PageData["hours"][string] {
+  const end = Math.floor(now.getTime() / HOUR) * HOUR;
+  const began = since?.getTime() ?? end;
+  const first = Math.floor(began / HOUR) * HOUR;
+  const run = (from: number, to: number, normal: number) => ({
+    from: new Date(from).toISOString(),
+    hours: (Math.min(to, end) - from) / HOUR,
+    normal,
+    down: state === "Down" ? HOUR - normal : 0,
+    known: HOUR,
+  });
+  return [
+    run(end - 31 * DAY, first, HOUR),
+    run(first, first + HOUR, began - first),
+    run(first + HOUR, end, 0),
+  ].filter(({ hours }) => hours > 0);
+}
+
 /** All providers together, without any trouble. */
-const steady = (count: number, step: number, now: Date): Stretch[] => {
-  const end = (Math.floor(now.getTime() / step) + 1) * step;
-  const whole = providers.length * step;
-  return Array.from({ length: count }, (_, index) => ({
-    from: new Date(end - (count - index) * step).toISOString(),
+const finishedDays = (now: Date): Stretch[] => {
+  const today = Math.floor(now.getTime() / DAY) * DAY;
+  const whole = providers.length * DAY;
+  return Array.from({ length: 364 }, (_, index) => ({
+    from: new Date(today - (364 - index) * DAY).toISOString(),
     normal: whole,
     down: 0,
     known: whole,

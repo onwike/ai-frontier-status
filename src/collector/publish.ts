@@ -35,7 +35,7 @@ export async function pageData(db: D1Database, catalog: Catalog, now: Date): Pro
     summaries: await checkedSummaries(db),
     slots: await lastDay(db, references, now),
     probes: await probeRecords(db, now),
-    hours: await sums(db, "hours", providers, daysBefore(now, 30)),
+    hours: {},
     days: await sums(db, "days", providers, dayBefore(now, 364)),
     months: await lastMonths(db, references, now),
     ...(await lastIncidents(db, catalog, now)),

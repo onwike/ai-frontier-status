@@ -46,8 +46,9 @@ export interface PageData {
     responses: Record<string, (number | null)[]>;
   };
   probes: Record<string, ProbeRecord>;
-  /** All providers together: 30 days by the hour, and 12 months by the day. */
-  hours: Stretch[];
+  /** The finished hours of the last 31 days in which each reference had a reading. */
+  hours: Record<string, Hours[]>;
+  /** The finished days of the last 12 months, all providers together. */
   days: Stretch[];
   /** The last 30 days of each reference, and the days (UTC) among the last 31 without a reading. */
   months: Record<string, Measured & { silent: string[] }>;
@@ -77,6 +78,11 @@ export interface Stretch extends Measured {
   from: string;
 }
 
+/** Hours in a row that went alike. The figures are those of one hour. */
+export interface Hours extends Stretch {
+  hours: number;
+}
+
 interface Incident {
   reference: string;
   openedAt: string;
@@ -94,7 +100,7 @@ export const noData = (catalog: Catalog, now: Date): PageData => ({
   summaries: {},
   slots: { since: now.toISOString(), states: {}, responses: {} },
   probes: {},
-  hours: [],
+  hours: {},
   days: [],
   months: {},
   incidents: [],

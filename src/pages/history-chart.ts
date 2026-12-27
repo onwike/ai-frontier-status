@@ -125,9 +125,9 @@ function bucketsOf(data: PageData, reader: Reader, range: Range): Bucket[] {
       }));
     }
     case "7d":
-      return grouped(data.hours, reader, HOUR_MS, 7 * 24);
+      return grouped([], reader, HOUR_MS, 7 * 24);
     case "30d":
-      return grouped(data.hours, reader, 12 * HOUR_MS, 60);
+      return grouped([], reader, 12 * HOUR_MS, 60);
     case "1y":
       return grouped(data.days, reader, DAY_MS, 365);
   }

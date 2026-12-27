@@ -64,7 +64,7 @@ test("before the first poll the data names what the board covers and nothing els
     null,
     {},
     {},
-    [],
+    {},
     [],
     [],
   ]);
@@ -112,30 +112,55 @@ test("the readings keep only the components that the catalog names", async () =>
 });
 
 describe("the figures", () => {
-  test("take all providers together, and leave out products and platforms", async () => {
-    await poll(600, { acme: "Down", "acme/api": "Down", other: "Operational", cloud: "Down" });
-    const minutes = (count: number) => count * 60_000;
-    const sum = { normal: minutes(15), down: minutes(15), known: minutes(30) };
-    const { hours, days } = await data();
-    expect(hours).toEqual([{ from: "2026-12-27T10:00:00.000Z", ...sum }]);
-    expect(days).toEqual([{ from: "2026-12-27T00:00:00.000Z", ...sum }]);
+  /** A reading counts for a quarter of an hour. */
+  const quarters = (count: number) => count * 15 * 60_000;
+
+  test("of each reference are its finished hours, with those that went alike as one", async () => {
+    for (const hour of [6, 7, 9, 10]) await poll(hour * 60, { acme: "Operational", gone: "Down" });
+    await poll(10 * 60 + 15, { acme: "Degraded", other: "Unknown" });
+    await poll(11 * 60, { acme: "Operational" });
+    await poll(8 * 60, { "acme/api": "Down" });
+    await poll(9 * 60, { "acme/api": "Degraded" });
+    await poll(10 * 60, { "acme/api": "Operational" });
+    const run = (hour: string, hours: number, normal: number, down: number, known: number) => ({
+      from: `2026-12-27T${hour}:00:00.000Z`,
+      hours,
+      normal: quarters(normal),
+      down: quarters(down),
+      known: quarters(known),
+    });
+    expect((await data()).hours).toEqual({
+      acme: [run("06", 2, 1, 0, 1), run("09", 1, 1, 0, 1), run("10", 1, 1, 0, 2)],
+      "acme/api": [run("08", 1, 0, 1, 1), run("09", 1, 0, 0, 1), run("10", 1, 1, 0, 1)],
+    });
   });
 
-  test("go back 30 days by the hour and 365 days by the day", async () => {
-    for (const day of [0, 29, 30, 364, 365]) await poll(690 - day * DAY, { acme: "Operational" });
-    await poll(710 - 30 * DAY, { acme: "Operational" });
-    await poll(720 - 30 * DAY, { acme: "Operational" });
+  test("of the finished days take all providers together, without products and platforms", async () => {
+    await poll(600 - DAY, {
+      acme: "Down",
+      "acme/api": "Down",
+      other: "Operational",
+      cloud: "Down",
+    });
+    await poll(600, { acme: "Operational" });
+    const sum = { normal: quarters(1), down: quarters(1), known: quarters(2) };
+    expect((await data()).days).toEqual([{ from: "2026-12-26T00:00:00.000Z", ...sum }]);
+  });
+
+  test("go back 31 days by the hour and 364 by the day", async () => {
+    for (const day of [1, 30, 31, 364, 365]) await poll(690 - day * DAY, { acme: "Operational" });
+    await poll(720 - 31 * DAY, { acme: "Operational" });
     const { hours, days } = await data();
-    expect(hours.map(({ from }) => from)).toEqual([
-      "2026-11-27T12:00:00.000Z",
-      "2026-11-28T11:00:00.000Z",
-      "2026-12-27T11:00:00.000Z",
+    expect(hours.acme?.map(({ from }) => from.slice(0, 13))).toEqual([
+      "2026-11-26T12",
+      "2026-11-27T11",
+      "2026-12-26T11",
     ]);
     expect(days.map(({ from }) => from.slice(0, 10))).toEqual([
       "2025-12-28",
+      "2026-11-26",
       "2026-11-27",
-      "2026-11-28",
-      "2026-12-27",
+      "2026-12-26",
     ]);
   });
 
