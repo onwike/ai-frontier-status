@@ -1,11 +1,12 @@
 import { expect, test } from "vitest";
 import { frameOf } from "../../src/pages/frame.ts";
+import { pathsOf } from "../../src/pages/paths.ts";
 import { at, READER, sample } from "./sample.ts";
 
 const PAGE = { path: "/", name: "Live board", description: "What it shows" };
 const DATA = sample({ trouble: { "cohere/command": ["Down", at(13, 5)] } });
 
-test("the frame names the page, the last poll and what a search can find", () => {
+test("the frame names the page, the last poll and the pages that it links to", () => {
   const frame = frameOf(DATA, READER, { owner: {}, version: undefined }, PAGE);
   expect(frame).toMatchObject({
     title: "AI Frontier Status: Live board",
@@ -21,20 +22,37 @@ test("the frame names the page, the last poll and what a search can find", () =>
     ],
     documents: [{ href: "/data", name: "Data handling" }],
   });
-  expect(frame.search).toHaveLength(13);
-  expect(frame.search).toContainEqual({
-    href: "/cohere",
-    code: "CO",
-    name: "Cohere",
-    hint: "Down",
-    state: "Down",
+});
+
+test("a search finds every page, first the providers and the pages about the site", () => {
+  const data = sample({
+    trouble: { "deepseek/chat": ["Down", at(13)], "cloudflare/network": ["Degraded", at(13)] },
   });
-  expect(frame.search.slice(-5)).toEqual([
+  const { search } = frameOf(data, READER, { owner: {}, version: undefined }, PAGE);
+  expect(search.map(({ href }) => href).toSorted()).toEqual(pathsOf(data.catalog).toSorted());
+  expect(search.slice(7, 15)).toEqual([
+    { href: "/meta", code: "ME", name: "Meta", hint: "Operational", state: "Operational" },
     { href: "/providers", code: "PR", name: "Providers", hint: "Page", state: null },
     { href: "/engineering", code: "EN", name: "Engineering", hint: "Page", state: null },
     { href: "/data", code: "DH", name: "Data handling", hint: "Page", state: null },
     { href: "/about", code: "AB", name: "About", hint: "Page", state: null },
     { href: "/contact", code: "CT", name: "Contact", hint: "Page", state: null },
+    { href: "/", code: "LB", name: "Live board", hint: "Page", state: null },
+    {
+      href: "/openai/chatgpt",
+      code: "OA",
+      name: "OpenAI / ChatGPT",
+      hint: "Operational",
+      state: "Operational",
+    },
+  ]);
+  const others = search.filter(({ state }) => state !== null && state !== "Operational");
+  expect(others.map(({ name, hint }) => [name, hint])).toEqual([
+    ["DeepSeek", "Down"],
+    ["Google Gemini / Gemini API", "Unknown"],
+    ["DeepSeek / DeepSeek Chat", "Down"],
+    ["Meta / Muse", "Not listed"],
+    ["Cloudflare", "Degraded"],
   ]);
 });
 
