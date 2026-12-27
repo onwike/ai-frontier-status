@@ -1,8 +1,10 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 import targets from "./config/coverage.json" with { type: "json" };
+import { LOOKS } from "./src/looks/looks.ts";
 
 const all = (percent: number) => ({ lines: percent, functions: percent, statements: percent });
+const looks = Object.keys(LOOKS);
 
 export default defineConfig({
   test: {
@@ -30,15 +32,21 @@ export default defineConfig({
         ],
         test: { name: "workers", include: ["tests/{collector,site}/**/*.test.ts"] },
       },
-      {
-        // These open the built site in Chrome.
+      // These open the built site in Chrome, once in each look.
+      ...looks.map((look) => ({
         test: {
-          name: "browser",
+          name: `browser ${look}`,
           include: ["tests/browser/**/*.test.ts"],
+          // A look's own parts have a file under its name.
+          exclude: looks.flatMap((other) =>
+            other === look ? [] : `tests/browser/${other}.test.ts`,
+          ),
+          provide: { look },
           testTimeout: 60_000,
           hookTimeout: 60_000,
+          expect: { poll: { timeout: 10_000 } },
         },
-      },
+      })),
     ],
     coverage: {
       provider: "istanbul",

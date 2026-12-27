@@ -86,6 +86,10 @@ export function strip(states: readonly (State | null)[], label: string): Html {
 export const hatch = (fill: string | null, place: Html): Html | null =>
   fill === null ? null : html`<rect ${place} fill="${fill}" />`;
 
+/** A line in two halves, of which a look can set the second one apart. */
+export const halves = ([first, second]: readonly [string, string]): Html =>
+  html`${first} <span>${second}</span>`;
+
 /** A line through the values, broken where one is missing. */
 export function linePath(
   values: readonly (number | null)[],
@@ -106,5 +110,22 @@ export function linePath(
     })
     .join("");
 }
+
+/** What lies between such a line and its base. */
+export const areaPath = (
+  values: readonly (number | null)[],
+  x: (index: number) => number,
+  y: (value: number) => number,
+  base: number,
+): string =>
+  runsOf(values.map((value) => value !== null))
+    .map(({ value: isKnown, from, length }) => {
+      if (!isKnown) return "";
+      const points = values
+        .slice(from, from + length)
+        .map((value, index) => `L${tenth(x(from + index))} ${tenth(y(value ?? 0))}`);
+      return `M${tenth(x(from))} ${String(base)}${points.join("")}V${String(base)}Z`;
+    })
+    .join("");
 
 export const tenth = (value: number): string => String(Math.round(value * 10) / 10);

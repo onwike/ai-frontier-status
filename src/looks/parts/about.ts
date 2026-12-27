@@ -1,13 +1,14 @@
 import type { AboutPage } from "../../pages/about.ts";
 import { COPY } from "../../pages/copy.ts";
 import { html, type Html } from "../html.ts";
+import { halves } from "../marks.ts";
 
 const { about: LINES } = COPY;
 
 export const about = ({ lead, links, me }: AboutPage): Html =>
   html` <section class="page-head about-head" aria-labelledby="about">
       <p class="kicker">${LINES.name}</p>
-      <h1 id="about">${LINES.heading}</h1>
+      <h1 id="about">${halves(LINES.heading)}</h1>
       ${lead !== "" && html`<p class="lead">${lead}</p>`}
       <ul class="page-keys">
         ${links.map(({ href, name }) => html`<li><a class="key" href="${href}">${name}</a></li>`)}

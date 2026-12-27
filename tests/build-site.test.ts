@@ -16,7 +16,7 @@ test("the list gives each part of a look an address that comes from its content"
     string,
     Record<string, string>
   >;
-  expect(Object.keys(list)).toEqual(["chart"]);
+  expect(Object.keys(list)).toEqual(["chart", "orbit"]);
   const addresses = Object.values(list).flatMap(Object.values) as string[];
   const files = await readdir(join(folder, "assets"));
   for (const address of addresses) {
@@ -25,14 +25,17 @@ test("the list gives each part of a look an address that comes from its content"
   }
 });
 
-test("the stylesheet brings its own fonts and asks no other site for anything", async () => {
+test("each stylesheet brings its own fonts and asks no other site for anything", async () => {
   const files = await readdir(join(folder, "assets"));
-  const [style = ""] = files.filter((file) => file.endsWith(".css"));
-  const text = await readFile(join(folder, "assets", style), "utf8");
-  const fonts = [...text.matchAll(/url\("?\.\/([A-Z0-9]+\.woff2)"?\)/g)].map(([, name]) => name);
-  expect(fonts.length).toBeGreaterThan(0);
-  for (const font of fonts) expect(files).toContain(font);
-  expect(text).not.toMatch(/https?:/);
+  const styles = files.filter((file) => file.endsWith(".css"));
+  expect(styles).toHaveLength(2);
+  for (const style of styles) {
+    const text = await readFile(join(folder, "assets", style), "utf8");
+    const fonts = [...text.matchAll(/url\("?\.\/([A-Z0-9]+\.woff2?)"?\)/g)].map(([, name]) => name);
+    expect(fonts.length).toBeGreaterThan(0);
+    for (const font of fonts) expect(files).toContain(font);
+    expect(text).not.toMatch(/https?:/);
+  }
 });
 
 test("a browser may keep the assets for good", async () => {

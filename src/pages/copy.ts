@@ -1,4 +1,4 @@
-/** The fixed lines of the pages. Every look takes them from here. */
+/** The fixed lines of the pages. Every look takes them from here, and can set the second half of a pair apart. */
 export const COPY = {
   site: "AI Frontier Status",
   skip: "Skip to content",
@@ -40,6 +40,7 @@ export const COPY = {
       index: "02 · Platforms",
       heading: "What they run on",
       column: "Upstream Services",
+      group: "Cloud platforms",
     },
     map: "Dependency map",
     select: "Select a provider to see what it runs on and what runs on it.",
@@ -68,7 +69,7 @@ export const COPY = {
     products: "Products",
     components: "Components",
     more: (count: number) => `${String(count)} more`,
-    both: "Official status and probe",
+    both: ["Official status", "and probe"],
     official: { heading: "Official status page", tag: "Primary" },
     probe: {
       heading: "Probe, every 5 minutes",
@@ -164,7 +165,7 @@ export const COPY = {
   },
   about: {
     name: "About",
-    heading: "One view of every frontier AI provider, and the platforms beneath them.",
+    heading: ["One view of every frontier AI provider,", "and the platforms beneath them."],
     lead: (name: string) => `I’m ${name}, and I build and run this board.`,
     me: "About me",
     problem: {

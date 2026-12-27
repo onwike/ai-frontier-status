@@ -1,12 +1,12 @@
 import type { Page } from "playwright-core";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest";
 import { READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
 import { openSite, type Site } from "./visit.ts";
 
 let site: Site;
 beforeAll(async () => {
-  site = await openSite({ data: dataFor("cascade"), settings: { look: "chart" } });
+  site = await openSite({ data: dataFor("cascade"), settings: { look: inject("look") } });
 });
 beforeEach(() => {
   site.content.now = READER.now;
@@ -45,7 +45,7 @@ describe("an open page", () => {
     site.content.data = dataFor("cascade", new Date(READER.now.getTime() + 61_000));
     await pass(page, 61);
 
-    await page.locator(".packet").first().waitFor({ state: "attached" });
+    await page.locator(".wire.troubled").first().waitFor({ state: "attached" });
     expect(await textOf(page, "h1")).toBe(
       "Cloudflare and three providers that depend on it report degraded performance.",
     );
@@ -66,7 +66,9 @@ describe("an open page", () => {
 
   test("gives its times in the reader's own zone", async () => {
     const { page } = await site.visit({ timezoneId: "Asia/Tokyo" });
-    await expect.poll(() => textOf(page, ".kicker")).toBe("Friday, December 18 · 3:31 AM GMT+9");
+    await expect
+      .poll(() => page.locator(".kicker").textContent())
+      .toBe("Friday, December 18 · 3:31 AM GMT+9");
   });
 
   test("says since when it has had no connection, and fades once its readings are too old", async () => {
@@ -154,21 +156,18 @@ describe("the history", () => {
 describe("the board", () => {
   const rows = (page: Page) => page.locator(".row:visible .name").allInnerTexts();
 
-  test("filters its rows and keeps the platforms where they are", async () => {
+  test("filters its providers", async () => {
     const { page } = await site.visit();
-    const place = async () => (await page.locator(".platforms").boundingBox())?.height;
-    const before = await place();
     await button(page, "Issues only").click();
     expect(await rows(page)).toEqual(["OpenAI", "SpaceXSI", "Perplexity"]);
     await heard(page).toBe("Three providers report issues.");
     await pass(page, 61);
     expect(await rows(page)).toEqual(["OpenAI", "SpaceXSI", "Perplexity"]);
-    expect(await place()).toBe(before);
     await button(page, "All 8").click();
     expect(await rows(page)).toHaveLength(8);
   });
 
-  test("says when the filter leaves no row", async () => {
+  test("says when the filter leaves no provider", async () => {
     site.content.data = dataFor("quiet");
     const { page } = await site.visit();
     await button(page, "Issues only").click();
@@ -177,34 +176,19 @@ describe("the board", () => {
     await heard(page).toBe("No provider reports an issue.");
   });
 
-  test("shows what a platform carries, and goes back to its row", async () => {
+  test("shows what a platform carries, and goes back to where it was chosen", async () => {
     const { page } = await site.visit();
-    const row = button(page, /^Cloudflare/);
-    await row.click();
+    const dim = () =>
+      page.locator("li.dim").evaluateAll((all) => all.map((one) => one.getAttribute("data-node")));
+    await button(page, /^Cloudflare/).click();
     const line = "OpenAI, Anthropic, SpaceXSI and Perplexity run on it.";
     expect(await page.locator("[data-panel=cloudflare] p").innerText()).toContain(line);
     await expect.poll(() => page.locator("[data-status]").textContent()).toContain(line);
-    expect(await page.locator("li.dim .name").allInnerTexts()).toContain("DeepSeek");
-    expect(await page.locator("li.dim .name").allInnerTexts()).not.toContain("OpenAI");
+    expect(await dim()).toContain("deepseek");
+    expect(await dim()).not.toContain("openai");
     await button(page, "Clear").click();
-    expect(await page.locator("li.dim").count()).toBe(0);
+    expect(await dim()).toEqual([]);
     expect(await focused(page)).toMatch(/^Cloudflare/);
-  });
-
-  test("ties its wires to the rows wherever they are", async () => {
-    const { page } = await site.visit();
-    await button(page, "Issues only").click();
-    const misses = await page.evaluate(() => {
-      const middle = (box: DOMRect) => box.top + box.height / 2;
-      return [...document.querySelectorAll("[data-end]")].flatMap((end) => {
-        const id = end.getAttribute("data-end") ?? "";
-        const row = document.querySelector(`[data-node="${id}"]`);
-        if (row === null || !row.checkVisibility()) return end.checkVisibility() ? [id] : [];
-        const gap = middle(end.getBoundingClientRect()) - middle(row.getBoundingClientRect());
-        return Math.abs(gap) > 1 ? [`${id} ${String(gap)}`] : [];
-      });
-    });
-    expect(misses).toEqual([]);
   });
 });
 

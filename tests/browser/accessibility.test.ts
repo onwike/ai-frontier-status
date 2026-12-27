@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, inject, test } from "vitest";
 import { READER } from "../pages/sample.ts";
 import { dataFor, scenarios } from "../pages/scenarios.ts";
 import { layoutFaults } from "./layout.ts";
@@ -7,7 +7,8 @@ import { openSite, type Site } from "./visit.ts";
 
 let site: Site;
 beforeAll(async () => {
-  site = await openSite({ data: dataFor("cascade"), settings: { look: "chart" }, now: READER.now });
+  const settings = { look: inject("look") };
+  site = await openSite({ data: dataFor("cascade"), settings, now: READER.now });
 });
 afterEach(() => site.leave());
 afterAll(() => site.close());

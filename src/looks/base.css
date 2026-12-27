@@ -1,0 +1,113 @@
+/* What every look starts from: the browser's own margins gone, and the names that the script uses */
+:root[data-theme="day"] {
+  color-scheme: light;
+}
+:root[data-theme="night"] {
+  color-scheme: dark;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+button,
+input {
+  font-family: inherit;
+}
+button {
+  cursor: pointer;
+  color: inherit;
+}
+main {
+  outline: none;
+}
+[hidden],
+:root:not(.js) .scripted {
+  display: none !important;
+}
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.sr-only,
+.spread-list {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hatches {
+  position: absolute;
+}
+.icon {
+  flex: none;
+}
+.glyph {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:is(.strip, .meter) rect[class] {
+  fill: var(--state);
+}
+.no-issues,
+:root[data-show="issues"] .row.operational {
+  display: none;
+}
+:root[data-show="issues"] .rows:not(:has(.row:not(.operational))) .no-issues {
+  display: block;
+}
+:root:not(.js) :is(.cursor, .cursor-line) {
+  display: none;
+}
+
+/* Motion and forced colours */
+:root.still,
+:root.still *,
+:root.still *::before,
+:root.still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+:root.still .packet {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.js) *,
+  :root:not(.js) *::before,
+  :root:not(.js) *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  :root:not(.js) .packet {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .marked,
+  .mark {
+    forced-color-adjust: none;
+  }
+}

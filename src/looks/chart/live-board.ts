@@ -4,7 +4,7 @@ import { html, type Html } from "../html.ts";
 import { linePath, stateClass, stateLine, strip, tenth } from "../marks.ts";
 import { counts, filters, panels, searchKey, title } from "../parts/board.ts";
 import { history } from "../parts/history.ts";
-import { timeline } from "./timeline.ts";
+import { timeline } from "../parts/timeline.ts";
 import { ROW, WIDTH, wirePath } from "./wires.ts";
 
 const { liveBoard: LINES } = COPY;

@@ -10,9 +10,14 @@ const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-pra
 const SPACING = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important;
   word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }`;
 
+/** The contrast of a text can't be read off a pattern behind it, so the page goes without one. */
+const PLAIN = "body { background-image: none !important; }";
+
 /** What a scan finds on a page at any width in either theme. */
 export async function scan(page: Page): Promise<string[]> {
   const faults: string[] = [];
+  await adopt(page, PLAIN);
+  await page.evaluate(axe.source);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     // The bar covers whatever has scrolled below it.
@@ -29,8 +34,14 @@ export async function scan(page: Page): Promise<string[]> {
   return faults;
 }
 
+const adopt = (page: Page, rules: string): Promise<void> =>
+  page.evaluate((text) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    document.adoptedStyleSheets = [sheet];
+  }, rules);
+
 async function violations(page: Page): Promise<string[]> {
-  await page.evaluate(axe.source);
   const found = await page.evaluate(async (values) => {
     const { axe: scanner } = window as unknown as { axe: typeof axe };
     return (await scanner.run(document, { runOnly: { type: "tag", values } })).violations;
@@ -43,11 +54,7 @@ async function violations(page: Page): Promise<string[]> {
 /** What no longer fits at any width once a reader spaces the text out. */
 export async function spacingFaults(page: Page): Promise<string[]> {
   const faults: string[] = [];
-  await page.evaluate((text) => {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(text);
-    document.adoptedStyleSheets = [sheet];
-  }, SPACING);
+  await adopt(page, SPACING);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(
