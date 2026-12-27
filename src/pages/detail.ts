@@ -78,8 +78,13 @@ export function providerPage(data: PageData, reader: Reader, id: string): Detail
   const entries = productsOf(data, board, provider, reader);
   const shown = products.find((product) => product.id === drawn);
   const references = products.map((product) => `${id}/${product.id}`);
+  const incidents = incidentsOf(
+    data,
+    products.map((product) => ({ reference: `${id}/${product.id}`, name: product.name })),
+    reader,
+  );
   return {
-    ...headOf(data, reader, { reference: id, name, state, tracked: products }),
+    ...headOf(data, reader, { reference: id, name, state, tracked: products, incidents }),
     trail: [PROVIDERS],
     kind: LINES.provider,
     status:
@@ -105,14 +110,7 @@ export function providerPage(data: PageData, reader: Reader, id: string): Detail
           product: { name: shown.name, href: `/${id}/${shown.id}` },
         }
       : null,
-    incidents: folded(
-      incidentsOf(
-        data,
-        products.map((product) => ({ reference: `${id}/${product.id}`, name: product.name })),
-        reader,
-      ),
-      INCIDENTS_SHOWN,
-    ),
+    incidents: folded(incidents, INCIDENTS_SHOWN),
     dependencies: dependenciesOf(data, board, provider, products),
   };
 }
@@ -129,13 +127,14 @@ export function productPage(
   const board = boardAt(data, reader.now);
   const reference = `${providerId}/${id}`;
   const { name } = product;
+  const incidents = incidentsOf(data, [{ reference, name }], reader);
   const {
     state = "Unknown",
     components = [],
     atRiskFrom = [],
   } = board.products.get(reference) ?? {};
   return {
-    ...headOf(data, reader, { reference, name, state, tracked: [product] }),
+    ...headOf(data, reader, { reference, name, state, tracked: [product], incidents }),
     trail: [PROVIDERS, { href: `/${providerId}`, name: provider.name }],
     kind: product.kind,
     status: providerStatus({ state, ageMinutes: ageOf(data, [product], reader) }, components),
@@ -147,7 +146,7 @@ export function productPage(
       product.probe === undefined
         ? null
         : { ...probeOf(data, board, reference, reader), product: null },
-    incidents: folded(incidentsOf(data, [{ reference, name }], reader), INCIDENTS_SHOWN),
+    incidents: folded(incidents, INCIDENTS_SHOWN),
     dependencies: dependenciesOf(data, board, provider, [product]),
   };
 }
@@ -161,8 +160,13 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
   const state = stateOf(id);
   const components = parts.map((part) => ({ name: part.name, state: stateOf(`${id}/${part.id}`) }));
   const users = usersOf(data.catalog, id);
+  const incidents = incidentsOf(
+    data,
+    parts.map((part) => ({ reference: `${id}/${part.id}`, name: part.name })),
+    reader,
+  );
   return {
-    ...headOf(data, reader, { reference: id, name, state, tracked: parts }),
+    ...headOf(data, reader, { reference: id, name, state, tracked: parts, incidents }),
     trail: [{ href: "/", name: COPY.liveBoard.name }],
     kind: LINES.platform,
     status: providerStatus({ state, ageMinutes: ageOf(data, parts, reader) }, components),
@@ -180,14 +184,7 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
     products: [],
     components: componentList(components),
     probe: null,
-    incidents: folded(
-      incidentsOf(
-        data,
-        parts.map((part) => ({ reference: `${id}/${part.id}`, name: part.name })),
-        reader,
-      ),
-      INCIDENTS_SHOWN,
-    ),
+    incidents: folded(incidents, INCIDENTS_SHOWN),
     dependencies: {
       kind: COPY.providers.name,
       text: useLines(users).text,
@@ -219,9 +216,15 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
 function headOf(
   data: PageData,
   reader: Reader,
-  about: { reference: string; name: string; state: State; tracked: readonly Tracked[] },
+  about: {
+    reference: string;
+    name: string;
+    state: State;
+    tracked: readonly Tracked[];
+    incidents: readonly IncidentEntry[];
+  },
 ): Pick<Detail, "polled" | "name" | "state" | "change" | "month"> {
-  const { reference, name, state, tracked } = about;
+  const { reference, name, state, tracked, incidents } = about;
   const { polledAt } = data;
   return {
     polled: polledAt === null ? null : { at: polledAt, ago: agoOf(new Date(polledAt), reader) },
@@ -232,12 +235,7 @@ function headOf(
       state === "Unknown"
         ? ""
         : changeText(data, tracked, state, changeOf(data, reference, state), reader),
-    month: monthOf(
-      data,
-      reference,
-      data.incidents.filter((incident) => incident.reference === reference),
-      reader,
-    ),
+    month: monthOf(data, reference, incidents, reader),
   };
 }
 
