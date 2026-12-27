@@ -16,10 +16,13 @@ const CLOUDFLARE: BillSecrets = {
   CLOUDFLARE_BILLING_TOKEN: "cloudflare-key",
   CLOUDFLARE_ACCOUNT_ID: "account-1",
 };
-const ALL: BillSecrets = {
-  ...OPENAI,
+const ANTHROPIC: BillSecrets = {
   ANTHROPIC_ADMIN_KEY: "anthropic-key",
   ANTHROPIC_WORKSPACE_ID: "wrkspc_1",
+};
+const ALL: BillSecrets = {
+  ...OPENAI,
+  ...ANTHROPIC,
   XAI_MANAGEMENT_KEY: "xai-key",
   XAI_TEAM_ID: "team-1",
   ...CLOUDFLARE,
@@ -249,12 +252,17 @@ describe("A day on a bill", () => {
     expect(await spent()).toBe(5);
   });
 
-  test("goes when the bill no longer names it", async () => {
-    await read(at(27), OPENAI, costs({ 20: 4, 21: 6 }));
-    await read(at(27, 1), OPENAI, costs({ 21: 7 }));
-    expect(await rows("SELECT day, nanos FROM bill_days")).toEqual([
+  test("goes when the bill no longer names it, and stays when the reading no longer covers it", async () => {
+    await read(at(27), OPENAI, costs({ 10: 3, 20: 4, 21: 6 }));
+    const january10 = at(41);
+    const days = () => rows("SELECT day, nanos FROM bill_days");
+    await read(january10, OPENAI, costs({ 21: 7 }));
+    expect(await days()).toEqual([
+      { day: "2026-12-10", nanos: 3 * CENT },
       { day: "2026-12-21", nanos: 7 * CENT },
     ]);
+    await read(january10, OPENAI, costs({ 10: 5 }));
+    expect(await days()).toEqual([{ day: "2026-12-10", nanos: 5 * CENT }]);
   });
 });
 
@@ -289,28 +297,39 @@ describe("A bill that can't be read", () => {
     expect(await setCentsAside(1, at(27))).toBeNull();
   });
 
+  test("holds every paid call back, however current the others are", async () => {
+    const both = { ...OPENAI, XAI_MANAGEMENT_KEY: "xai-key", XAI_TEAM_ID: "team-1" };
+    const usage = { "management-api.x.ai": { timeSeries: [] } };
+    await read(at(26), both, { ...costs({}), ...usage });
+    expect(await setCentsAside(1, at(26))).not.toBeNull();
+    await read(at(27, 1), both, usage);
+    expect(await setCentsAside(1, at(27, 1))).toBeNull();
+  });
+
   test("counts from the time that its amounts reach, not from the time it was read", async () => {
-    const secrets = { ANTHROPIC_ADMIN_KEY: "anthropic-key", ANTHROPIC_WORKSPACE_ID: "wrkspc_1" };
-    const reaching = (time: Date) => ({
+    const reaching = (time: Date | null) => ({
       "api.anthropic.com": {
         ...anthropic,
         data: [],
         has_more: false,
-        data_refreshed_at: time.toISOString(),
+        data_refreshed_at: time?.toISOString() ?? null,
       },
     });
-    await read(at(27, 12), secrets, reaching(at(26, 11)));
+    await read(at(27, 12), ANTHROPIC, reaching(at(26, 11)));
     expect(await setCentsAside(1, at(27, 12))).toBeNull();
-    await read(at(27, 12), secrets, reaching(at(29)));
-    expect(await bills()).toEqual([
-      { source: "anthropic", as_of: at(27, 12).toISOString(), problem: null },
-    ]);
+    for (const time of [at(29), null]) {
+      await read(at(27, 12), ANTHROPIC, reaching(time));
+      expect(await setCentsAside(1, at(27, 12))).not.toBeNull();
+      expect(await bills()).toEqual([
+        { source: "anthropic", as_of: at(27, 12).toISOString(), problem: null },
+      ]);
+    }
   });
 
   test("holds nothing back once its key is gone, and what the board counted stands in for it", async () => {
     await count("openai", 20, 10 * CENT);
-    await read(at(25), OPENAI, costs({ 20: 4 }));
-    expect(await spent()).toBe(4);
+    await read(at(25), OPENAI, costs({ 20: 40 }));
+    expect(await spent()).toBe(40);
     expect(await setCentsAside(1, at(27))).toBeNull();
     await read(at(27), {});
     expect(await bills()).toEqual([]);
