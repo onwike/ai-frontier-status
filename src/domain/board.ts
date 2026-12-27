@@ -2,7 +2,7 @@ import { cascades, type Cascade } from "./cascade.ts";
 import type { Catalog } from "./catalog.ts";
 import { officialStates, ratedComponents, type Polls } from "./official.ts";
 import { providerStates, type Rated } from "./posture.ts";
-import { probeClass, type Probe, type ProbeClass } from "./probes.ts";
+import { currentClass, type LatestProbes, type ProbeClass } from "./probes.ts";
 import type { State } from "./state.ts";
 
 export interface Board {
@@ -28,8 +28,8 @@ interface ProductReading {
 
 interface Readings {
   polls: Polls;
-  /** The current probes of each product, oldest first, under its reference. */
-  probes: ReadonlyMap<string, readonly Probe[]>;
+  /** The last probes of each product, under its reference. */
+  probes: ReadonlyMap<string, LatestProbes>;
 }
 
 export function readBoard(catalog: Catalog, { polls, probes }: Readings, now: Date): Board {
@@ -46,7 +46,7 @@ export function readBoard(catalog: Catalog, { polls, probes }: Readings, now: Da
           name,
           state,
         })),
-        probe: probeClass(probes.get(reference) ?? []),
+        probe: currentClass(probes.get(reference), now),
         atRiskFrom: spreading
           .filter(({ atRisk }) => atRisk.includes(reference))
           .map(({ cause }) => cause),

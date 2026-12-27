@@ -1,0 +1,119 @@
+import type { History, Measured } from "../domain/availability.ts";
+import { readBoard, type Board } from "../domain/board.ts";
+import type { Catalog } from "../domain/catalog.ts";
+import type { FeedReading } from "../domain/feeds/reading.ts";
+import type { Polls } from "../domain/official.ts";
+import { postures } from "../domain/posture.ts";
+import type { Probe } from "../domain/probes.ts";
+import type { ReportedState, State } from "../domain/state.ts";
+
+/** The name of the entry that holds the page data. */
+export const BOARD_KEY = "board";
+
+/** The collector polls and probes once in each slot. */
+export const SLOT_MS = 5 * 60_000;
+
+/** One letter for each state in the record of the last day. A dash stands for a slot without a poll. */
+export const LETTERS = {
+  Operational: "o",
+  Degraded: "d",
+  Down: "x",
+  Unknown: "u",
+  "Not listed": "n",
+} as const satisfies Record<State, string>;
+
+/**
+ * Everything the pages show, as the collector writes it. It's plain JSON, so a time is UTC text and
+ * the length of a stretch is in milliseconds. References are those of the catalog.
+ */
+export interface PageData {
+  catalog: Catalog;
+  /** When the last poll finished, or null before the first one. */
+  polledAt: string | null;
+  /** The last good reading of each feed, with the components that the catalog names. */
+  readings: Record<string, Reading>;
+  /** The checked summary of the board and of each provider, with the posture it was written for. */
+  summaries: Record<string, { posture: string; text: string }>;
+  /** The slots of the last 24 hours, from `since` on. */
+  slots: {
+    since: string;
+    /** A letter for each slot. */
+    states: Record<string, string>;
+    /** The response time of each probe, or null without a response. */
+    responses: Record<string, (number | null)[]>;
+  };
+  probes: Record<string, ProbeRecord>;
+  /** All providers together: 30 days by the hour, and 12 months by the day. */
+  hours: Stretch[];
+  days: Stretch[];
+  /** The last 30 days of each reference, and the days (UTC) among the last 31 without a reading. */
+  months: Record<string, Measured & { silent: string[] }>;
+  /** The incidents that are open or ended within the last 31 days, the newest first. */
+  incidents: Incident[];
+  /** When the last incident of each reference ended. */
+  ended: Record<string, string>;
+}
+
+interface Reading {
+  readAt: string;
+  states: [id: string, state: ReportedState][];
+  unnamed: FeedReading["unnamed"];
+}
+
+interface ProbeRecord {
+  /** The last three results, oldest first, and when the newest one was due. */
+  latest: { at: string; results: readonly Probe[] } | null;
+  /** The probes of the last 30 days, and how many got a response. */
+  asked: number;
+  answered: number;
+}
+
+export interface Stretch extends Measured {
+  from: string;
+}
+
+export interface Incident {
+  reference: string;
+  openedAt: string;
+  closedAt: string | null;
+  worst: "Degraded" | "Down";
+}
+
+/** The board at the given time. A reading that has gone stale by then reads as Unknown. */
+export function boardAt(data: PageData, now: Date): Board {
+  const probes = Object.entries(data.probes).flatMap(([reference, { latest }]) =>
+    latest ? [[reference, { ...latest, at: new Date(latest.at) }] as const] : [],
+  );
+  return readBoard(data.catalog, { polls: pollsOf(data), probes: new Map(probes) }, now);
+}
+
+/** The summaries that hold at the given time: each one was written for exactly the current states. */
+export function summariesAt(data: PageData, now: Date): Map<string, string> {
+  return new Map(
+    [...postures(data.catalog, pollsOf(data), now)].flatMap(([subject, posture]) => {
+      const summary = data.summaries[subject];
+      return summary?.posture === JSON.stringify(posture) ? [[subject, summary.text] as const] : [];
+    }),
+  );
+}
+
+/** The states of the last 24 hours. */
+export function historyOf({ slots }: PageData, reference: string): History {
+  const since = new Date(slots.since).getTime();
+  return Array.from(slots.states[reference] ?? "").flatMap((letter, slot) => {
+    const state = STATES.get(letter);
+    return state === undefined ? [] : [{ state, readAt: new Date(since + slot * SLOT_MS) }];
+  });
+}
+
+const STATES: ReadonlyMap<string, State> = new Map(
+  (Object.keys(LETTERS) as State[]).map((state) => [LETTERS[state], state]),
+);
+
+const pollsOf = ({ readings }: PageData): Polls =>
+  new Map(
+    Object.entries(readings).map(([url, { readAt, states, unnamed }]) => [
+      url,
+      { readAt: new Date(readAt), reading: { states: new Map(states), unnamed } },
+    ]),
+  );

@@ -23,6 +23,7 @@ export default defineConfig({
               compatibilityDate: "2026-12-17",
               d1Databases: ["DB"],
               r2Buckets: ["SNAPSHOTS"],
+              kvNamespaces: ["PAGES"],
               bindings: { MIGRATIONS: await readD1Migrations("migrations") },
             },
           })),

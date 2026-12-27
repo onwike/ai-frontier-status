@@ -1,0 +1,219 @@
+import { describe, expect, test } from "vitest";
+import { saveFigures } from "../../src/collector/figures.ts";
+import { probeAll } from "../../src/collector/probe.ts";
+import { pageData, publish } from "../../src/collector/publish.ts";
+import { finishPoll, saveGathers, startPoll } from "../../src/collector/store.ts";
+import type { Catalog } from "../../src/domain/catalog.ts";
+import type { State } from "../../src/domain/state.ts";
+import { DB, PAGES } from "./database.ts";
+
+const checked = "2026-12-27";
+const FEED = "https://status.example.com/api/v2/components.json";
+const PROBE = "https://api.example.com/";
+const CATALOG: Catalog = {
+  pages: {
+    acme: {
+      url: "https://status.example.com/",
+      namedBy: { url: "https://example.com/", checked },
+      feeds: [{ format: "statuspage", url: FEED }],
+    },
+  },
+  providers: ["acme", "other"].map((id) => ({
+    id,
+    name: id,
+    code: id.slice(0, 2).toUpperCase(),
+    products: [
+      {
+        id: "api",
+        name: "API",
+        kind: "Developer platform",
+        page: "acme",
+        components: [{ id: "1", name: "API" }],
+        ...(id === "acme" && { probe: PROBE }),
+        dependsOn: [],
+      },
+    ],
+  })),
+  platforms: [
+    {
+      id: "cloud",
+      name: "Cloud",
+      code: "CL",
+      parts: [{ id: "east", name: "East", page: "acme", components: [] }],
+    },
+  ],
+};
+
+/** 11:32 in the morning. The polls of the tests are due from midnight on. */
+const NOW = new Date("2026-12-27T11:32:10.000Z");
+const at = (minute: number) => new Date(Date.UTC(2026, 11, 27, 0, minute));
+const DAY = 24 * 60;
+
+/** A finished poll with the given states. */
+async function poll(minute: number, states: Record<string, State>): Promise<void> {
+  await startPoll(DB, at(minute), at(minute));
+  await finishPoll(DB, at(minute), new Map(Object.entries(states)), at(minute));
+  await saveFigures(DB, Object.keys(states), at(minute));
+}
+const data = () => pageData(DB, CATALOG, NOW);
+
+test("before the first poll the data names what the board covers and nothing else", async () => {
+  const { catalog, polledAt, readings, slots, hours, days, months, incidents } = await data();
+  expect(catalog).toEqual(CATALOG);
+  expect([polledAt, readings, slots.states, hours, days, incidents]).toEqual([
+    null,
+    {},
+    {},
+    [],
+    [],
+    [],
+  ]);
+  expect(Object.keys(months)).toEqual([
+    "acme",
+    "acme/api",
+    "other",
+    "other/api",
+    "cloud",
+    "cloud/east",
+  ]);
+  expect(months.acme?.silent).toHaveLength(31);
+});
+
+test("the entry holds the data as JSON", async () => {
+  await poll(690, { acme: "Down" });
+  await publish(DB, PAGES, CATALOG, NOW);
+  const entry = await PAGES.get("board", "json");
+  expect(entry).toEqual(JSON.parse(JSON.stringify(await data())));
+  expect(entry).toMatchObject({ polledAt: "2026-12-27T11:30:00.000Z" });
+});
+
+test("each slot of the last day holds a letter, and one without a poll a dash", async () => {
+  const states: State[] = ["Operational", "Degraded", "Down", "Unknown", "Not listed"];
+  for (const [index, state] of states.entries()) await poll(660 + index * 5, { "acme/api": state });
+  await poll(690, { "acme/api": "Operational" });
+  await poll(690 - DAY - 15, { "acme/api": "Down" });
+  await poll(690 - DAY - 20, { "acme/api": "Down" });
+  const { slots } = await data();
+  expect(slots.since).toBe("2026-12-26T11:15:00.000Z");
+  expect(slots.states).toEqual({ "acme/api": `x${"-".repeat(284)}odxun-o` });
+});
+
+test("the readings keep only the components that the catalog names", async () => {
+  await startPoll(DB, at(690), at(690));
+  const states = new Map([
+    ["1", "Down" as const],
+    ["2", "Down" as const],
+  ]);
+  const reading = { states, unnamed: "Not listed" as const };
+  await saveGathers(DB, at(690), [{ url: FEED, at: at(690), outcome: "read", reading }]);
+  expect((await data()).readings).toEqual({
+    [FEED]: { readAt: at(690).toISOString(), states: [["1", "Down"]], unnamed: "Not listed" },
+  });
+});
+
+describe("the figures", () => {
+  test("take all providers together, and leave out products and platforms", async () => {
+    await poll(600, { acme: "Down", "acme/api": "Down", other: "Operational", cloud: "Down" });
+    const minutes = (count: number) => count * 60_000;
+    const sum = { normal: minutes(15), down: minutes(15), known: minutes(30) };
+    const { hours, days } = await data();
+    expect(hours).toEqual([{ from: "2026-12-27T10:00:00.000Z", ...sum }]);
+    expect(days).toEqual([{ from: "2026-12-27T00:00:00.000Z", ...sum }]);
+  });
+
+  test("go back 30 days by the hour and 365 days by the day", async () => {
+    for (const day of [0, 29, 30, 364, 365]) await poll(690 - day * DAY, { acme: "Operational" });
+    await poll(710 - 30 * DAY, { acme: "Operational" });
+    await poll(720 - 30 * DAY, { acme: "Operational" });
+    const { hours, days } = await data();
+    expect(hours.map(({ from }) => from)).toEqual([
+      "2026-11-27T12:00:00.000Z",
+      "2026-11-28T11:00:00.000Z",
+      "2026-12-27T11:00:00.000Z",
+    ]);
+    expect(days.map(({ from }) => from.slice(0, 10))).toEqual([
+      "2025-12-28",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-12-27",
+    ]);
+  });
+
+  test("of a month count its last 30 days and name the days without a reading", async () => {
+    await poll(690, { acme: "Operational" });
+    await poll(690 - DAY, { acme: "Unknown" });
+    await poll(690 - 29 * DAY, { acme: "Down" });
+    await poll(690 - 30 * DAY, { acme: "Down" });
+    const { acme } = (await data()).months;
+    expect(acme).toMatchObject({ normal: 900_000, down: 900_000, known: 1_800_000 });
+    expect(acme?.silent).toHaveLength(28);
+    expect(acme?.silent).toContain("2026-12-26");
+    expect(acme?.silent).not.toContain("2026-11-27");
+  });
+});
+
+test("each probed product shows its response times, its last results and its count", async () => {
+  const probe = (minute: number, status: number | null) => {
+    let clock = at(minute).getTime();
+    return probeAll(DB, CATALOG, at(minute), {
+      fetch: () => {
+        clock += 120;
+        if (status === null) return Promise.reject(new TypeError("no answer"));
+        return Promise.resolve(new Response(null, { status }));
+      },
+      now: () => new Date(clock),
+    });
+  };
+  await probe(691 - 29 * DAY, 200);
+  await probe(691 - 30 * DAY, 200);
+  for (const [minute, status] of [
+    [671, 200],
+    [681, null],
+    [686, 401],
+    [691, 200],
+  ] as const) {
+    await probe(minute, status);
+  }
+  const { slots, probes } = await data();
+  expect(slots.responses["acme/api"]?.slice(-6)).toEqual([null, 120, null, null, 120, 120]);
+  expect(slots.responses["acme/api"]).toHaveLength(292);
+  expect(probes).toEqual({
+    "acme/api": {
+      latest: {
+        at: at(691).toISOString(),
+        results: [null, { status: 401, headers: {} }, { status: 200, headers: {} }],
+      },
+      asked: 5,
+      answered: 4,
+    },
+  });
+});
+
+test("the incidents of the last 31 days are there, and when each reference last had one", async () => {
+  const incident = (reference: string, from: number, to: number | null) =>
+    DB.prepare(
+      "INSERT INTO incidents (reference, opened_at, worst, closed_at) VALUES (?, ?, 'Degraded', ?)",
+    ).bind(reference, at(from).toISOString(), to === null ? null : at(to).toISOString());
+  await DB.batch([
+    incident("acme", -40 * DAY, null),
+    incident("other", -40 * DAY, -39 * DAY),
+    incident("acme/api", -2 * DAY, -DAY),
+    incident("acme/api", -4 * DAY, -3 * DAY),
+  ]);
+  const { incidents, ended } = await data();
+  expect(incidents.map(({ reference, closedAt }) => [reference, closedAt])).toEqual([
+    ["acme/api", at(-DAY).toISOString()],
+    ["acme/api", at(-3 * DAY).toISOString()],
+    ["acme", null],
+  ]);
+  expect(incidents[0]).toEqual({
+    reference: "acme/api",
+    openedAt: at(-2 * DAY).toISOString(),
+    closedAt: at(-DAY).toISOString(),
+    worst: "Degraded",
+  });
+  expect(ended).toEqual({
+    "acme/api": at(-DAY).toISOString(),
+    other: at(-39 * DAY).toISOString(),
+  });
+});

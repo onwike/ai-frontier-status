@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { gatherAll, feedsOf } from "../../src/collector/gather.ts";
 import { saveGathers, startPoll } from "../../src/collector/store.ts";
+import { pageData } from "../../src/collector/publish.ts";
 import {
-  currentSummaries,
   DAILY_NEURONS,
   NEURONS_SET_ASIDE,
   summarize,
   type Models,
 } from "../../src/collector/summarize.ts";
 import type { Catalog } from "../../src/domain/catalog.ts";
+import { summariesAt } from "../../src/pages/data.ts";
 import { DB, rows } from "./database.ts";
 
 const START = new Date("2026-12-27T08:00:00Z");
@@ -67,7 +68,9 @@ function models(text: string, verdict: unknown = "safe") {
   return { ai, asked };
 }
 const run = (minute: number, ai: Models) => summarize(DB, ai, CATALOG, after(minute));
-const shown = async (minute: number) => [...(await currentSummaries(DB, CATALOG, after(minute)))];
+const shown = async (minute: number) => [
+  ...summariesAt(await pageData(DB, CATALOG, after(minute)), after(minute)),
+];
 const NORMAL = "The API and Chat are operating normally.";
 
 beforeEach(() => read(0, "operational"));

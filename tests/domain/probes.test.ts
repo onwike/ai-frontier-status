@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { FAILED_PROBES_FOR_DOWN, probeClass, type Probe } from "../../src/domain/probes.ts";
+import {
+  currentClass,
+  FAILED_PROBES_FOR_DOWN,
+  probeClass,
+  type Probe,
+} from "../../src/domain/probes.ts";
 
 const answer = (status: number, headers: Record<string, string> = {}): Probe => ({
   status,
@@ -81,4 +86,13 @@ describe("Down", () => {
     expect(probeClass([])).toBeNull();
     expect(probeClass([noAnswer, serverError])).toBeNull();
   });
+});
+
+test("the class holds until the newest probe is 15 minutes old", () => {
+  const at = new Date("2026-12-27T07:01:00Z");
+  const later = (minutes: number) => new Date(at.getTime() + minutes * 60_000);
+  const latest = { at, results: [answer(200)] };
+  expect(currentClass(latest, later(15))).toBe("Reachability");
+  expect(currentClass(latest, later(16))).toBeNull();
+  expect(currentClass(undefined, at)).toBeNull();
 });

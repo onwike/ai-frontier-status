@@ -1,12 +1,5 @@
 import type { Catalog } from "../domain/catalog.ts";
-import { officialStates } from "../domain/official.ts";
-import {
-  boardPosture,
-  inWords,
-  providerPosture,
-  type Posture,
-  type Rated,
-} from "../domain/posture.ts";
+import { inWords, postures, type Posture, type Rated } from "../domain/posture.ts";
 import { objection } from "../domain/summary-check.ts";
 import { lastReadings } from "./store.ts";
 
@@ -53,7 +46,7 @@ export async function summarize(
   now: Date,
 ): Promise<void> {
   const last = await lastSummaries(db);
-  for (const [subject, posture] of await postures(db, catalog, now)) {
+  for (const [subject, posture] of postures(catalog, await lastReadings(db), now)) {
     if (posture.items.some(({ state }) => state === "Unknown")) continue;
     const story = JSON.stringify(posture);
     const before = last.get(subject);
@@ -77,38 +70,6 @@ export async function summarize(
         .bind(subject, story, refused === null ? text : null, refused, now.toISOString()),
     ]);
   }
-}
-
-/** The summaries that passed the check. One of an earlier posture doesn't count. */
-export async function currentSummaries(
-  db: D1Database,
-  catalog: Catalog,
-  now: Date,
-): Promise<Map<string, string>> {
-  const last = await lastSummaries(db);
-  const current = [...(await postures(db, catalog, now))].flatMap(([subject, posture]) => {
-    const { posture: story, text } = last.get(subject) ?? { posture: null, text: null };
-    return story === JSON.stringify(posture) && text !== null ? [[subject, text] as const] : [];
-  });
-  return new Map(current);
-}
-
-/** The board's posture under "board", and each provider's under its id. */
-async function postures(
-  db: D1Database,
-  catalog: Catalog,
-  now: Date,
-): Promise<Map<string, Posture>> {
-  const polls = await lastReadings(db);
-  const states = officialStates(catalog, polls, now);
-  const providers = catalog.providers.map(
-    (provider) => [provider.id, providerPosture(catalog, provider, polls, now)] as const,
-  );
-  return new Map(
-    [["board", boardPosture(catalog, states)] as const, ...providers].filter(
-      ([, { items }]) => items.length > 0,
-    ),
-  );
 }
 
 interface Summary {

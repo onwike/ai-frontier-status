@@ -12,13 +12,14 @@ import { feedsOf } from "../../src/collector/gather.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.collector.jsonc?raw";
 import { savedAnswer } from "./answers.ts";
-import { DB, rows, SNAPSHOTS } from "./database.ts";
+import { DB, PAGES, rows, SNAPSHOTS } from "./database.ts";
 
 const PING_URL = "https://ping.example.com/check";
 const MAIL_URL = "https://api.resend.com/emails";
 const env = {
   DB,
   SNAPSHOTS,
+  PAGES,
   AI: { run: () => Promise.reject(new Error("No model answers in tests.")) },
   RESEND_API_KEY: "test-key",
   CONTACT_TO: "owner@example.com",
@@ -105,6 +106,16 @@ test("the summaries cover the board and each provider", async () => {
   );
   expect(await finished()).toEqual([{ name: "poll" }, { name: "summaries" }]);
 });
+
+test.each([POLL_CRON, PROBE_CRON, SUMMARY_CRON])(
+  "the job on %s ends with the pages",
+  async (cron) => {
+    await run(cron);
+    expect(await PAGES.get("board", "json")).toMatchObject({
+      polledAt: cron === POLL_CRON ? NOW.toISOString() : null,
+    });
+  },
+);
 
 test("the clean-up clears out what is past its time", async () => {
   const state = DB.prepare("INSERT INTO states VALUES ('openai/api', ?, 'Operational')");

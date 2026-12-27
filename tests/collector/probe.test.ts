@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { GatherOptions } from "../../src/collector/gather.ts";
-import { currentProbes, probeAll } from "../../src/collector/probe.ts";
-import { probeClass } from "../../src/domain/probes.ts";
+import { latestProbes, probeAll } from "../../src/collector/probe.ts";
+import { currentClass } from "../../src/domain/probes.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { DB, rows } from "./database.ts";
 
@@ -13,7 +13,7 @@ const answer =
   () =>
     Promise.resolve(new Response(null, { status, headers }));
 const classOf = async (reference: string, minute: number) =>
-  probeClass((await currentProbes(DB, at(minute))).get(reference) ?? []);
+  currentClass((await latestProbes(DB, at(minute))).get(reference), at(minute));
 
 /** What the addresses answered on December 27, 2026. */
 test.each([

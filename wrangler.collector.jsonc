@@ -13,6 +13,7 @@
     { "binding": "DB", "database_name": "ai-frontier-status", "migrations_dir": "migrations" },
   ],
   "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "ai-frontier-status-snapshots" }],
+  "kv_namespaces": [{ "binding": "PAGES" }],
   "ai": { "binding": "AI" },
   "secrets": { "required": ["RESEND_API_KEY", "CONTACT_TO", "PING_URL"] },
   "observability": { "enabled": true },
