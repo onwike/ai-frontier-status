@@ -19,10 +19,12 @@ const DATE = { month: "short", day: "numeric" } as const;
 export const timeOf = inWords(TIME);
 /** "Dec 17" */
 export const dateOf = inWords(DATE);
-/** "Dec 17, 1:14 PM" */
-export const dateAndTimeOf = inWords({ ...DATE, ...TIME });
 /** "Dec 17, 2026, 1:14 PM" */
 export const fullTimeOf = inWords({ ...DATE, year: "numeric", ...TIME });
+/** "Dec 17, 1:14 PM", and with its year when that isn't the present one */
+export const dateAndTimeOf = (at: Date, reader: Reader): string =>
+  fullTimeOf(at, reader).replace(`, ${yearOf(reader.now, reader)},`, ",");
+const yearOf = inWords({ year: "numeric" });
 /** "Thu 1 PM" */
 export const hourOf = inWords({ weekday: "short", hour: "numeric" });
 /** "Dec 2026" */
@@ -51,10 +53,30 @@ const isToday = (at: Date, reader: Reader): boolean =>
   fullDate(at, reader) === fullDate(reader.now, reader);
 const fullDate = inWords({ year: "numeric", month: "numeric", day: "numeric" });
 
+/** "26 min", "3 h 20 min" or "6 d 20 h" */
+export function lengthOf(ms: number): string {
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  const steps = [
+    [Math.floor(minutes / (24 * 60)), "d"],
+    [Math.floor(minutes / 60) % 24, "h"],
+    [minutes % 60, "min"],
+  ] as const;
+  const first = steps.findIndex(([count]) => count > 0);
+  return steps
+    .slice(first, first + 2)
+    .filter(([count]) => count > 0)
+    .map(([count, unit]) => `${String(count)} ${unit}`)
+    .join(" ");
+}
+
+/** "22 min", and "3 h 20 min" from two hours on */
+export const ageText = (minutes: number, unit = "min"): string =>
+  minutes < 120 ? `${String(minutes)} ${unit}` : lengthOf(minutes * 60_000);
+
 /** "41 s ago", and "2 min ago" from the second minute on */
 export function agoOf(at: Date, { now }: Reader): string {
   const seconds = Math.max(0, Math.round((now.getTime() - at.getTime()) / 1000));
-  return seconds < 120 ? `${String(seconds)} s ago` : `${String(Math.floor(seconds / 60))} min ago`;
+  return seconds < 120 ? `${String(seconds)} s ago` : `${ageText(Math.floor(seconds / 60))} ago`;
 }
 
 /** "Live · last poll 41 s ago". A poll that is too old leaves out the first word. */

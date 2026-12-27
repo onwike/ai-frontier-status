@@ -6,35 +6,27 @@ import { isTrouble, type State } from "../domain/state.ts";
 import { historyOf, type PageData } from "./data.ts";
 import { DAY_MS, MINUTE_MS } from "./figures.ts";
 import { listed } from "./sentences.ts";
-import { timeOf, whenOf, type Reader } from "./time.ts";
+import { ageText, timeOf, whenOf, type Reader } from "./time.ts";
 
-/** The stretch up to now in which the state stayed the same, or null without a history. */
-export function currentRun(
-  data: PageData,
-  reference: string,
-): { state: State; from: Date; wholeDay: boolean } | null {
-  const history = historyOf(data, reference);
-  const last = history.at(-1);
-  if (last === undefined) return null;
-  let from = last.readAt;
-  for (const { state, readAt } of history.toReversed()) {
-    const gap = from.getTime() - readAt.getTime();
-    if (state !== last.state || gap > STALE_AFTER_MINUTES * MINUTE_MS) break;
-    from = readAt;
+/** The first of the readings up to now that all report normal operation, without a gap between them. */
+export function calmSince(data: PageData, reference: string): Date | null {
+  let since: Date | null = null;
+  for (const { state, readAt } of historyOf(data, reference).toReversed()) {
+    const gap = since === null ? 0 : since.getTime() - readAt.getTime();
+    if (state !== "Operational" || gap > STALE_AFTER_MINUTES * MINUTE_MS) break;
+    since = readAt;
   }
-  return { state: last.state, from, wholeDay: from.getTime() === history[0]?.readAt.getTime() };
+  return since;
 }
 
-/** When the present trouble began, or when the last one ended. Null when nothing on record says so. */
+/** When the open incident began, or when the last one ended. Null when nothing on record says so. */
 export function changeOf(data: PageData, reference: string, state: State): Date | null {
   if (state === "Operational") return dateFrom(data.ended[reference]);
   if (!isTrouble(state)) return null;
-  const run = currentRun(data, reference);
-  if (run?.state === state && !run.wholeDay) return run.from;
   const open = data.incidents.find(
     (incident) => incident.reference === reference && incident.closedAt === null,
   );
-  return dateFrom(open?.openedAt) ?? run?.from ?? null;
+  return dateFrom(open?.openedAt);
 }
 
 const dateFrom = (text: string | undefined): Date | null =>
@@ -73,7 +65,7 @@ export function changeText(
 ): string {
   if (state === "Unknown") {
     const age = ageOf(data, tracked, reader);
-    return age === null ? "" : `Last reading ${String(age)} min ago`;
+    return age === null ? "" : `Last reading ${ageText(age)} ago`;
   }
   return since === null ? "" : `Changed ${whenOf(since, reader)}`;
 }

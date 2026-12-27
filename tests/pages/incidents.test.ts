@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { PageData } from "../../src/pages/data.ts";
-import { incidentsOf, lengthOf } from "../../src/pages/incidents.ts";
+import { incidentsOf } from "../../src/pages/incidents.ts";
 import { READER, sample } from "./sample.ts";
 
 type Incident = PageData["incidents"][number];
@@ -125,15 +125,4 @@ test("the list goes back to the midnight before the first of the 30 days", () =>
     list([incident("openai/api", "2026-10-01T00:00:00Z", closedAt)]);
   expect(ended("2026-11-18T05:00:00.000Z")).toEqual([]);
   expect(ended("2026-11-18T05:01:00.000Z")).toHaveLength(1);
-});
-
-test.each([
-  [20, "1 min"],
-  [26 * 60, "26 min"],
-  [60 * 60, "1 h"],
-  [200 * 60, "3 h 20 min"],
-  [24 * 60 * 60 + 5 * 60, "1 d"],
-  [164.6 * 60 * 60, "6 d 20 h"],
-])("%d seconds are %s", (seconds, text) => {
-  expect(lengthOf(seconds * 1000)).toBe(text);
 });

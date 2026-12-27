@@ -269,16 +269,51 @@ describe("The headline about a platform", () => {
   });
 });
 
-test("providers in trouble long before their platform make no timeline", () => {
+test.each([
+  ["long before", at(11), at(9)],
+  ["more than an hour after", at(11), at(12, 5)],
+  ["after more than a day of", at(-11), at(-11, 5)],
+])("providers in trouble %s the trouble of their platform make no timeline", (_, start, own) => {
   const data = sample({
-    trouble: {
-      "cloudflare/network": ["Degraded", at(13, 10)],
-      "openai/chatgpt": ["Degraded", at(9)],
-    },
+    trouble: { "cloudflare/network": ["Degraded", start], "openai/chatgpt": ["Degraded", own] },
   });
   expect(board(data)).toMatchObject({
     headline: { lead: "Cloudflare and one provider" },
     timeline: null,
+  });
+});
+
+test("trouble starts when its incident opened, whatever the readings say after that", () => {
+  const opened: Record<string, Date> = {
+    cloudflare: at(13),
+    openai: at(13, 5),
+    spacexsi: at(13, 20),
+  };
+  const later = sample({
+    trouble: {
+      "cloudflare/network": ["Down", at(13, 20)],
+      "openai/chatgpt": ["Degraded", at(13, 25)],
+      "spacexsi/grok": ["Degraded", at(13, 25)],
+    },
+  });
+  const incidents = later.incidents.map((incident) => ({
+    ...incident,
+    openedAt: (opened[incident.reference] ?? at(13, 25)).toISOString(),
+  }));
+  const data = { ...later, incidents };
+  expect(rowOf(data, "openai")).toMatchObject({
+    change: "Changed 1:05 PM today",
+    quartersLabel: "Last 24 hours in 15-minute steps: degraded since 1:05 PM.",
+    probe: { troubledFrom: 93 },
+  });
+  expect(platformOf(data, "cloudflare")?.stateText).toBe("Down since 1:00 PM");
+  expect(board(data).timeline).toMatchObject({
+    line: "Both went degraded within 20 minutes of Cloudflare.",
+    points: [
+      { names: "Cloudflare", time: "1:00 PM" },
+      { names: "OpenAI", time: "1:05 PM" },
+      { names: "SpaceXSI", time: "1:20 PM" },
+    ],
   });
 });
 
@@ -319,6 +354,27 @@ describe("A status page goes quiet", () => {
       quartersLabel: "Last 24 hours in 15-minute steps: no reading since 1:09 PM.",
     });
   });
+
+  test("a long silence counts in hours and days", () => {
+    const data = sample({ silent: { deepseek: at(-60) } });
+    expect(markOf(data)).toEqual(["DeepSeek’s latest reading is 3 d 1 h old.", "Unknown"]);
+    expect(rowOf(data, "deepseek").change).toBe("Last reading 3 d 1 h ago");
+  });
+});
+
+/** A letter for each poll of the last day, the latest one at 1:30 PM. */
+test.each([
+  ["with a reading every 15 minutes", "o--".repeat(97) + "o", "operational throughout."],
+  ["that begin at 12:35 PM", "-".repeat(280) + "o".repeat(12), "operational since 12:35 PM."],
+  [
+    "that stop for 20 minutes",
+    "o".repeat(267) + "---" + "o".repeat(22),
+    "operational since 11:45 AM.",
+  ],
+  ["after a page without news", "u".repeat(280) + "o".repeat(12), "operational since 12:35 PM."],
+])("the strip counts from the readings: %s", (_, openai, said) => {
+  const data = sample({ more: { slots: { ...QUIET.slots, states: { openai } } } });
+  expect(rowOf(data, "openai").quartersLabel).toBe(`Last 24 hours in 15-minute steps: ${said}`);
 });
 
 test("trouble that has ended shows in the day, with the time it ended", () => {

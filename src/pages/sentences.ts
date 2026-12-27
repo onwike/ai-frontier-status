@@ -1,6 +1,7 @@
 import { STALE_AFTER_MINUTES } from "../domain/freshness.ts";
 import { inWords, MOST_NAMES, type Named, type Rated, type Reach } from "../domain/posture.ts";
 import { isTrouble, type State, type Trouble } from "../domain/state.ts";
+import { ageText } from "./time.ts";
 
 /** A provider as the sentences speak of it. */
 export interface Subject extends Named {
@@ -165,8 +166,7 @@ const all = (total: number): string => (total === 2 ? "Both" : `All ${inWords(to
 const shareOf = (part: number, total: number): string =>
   `${capitalized(inWords(part))} of ${inWords(total)}`;
 
-const minutes = (count: number): string =>
-  `${String(count)} ${plural(count, ["minute", "minutes"])}`;
+const minutes = (count: number): string => ageText(count, plural(count, ["minute", "minutes"]));
 
 export const plural = (count: number, [one, many]: Forms): string => (count === 1 ? one : many);
 

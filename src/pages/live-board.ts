@@ -4,16 +4,16 @@ import { isTrouble, type ReportedState, type State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import { boardAt, summariesAt, type PageData } from "./data.ts";
 import { useLines, usersOf, whereItRuns } from "./dependencies.ts";
-import { dayShare, percent, quartersOf, responsesOf, worstIn } from "./figures.ts";
+import { DAY_MS, dayShare, percent, quartersOf, responsesOf, worstIn } from "./figures.ts";
 import { historyChart, type HistoryChart, type Range } from "./history-chart.ts";
 import { linksOf, type Link } from "./links.ts";
 import { headline, issueCount, overview, type Headline, type Subject } from "./sentences.ts";
 import { momentOf, sinceOf, type Reader } from "./time.ts";
 import {
   ageOf,
+  calmSince,
   changeOf,
   changeText,
-  currentRun,
   lastReadingOf,
   stateSince,
   timelineOf,
@@ -194,11 +194,11 @@ function dayText(
     const last = lastReadingOf(data, provider.products, reader);
     return last === null ? "no reading." : `no reading since ${sinceOf(last, reader)}.`;
   }
-  const run = currentRun(data, provider.id);
-  if (state === "Operational" && run?.wholeDay === true) return "operational throughout.";
-  const start = state === "Operational" ? run?.from : since;
+  const start = state === "Operational" ? calmSince(data, provider.id) : since;
   const word = state.toLowerCase();
-  return start ? `${word} since ${sinceOf(start, reader)}.` : `${word}.`;
+  if (start === null) return `${word}.`;
+  const isWhole = state === "Operational" && reader.now.getTime() - start.getTime() >= DAY_MS;
+  return isWhole ? `${word} throughout.` : `${word} since ${sinceOf(start, reader)}.`;
 }
 
 function probeOf(

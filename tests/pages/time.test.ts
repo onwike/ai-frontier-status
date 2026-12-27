@@ -18,6 +18,16 @@ test("every form reads in the zone of the reader", () => {
   expect(time.momentOf(NEW_YORK)).toBe("Thursday, December 17 · 1:30 PM EST");
 });
 
+test("a time from another year has its year", () => {
+  const [last, next] = ["2025-10-03T15:05:00Z", "2027-01-01T04:59:00Z"].map((at) => new Date(at));
+  if (last === undefined || next === undefined) throw new Error("There are two times.");
+  const forms = [time.dateAndTimeOf, time.sinceOf, time.whenOf];
+  expect(forms.map((form) => form(last, NEW_YORK))).toEqual(
+    forms.map(() => "Oct 3, 2025, 11:05 AM"),
+  );
+  expect(time.dateAndTimeOf(next, NEW_YORK)).toBe("Dec 31, 11:59 PM");
+});
+
 test("today is the day of the reader", () => {
   const lateYesterday = new Date("2026-12-17T04:59:00Z");
   const today = new Date("2026-12-17T05:00:00Z");
@@ -28,15 +38,29 @@ test("today is the day of the reader", () => {
   expect(time.whenOf(lateYesterday, { ...NEW_YORK, zone: "UTC" })).toBe("4:59 AM today");
 });
 
-test("an age counts seconds first and then minutes", () => {
+test("an age counts seconds, then minutes, and from two hours on hours and days", () => {
   const ago = (seconds: number) =>
     time.agoOf(new Date(NEW_YORK.now.getTime() - seconds * 1000), NEW_YORK);
-  expect([ago(-3), ago(0), ago(41), ago(119), ago(120), ago(1_379)]).toEqual([
+  expect([-3, 0, 41, 119, 120, 1_379, 7_199, 7_200, 264_120].map(ago)).toEqual([
     "0 s ago",
     "0 s ago",
     "41 s ago",
     "119 s ago",
     "2 min ago",
     "22 min ago",
+    "119 min ago",
+    "2 h ago",
+    "3 d 1 h ago",
   ]);
+});
+
+test.each([
+  [20, "1 min"],
+  [26 * 60, "26 min"],
+  [60 * 60, "1 h"],
+  [200 * 60, "3 h 20 min"],
+  [24 * 60 * 60 + 5 * 60, "1 d"],
+  [164.6 * 60 * 60, "6 d 20 h"],
+])("%d seconds are %s", (seconds, text) => {
+  expect(time.lengthOf(seconds * 1000)).toBe(text);
 });
