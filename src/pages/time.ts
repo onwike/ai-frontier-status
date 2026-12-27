@@ -54,8 +54,10 @@ export function agoOf(at: Date, { now }: Reader): string {
 }
 
 /** "Live · last poll 41 s ago". A poll that is too old leaves out the first word. */
-export function pollLine(polledAt: string | null, reader: Reader): string {
-  if (polledAt === null) return "";
-  const at = new Date(polledAt);
-  return `${isFresh(at, reader.now) ? "Live · last" : "Last"} poll ${agoOf(at, reader)}`;
+export function pollLine(
+  polledAt: string,
+  reader: Reader,
+  live = isFresh(new Date(polledAt), reader.now),
+): string {
+  return `${live ? "Live · last" : "Last"} poll ${agoOf(new Date(polledAt), reader)}`;
 }

@@ -15,7 +15,7 @@ import {
   type Headline,
   type Subject,
 } from "./sentences.ts";
-import { momentOf, pollLine, sinceOf, whenOf, type Reader } from "./time.ts";
+import { momentOf, sinceOf, whenOf, type Reader } from "./time.ts";
 import {
   changeOf,
   currentRun,
@@ -31,7 +31,6 @@ import {
 
 export interface LiveBoard {
   time: string;
-  poll: string;
   headline: Headline & { mark: boolean };
   /** The sentences under the headline. */
   overview: readonly { text: string; mark: boolean }[];
@@ -123,7 +122,6 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
       : told.findIndex((sentence) => inTone.some((name) => sentence.includes(name)));
   return {
     time: momentOf(reader),
-    poll: pollLine(data.polledAt, reader),
     headline: { ...headline(subjects, spreadOf(reach)), mark: marked === null },
     overview: told.map((sentence, index) => ({ text: sentence, mark: index === marked })),
     tone,
@@ -292,12 +290,13 @@ function platformRow(
       : "use it";
   const trouble =
     since === null ? "" : ` ${TROUBLE[state as keyof typeof TROUBLE]} since ${since}.`;
+  const stateText = stateSince(state, since);
   return {
     id,
     code,
     name,
     state,
-    stateText: stateSince(state, since),
+    stateText,
     providers: using.map(({ provider }) => ({ id: provider.id, code: provider.code })),
     panel: {
       hint: `${name}, ${state.toLowerCase()}. Shows which providers ${shows}.`,

@@ -1,0 +1,290 @@
+import type { Page } from "playwright-core";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { READER } from "../pages/sample.ts";
+import { scenarios } from "../pages/scenarios.ts";
+import { openSite, type Site } from "./visit.ts";
+
+let site: Site;
+beforeAll(async () => {
+  site = await openSite({ data: dataFor("cascade"), settings: { look: "chart" } });
+});
+beforeEach(() => {
+  site.content.now = READER.now;
+  site.content.data = dataFor("cascade");
+});
+afterAll(() => site.close());
+
+function dataFor(scenario: string, now = READER.now) {
+  const make = scenarios[scenario];
+  if (make === undefined) throw new Error(`There is no scenario ${scenario}.`);
+  return make(now);
+}
+
+/** Lets time pass for the site and for the page. */
+async function pass(page: Page, seconds: number): Promise<void> {
+  site.content.now = new Date((site.content.now ?? READER.now).getTime() + seconds * 1000);
+  await page.clock.runFor(seconds * 1000);
+}
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
+const textOf = (page: Page, selector: string) => page.locator(selector).first().innerText();
+const focused = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.activeElement?.getAttribute("aria-label") ??
+      document.activeElement?.textContent.trim(),
+  );
+/** What a screen reader hears after an action. */
+const heard = (page: Page) => expect.poll(() => page.locator("[data-status]").textContent());
+/** A page that is still there keeps the mark, and one that has been loaded again has none. */
+const mark = (page: Page) => page.evaluate(() => void Object.assign(window, { marked: true }));
+const isMarked = (page: Page) => page.evaluate(() => "marked" in window);
+
+describe("an open page", () => {
+  test("brings itself up to date every minute, and leaves the reader's place alone", async () => {
+    site.content.data = dataFor("quiet");
+    const { page, problems } = await site.visit();
+    await page.locator("summary").click();
+    await button(page, /^OpenAI/).press("Enter");
+    await mark(page);
+
+    site.content.data = dataFor("cascade", new Date(READER.now.getTime() + 61_000));
+    await pass(page, 61);
+
+    await page.locator(".packet").first().waitFor({ state: "attached" });
+    expect(await textOf(page, "h1")).toBe(
+      "Cloudflare and three providers that depend on it report degraded performance.",
+    );
+    expect(await focused(page)).toBe("OpenAI, degraded. Shows what it runs on.");
+    expect(await button(page, /^OpenAI/).getAttribute("aria-pressed")).toBe("true");
+    expect(await page.locator("[data-panel=openai]").isVisible()).toBe(true);
+    expect(await page.locator("details").getAttribute("open")).toBe("");
+    expect(await isMarked(page)).toBe(true);
+    expect(problems).toEqual([]);
+  });
+
+  test("counts the seconds since the last poll", async () => {
+    const { page } = await site.visit();
+    expect(await textOf(page, "[data-polled]")).toMatch(/^Live · last poll 4\d s ago$/);
+    await pass(page, 40);
+    expect(await textOf(page, "[data-polled]")).toMatch(/^Live · last poll 8\d s ago$/);
+  });
+
+  test("gives its times in the reader's own zone", async () => {
+    const { page } = await site.visit({ timezoneId: "Asia/Tokyo" });
+    await expect.poll(() => textOf(page, ".kicker")).toBe("Friday, December 18 · 3:31 AM GMT+9");
+  });
+
+  test("says since when it has had no connection, and fades once its readings are too old", async () => {
+    const { page } = await site.visit();
+    const notice = page.locator("[data-lost]");
+    const isStale = () => page.evaluate(() => document.documentElement.matches(".stale"));
+    expect(await notice.isVisible()).toBe(false);
+
+    await page.context().setOffline(true);
+    await pass(page, 61);
+    await notice.waitFor();
+    const line = "This page lost its connection at 1:31 PM and shows the states from then.";
+    expect(await notice.innerText()).toBe(line);
+    await heard(page).toBe(line);
+    expect(await textOf(page, "[data-polled]")).toMatch(/^Last poll 10\d s ago$/);
+    expect(await isStale()).toBe(false);
+    await pass(page, 14 * 60);
+    expect(await isStale()).toBe(true);
+
+    await page.context().setOffline(false);
+    await notice.waitFor({ state: "hidden" });
+    expect(await isStale()).toBe(false);
+  });
+
+  test("loads again once the site has a new version", async () => {
+    const { page } = await site.visit();
+    await mark(page);
+    await page.route("**/", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/\/assets\/\w+\.js/, "/assets/new.js");
+      await route.fulfill({ response, body });
+    });
+    await page.route("**/new.js", (route) =>
+      route.fulfill({ body: "", contentType: "text/javascript" }),
+    );
+    await pass(page, 61);
+    await expect.poll(() => isMarked(page)).toBe(false);
+  });
+});
+
+describe("the history", () => {
+  test("changes its range in place", async () => {
+    const { page } = await site.visit();
+    await mark(page);
+    const week = page.getByRole("link", { name: "7 days" });
+    await week.click();
+    await page.locator("a[aria-current=true]", { hasText: "7 days" }).waitFor();
+    expect(
+      await page.getByRole("img", { name: /^Availability across/ }).getAttribute("aria-label"),
+    ).toMatch(/last 7 days/);
+    expect(new URL(page.url()).search).toBe("?range=7d");
+    expect(await focused(page)).toBe("7 days");
+    expect(await isMarked(page)).toBe(true);
+  });
+
+  test("reads one bar at a time with the buttons and their keys", async () => {
+    const { page } = await site.visit();
+    const reading = async () => [
+      await textOf(page, "[data-value]"),
+      await textOf(page, "[data-time]"),
+    ];
+    expect(await reading()).toEqual(["62.50%", "Dec 17, 2026, 1:31 PM"]);
+    const earlier = button(page, "Earlier point");
+    await earlier.click();
+    expect(await reading()).toEqual(["66.66%", "Dec 17, 2026, 1:30 PM"]);
+    await heard(page).toBe("Dec 17, 2026, 1:30 PM: 66.66% availability");
+    await earlier.press("Home");
+    expect(await reading()).toEqual(["100.00%", "Dec 16, 2026, 2:00 PM"]);
+    await earlier.press("End");
+    expect(await reading()).toEqual(["62.50%", "Dec 17, 2026, 1:31 PM"]);
+  });
+
+  test("reads the bar under the pointer, which a refresh leaves in place", async () => {
+    const { page } = await site.visit();
+    const plot = page.locator(".plot.full svg");
+    const { width = 0, height = 0 } = (await plot.boundingBox()) ?? {};
+    await plot.hover({ position: { x: width / 2, y: height / 2 } });
+    const time = await textOf(page, "[data-time]");
+    expect(time).toBe("Dec 17, 2026, 2:00 AM");
+    await pass(page, 61);
+    expect(await textOf(page, "[data-time]")).toBe(time);
+  });
+});
+
+describe("the board", () => {
+  const rows = (page: Page) => page.locator(".row:visible .name").allInnerTexts();
+
+  test("filters its rows and keeps the platforms where they are", async () => {
+    const { page } = await site.visit();
+    const place = async () => (await page.locator(".platforms").boundingBox())?.height;
+    const before = await place();
+    await button(page, "Issues only").click();
+    expect(await rows(page)).toEqual(["OpenAI", "SpaceXSI", "Perplexity"]);
+    await heard(page).toBe("Three providers report issues.");
+    await pass(page, 61);
+    expect(await rows(page)).toEqual(["OpenAI", "SpaceXSI", "Perplexity"]);
+    expect(await place()).toBe(before);
+    await button(page, "All 8").click();
+    expect(await rows(page)).toHaveLength(8);
+  });
+
+  test("says when the filter leaves no row", async () => {
+    site.content.data = dataFor("quiet");
+    const { page } = await site.visit();
+    await button(page, "Issues only").click();
+    expect(await rows(page)).toEqual([]);
+    expect(await page.locator(".no-issues").innerText()).toBe("No provider reports an issue.");
+    await heard(page).toBe("No provider reports an issue.");
+  });
+
+  test("shows what a platform carries, and goes back to its row", async () => {
+    const { page } = await site.visit();
+    const row = button(page, /^Cloudflare/);
+    await row.click();
+    const line = "OpenAI, Anthropic, SpaceXSI and Perplexity run on it.";
+    expect(await page.locator("[data-panel=cloudflare] p").innerText()).toContain(line);
+    await expect.poll(() => page.locator("[data-status]").textContent()).toContain(line);
+    expect(await page.locator("li.dim .name").allInnerTexts()).toContain("DeepSeek");
+    expect(await page.locator("li.dim .name").allInnerTexts()).not.toContain("OpenAI");
+    await button(page, "Clear").click();
+    expect(await page.locator("li.dim").count()).toBe(0);
+    expect(await focused(page)).toMatch(/^Cloudflare/);
+  });
+
+  test("ties its wires to the rows wherever they are", async () => {
+    const { page } = await site.visit();
+    await button(page, "Issues only").click();
+    const misses = await page.evaluate(() => {
+      const middle = (box: DOMRect) => box.top + box.height / 2;
+      return [...document.querySelectorAll("[data-end]")].flatMap((end) => {
+        const id = end.getAttribute("data-end") ?? "";
+        const row = document.querySelector(`[data-node="${id}"]`);
+        if (row === null || !row.checkVisibility()) return end.checkVisibility() ? [id] : [];
+        const gap = middle(end.getBoundingClientRect()) - middle(row.getBoundingClientRect());
+        return Math.abs(gap) > 1 ? [`${id} ${String(gap)}`] : [];
+      });
+    });
+    expect(misses).toEqual([]);
+  });
+});
+
+describe("the search", () => {
+  test("finds a provider with the keyboard alone, and gives the focus back", async () => {
+    const { page } = await site.visit();
+    const open = button(page, "Search providers and pages");
+    await open.press("Enter");
+    expect(await focused(page)).toBe("Search providers and pages");
+    await page.keyboard.type("co");
+    expect(await page.locator("[data-name]:visible .hit-name").allInnerTexts()).toEqual(["Cohere"]);
+    await expect.poll(() => page.locator("[data-found]").textContent()).toBe("One result.");
+    await page.keyboard.press("ArrowDown");
+    expect(await page.evaluate(() => document.activeElement?.getAttribute("href"))).toBe("/cohere");
+    await page.keyboard.press("Escape");
+    expect(await page.getByRole("dialog").isVisible()).toBe(false);
+    expect(await page.evaluate(() => document.activeElement?.hasAttribute("data-search"))).toBe(
+      true,
+    );
+  });
+
+  test("says when it finds nothing", async () => {
+    const { page } = await site.visit();
+    await button(page, "Search providers and pages").click();
+    await page.keyboard.type("nobody");
+    expect(await page.locator("[data-none]").innerText()).toBe(
+      "No matches. Search by provider or page name.",
+    );
+    await button(page, "Close").click();
+    expect(await page.getByRole("dialog").isVisible()).toBe(false);
+  });
+});
+
+test("the theme that a reader chooses is there again before the next page shows", async () => {
+  const { page } = await site.visit({ colorScheme: "light" });
+  const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+  expect(await scheme()).toBe("light dark");
+  await button(page, "Night theme").click();
+  expect(await scheme()).toBe("dark");
+  await page.route("**/", async (route) => {
+    const response = await route.fetch();
+    // The rest of the page never comes, and the theme is there all the same.
+    const body = (await response.text()).split("<body>")[0] ?? "";
+    await route.fulfill({ response, body });
+  });
+  await page.reload();
+  expect(await scheme()).toBe("dark");
+});
+
+test("a phone shows the menu on request", async () => {
+  const { page } = await site.visit({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const menu = button(page, "Menu");
+  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link");
+  expect([await menu.getAttribute("aria-expanded"), await link.isVisible()]).toEqual([
+    "false",
+    false,
+  ]);
+  await menu.tap();
+  expect([await menu.getAttribute("aria-expanded"), await link.isVisible()]).toEqual([
+    "true",
+    true,
+  ]);
+});
+
+test("without a script the page has every state, and no control that would do nothing", async () => {
+  const { page } = await site.visit({ javaScriptEnabled: false });
+  expect(await page.locator(".row .state").allInnerTexts()).toHaveLength(8);
+  for (const name of [
+    "Issues only",
+    "Search providers and pages",
+    "Pause motion",
+    "Earlier point",
+  ]) {
+    expect(await button(page, name).count()).toBe(0);
+  }
+  await page.getByRole("link", { name: "30 days" }).click();
+  expect(await page.locator("a[aria-current=true]").innerText()).toBe("30 days");
+});

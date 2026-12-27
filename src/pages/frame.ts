@@ -10,7 +10,7 @@ export interface Frame {
   zone: string;
   description: string;
   /** "Live · last poll 41 s ago", and the time it counts from. */
-  poll: { text: string; at: string | null };
+  poll: { text: string; at: string } | null;
   navigation: readonly { href: string; name: string; current: boolean }[];
   search: readonly {
     href: string;
@@ -60,7 +60,8 @@ export function frameOf(
     title: `${COPY.site}: ${page.name}`,
     zone: reader.zone,
     description: page.description,
-    poll: { text: pollLine(data.polledAt, reader), at: data.polledAt },
+    poll:
+      data.polledAt === null ? null : { text: pollLine(data.polledAt, reader), at: data.polledAt },
     navigation: PAGES.map(({ href, name }) => ({ href, name, current: href === page.path })),
     search: [...providers, ...pages.map((one) => ({ ...one, hint: "Page", state: null }))],
     builder: site.owner.name ? COPY.builder(site.owner.name) : "",

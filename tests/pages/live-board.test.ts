@@ -40,7 +40,7 @@ const OUTAGE = sample({ trouble: { "cohere/command": ["Down", at(13, 5)] } });
 const STALE = sample({ silent: { deepseek: at(13, 9, 30) } });
 
 describe("Everything works", () => {
-  const { time, poll, headline, overview, counts, issues, timeline } = board(QUIET);
+  const { time, headline, overview, counts, issues, timeline } = board(QUIET);
 
   test("the headline says so, and nothing follows it", () => {
     expect(headline.lead).toBe("All eight");
@@ -49,9 +49,8 @@ describe("Everything works", () => {
     expect(timeline).toBeNull();
   });
 
-  test("the page gives its time, its last poll and its counts", () => {
+  test("the page gives its time and its counts", () => {
     expect(time).toBe("Thursday, December 17 · 1:31 PM EST");
-    expect(poll).toBe("Live · last poll 41 s ago");
     expect(counts.map(({ count }) => count)).toEqual([8, 0, 0, 0]);
     expect(issues).toBe("No provider reports an issue.");
   });
@@ -130,7 +129,7 @@ describe("Trouble spreads from a platform", () => {
       state: "Degraded",
       stateText: "Degraded since 1:10 PM",
       panel: {
-        hint: "Cloudflare, degraded. Shows which providers run on it.",
+        hint: "Cloudflare, degraded since 1:10 PM. Shows which providers run on it.",
         text: "OpenAI, Anthropic, SpaceXSI and Perplexity run on it. Degraded performance since 1:10 PM.",
       },
     });
@@ -242,12 +241,6 @@ describe("A status page goes quiet", () => {
       change: "Last reading 22 min ago",
       quartersLabel: "Last 24 hours in 15-minute steps: no reading since 1:09 PM.",
     });
-  });
-
-  test("the poll line stops saying Live once the last poll is too old", () => {
-    const late = { ...READER, now: at(13, 50) };
-    expect(liveBoard(QUIET, late, "24h").poll).toBe("Last poll 19 min ago");
-    expect(board({ ...QUIET, polledAt: null }).poll).toBe("");
   });
 });
 

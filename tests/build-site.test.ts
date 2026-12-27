@@ -20,7 +20,7 @@ test("the list gives each part of a look an address that comes from its content"
   const addresses = Object.values(list).flatMap(Object.values) as string[];
   const files = await readdir(join(folder, "assets"));
   for (const address of addresses) {
-    expect(address).toMatch(/^\/assets\/[A-Z0-9]{8}\.(css|svg)$/);
+    expect(address).toMatch(/^\/assets\/[A-Z0-9]{8}\.(css|svg|js)$/);
     expect(files).toContain(address.slice("/assets/".length));
   }
 });

@@ -24,6 +24,20 @@ test("the frame names the page, the last poll and what a search can find", () =>
   });
 });
 
+test("the poll line stops saying Live once the last poll is too old", () => {
+  const poll = (minutes: number) => {
+    const now = new Date(READER.now.getTime() + minutes * 60_000);
+    return frameOf(DATA, { ...READER, now }, { owner: {}, version: undefined }, PAGE).poll?.text;
+  };
+  expect([poll(0), poll(14), poll(18)]).toEqual([
+    "Live · last poll 41 s ago",
+    "Live · last poll 14 min ago",
+    "Last poll 18 min ago",
+  ]);
+  const before = { ...DATA, polledAt: null };
+  expect(frameOf(before, READER, { owner: {}, version: undefined }, PAGE).poll).toBeNull();
+});
+
 test("what nobody has filled in stays off the page", () => {
   const frame = frameOf(DATA, READER, { owner: {}, version: { tag: "", timestamp: "" } }, PAGE);
   expect(frame).toMatchObject({ builder: "", build: [] });
