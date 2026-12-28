@@ -86,6 +86,18 @@ export function sample(
   };
 }
 
+/** A quiet board on which the given status page lists the given components alone. */
+export function listing(page: string, ...ids: string[]): PageData {
+  const data = sample();
+  const urls = pages[page]?.feeds.map(({ url }) => url) ?? [];
+  const readings = Object.entries(data.readings).map(([url, reading]) => {
+    if (!urls.includes(url)) return [url, reading] as const;
+    const states = reading.states.filter(([id]) => ids.includes(id));
+    return [url, { ...reading, states, unnamed: "Not listed" as const }] as const;
+  });
+  return { ...data, readings: Object.fromEntries(readings) };
+}
+
 /** The trouble of a product or a part, or the first one of a provider or a platform. */
 const troubleOf = (
   reference: string,

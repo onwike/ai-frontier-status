@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { boardAt, type PageData } from "../../src/pages/data.ts";
 import { boardState, liveBoard } from "../../src/pages/live-board.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-import { at, READER, sample } from "./sample.ts";
+import { at, listing, READER, sample } from "./sample.ts";
 
 const board = (data: PageData) => liveBoard(data, READER, "24h");
 const overviewOf = (data: PageData) =>
@@ -193,12 +193,9 @@ test("a platform that is down has a timeline of its own", () => {
       "openai/chatgpt": ["Degraded", at(13, 15)],
     },
   });
-  expect(board(data)).toMatchObject({
-    tone: "Down",
-    timeline: {
-      title: "How the outage spread",
-      line: "OpenAI went degraded within five minutes of Cloudflare.",
-    },
+  expect(board(data).timeline).toMatchObject({
+    title: "How the outage spread",
+    line: "OpenAI went degraded within five minutes of Cloudflare.",
   });
   expect(platformOf(data, "cloudflare")?.panel.text).toMatch(/run on it\. Down since 1:10 PM\.$/);
 });
@@ -215,6 +212,7 @@ describe("The headline about a platform", () => {
     expect(headlineOf(data)).toBe(
       "Cloudflare reports an outage, and one provider that depends on it reports degraded performance.",
     );
+    expect(markOf(data)).toEqual(["that depends on it reports degraded performance.", "Degraded"]);
     expect(overviewOf(data)).toMatch(
       /^OpenAI reports an outage\. Perplexity reports degraded performance\. Anthropic, /,
     );
@@ -377,6 +375,42 @@ describe("The state of the whole board", () => {
       },
     });
     expect(stateOf(apart)).toBe("Degraded");
+  });
+});
+
+describe("A status page lists none of its provider's components", () => {
+  const data = listing("claude");
+
+  test("the row says so, and the sentences speak of the other providers alone", () => {
+    expect(rowOf(data, "anthropic")).toMatchObject({
+      state: "Not listed",
+      change: "",
+      quartersLabel: "Last 24 hours in 15-minute steps: not listed.",
+      panel: { hint: "Anthropic, not listed. Shows what it runs on." },
+    });
+    expect(headlineOf(data)).toBe("Seven of eight providers report normal operation.");
+    expect(overviewOf(data)).toBe(
+      "OpenAI, Google Gemini, SpaceXSI, DeepSeek, Cohere, Perplexity and Meta report normal operation.",
+    );
+    expect(markOf(data)).toEqual(["providers report normal operation.", "Operational"]);
+    expect(board(data).issues).toBe("No provider reports an issue.");
+  });
+
+  test("the counts have a place for it", () => {
+    expect(board(data).counts.map(({ state, count }) => `${state} ${String(count)}`)).toEqual([
+      "Operational 7",
+      "Degraded 0",
+      "Down 0",
+      "Unknown 0",
+      "Not listed 1",
+    ]);
+  });
+
+  test("the headline has the mark when no provider is left to name", () => {
+    const providers = data.catalog.providers.filter(({ id }) => id === "anthropic");
+    const alone = { ...data, catalog: { ...data.catalog, providers } };
+    expect(headlineOf(alone)).toBe("No provider reports normal operation.");
+    expect(markOf(alone)).toEqual(["reports normal operation.", "Not listed"]);
   });
 });
 

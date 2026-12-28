@@ -1,5 +1,5 @@
-import type { Rated } from "../domain/posture.ts";
 import { inWords, NUMBER_WORDS } from "../domain/posture.ts";
+import type { State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import { boardAt, type PageData } from "./data.ts";
 import { productsOf, type ProductEntry } from "./products.ts";
@@ -13,7 +13,7 @@ export interface ProvidersPage {
     id: string;
     code: string;
     name: string;
-    state: Rated;
+    state: State;
     /** "3 products" */
     count: string;
     products: readonly (Pick<ProductEntry, "name" | "state" | "href" | "kind" | "atRisk"> & {

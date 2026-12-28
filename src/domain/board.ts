@@ -1,12 +1,12 @@
 import { cascades } from "./cascade.ts";
 import type { Catalog } from "./catalog.ts";
 import { officialStates, ratedComponents, type Polls } from "./official.ts";
-import { providerStates, reachesOf, type Rated, type Reach } from "./posture.ts";
+import { providerStates, reachesOf, type Reach } from "./posture.ts";
 import { currentClass, type LatestProbes, type ProbeClass } from "./probes.ts";
 import type { State } from "./state.ts";
 
 export interface Board {
-  providers: ReadonlyMap<string, Rated>;
+  providers: ReadonlyMap<string, State>;
   /** Under references such as "openai/chatgpt". */
   products: ReadonlyMap<string, ProductReading>;
   /** The state of each platform and of each of its parts, such as "aws" and "aws/us-east-1". */

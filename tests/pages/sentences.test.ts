@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { Named, Posture, Rated, Reach } from "../../src/domain/posture.ts";
+import type { Named, Posture, Reach } from "../../src/domain/posture.ts";
 import type { State } from "../../src/domain/state.ts";
 import {
   factsOf,
@@ -26,13 +26,13 @@ const NAMES = [
   "Provider K",
   "Provider L",
 ];
-const providers = (...states: Rated[]): Subject[] =>
+const providers = (...states: State[]): Subject[] =>
   states.map((state, index) => ({
     name: NAMES[index] ?? "",
     state,
     ageMinutes: state === "Unknown" ? 22 : null,
   }));
-const repeated = (count: number, state: Rated): Rated[] =>
+const repeated = (count: number, state: State): State[] =>
   Array.from({ length: count }, () => state);
 const whole = ({ lead, marked }: { lead: string; marked: string }) => `${lead} ${marked}`;
 const spread = (state: "Degraded" | "Down", count: number): Reach => ({
@@ -41,7 +41,7 @@ const spread = (state: "Degraded" | "Down", count: number): Reach => ({
 });
 
 describe("the headline", () => {
-  test.each<[string, Rated[]]>([
+  test.each<[string, State[]]>([
     ["One provider reports normal operation.", ["Operational"]],
     ["Both providers report normal operation.", repeated(2, "Operational")],
     ["All eight providers report normal operation.", repeated(8, "Operational")],
@@ -91,7 +91,7 @@ describe("the overview", () => {
       .map(({ text }) => text)
       .join(" ");
 
-  test.each<[string, Rated[]]>([
+  test.each<[string, State[]]>([
     ["OpenAI and Anthropic report normal operation.", repeated(2, "Operational")],
     [
       "OpenAI reports degraded performance. Anthropic and Google Gemini report normal operation.",
@@ -126,7 +126,7 @@ describe("the overview", () => {
   });
 
   test("names every provider once, whatever the mix", () => {
-    const states: Rated[] = ["Operational", "Unknown", "Degraded", "Down"];
+    const states: State[] = ["Operational", "Unknown", "Degraded", "Down"];
     for (const count of [1, 2, 9, 10, 12]) {
       for (let seed = 1; seed < 64; seed += 1) {
         const mix = Array.from(
@@ -143,7 +143,7 @@ describe("the overview", () => {
 });
 
 describe("the number of issues", () => {
-  test.each<[string, Rated[]]>([
+  test.each<[string, State[]]>([
     ["No provider reports an issue.", repeated(8, "Operational")],
     ["One provider reports an issue.", ["Down", "Operational"]],
     ["Three providers report issues.", ["Down", "Degraded", "Degraded", "Operational"]],
@@ -233,7 +233,7 @@ describe("the status by components", () => {
 describe("the facts of a summary", () => {
   const posture = (
     kind: Posture["kind"],
-    states: Rated[],
+    states: State[],
     platforms: Posture["platforms"] = [],
   ): Posture => ({
     kind,

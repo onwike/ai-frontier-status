@@ -140,6 +140,21 @@ test.each(["operational", "major_outage"] as const)(
   },
 );
 
+test("a board with a provider that isn't listed gets no summary", async () => {
+  const unlisted = CATALOG.providers.slice(1).map((bolt) => ({
+    ...bolt,
+    id: "core",
+    name: "Core",
+    products: bolt.products.map((product) => ({
+      ...product,
+      components: [{ id: "Gone", name: "Gone" }],
+    })),
+  }));
+  const catalog = { ...CATALOG, providers: [...CATALOG.providers, ...unlisted] };
+  await summarize(DB, models(OUTAGE).ai, catalog, after(1));
+  expect(await rows("SELECT subject FROM summaries")).toEqual([{ subject: "acme" }]);
+});
+
 test.each([
   ["a planted web address", OUTAGE.replace(".", ", see https://evil.example."), "safe"],
   ["an unsafe verdict", OUTAGE, "unsafe\nS2"],

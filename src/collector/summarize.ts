@@ -41,8 +41,8 @@ export interface Models {
 
 /**
  * Writes the summaries that are due, for the board and for each provider. The pages say a single fact
- * themselves, so a summary takes two. A posture with an Unknown state gets none, and the last summary
- * holds again once every state is back.
+ * themselves, so a summary takes two. A posture with a state that is Unknown or Not listed gets none,
+ * and the last summary holds again once every state is back.
  */
 export async function summarize(
   db: D1Database,
@@ -54,7 +54,7 @@ export async function summarize(
   const activity = { on, capped: true, highestCost: costOfNeurons(NEURONS_SET_ASIDE) };
   const last = await lastSummaries(db);
   for (const [subject, posture] of postures(catalog, await lastReadings(db), now)) {
-    if (posture.items.some(({ state }) => state === "Unknown")) continue;
+    if (posture.items.some(({ state }) => state === "Unknown" || state === "Not listed")) continue;
     if (factsOf(posture).length < 2) continue;
     const story = JSON.stringify(posture);
     const before = last.get(subject);

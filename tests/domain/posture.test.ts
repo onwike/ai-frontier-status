@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { boardPosture, inWords, providerPosture, type Rated } from "../../src/domain/posture.ts";
+import { boardPosture, inWords, providerPosture } from "../../src/domain/posture.ts";
 import type { State } from "../../src/domain/state.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { FEED, NOW, pollsWith, withComponents } from "./polls.ts";
@@ -13,12 +13,14 @@ describe("the posture", () => {
   const stateOf = (name: string, states: ReadonlyMap<string, State>) =>
     boardPosture(SEED_CATALOG, states).items.find((item) => item.name === name)?.state;
 
-  test.each<[State, State, Rated]>([
+  test.each<[State, State, State]>([
     ["Operational", "Degraded", "Degraded"],
     ["Degraded", "Down", "Down"],
     ["Operational", "Unknown", "Unknown"],
     ["Unknown", "Degraded", "Degraded"],
     ["Operational", "Not listed", "Operational"],
+    ["Unknown", "Not listed", "Unknown"],
+    ["Not listed", "Not listed", "Not listed"],
   ])("a provider with products %s and %s is %s", (api, app, expected) => {
     const states = new Map([...allUp, ["deepseek/api", api], ["deepseek/chat", app]] as const);
     expect(stateOf("DeepSeek", states)).toBe(expected);
