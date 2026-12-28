@@ -1,4 +1,4 @@
-import type { Page } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { OWNER } from "../admin/access.ts";
 import { MESSAGE, PAYLOADS } from "../pages/messages.ts";
@@ -140,6 +140,19 @@ describe("a message", () => {
     await expect.poll(() => messages(page).count()).toBe(50);
     await page.goBack();
     await expect.poll(() => messages(page).count()).toBe(50);
+  });
+
+  test.each([1280, 390, 320])("has its time at the right end of its head, %i px", async (width) => {
+    const { page } = await site.visit({ viewport: { width, height: 900 } });
+    const head = first(page).locator(".submission-head");
+    const gaps = await head.evaluate((one) => {
+      const { top, right } = one.getBoundingClientRect();
+      const [subject, time] = [...one.children].map((part) => part.getBoundingClientRect());
+      return { above: (subject?.top ?? 0) - top, beside: right - (time?.right ?? 0) };
+    });
+    expect(gaps).toEqual({ above: 0, beside: 0 });
+    const subject = head.getByRole("heading", { name: MESSAGE.subject });
+    expect(await subject.evaluate((one) => getComputedStyle(one).fontSize)).toBe("16px");
   });
 
   test("does nothing in the page, whatever its fields hold", async () => {
@@ -316,6 +329,21 @@ describe("the emails", () => {
     await expect.poll(changes).toEqual(AT_SIX);
     expect(new URL(page.url()).hash).toBe("#digest-hour");
   });
+});
+
+test("the keys for a reply and a test alarm stand out from the others", async () => {
+  const { page } = await site.visit();
+  const drawn = (key: Locator) =>
+    key.evaluate((one) => {
+      const { fontSize, backgroundColor, color } = getComputedStyle(one);
+      return [one.getBoundingClientRect().height, fontSize, backgroundColor, color];
+    });
+  const reply = await drawn(page.getByRole("link", { name: "Reply to Jordan Lee" }));
+  const alarm = await drawn(page.getByRole("button", { name: "Send a test alarm" }));
+  const remove = await drawn(page.locator("#submissions summary").first());
+  expect(reply).toEqual([44, "14px", "rgb(255, 255, 255)", "rgb(10, 14, 22)"]);
+  expect(alarm).toEqual(reply);
+  expect(remove).toEqual([44, "13px", "rgba(0, 0, 0, 0)", "rgb(53, 62, 78)"]);
 });
 
 test("the console gives its times in the reader's own zone", async () => {
