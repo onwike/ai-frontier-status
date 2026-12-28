@@ -557,7 +557,7 @@ export const COPY = {
     },
     spending: {
       heading: "Spending",
-      spent: "Spent this month",
+      spent: "Spent on AI calls this month",
       limit: "Monthly limit",
       switches: "Spending switches",
     },
