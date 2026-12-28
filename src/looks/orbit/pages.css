@@ -89,7 +89,7 @@ a.name:hover {
   position: relative;
   flex-flow: row wrap;
   align-items: center;
-  gap: 40px 64px;
+  gap: 40px 48px;
   padding: 40px 0 56px;
 }
 .detail-head::after {
@@ -159,10 +159,13 @@ a.name:hover {
 .month {
   position: relative;
   flex: 0 1 340px;
+  box-sizing: content-box;
   width: 100%;
   min-width: min(260px, 100%);
   max-width: 340px;
   margin: 0 auto;
+  /* Room for the dates around the ring */
+  padding: 0 8px;
   aspect-ratio: 1;
   animation-delay: 0.2s;
 }
