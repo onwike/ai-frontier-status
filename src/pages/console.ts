@@ -18,7 +18,7 @@ export interface TestAlarm {
   outcome: string;
 }
 
-/** Something that went wrong, as the storage has it. */
+/** Something that went wrong. */
 export interface Problem {
   subject: string;
   detail: string;
