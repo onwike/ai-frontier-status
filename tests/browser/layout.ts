@@ -11,7 +11,8 @@ export const layoutFaults = (page: Page): Promise<string[]> =>
       element.checkVisibility({ visibilityProperty: true }) &&
       !clipped.some((one) => one.contains(element));
     // What scrolls or closes on its own may be larger than the window.
-    const isFree = (element: Element) => element.closest("dialog, .behind-in, .tabs, svg") === null;
+    const isFree = (element: Element) =>
+      element.closest("dialog, .behind-in, .tabs, svg:not(.spread-line)") === null;
     const faults: string[] = [];
     const { scrollWidth } = document.documentElement;
     if (scrollWidth > innerWidth) faults.push(`the page is ${String(scrollWidth)} px wide`);

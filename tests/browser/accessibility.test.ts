@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, expect, inject, test } from "vitest";
 import { records } from "../pages/records.ts";
 import { READER } from "../pages/sample.ts";
-import { dataFor, scenarios } from "../pages/scenarios.ts";
+import { dataFor, overcome, scenarios } from "../pages/scenarios.ts";
 import { layoutFaults, paperFaults } from "./layout.ts";
 import { scan, spacingFaults } from "./scan.ts";
 import { openSite, type Site } from "./visit.ts";
@@ -21,6 +21,23 @@ test.each(Object.keys(scenarios))(
     site.content.data = dataFor(scenario);
     const { page, problems } = await site.visit({ reducedMotion: "reduce" });
     expect([...(await scan(page)), ...problems]).toEqual([]);
+  },
+);
+
+test.each([1280, 1241, 1100, 701])(
+  "at %i px the names of a cascade stand apart, however close its times are",
+  async (width) => {
+    const { page } = await site.visit({ viewport: { width, height: 900 } });
+    const close: Record<string, number>[] = [
+      { openai: 2, spacexsi: 5, perplexity: 1 },
+      { anthropic: 3, spacexsi: 5, perplexity: 4 },
+      { openai: 40, spacexsi: 47, perplexity: 56 },
+    ];
+    for (const reached of close) {
+      site.content.data = { ...dataFor("quiet"), cascade: overcome(READER.now, reached) };
+      await page.reload();
+      expect(await layoutFaults(page)).toEqual([]);
+    }
   },
 );
 
