@@ -45,6 +45,8 @@ export interface ConsoleData {
   pingedAt: string | null;
   /** A page of submissions with the newest one first, or null when nobody can read them. */
   submissions: { list: readonly Submission[]; more: boolean } | null;
+  /** The newest requests without a message. */
+  requests: readonly Entry[];
   diagnostics: Readonly<Record<keyof typeof WORDS.diagnostics.columns, readonly Entry[]>>;
 }
 
@@ -67,6 +69,8 @@ export interface ConsolePage {
     items: readonly ShownSubmission[];
     /** The address of the next page, if there is one. */
     older: string | null;
+    /** The requests without a message, or null when there are none and beside older submissions. */
+    requests: Table | null;
   };
   spending: {
     spent: string;
@@ -91,11 +95,13 @@ export interface ConsolePage {
   diagnostics: {
     /** What stands in the place of the tables when there are none. */
     note: string;
-    tables: readonly {
-      columns: readonly string[];
-      rows: readonly { subject: string; detail: string; when: string }[];
-    }[];
+    tables: readonly Table[];
   };
+}
+
+export interface Table {
+  columns: readonly string[];
+  rows: readonly { subject: string; detail: string; when: string }[];
 }
 
 export interface Switch {
@@ -121,7 +127,7 @@ export const consolePage = (data: ConsoleData, reader: Reader, isOlder = false):
   zone: reader.zone,
   isOlder,
   look: lookOf(data, reader),
-  submissions: submissionsOf(data, reader),
+  submissions: submissionsOf(data, reader, isOlder),
   spending: {
     spent: data.spent === null ? COPY.noData : dollars(data.spent),
     limit: data.settings["monthly-limit"],
@@ -156,14 +162,21 @@ function lookOf(
   };
 }
 
-function submissionsOf({ submissions }: ConsoleData, reader: Reader): ConsolePage["submissions"] {
-  if (submissions === null) return { note: COPY.noData, items: [], older: null };
+function submissionsOf(
+  { submissions, requests: entries }: ConsoleData,
+  reader: Reader,
+  isOlder: boolean,
+): ConsolePage["submissions"] {
+  const { columns } = WORDS.submissions.requests;
+  const requests = isOlder || entries.length === 0 ? null : tableOf(columns, entries, reader);
+  if (submissions === null) return { note: COPY.noData, items: [], older: null, requests };
   const { list, more } = submissions;
   const last = list.at(-1);
   return {
     note: last === undefined ? WORDS.submissions.none : "",
     items: list.map((submission) => submissionOf(submission, reader)),
     older: more && last ? `/?before=${encodeURIComponent(last.id)}#submissions` : null,
+    requests,
   };
 }
 
@@ -205,13 +218,15 @@ function diagnosticsOf({ diagnostics }: ConsoleData, reader: Reader): ConsolePag
   const { none, columns } = WORDS.diagnostics;
   const tables = (["sources", "alarms", "summaries", "fallbacks", "logs", "realRequests"] as const)
     .filter((kind) => diagnostics[kind].length > 0)
-    .map((kind) => ({
-      columns: columns[kind],
-      rows: diagnostics[kind].map(({ subject, detail, at }) => ({
-        subject,
-        detail,
-        when: at === null ? COPY.noData : dateAndTimeOf(new Date(at), reader),
-      })),
-    }));
+    .map((kind) => tableOf(columns[kind], diagnostics[kind], reader));
   return { note: tables.length === 0 ? none : "", tables };
 }
+
+const tableOf = (columns: readonly string[], entries: readonly Entry[], reader: Reader): Table => ({
+  columns,
+  rows: entries.map(({ subject, detail, at }) => ({
+    subject,
+    detail,
+    when: at === null ? COPY.noData : dateAndTimeOf(new Date(at), reader),
+  })),
+});

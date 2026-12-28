@@ -426,7 +426,7 @@ export const AROUND: Readonly<Record<string, Partial<Given>>> = {
   },
 };
 
-const { email, logs, diagnostics } = COPY.console;
+const { submissions, email, logs, diagnostics } = COPY.console;
 const now = READER.now.toISOString();
 const yesterday = at(-10, 5).toISOString();
 const submission = {
@@ -448,6 +448,10 @@ export const BUSY: ConsoleData = {
   contactBudget: 9,
   pingedAt: now,
   submissions: { list: [submission], more: true },
+  requests: [
+    { subject: "Bob", detail: submissions.requests.entry("Stored", 1, null), at: now },
+    { subject: "Amber", detail: submissions.requests.entry("Any stage", 2, "any note"), at: now },
+  ],
   diagnostics: {
     sources: [
       { subject: "https://status.example.com/feed.json", detail: "Refused: HTTP 503", at: now },
@@ -495,6 +499,7 @@ export const CONSOLE: Readonly<Record<string, ConsoleData>> = {
     contactBudget: null,
     pingedAt: null,
     submissions: { list: [], more: false },
+    requests: [],
     diagnostics: {
       sources: [],
       alarms: [],

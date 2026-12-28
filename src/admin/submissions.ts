@@ -1,5 +1,7 @@
+import { inert } from "../domain/inert.ts";
 import { parseJson, record } from "../domain/shape.ts";
-import type { ConsoleData } from "../pages/console.ts";
+import type { ConsoleData, Entry } from "../pages/console.ts";
+import { COPY } from "../pages/copy.ts";
 import type { Message } from "../pages/submissions.ts";
 import { note, type Hand } from "./audit.ts";
 import { bytesOf } from "./base64.ts";
@@ -39,6 +41,35 @@ export async function readSubmissions(
   } catch (error) {
     console.error("The submissions can't be read.", error);
     return null;
+  }
+}
+
+interface RequestRow {
+  name: string;
+  stage: string;
+  count: number;
+  note: string | null;
+  at: string;
+}
+
+/** The newest requests without a message. */
+export async function readRequests({ SUBMISSIONS }: Env): Promise<Entry[]> {
+  const { entry } = COPY.console.submissions.requests;
+  try {
+    const { results } = await SUBMISSIONS.prepare(
+      `SELECT name, stage, count, note, at FROM console_requests
+       ORDER BY at DESC, id DESC LIMIT ?`,
+    )
+      .bind(ON_A_PAGE)
+      .all<RequestRow>();
+    return results.map((row) => ({
+      subject: inert(row.name),
+      detail: inert(entry(row.stage, row.count, row.note)),
+      at: row.at,
+    }));
+  } catch (error) {
+    console.error("The requests without a message can't be read.", error);
+    return [];
   }
 }
 

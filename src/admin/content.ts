@@ -5,7 +5,7 @@ import type { ConsoleData } from "../pages/console.ts";
 import { readDiagnostics } from "./diagnostics.ts";
 import type { Env } from "./env.ts";
 import { lastChange, readPublicLook } from "./settings.ts";
-import { readSubmissions } from "./submissions.ts";
+import { readRequests, readSubmissions } from "./submissions.ts";
 import { lastTestAlarm } from "./test-alarm.ts";
 
 /** What the console shows, with the submissions that came before the given one. */
@@ -25,6 +25,7 @@ export async function readConsole(
     contactBudget,
     pingedAt,
     submissions,
+    requests,
     diagnostics,
   ] = await Promise.all([
     currentSettings(db),
@@ -36,6 +37,7 @@ export async function readConsole(
     db.prepare("SELECT daily FROM email_budgets WHERE class = 'contact'").first<number>("daily"),
     db.prepare("SELECT finished_at FROM jobs WHERE name = 'ping'").first<string>("finished_at"),
     readSubmissions(env, before),
+    readRequests(env),
     readDiagnostics(env, now),
   ]);
   return {
@@ -48,6 +50,7 @@ export async function readConsole(
     contactBudget,
     pingedAt,
     submissions,
+    requests,
     diagnostics,
   };
 }
