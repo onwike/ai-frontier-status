@@ -13,7 +13,7 @@ import config from "../../wrangler.site.jsonc?raw";
 import { build, records, spending } from "../pages/records.ts";
 import { READER, sample } from "../pages/sample.ts";
 
-const { PAGES } = env as unknown as { PAGES: KVNamespace };
+const { PAGES, SNAPSHOTS } = env as unknown as { PAGES: KVNamespace; SNAPSHOTS: R2Bucket };
 const filesOf = (look: string) => ({
   style: `/assets/${look}.css`,
   engineering: `/assets/${look}-engineering.css`,
@@ -44,7 +44,7 @@ const visit = async (
   const ctx = createExecutionContext();
   const response = await entry.default.fetch(
     new Request(`${ORIGIN}${path}`, init) as never,
-    { PAGES: pages, ASSETS, ORIGIN, ROBOTS: "all", ...settings },
+    { PAGES: pages, SNAPSHOTS, ASSETS, ORIGIN, ROBOTS: "all", ...settings },
     ctx,
   );
   await waitOnExecutionContext(ctx);
