@@ -1,3 +1,5 @@
+import type { SpendingData } from "./spending-data.ts";
+
 /** The name of the entry that holds the board's records about itself. */
 export const ENGINEERING_KEY = "engineering";
 
@@ -7,6 +9,7 @@ export const ENGINEERING_KEY = "engineering";
  */
 export interface Records extends EngineeringData {
   build: BuildReport;
+  spending: SpendingData;
 }
 
 export const recordAt = (name: keyof Records): string => `/engineering/${name}.json`;

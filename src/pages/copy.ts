@@ -365,6 +365,12 @@ export const COPY = {
       yes: "Yes",
       no: "No",
     },
+    cost: {
+      name: "Cost Center",
+      heading: ["Cost Center:", "this month’s spend."],
+      spent: "Spent this month",
+      tokens: "AI tokens used today.",
+    },
   },
   about: {
     name: "About",

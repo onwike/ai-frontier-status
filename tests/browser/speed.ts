@@ -8,7 +8,7 @@ import budgets from "../../config/budgets.json" with { type: "json" };
 import { LOOKS } from "../../src/looks/looks.ts";
 import { misses, scoresOf, type Report } from "../../tools/budgets.ts";
 import { buildSite } from "../../tools/build-site.ts";
-import { build, records } from "../pages/records.ts";
+import { build, records, spending } from "../pages/records.ts";
 import { dataFor } from "../pages/scenarios.ts";
 import { serveSite } from "./server.ts";
 
@@ -69,6 +69,7 @@ for (const look of Object.keys(LOOKS)) {
     data: dataFor("cascade", now),
     records: records(now),
     build: build(),
+    spending: spending(now),
     settings: { look },
   };
   const { url, close } = await serveSite(folder, content);

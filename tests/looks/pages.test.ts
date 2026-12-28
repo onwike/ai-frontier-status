@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Records, Reliability } from "../../src/pages/engineering-data.ts";
-import { noRecords, records } from "../pages/records.ts";
+import { noRecords, records, spending } from "../pages/records.ts";
 import { scenarios } from "../pages/scenarios.ts";
 import { BOTH, count, drawn } from "./drawn.ts";
 import { expectWholeMarkup, wordsOf } from "./markup.ts";
@@ -87,6 +87,7 @@ describe.each(BOTH)("in the look %s", (look) => {
       "Stale readings turn Unknown. Any reading older than 15 minutes shows as Unknown.",
       "Accuracy, last 30 days. Probe agreement with official status 99.96% Cascades flagged 3 Cascades the platform confirmed 1 Probe disagreements raised 3",
       "Started Platform Providers Platform confirmed Dec 17, 1:10 PM Cloudflare OpenAI, SpaceXSI and Perplexity Yes",
+      "Cost Center: this month’s spend. Spent this month $4.27 AI tokens used today. 48,210",
     ]) {
       expect(words).toContain(line);
     }
@@ -131,6 +132,27 @@ describe.each(BOTH)("in the look %s", (look) => {
     expect(wordsWith(unknown ? [unknown] : [])).toContain("Cleared Stale source Dec 17, 12:52 PM");
   });
 
+  test("the cost has the last tab", () => {
+    const tabs = drawn(look, "/engineering").matchAll(
+      / role="tab"[^>]*><span[^>]*>\d+<\/span>([^<]+)</g,
+    );
+    expect(Array.from(tabs, ([, name]) => name?.trim()).at(-1)).toBe("Cost Center");
+  });
+
+  test.each([
+    ["$4.27 AI tokens used today. 48,210", { spending: spending() }, 2],
+    [
+      "No data AI tokens used today. 48,210",
+      { spending: { ...spending(), spentDollars: null } },
+      1,
+    ],
+    ["No data AI tokens used today. No data", {}, 0],
+  ])("each figure of the cost leads to its record: %s", (figures, recorded, links) => {
+    const page = drawn(look, "/engineering", "quiet", recorded);
+    expect(wordsOf(page)).toContain(`Spent this month ${figures}`);
+    expect(count(page, /<a class="figure" href="\/engineering\/spending\.json">/g)).toBe(links);
+  });
+
   test("a new board has no data yet, and one without records shows how it works", () => {
     const wordsWith = (recorded: Partial<Records>) =>
       wordsOf(drawn(look, "/engineering", "quiet", recorded));
@@ -142,7 +164,8 @@ describe.each(BOTH)("in the look %s", (look) => {
     expect(before).toContain("Alarms, last 30 days No data");
     expect(before).toContain("Poller Every 5 minutes No data Selected");
     const without = wordsWith({});
-    expect(without).not.toMatch(/polls run|Poll reliability|Accuracy|No data|gates/);
+    expect(without).not.toMatch(/polls run|Poll reliability|Accuracy|gates/);
+    expect(count(without, /No data/g)).toBe(2);
     expect(without).toContain("Poller Every 5 minutes Selected Poller A scheduled Worker");
     expect(without).toContain("Status rules Data handling document");
   });

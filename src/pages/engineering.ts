@@ -41,7 +41,7 @@ export interface Share {
   line: Line;
 }
 
-/** What the engineering page shows. What has no record yet is null, or an empty list. */
+/** What the engineering page shows. What has no record yet is null, empty or without a value. */
 export interface EngineeringPage {
   stats: readonly Stat[];
   reliability: ReliabilityPart | null;
@@ -49,6 +49,7 @@ export interface EngineeringPage {
   stages: readonly Stage[];
   rules: readonly { title: string; text: Line }[];
   accuracy: { stats: readonly Stat[]; cascades: readonly (readonly (string | Figure)[])[] } | null;
+  cost: readonly Stat[];
 }
 
 export interface ReliabilityPart {
@@ -143,6 +144,7 @@ export function engineeringPage(
       text: lineOf(text, runs ? "runs" : null),
     })),
     accuracy: accuracy ? accuracyOf(accuracy, reader) : null,
+    cost: [],
   };
 }
 

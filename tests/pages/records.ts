@@ -1,4 +1,5 @@
 import type { BuildReport, EngineeringData } from "../../src/pages/engineering-data.ts";
+import type { SpendingData } from "../../src/pages/spending-data.ts";
 import { at, READER } from "./sample.ts";
 
 const MINUTE = 60_000;
@@ -185,3 +186,11 @@ export function noRecords(now = READER.now): EngineeringData {
     },
   };
 }
+
+/** What the board's AI calls have cost this month, and the tokens of the day. */
+export const spending = (now = READER.now): SpendingData => ({
+  computedAt: now.toISOString(),
+  month: now.toISOString().slice(0, 7),
+  spentDollars: 4.27,
+  tokensToday: 48_210,
+});

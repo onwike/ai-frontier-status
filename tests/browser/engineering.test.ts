@@ -2,14 +2,14 @@ import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test } from "vitest";
 import { COPY } from "../../src/pages/copy.ts";
 import { dateAndTimeOf, timeOf } from "../../src/pages/time.ts";
-import { build, noRecords, records } from "../pages/records.ts";
+import { build, noRecords, records, spending } from "../pages/records.ts";
 import { READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
 import { scan, spacingFaults } from "./scan.ts";
 import { openSite, type Site } from "./visit.ts";
 
-const { reliability, gates, flow, handling, accuracy } = COPY.engineering;
-const TABS = [reliability.name, gates.name, flow.name, handling.name, accuracy.name];
+const { reliability, gates, flow, handling, accuracy, cost } = COPY.engineering;
+const TABS = [reliability, gates, flow, handling, accuracy, cost].map(({ name }) => name);
 
 let site: Site;
 beforeAll(async () => {
@@ -19,6 +19,7 @@ beforeAll(async () => {
 beforeEach(() => {
   site.content.now = READER.now;
   site.content.records = records();
+  site.content.spending = spending();
 });
 afterEach(() => site.leave());
 afterAll(() => site.close());
@@ -77,10 +78,11 @@ function missingFrom(record: string, text: string): string[] {
 }
 
 test.each([
-  ["with every part at work", records()],
-  ["before the first poll", noRecords()],
-])("every number stands in a record that it links to, %s", async (_, recorded) => {
+  ["with every part at work", records(), spending()],
+  ["before the first poll", noRecords(), { ...spending(), spentDollars: 0, tokensToday: 0 }],
+])("every number stands in a record that it links to, %s", async (_, recorded, spent) => {
   site.content.records = recorded;
+  site.content.spending = spent;
   const { page, problems } = await visit();
   const figures = await figuresOn(page);
   expect(figures.length).toBeGreaterThan(20);
@@ -141,11 +143,20 @@ test("a time in a table stays on one line, at any width", async () => {
   }
 });
 
-test("a phone reaches the last tab, and only the tabs move for it", async () => {
+test("the arrow keys bring each tab into view on a phone, and only the tabs move for it", async () => {
   const viewport = { width: 320, height: 700 };
   const { page } = await site.visit({ path: "/engineering", viewport });
-  await open(page, accuracy.name);
-  expect(await page.getByRole("tabpanel").innerText()).toContain(accuracy.flagged);
+  await page.getByRole("tab", { name: reliability.name }).focus();
+  const cut: string[] = [];
+  for (const name of TABS.slice(1)) {
+    await page.keyboard.press("ArrowRight");
+    const { left, right } = await page
+      .getByRole("tab", { name, selected: true })
+      .evaluate((tab) => tab.getBoundingClientRect());
+    if (Math.ceil(left) < 0 || Math.floor(right) > viewport.width) cut.push(name);
+  }
+  expect(cut).toEqual([]);
+  expect(await page.getByRole("tabpanel").innerText()).toContain(cost.tokens);
   expect(await page.evaluate(() => scrollX)).toBe(0);
 });
 
@@ -266,7 +277,7 @@ test("the bar and the tabs never cover what has the focus", async () => {
 test("without the script every section and every text is there", async () => {
   const { page } = await site.visit({ path: "/engineering", javaScriptEnabled: false });
   const words = (await page.locator("main").innerText()).replace(/\s+/g, " ");
-  const headings = [reliability, flow, accuracy].map(({ heading }) => heading.join(" "));
+  const headings = [reliability, flow, accuracy, cost].map(({ heading }) => heading.join(" "));
   headings.push(gates.heading("five").join(" "));
   const texts = Object.values(flow.parts).map(({ text }) => text);
   for (const text of [...headings, handling.heading, "KV Page cache", ...texts]) {

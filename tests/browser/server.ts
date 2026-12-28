@@ -6,6 +6,7 @@ import { buffer } from "node:stream/consumers";
 import { constants, createBrotliCompress } from "node:zlib";
 import type { PageData } from "../../src/pages/data.ts";
 import type { BuildReport, EngineeringData } from "../../src/pages/engineering-data.ts";
+import type { SpendingData } from "../../src/pages/spending-data.ts";
 
 const TYPES: Readonly<Record<string, string>> = {
   ".css": "text/css",
@@ -29,6 +30,8 @@ export interface Content {
   records?: EngineeringData;
   /** What CI found out about the build. */
   build?: BuildReport;
+  /** What the board's AI calls cost. */
+  spending?: SpendingData;
   settings?: unknown;
   /** Answers in place of the contact Worker. */
   contact?: (request: Request) => Response;
@@ -69,8 +72,12 @@ export async function serveSite(folder: string, content: Content, port = 0): Pro
     PAGES: {
       get: (key: string) =>
         Promise.resolve(
-          { board: content.data, engineering: content.records, settings: content.settings }[key] ??
-            null,
+          {
+            board: content.data,
+            engineering: content.records,
+            spending: content.spending,
+            settings: content.settings,
+          }[key] ?? null,
         ),
     },
     ASSETS: { fetch: asset },
