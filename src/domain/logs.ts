@@ -54,12 +54,9 @@ export const readProcessorTimes = (rows: unknown) =>
     ms: count(row["ms"], `${place}.ms`),
   }));
 
-/** Reads how many requests went to the board, and how many to the account's Workers. */
-export function readRequests(rows: unknown): { board: number; account: number } {
-  const [requests] = each(rows, "data", (row, place) => ({
-    board: count(row["board"], `${place}.board`),
-    account: count(row["account"], `${place}.account`),
-  }));
+/** Reads a count of requests from the one row of its answer. */
+export function readRequests(rows: unknown, column: "board" | "account"): number {
+  const [requests] = each(rows, "data", (row, place) => count(row[column], `${place}.${column}`));
   if (requests === undefined) throw new ShapeError("data is empty.");
   return requests;
 }

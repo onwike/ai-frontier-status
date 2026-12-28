@@ -5,10 +5,19 @@ import type { Workers } from "./log-scan.ts";
 
 const DAY_MS = 86_400_000;
 
-/** The requests to the site and the console, beside those to every Worker but the contact Worker. */
-const REQUESTS = `
-  SELECT countIf(scriptName IN ($site, $admin)) AS board, COUNT(*) AS account
-  FROM events.workersInvocations
+/**
+ * The requests to the site and the console, by address, which also finds those to a new Worker. The
+ * files in the site's assets folder reach no Worker.
+ */
+const BOARD = `
+  SELECT COUNT(*) AS board FROM events.httpRequests
+  WHERE timestamp >= $from AND timestamp < $to
+    AND (clientRequestHttpHost LIKE $site AND clientRequestPath NOT LIKE '/assets/%'
+      OR clientRequestHttpHost LIKE $admin)`;
+
+/** The requests to every Worker but the contact Worker. */
+const ACCOUNT = `
+  SELECT COUNT(*) AS account FROM events.workersInvocations
   WHERE timestamp >= $from AND timestamp < $to
     AND invocationType = 'fetch' AND scriptName <> $contact`;
 
@@ -30,10 +39,16 @@ export async function countRequests(
 ): Promise<void> {
   const last = await lastCount(db);
   if (last !== null && now.getTime() - Date.parse(last.at) < DAY_MS) return;
-  const from = new Date(now.getTime() - 30 * DAY_MS).toISOString();
-  const params = { from, to: now.toISOString(), site, admin, contact };
-  const { data } = await usage.query({ query: REQUESTS, params });
-  const { board, account } = readRequests(data);
+  const period = {
+    from: new Date(now.getTime() - 30 * DAY_MS).toISOString(),
+    to: now.toISOString(),
+  };
+  const [toBoard, toAccount] = await Promise.all([
+    usage.query({ query: BOARD, params: { ...period, site: `${site}.%`, admin: `${admin}.%` } }),
+    usage.query({ query: ACCOUNT, params: { ...period, contact } }),
+  ]);
+  const board = readRequests(toBoard.data, "board");
+  const account = readRequests(toAccount.data, "account");
   if (board === 0) throw new Error("The count has no request to the board.");
   await db.batch([
     db.prepare("DELETE FROM account_requests"),
@@ -47,5 +62,7 @@ export async function countRequests(
 export async function feeShare(db: D1Database, now: Date): Promise<number | null> {
   const count = await lastCount(db);
   if (count === null || now.getTime() - Date.parse(count.at) > 2 * DAY_MS) return null;
-  return Math.round((count.board / count.account) * MONTHLY_FEE.dollars * DOLLAR);
+  // Both counts are estimates, so the board's can be the larger one in an account with little else.
+  const share = Math.min(count.board / count.account, 1);
+  return Math.round(share * MONTHLY_FEE.dollars * DOLLAR);
 }
