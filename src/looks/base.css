@@ -66,6 +66,10 @@ button:enabled {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* The replay leaves some room below the timeline */
+.spread {
+  scroll-margin-bottom: 24px;
+}
 .hatches {
   position: absolute;
 }
