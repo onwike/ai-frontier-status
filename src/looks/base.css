@@ -101,11 +101,12 @@ main {
 .incident-title {
   font-weight: 600;
 }
-.incident summary {
+.incident :is(p, summary) {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 14px;
+}
+.incident summary {
   cursor: pointer;
 }
 .incident summary::-webkit-details-marker {
@@ -116,7 +117,7 @@ main {
   flex: none;
   width: 8px;
   height: 8px;
-  margin-right: 4px;
+  margin: 0 4px 0 auto;
   border: solid;
   border-width: 1.6px 1.6px 0 0;
   transform: rotate(45deg);
@@ -193,7 +194,9 @@ main {
 @media (forced-colors: active) {
   .marked,
   .mark,
-  .dot {
+  .dot,
+  .incident::before,
+  .incident ::before {
     forced-color-adjust: none;
   }
   :is(.nav, .bar-key, .siblings a, .choices > *):is(
