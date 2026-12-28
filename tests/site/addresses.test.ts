@@ -13,6 +13,8 @@ import { dataFor, scenarios } from "../pages/scenarios.ts";
 
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
 const ORIGIN = "https://status.example.com";
+/** Another address of the same site. */
+const ELSEWHERE = "https://preview.example.net";
 const ROBOTS = "all";
 const FILES = {
   style: "/assets/one.css",
@@ -33,6 +35,9 @@ const visit = (path: string, origin = ORIGIN) =>
     createExecutionContext(),
   );
 const read = async (path: string, origin?: string) => (await visit(path, origin)).text();
+/** Where an address leads to. */
+const next = async (path: string, origin?: string) =>
+  (await visit(path, origin)).headers.get("Location");
 /** The addresses that a page gives as its own. */
 const ownAddresses = (page: string) =>
   [...page.matchAll(/<link rel="canonical" href="([^"]+)" \/>/g)].map(([, address]) => address);
@@ -65,7 +70,7 @@ test("search engines list the site at its address, and leave preview out", () =>
 test("a page has one address, whatever follows it and wherever the request went", async () => {
   expect(ownAddresses(await read("/"))).toEqual([`${ORIGIN}/`]);
   expect(ownAddresses(await read("/?range=7d"))).toEqual([`${ORIGIN}/`]);
-  const elsewhere = await visit("/openai/api?from=a-friend", "https://preview.example.net");
+  const elsewhere = await visit("/openai/api?from=a-friend", ELSEWHERE);
   expect(elsewhere.status).toBe(200);
   expect(ownAddresses(await elsewhere.text())).toEqual([`${ORIGIN}/openai/api`]);
 });
@@ -189,14 +194,36 @@ describe("an earlier address", () => {
   });
 
   test("leads to the page about the same thing, or to its provider", async () => {
-    const next = async (path: string) => (await visit(path)).headers.get("Location");
     expect(await next("/xai/grok-api")).toBe(`${ORIGIN}/spacexsi/api`);
+    expect(await next("/perplexity/sonar-api")).toBe(`${ORIGIN}/perplexity/agent-api`);
     expect(await next("/openai/sora")).toBe(`${ORIGIN}/openai`);
     expect(await next("/dep/gcp-us-central1")).toBe(`${ORIGIN}/platforms/google-cloud`);
     expect(await next("/xai/")).toBe(`${ORIGIN}/spacexsi`);
   });
 
+  test.each([
+    ["/openai/realtime-api", "/openai/api", "Realtime"],
+    ["/openai/image-api", "/openai/api", "Images"],
+    ["/google/vertex-studio", "/google/agent-platform", "Agent Studio on Agent Platform"],
+    ["/xai/grok-in-x", "/spacexsi/grok", "Grok in X"],
+  ])("%s leads to %s, which lists it", async (path, page, component) => {
+    expect(await next(path)).toBe(`${ORIGIN}${page}`);
+    expect(await read(page)).toContain(component);
+  });
+
   test("is one of these, and no other address leads on", () => {
     expect(EARLIER).toEqual(expect.arrayContaining(Object.keys(MOVED)));
   });
+});
+
+test("an address with extra slashes leads to the one without them", async () => {
+  expect(await next("//openai")).toBe(`${ORIGIN}/openai`);
+  expect(await next("/openai//api//?range=7d")).toBe(`${ORIGIN}/openai/api?range=7d`);
+  expect(await next("//xai")).toBe(`${ORIGIN}/spacexsi`);
+  // The longest address that Cloudflare lets through has 16 KB.
+  expect(await next(`${"/".repeat(16_000)}openai`)).toBe(`${ORIGIN}/openai`);
+});
+
+test("an address leads on at the host that the request went to", async () => {
+  expect(await next("/xai", ELSEWHERE)).toBe(`${ELSEWHERE}/spacexsi`);
 });

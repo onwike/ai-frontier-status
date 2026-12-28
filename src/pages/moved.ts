@@ -1,21 +1,21 @@
 /** Addresses that pages had before, and where each page stands now. */
 export const MOVED: Readonly<Record<string, string>> = {
-  "/openai/realtime-api": "/openai",
-  "/openai/image-api": "/openai",
+  "/openai/realtime-api": "/openai/api",
+  "/openai/image-api": "/openai/api",
   "/openai/playground": "/openai",
   "/openai/sora": "/openai",
   "/google/vertex-gemini": "/google/agent-platform",
-  "/google/vertex-studio": "/google",
+  "/google/vertex-studio": "/google/agent-platform",
   "/google/ai-studio": "/google",
   "/xai": "/spacexsi",
   "/xai/grok": "/spacexsi/grok",
   "/xai/grok-api": "/spacexsi/api",
-  "/xai/grok-in-x": "/spacexsi",
+  "/xai/grok-in-x": "/spacexsi/grok",
   "/deepseek/deepseek-chat": "/deepseek/chat",
   "/deepseek/deepseek-api": "/deepseek/api",
   "/cohere/chat": "/cohere/command",
   "/perplexity/perplexity-web": "/perplexity/perplexity",
-  "/perplexity/sonar-api": "/perplexity",
+  "/perplexity/sonar-api": "/perplexity/agent-api",
   "/cloudflare": "/platforms/cloudflare",
   "/gcp": "/platforms/google-cloud",
   "/dep/azure-east-us-2": "/platforms/azure",
@@ -30,8 +30,8 @@ export const MOVED: Readonly<Record<string, string>> = {
   "/dep/auth0-identity": "/platforms/workos",
 };
 
-/** The present path of a page, without a slash at its end. */
+/** The present path of a page, with single slashes and without one at its end. */
 export function currentPath(path: string): string {
-  const plain = path.replace(/(?<=.)\/+$/, "");
+  const plain = path.replace(/\/+/g, "/").replace(/(?<=.)\/$/, "");
   return MOVED[plain] ?? plain;
 }
