@@ -17,7 +17,7 @@ export const lostNotice = html`<p class="notice unknown" data-lost="${COPY.lost}
 export const frame = (page: Frame, brand: Brand, content: Html): Html =>
   html` <a class="skip" href="#content">${COPY.skip}</a>
     ${hatches} ${bar(page, brand)}
-    <main id="content" tabindex="-1">
+    <main id="content">
       <div class="wrap">${lostNotice} ${content}</div>
     </main>
     <p class="sr-only" role="status" data-status></p>

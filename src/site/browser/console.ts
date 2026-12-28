@@ -46,8 +46,8 @@ document.addEventListener("submit", (event) => {
     .then(() => {
       // The answer is the first page, also for a form among the older submissions.
       history.replaceState(null, "", "/");
-      // A key that is gone leaves the focus to its section.
-      if (!form.isConnected) section?.focus();
+      // A key that is gone leaves the focus to the heading of its section.
+      if (!form.isConnected) section?.querySelector("h2")?.focus();
     })
     .catch(() => {
       // A fresh page shows what holds, or leads to the sign-in.
