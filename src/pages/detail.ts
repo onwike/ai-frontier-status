@@ -53,6 +53,8 @@ export interface Detail {
   dependencies: {
     kind: string;
     text: string;
+    /** The platforms that run it, as the text names them. Empty without any. */
+    hosts: string;
     /** The one that the page is about, in the middle of the others. */
     from: { code: string; platform: boolean };
     entries: readonly (Entry & {
@@ -206,6 +208,7 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
     dependencies: {
       kind: COPY.providers.name,
       text: useLines(users).text,
+      hosts: "",
       from: { code, platform: true },
       entries: users.map((provider) => {
         const using = provider.products.filter((product) =>
@@ -300,6 +303,7 @@ function dependenciesOf(
   return {
     kind: text === "" ? "" : LINES.platforms,
     text: text === "" ? `${COPY.dependsOn} ${listed(shown.map(({ name }) => name))}.` : text,
+    hosts: listed(platforms.filter(({ purpose }) => purpose === null).map(({ name }) => name)),
     from: { code, platform: false },
     entries: entriesOf(board, shown).map((entry, index) => {
       // The note names a part, and the state is that of the part.

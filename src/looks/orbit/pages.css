@@ -367,7 +367,7 @@ a.name:hover {
 }
 
 /* The status page beside the board's own checks */
-.official h2 span {
+:is(.official, .dependencies) h2 span {
   color: inherit;
 }
 .halves {
