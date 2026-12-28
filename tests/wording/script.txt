@@ -3,7 +3,7 @@
 No matches.
 One result.
 Four results.
-39 results.
+40 results.
 
 # A step to an earlier bar of the history, and to an earlier probe check
 
