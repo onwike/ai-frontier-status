@@ -1,10 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { takeSlot } from "../../src/collector/sends.ts";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { MONTHLY_GUARD, takeSlot } from "../../src/collector/sends.ts";
 import { finishJob } from "../../src/collector/jobs.ts";
 import { sendTestAlarm } from "../../src/collector/test-alarm.ts";
 import { DB, rows } from "../collector/database.ts";
 import { wordsOf } from "../looks/markup.ts";
 import { makeKey, NOW, OWNER, publishKeys, tokenOf } from "./access.ts";
+import { listen } from "./log.ts";
 import { ENV, send, visit } from "./visit.ts";
 
 let token: string;
@@ -14,6 +15,7 @@ beforeAll(async () => {
   await publishKeys(key);
   token = await tokenOf(key);
 });
+afterEach(() => vi.restoreAllMocks());
 afterAll(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -57,6 +59,24 @@ describe("a test alarm", () => {
     expect(await read()).toContain("Test alarm at 6:31 PM: Sent.");
   });
 
+  test("that finds the month's budget spent says so", async () => {
+    await rows(`INSERT INTO sends VALUES ('2026-12-01', 'catalog', ${String(MONTHLY_GUARD)})`);
+    const { sent, COLLECTOR } = collector(200);
+    await send(token, "/test-alarm", {}, {}, { ...ENV, COLLECTOR });
+    expect(await read()).toContain("Test alarm at 6:31 PM: The budget for emails is spent.");
+    expect(sent).toEqual([]);
+  });
+
+  test("that fails in any other way leaves the reason to the log", async () => {
+    const log = listen();
+    const reason = "The operation was aborted due to timeout";
+    const COLLECTOR = { sendTestAlarm: () => Promise.reject(new Error(reason)) };
+    await send(token, "/test-alarm", {}, {}, { ...ENV, COLLECTOR });
+    expect(await read()).toContain("Test alarm at 6:31 PM: Failed.");
+    expect(await rows("SELECT new FROM audit")).toEqual([{ new: '"Failed."' }]);
+    expect(log).toEqual([expect.stringContaining(reason)]);
+  });
+
   test("goes out only for somebody with a valid token", async () => {
     const { sent, COLLECTOR } = collector(200);
     const response = await send(null, "/test-alarm", {}, {}, { ...ENV, COLLECTOR });
@@ -80,6 +100,7 @@ test("the console counts the emails of the mail service's day by class", async (
 
 test("the console says when the outside check last had a ping", async () => {
   await finishJob(DB, "poll", new Date(NOW * 1000));
+  await rows("INSERT INTO jobs (name, watched_from) VALUES ('ping', '2026-12-17T18:00:00.000Z')");
   expect(await read()).not.toContain("last ping");
   await finishJob(DB, "ping", new Date(NOW * 1000 - 60_000));
   expect(await read()).toContain("Dead-man’s switch: last ping at 6:30 PM.");
