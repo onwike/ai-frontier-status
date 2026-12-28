@@ -141,5 +141,5 @@ export const NUMBER_WORDS = "zero one two three four five six seven eight nine".
 
 /** One to nine as words, and numerals from 10. */
 export function inWords(count: number): string {
-  return NUMBER_WORDS[count] ?? String(count);
+  return NUMBER_WORDS[count] ?? count.toLocaleString("en-US");
 }

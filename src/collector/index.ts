@@ -5,6 +5,7 @@ import { sendDigest } from "./digest.ts";
 import { publishEngineering } from "./engineering.ts";
 import type { GatherOptions } from "./gather.ts";
 import { finishJob, type Job } from "./jobs.ts";
+import { sendLogReports, writeLogReport } from "./log-report.ts";
 import { scanLogs, type Workers } from "./log-scan.ts";
 import { poll } from "./poll.ts";
 import {
@@ -86,7 +87,10 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
   ],
   [LOG_SCAN_CRON]: [
     "log-scan",
-    ({ DB, SQL, WORKERS }, scheduledAt) => scanLogs(DB, SQL, WORKERS, scheduledAt),
+    async ({ DB, SQL, WORKERS }, scheduledAt) => {
+      await scanLogs(DB, SQL, WORKERS, scheduledAt);
+      await writeLogReport(DB, scheduledAt);
+    },
   ],
 };
 
@@ -106,7 +110,12 @@ export class Alarms extends WorkerEntrypoint<Env> {
 export default {
   async scheduled({ cron, scheduledTime }, env) {
     if (cron === WATCHDOG_CRON) {
-      await runWatchdog(env, options);
+      const { DB, RESEND_API_KEY: apiKey, CONTACT_TO: recipient } = env;
+      try {
+        await runWatchdog(env, options);
+      } finally {
+        await sendLogReports(DB, { fetch: options.fetch, apiKey, recipient });
+      }
       return;
     }
     const [name, run] = JOB_OF_CRON[cron] ?? [];
