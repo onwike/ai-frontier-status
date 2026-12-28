@@ -20,30 +20,48 @@ test("the share of the fee is as large as the board's share of the requests", as
   expect(await feeShare(DB, later(24))).toBe(1_666_666_667);
 });
 
-test("the count covers 30 days and every Worker but the contact Worker", async () => {
-  const [asked, ...more] = await count([{ board: 3, account: 12 }]);
-  expect(more).toEqual([]);
-  expect(asked?.params).toEqual({
-    from: "2026-11-27T12:00:00.000Z",
-    to: "2026-12-27T12:00:00.000Z",
-    site: WORKERS.site,
-    admin: WORKERS.admin,
-    contact: WORKERS.contact,
+const PERIOD = { from: "2026-11-27T12:00:00.000Z", to: "2026-12-27T12:00:00.000Z" };
+
+test("the board's requests are counted by address, without the files that reach no Worker", async () => {
+  const [board] = await count([{ board: 3, account: 12 }]);
+  expect(board?.params).toEqual({
+    ...PERIOD,
+    site: "ai-frontier-status.%",
+    admin: "ai-frontier-status-admin.%",
   });
   for (const part of [
-    "countIf(scriptName IN ($site, $admin)) AS board, COUNT(*) AS account",
-    "FROM events.workersInvocations",
+    "COUNT(*) AS board FROM events.httpRequests",
+    "timestamp >= $from AND timestamp < $to",
+    "clientRequestHttpHost LIKE $site AND clientRequestPath NOT LIKE '/assets/%'",
+    "OR clientRequestHttpHost LIKE $admin",
+  ]) {
+    expect(board?.query).toContain(part);
+  }
+  expect(board?.query).not.toContain("scriptName");
+});
+
+test("the account's requests are those to every Worker but the contact Worker, over the same time", async () => {
+  const [, account, ...more] = await count([{ board: 3, account: 12 }]);
+  expect(more).toEqual([]);
+  expect(account?.params).toEqual({ ...PERIOD, contact: WORKERS.contact });
+  for (const part of [
+    "COUNT(*) AS account FROM events.workersInvocations",
     "timestamp >= $from AND timestamp < $to",
     "invocationType = 'fetch' AND scriptName <> $contact",
   ]) {
-    expect(asked?.query).toContain(part);
+    expect(account?.query).toContain(part);
   }
+});
+
+test("the board pays no more than the whole fee when both counts are estimates", async () => {
+  await count([{ board: 13, account: 12 }]);
+  expect(await feeShare(DB, NOON)).toBe(5 * DOLLAR);
 });
 
 test("a count holds for a day, and the next one takes its place", async () => {
   await count([{ board: 3, account: 12 }]);
   expect(await count([{ board: 6, account: 12 }], later(23.9))).toEqual([]);
-  expect(await count([{ board: 6, account: 12 }], later(24))).toHaveLength(1);
+  expect(await count([{ board: 6, account: 12 }], later(24))).toHaveLength(2);
   expect(await rows("SELECT * FROM account_requests")).toEqual([
     { board: 6, account: 12, counted_at: later(24).toISOString() },
   ]);
