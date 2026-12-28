@@ -99,7 +99,7 @@ export function openTimeline(
   const troubled = providers.map((provider) => {
     const since = changeOf(data, provider.id, provider.state);
     const state = since ? firstState(data, provider, since) : provider.state;
-    return { name: provider.name, state, at: since };
+    return { name: provider.name, began: [state], at: since };
   });
   return timelineOf({ platform: { ...platform, at }, providers: troubled, isPast: false }, reader);
 }
@@ -111,19 +111,23 @@ export function pastTimeline({ catalog, cascade }: PageData, reader: Reader): Ti
     [...catalog.platforms, ...catalog.providers].map(({ id, name }) => [id, name]),
   );
   // An imported time has seconds, and a timeline counts in minutes.
-  const since = ({ reference, openedAt, worst }: RatedIncident) => ({
+  const since = ({ reference, openedAt }: RatedIncident) => ({
     name: names.get(reference) ?? reference,
-    state: worst,
     at: new Date(Math.floor(Date.parse(openedAt) / MINUTE_MS) * MINUTE_MS),
   });
-  const providers = cascade.providers.map(since);
-  return timelineOf({ platform: since(cascade.platform), providers, isPast: true }, reader);
+  const platform = { ...since(cascade.platform), state: cascade.platform.worst };
+  // An incident keeps its worst state, so one that reached Down may have begun as Degraded.
+  const providers = cascade.providers.map((incident) => ({
+    ...since(incident),
+    began: incident.worst === "Down" ? BOTH : [incident.worst],
+  }));
+  return timelineOf({ platform, providers, isPast: true }, reader);
 }
 
 interface Spread {
   platform: { name: string; state: Trouble; at: Date };
-  /** Every provider that the platform's trouble reached, and how and when its own began. */
-  providers: readonly { name: string; state: Trouble; at: Date | null }[];
+  /** Every provider that the platform's trouble reached, and when its own began, and in which state. */
+  providers: readonly { name: string; began: readonly Trouble[]; at: Date | null }[];
   isPast: boolean;
 }
 
@@ -131,8 +135,8 @@ interface Spread {
 function timelineOf({ platform, providers, isPast }: Spread, reader: Reader): Timeline | null {
   const start = platform.at;
   const followed = providers
-    .flatMap(({ name, state, at }) =>
-      at === null ? [] : [{ name, state, at, after: minutesBetween(start, at) }],
+    .flatMap(({ name, began, at }) =>
+      at === null ? [] : [{ name, began, at, after: minutesBetween(start, at) }],
     )
     .filter(({ at }) => follows(start, at))
     .toSorted((a, b) => a.after - b.after);
@@ -179,10 +183,11 @@ function firstState(data: PageData, { id, state }: Reach["providers"][number], a
   return isTrouble(first) ? first : state;
 }
 
+const BOTH: readonly Trouble[] = ["Degraded", "Down"];
+
 /** "degraded", "down", or "degraded or down" when they differ */
-const stateWords = (followed: readonly { state: Trouble }[]): string =>
-  (["Degraded", "Down"] as const)
-    .filter((one) => followed.some(({ state }) => state === one))
+const stateWords = (followed: readonly { began: readonly Trouble[] }[]): string =>
+  BOTH.filter((one) => followed.some(({ began }) => began.includes(one)))
     .join(" or ")
     .toLowerCase();
 
