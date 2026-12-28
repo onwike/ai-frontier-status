@@ -17,10 +17,14 @@ afterAll(() => {
 });
 
 const audit = () => rows("SELECT who, name, old, new FROM audit ORDER BY id");
-const isOn = async (name: string) =>
-  new RegExp(`role="switch"\\s+aria-checked="(\\w+)"\\s+aria-labelledby="${name}-name"`).exec(
-    await (await visit(token)).text(),
-  )?.[1];
+/** Whether the page shows a switch as on, and whether it's locked. */
+async function shown(name: string): Promise<{ on: string | undefined; locked: boolean }> {
+  const page = await (await visit(token)).text();
+  const start = `role="switch"\\s+aria-checked="(\\w+)"\\s+aria-labelledby="${name}-name"`;
+  const [key = "", on] = new RegExp(`${start}[^>]*>`).exec(page) ?? [];
+  return { on, locked: key.includes("disabled") };
+}
+const isOn = async (name: string) => (await shown(name)).on;
 
 describe.each(["summaries", "alarm-emails"])("the switch for %s", (name) => {
   test("goes off and on again, with a row in the audit each time", async () => {
@@ -52,7 +56,36 @@ describe.each(["summaries", "alarm-emails"])("the switch for %s", (name) => {
   });
 });
 
-test("nothing turns the locked switch", async () => {
-  expect((await send(token, "/real-requests", { on: "true" })).status).toBe(404);
-  expect(await isOn("real-requests")).toBe("false");
+describe("the switch for real requests", () => {
+  const turn = (on: string) => send(token, "/real-requests", { on });
+
+  test("is locked while there's no limit, whatever a form says", async () => {
+    for (const on of ["true", "false"]) expect((await turn(on)).status).toBe(400);
+    expect(await shown("real-requests")).toEqual({ on: "false", locked: true });
+    expect(await audit()).toEqual([]);
+  });
+
+  test("opens with a limit, and stays off until somebody turns it on", async () => {
+    await send(token, "/monthly-limit", { dollars: "25" });
+    expect(await shown("real-requests")).toEqual({ on: "false", locked: false });
+    expect((await turn("true")).headers.get("Location")).toBe("/#real-requests");
+    expect(await shown("real-requests")).toEqual({ on: "true", locked: false });
+    expect(await rows("SELECT name, value FROM settings ORDER BY name")).toEqual([
+      { name: "monthly-limit", value: "25" },
+      { name: "real-requests", value: "true" },
+    ]);
+    await turn("false");
+    expect(await isOn("real-requests")).toBe("false");
+    expect((await audit()).slice(1)).toEqual([
+      { who: OWNER, name: "real-requests", old: "false", new: "true" },
+      { who: OWNER, name: "real-requests", old: "true", new: "false" },
+    ]);
+  });
+
+  test("still needs a valid token and a clear word", async () => {
+    await send(token, "/monthly-limit", { dollars: "25" });
+    expect((await send(null, "/real-requests", { on: "true" })).status).toBe(403);
+    expect((await turn("on")).status).toBe(400);
+    expect(await isOn("real-requests")).toBe("false");
+  });
 });

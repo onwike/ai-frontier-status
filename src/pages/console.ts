@@ -1,5 +1,5 @@
 import { DAILY_BUDGET, type SendClass } from "../domain/sends.ts";
-import { DIGEST_HOURS, LIMIT_RANGE, type Settings } from "../domain/settings.ts";
+import { DIGEST_HOURS, isLocked, LIMIT_RANGE, type Settings } from "../domain/settings.ts";
 import { COPY } from "./copy.ts";
 import { dollars, HOUR_MS, MINUTE_MS } from "./figures.ts";
 import { submissionOf, type ShownSubmission, type Submission } from "./submissions.ts";
@@ -124,7 +124,7 @@ export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => (
     id,
     ...WORDS.switches[id],
     on: data.settings[id],
-    locked: id === "real-requests",
+    locked: isLocked(id, data.settings),
   })),
   email: emailOf(data, reader),
   diagnostics: diagnosticsOf(data, reader),

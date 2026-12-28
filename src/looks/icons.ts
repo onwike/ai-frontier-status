@@ -35,4 +35,9 @@ export const ICONS = {
   search: icon(15, html`<circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />`, "2.2"),
   earlier: icon(14, html`<path d="M15 18l-6-6 6-6" />`, "2.4"),
   later: icon(14, html`<path d="M9 18l6-6-6-6" />`, "2.4"),
+  lock: icon(
+    14,
+    html`<rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />`,
+    "2.4",
+  ),
 } as const;

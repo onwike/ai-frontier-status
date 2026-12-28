@@ -297,6 +297,7 @@
   border: 1px solid var(--muted);
   border-radius: 999px;
   background: var(--back2);
+  color: var(--muted);
 }
 .switch::after {
   content: "";
@@ -322,6 +323,11 @@
 .switch:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+.switch .icon {
+  position: absolute;
+  top: 7px;
+  right: 6px;
 }
 
 /* Emails */

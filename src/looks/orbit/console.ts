@@ -1,6 +1,7 @@
 import type { ConsolePage, Switch } from "../../pages/console.ts";
 import { COPY } from "../../pages/copy.ts";
 import { html, type Html } from "../html.ts";
+import { ICONS } from "../icons.ts";
 import { themeKeys } from "../parts/frame.ts";
 import { LOOK_PICTURES } from "../parts/look-pictures.ts";
 import { diagnostics } from "./diagnostics.ts";
@@ -145,7 +146,9 @@ const switches = (all: readonly Switch[]): Html =>
                 aria-labelledby="${id}-name"
                 aria-describedby="${id}-line"
                 ${locked && html`disabled`}
-              ></button>
+              >
+                ${locked && ICONS.lock}
+              </button>
             </form>
           </li>`,
       )}

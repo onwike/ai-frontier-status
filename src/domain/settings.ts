@@ -18,3 +18,7 @@ export const LIMIT_RANGE = { min: 1, max: 1000 };
 
 export type Settings = typeof DEFAULTS;
 export type Setting = keyof Settings;
+
+/** Whether a switch is locked. The one for real requests is, until there's a monthly limit to keep. */
+export const isLocked = (name: Setting, settings: Settings): boolean =>
+  name === "real-requests" && settings["monthly-limit"] === null;
