@@ -14,6 +14,15 @@ export interface Records extends EngineeringData {
 
 export const recordAt = (name: keyof Records): string => `/engineering/${name}.json`;
 
+export const RECORDS = [
+  "reliability",
+  "accuracy",
+  "processor",
+  "runs",
+  "build",
+  "spending",
+] as const satisfies readonly (keyof Records)[];
+
 /** What the board records about itself. */
 export interface EngineeringData {
   reliability: Reliability;

@@ -1,6 +1,7 @@
 import type { Catalog, StatusPage, Tracked } from "../domain/catalog.ts";
 import { COPY } from "./copy.ts";
 import type { PageData } from "./data.ts";
+import { recordAt, RECORDS } from "./engineering-data.ts";
 import { linksOf } from "./links.ts";
 import { listed } from "./sentences.ts";
 import type { Term, TextPage } from "./text-page.ts";
@@ -22,6 +23,8 @@ export const dataHandling = (data: PageData, reader: Reader): TextPage => ({
         { terms: feedsOf(data.catalog) },
         { terms: pagesOf(data.catalog) },
         { terms: needsOf(data.catalog) },
+        { heading: sources.probed, terms: probedBy(data.catalog) },
+        { heading: sources.own, terms: ownData(data) },
       ],
     },
     { id: "status-rules", heading: rules.heading, rules: rules.list },
@@ -70,9 +73,11 @@ function termsOf(pages: Catalog["pages"], owner: string, items: readonly Tracked
   }));
 }
 
+const plain = (url: string): string => url.replace(/^https:\/\/|\/$/g, "");
+
 /** A status page, the page that names it, and the incidents it keeps. */
 function addressesOf({ url, namedBy, history }: StatusPage) {
-  const address = url.replace(/^https:\/\/|\/$/g, "");
+  const address = plain(url);
   return [
     { href: url, name: address },
     ...(namedBy ? [{ href: namedBy.url, name: sources.evidence, about: address }] : []),
@@ -95,3 +100,26 @@ const needsOf = (catalog: Catalog): Term[] =>
       }),
     ),
   );
+
+/** The address that the probe of each product asks. */
+const probedBy = ({ providers }: Catalog): Term[] =>
+  providers.flatMap((provider) =>
+    provider.products.flatMap(({ name, probe }) =>
+      probe === undefined
+        ? []
+        : [{ name: `${provider.name} / ${name}`, links: [{ href: probe, name: plain(probe) }] }],
+    ),
+  );
+
+/** The addresses that give the board's data as JSON, under the page that each one stands behind. */
+function ownData({ polledAt }: PageData): Term[] {
+  // A snapshot needs a time in its address.
+  const last = polledAt && `/api/snapshot?at=${String(Math.floor(Date.parse(polledAt) / 1000))}`;
+  const board = ["/api/status", "/api/incidents", ...(last ? [last] : [])];
+  return [
+    { name: COPY.liveBoard.name, links: board.map(linkTo) },
+    { name: COPY.engineering.name, links: RECORDS.map(recordAt).map(linkTo) },
+  ];
+}
+
+const linkTo = (href: string) => ({ href, name: href.replace(/\?.*/, "") });

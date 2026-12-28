@@ -22,7 +22,11 @@ const passage = ({ id, heading, text = [], lists = [], rules = [], closing }: Se
     <h2 id="${id}-heading">${heading}</h2>
     <div class="passage-in">
       ${text.map((paragraph) => html`<p>${paragraph}</p>`)}
-      ${lists.map(({ terms }) => html`<dl>${terms.map(entry)}</dl>`)}
+      ${lists.map(
+        ({ heading: name, terms }) =>
+          html`${name && html`<h3>${name}</h3>`}
+            <dl>${terms.map(entry)}</dl>`,
+      )}
       ${
         rules.length > 0 &&
         html`<ul class="rules">
@@ -47,6 +51,6 @@ const entry = ({ name, text, links = [] }: Term): Html =>
     </dd>
   </div>`;
 
-/** An address, with a place after each slash where a line may end. */
+/** An address, with a place after each dot and slash where a line may end. */
 const breakable = (address: string) =>
-  address.split(/(?<=\/)/).map((piece, index) => [index > 0 && html`<wbr />`, piece]);
+  address.split(/(?<=[./])/).map((piece, index) => [index > 0 && html`<wbr />`, piece]);
