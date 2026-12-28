@@ -1,3 +1,5 @@
+import { STALE_AFTER_MINUTES } from "./freshness.ts";
+
 /** The share of polls that should be on time, in percent. */
 export const TARGET_PERCENT = 99.5;
 
@@ -39,6 +41,27 @@ export function pollWindow(
     from: slot(Math.max(Math.ceil((now - WINDOW_MS) / every), Math.floor(first / every))),
     to: slot(Math.floor(now / every)),
   };
+}
+
+/** A stretch without a poll in which the readings of the last one were too old. */
+export interface Silence {
+  /** When the last poll before it was due. */
+  after: number;
+  /** How many polls were due while the readings were too old. */
+  slots: number;
+}
+
+/** The silences between two times, given when the finished polls were due, the earliest first. */
+export function silencesIn(
+  polls: readonly number[],
+  { from, to }: { from: number; to: number },
+  every: number,
+): Silence[] {
+  return polls.flatMap((after, index) => {
+    const next = polls[index + 1] ?? to;
+    const stale = Math.max(from, after + STALE_AFTER_MINUTES * 60_000 + every);
+    return stale < next ? [{ after, slots: (next - stale) / every }] : [];
+  });
 }
 
 /** Holds the polls against the schedule, which has one for every step between the two times. */

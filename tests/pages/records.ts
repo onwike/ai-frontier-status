@@ -96,6 +96,16 @@ export function records(now = READER.now): EngineeringData {
         agreementPercent: 99.96,
         disagreements: 3,
       },
+      unknown: {
+        states: 162_906,
+        unknown: 8_661,
+        percent: 5.31,
+        causes: [
+          { cause: "no feed", states: 8_572, percent: 5.26 },
+          { cause: "timeout", states: 53, percent: 0.03 },
+          { cause: "missed poll", states: 36, percent: 0.02 },
+        ],
+      },
       cascades: {
         flagged: 3,
         confirmed: 1,
@@ -208,6 +218,7 @@ export function noRecords(now = READER.now): EngineeringData {
       ...accuracy,
       computedAt,
       probes: { compared: 0, agreed: 0, agreementPercent: null, disagreements: 0 },
+      unknown: { states: 0, unknown: 0, percent: null, causes: [] },
       cascades: { flagged: 0, confirmed: 0, list: [] },
     },
     runs: {

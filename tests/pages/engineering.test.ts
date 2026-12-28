@@ -316,7 +316,7 @@ describe("how a status reaches the page", () => {
 
 test("the accuracy of the probes and the cascades", () => {
   const source = "/engineering/accuracy.json";
-  expect(page().accuracy).toEqual({
+  expect(page().accuracy).toMatchObject({
     stats: [
       {
         name: "Probe agreement with official status",
@@ -332,6 +332,29 @@ test("the accuracy of the probes and the cascades", () => {
       [{ text: "Dec 9, 9:40 AM", source }, "AWS", "Anthropic", "No data"],
       [{ text: "Nov 28, 8:25 PM", source }, "Google Cloud", "Google Gemini and Cohere", "No"],
     ],
+  });
+});
+
+test("how often the board said Unknown, and why", () => {
+  const source = "/engineering/accuracy.json";
+  const figure = (text: string) => ({ text, source });
+  expect(page().accuracy?.unknown).toEqual({
+    share: ["", figure("5.31%"), " of all states"],
+    causes: [
+      ["No feed", figure("8,572"), figure("5.26%")],
+      ["Timeout", figure("53"), figure("0.03%")],
+      ["Missed poll", figure("36"), figure("0.02%")],
+    ],
+  });
+  const { accuracy, ...others } = records();
+  const { unknown, ...older } = accuracy;
+  expect(unknown).toBeDefined();
+  expect(page({ ...others, accuracy: older }).accuracy?.unknown).toBeNull();
+  expect(page(noRecords()).accuracy?.unknown).toBeNull();
+  const never = { states: 100, unknown: 0, percent: 0, causes: [] };
+  expect(page({ ...others, accuracy: { ...accuracy, unknown: never } }).accuracy?.unknown).toEqual({
+    share: ["", figure("0.00%"), " of all states"],
+    causes: [],
   });
 });
 
