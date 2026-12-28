@@ -4,7 +4,7 @@ import { Html } from "../looks/html.ts";
 import { LOOKS } from "../looks/looks.ts";
 import { noData, type PageData } from "../pages/data.ts";
 import type { Records } from "../pages/engineering-data.ts";
-import { frameOf, type Owner, type Version } from "../pages/frame.ts";
+import { frameOf, type Version } from "../pages/frame.ts";
 import { currentPath } from "../pages/moved.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readAssets } from "./assets.ts";
@@ -12,6 +12,7 @@ import { askContact, isContact, isMarkup } from "./contact.ts";
 import { noteFallback, readData, readLook, readRecord, readRecords } from "./content.ts";
 import { fileAt } from "./files.ts";
 import { FILE_HEADERS, HEADERS, pageHeaders } from "./headers.ts";
+import { ownerIn } from "./owner.ts";
 import { pageAt } from "./pages.ts";
 import { readerOf } from "./reader.ts";
 
@@ -26,7 +27,8 @@ export interface Env {
   /** Takes the messages, and gives the page about contact its form. */
   CONTACT?: Fetcher;
   VERSION?: Version;
-  OWNER?: Owner;
+  /** The owner's name, paragraph and links, as JSON. */
+  OWNER?: string;
 }
 
 export default {
@@ -77,8 +79,8 @@ export default {
     const answer = contact ? await askContact(env.CONTACT, request, name) : null;
     if (answer !== null && !isMarkup(answer)) return answer;
     const part = answer && new Html(await answer.text());
+    const site = { owner: ownerIn(env.OWNER), version: env.VERSION };
     const render = (shown: PageData, recorded: Partial<Records>): Response => {
-      const site = { owner: env.OWNER ?? {}, version: env.VERSION };
       const { address, status, draw } = pageAt(url, shown, reader, site.owner, recorded, part);
       const frame = frameOf(shown, reader, site, address);
       const place = { origin: env.ORIGIN, path: address.path };

@@ -79,7 +79,10 @@ export async function serveSite(folder: string, content: Content, port = 0): Pro
     get CONTACT() {
       return content.contact && { fetch: content.contact };
     },
-    OWNER: { name: "Jane Doe", about: "I’ve kept services running for ten years." },
+    OWNER: JSON.stringify({
+      name: "Jane Doe",
+      about: "I’ve kept services running for ten years.",
+    }),
     VERSION: { tag: "1a2b3c4", timestamp: "2026-12-17T18:14:00Z" },
   };
   const site = await serve(async (request) => {
