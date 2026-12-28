@@ -503,8 +503,11 @@ export const COPY = {
         summaries: ["Missing summary", "Last try"],
         fallbacks: ["Look fallback", "Time"],
         logs: ["Log entry", "Time"],
-        realRequests: ["", ""],
+        realRequests: ["Last real request", "Time"],
       },
+      /** An answer without a count of its tokens shows its time alone. */
+      answer: (ms: number, tokens: number | null) =>
+        `${ms.toLocaleString("en-US")} ms${tokens === null ? "" : `, ${tokens.toLocaleString("en-US")} tokens`}`,
       /** What the storage calls by an id, besides the jobs and the providers. */
       names: { board: "Live board", "workers-ai": "Workers AI" },
       /** What was wrong with a summary, for the words that the storage has for it. */
