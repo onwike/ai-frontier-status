@@ -1,3 +1,5 @@
+import { inWords } from "../domain/posture.ts";
+
 /** The fixed lines of the pages. Every look takes them from here, and can set the second half of a pair apart. */
 export const COPY = {
   site: "AI Frontier Status",
@@ -477,6 +479,13 @@ export const COPY = {
         "log scan": "Log scan",
       },
       lastPing: (when: string) => `Dead-man’s switch: last ping ${when}.`,
+    },
+    logs: {
+      subject: (count: number, day: string) =>
+        `${inWords(count)} new ${count === 1 ? "entry" : "entries"}, ${day}`,
+      entry: (level: string, worker: string, count: number) =>
+        `${level} in ${worker}, ${inWords(count)} time${count === 1 ? "" : "s"}`,
+      more: (count: number) => `${inWords(count)} more`,
     },
     diagnostics: {
       heading: "Diagnostics",
