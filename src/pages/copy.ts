@@ -293,6 +293,8 @@ export const COPY = {
       fresh: (share: string) => `[${share}] of minutes with every source under 15 minutes old`,
       readings: "Readings, last 30 days",
       read: (share: string) => `[${share}] of expected readings arrived`,
+      sources: "Sources, last 30 days",
+      sourceColumns: ["Source", "Last reading", "Longest gap"],
       processor: {
         heading: "Processor time",
         budget: (time: string) => `Budget: [${time}]`,

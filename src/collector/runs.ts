@@ -7,15 +7,22 @@ import { JOBS } from "./jobs.ts";
 import { lastPoll } from "./publish.ts";
 import { KEEP_DAYS } from "./retention.ts";
 import { currentSettings } from "./settings.ts";
+import { lastFullReading } from "./sources.ts";
 
 /** The digest closes once a day, and a day can have 25 hours. */
 const DIGEST_LIMIT_MINUTES = 26 * 60;
 
 /** The last run that succeeded of each part, except for a part that's switched off. */
-export async function lastRuns(db: D1Database, catalog: Catalog, now: Date): Promise<Runs> {
+export async function lastRuns(
+  db: D1Database,
+  catalog: Catalog,
+  readAt: ReadonlyMap<string, string>,
+  now: Date,
+): Promise<Runs> {
   const { probes, answers, "log-scan": logs, poll, ping, digest } = await finishedRuns(db);
   const settings = await currentSettings(db);
   const polled = await lastPoll(db);
+  const feeds = feedsOf(catalog).map(({ url }) => url);
   const run = (succeededAt: string | null, limitMinutes: number): Run => ({
     succeededAt,
     limitMinutes,
@@ -28,7 +35,7 @@ export async function lastRuns(db: D1Database, catalog: Catalog, now: Date): Pro
     providers: catalog.providers.length,
     platforms: catalog.platforms.length,
     parts: {
-      sources: run(await lastFullReading(db, catalog), STALE_AFTER_MINUTES),
+      sources: run(lastFullReading(feeds, readAt), STALE_AFTER_MINUTES),
       probes: run(probes, JOBS.probes),
       poller: run(polled, JOBS.poll),
       ...(settings.summaries && { summarizer: run(answers, JOBS.summaries) }),
@@ -67,17 +74,4 @@ async function finishedRuns(db: D1Database): Promise<Finished> {
     digest: null,
   };
   return { ...none, ...Object.fromEntries(results.map(({ name, at }) => [name, at])) };
-}
-
-/** The last time by which every feed had been read, or null while one has never been. */
-async function lastFullReading(db: D1Database, catalog: Catalog): Promise<string | null> {
-  const feeds = feedsOf(catalog).map(({ url }) => url);
-  const read = await db
-    .prepare(
-      `SELECT count(*) AS feeds, min(read_at) AS oldest FROM readings
-       WHERE url IN (SELECT value FROM json_each(?))`,
-    )
-    .bind(JSON.stringify(feeds))
-    .first<{ feeds: number; oldest: string | null }>();
-  return read?.feeds === feeds.length ? read.oldest : null;
 }

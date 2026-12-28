@@ -71,31 +71,46 @@ function outcomeOf(poll: PollTimes | undefined): "on time" | "late" | "missed" {
   return poll.startedAt - poll.scheduledAt <= ON_TIME_MS ? "on time" : "late";
 }
 
-/** When a poll was due, and the feeds that it has no good reading of. */
-export interface PollReadings extends Pick<PollTimes, "scheduledAt"> {
+/** When a poll was due and when it began, and the feeds that it has no good reading of. */
+export interface PollReadings extends Pick<PollTimes, "scheduledAt" | "startedAt"> {
   /** The outcome for each of these feeds, or null without an entry. */
   unread: Readonly<Record<string, string | null>>;
+}
+
+export interface FeedReadings {
+  /** The feed counts from this time on. */
+  since: number;
+  expected: number;
+  read: number;
+  /** The longest time without a good reading, in milliseconds. */
+  longestGap: number;
 }
 
 /**
  * The readings expected of each feed within the window, and those that came. A poll that never ran
  * expects them too. A feed counts from its first entry on, and from the start when the first poll has one.
+ * The time before its first reading and after its last one is a gap like the time between two.
  */
 export function readingsOf(
   feeds: readonly string[],
   polls: readonly PollReadings[],
   { from, to }: { from: number; to: number },
   every: number,
-): Map<string, { expected: number; read: number }> {
+): Map<string, FeedReadings> {
   const isAsked = ({ unread }: PollReadings, feed: string) => unread[feed] !== null;
   // A poll without any entry is like one that never ran.
   const ran = polls.filter((poll) => feeds.some((feed) => isAsked(poll, feed)));
   return new Map(
     feeds.map((feed) => {
       const first = ran.findIndex((poll) => isAsked(poll, feed));
-      const start = first === 0 ? from : (ran[first]?.scheduledAt ?? to);
+      const since = first === 0 ? from : (ran[first]?.scheduledAt ?? to);
       const read = ran.filter(({ unread }) => unread[feed] === undefined);
-      return [feed, { expected: (to - start) / every, read: read.length }];
+      // A poll can begin after the next ones.
+      const readAt = read.map(({ startedAt }) => startedAt).toSorted((one, other) => one - other);
+      const times = [since, ...readAt, to];
+      const gaps = times.map((time, index) => time - (times[index - 1] ?? time));
+      const expected = (to - since) / every;
+      return [feed, { since, expected, read: read.length, longestGap: Math.max(...gaps) }];
     }),
   );
 }

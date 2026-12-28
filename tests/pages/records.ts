@@ -19,6 +19,12 @@ export function records(now = READER.now): EngineeringData {
     succeededAt: text(slot + minute * MINUTE + 2_000),
     limitMinutes,
   });
+  const source = (page: string, longestGapMinutes: number, readAt = new Date(slot + 2_000)) => ({
+    page,
+    lastReadAt: readAt.toISOString(),
+    unreadSince: null,
+    longestGapMinutes,
+  });
   return {
     reliability: {
       window: { days: 30, from: text(slot - 30 * DAY), to: text(slot) },
@@ -51,6 +57,21 @@ export function records(now = READER.now): EngineeringData {
       ],
       freshness: { underMinutes: 15, minutes: 43195, freshMinutes: 43170, percent: 99.94 },
       readings: { expected: 155_520, read: 155_457, percent: 99.95 },
+      sources: [
+        source("https://status.cloud.google.com/", 56, at(12, 35, 2)),
+        source("https://status.deepseek.com/", 15),
+        source("https://dev.meta.ai/status", 15),
+        source("https://status.openai.com/", 10),
+        source("https://status.claude.com/", 10),
+        source("https://status.x.ai/", 10),
+        source("https://status.cohere.com/", 10),
+        source("https://status.perplexity.com/", 10),
+        source("https://azure.status.microsoft/en-us/status", 10),
+        source("https://health.aws.amazon.com/health/status", 10),
+        source("https://ocistatus.oraclecloud.com/", 10),
+        source("https://www.cloudflarestatus.com/", 10),
+        source("https://status.workos.com/", 10),
+      ],
       alarms: [
         {
           kind: "stale source",
@@ -180,6 +201,7 @@ export function noRecords(now = READER.now): EngineeringData {
       hours: [],
       freshness: { underMinutes: 15, minutes: 0, freshMinutes: 0, percent: null },
       readings: { expected: 0, read: 0, percent: null },
+      sources: [],
       alarms: [],
     },
     accuracy: {

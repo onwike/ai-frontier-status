@@ -238,6 +238,12 @@
 .timing + .behind {
   margin: 0 0 0 48px;
 }
+h3 + .behind {
+  margin: 0;
+}
+.block .behind td {
+  white-space: nowrap;
+}
 
 /* Tables */
 .block:has(> .records) {
@@ -647,6 +653,9 @@
   }
   .block:has(> .records) {
     padding: 4px 16px;
+  }
+  .block .behind :is(th, td) {
+    padding-inline: 8px;
   }
   .records thead {
     position: absolute;
