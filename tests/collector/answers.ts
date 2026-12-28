@@ -11,7 +11,7 @@ const ANSWERS: readonly (readonly [part: string, path: string])[] = [
   ["status.claude.com", "statuspage/claude-open-incident.json"],
   ["status.cloud.google.com", "google-cloud/open-incident.json"],
   ["status.x.ai", "spacexsi/all-clear.xml"],
-  ["status.deepseek.com", "flashduty/deepseek-all-clear.json"],
+  ["status.deepseek.com", "flashduty/deepseek-components.json"],
   ["status.cohere.com", "statuspage/cohere-components.json"],
   ["status.perplexity.com/api/v2", "statuspage/perplexity-components.json"],
   ["status.perplexity.com/api/v1", "incident-io/perplexity-all-clear.json"],

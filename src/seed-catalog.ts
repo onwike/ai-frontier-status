@@ -72,7 +72,10 @@ export const SEED_CATALOG: Catalog = {
       url: "https://status.deepseek.com/",
       namedBy: source("https://api-docs.deepseek.com/"),
       feeds: [
-        { format: "flashduty", url: "https://status.deepseek.com/api/widget/v1/summary.json" },
+        {
+          format: "flashduty",
+          url: "https://status.deepseek.com/api/status-page/6410630422455/summary/active",
+        },
       ],
     },
     cohere: {
