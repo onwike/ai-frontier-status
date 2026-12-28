@@ -10,7 +10,7 @@ import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { MESSAGE } from "../pages/messages.ts";
 import { build, noRecords, records, spending } from "../pages/records.ts";
 import { at, listing, READER, sample } from "../pages/sample.ts";
-import { dataFor } from "../pages/scenarios.ts";
+import { dataFor, overcome } from "../pages/scenarios.ts";
 
 /** What a page is drawn from. */
 export interface Given {
@@ -204,6 +204,9 @@ export const SITUATIONS: readonly Situation[] = [
       "perplexity/perplexity": degraded(),
       "spacexsi/api": down(at(13, 15)),
     },
+  }),
+  on(["/"], "a cascade that is over is on record", {
+    more: { cascade: overcome(READER.now, { openai: 5, spacexsi: 10, perplexity: 5 }) },
   }),
   on(["/", "/openai", "/openai/chatgpt"], "Cloudflare and WorkOS are down and no provider is", {
     trouble: {

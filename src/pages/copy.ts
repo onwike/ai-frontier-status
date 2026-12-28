@@ -48,6 +48,7 @@ export const COPY = {
     map: "Dependency map",
     select: "Select a provider to see what it runs on and what runs on it.",
     clear: "Clear",
+    replay: "Replay the last cascade",
     history: { index: "03 · History", heading: "Availability across all providers" },
     range: "Time range",
     earlier: { name: "Earlier", label: "Earlier point" },

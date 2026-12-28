@@ -15,8 +15,9 @@ import {
   changeOf,
   changeText,
   lastReadingOf,
+  openTimeline,
+  pastTimeline,
   stateSince,
-  timelineOf,
   type Timeline,
 } from "./trouble.ts";
 
@@ -32,6 +33,7 @@ export interface LiveBoard {
   issues: string;
   providers: readonly ProviderRow[];
   platforms: readonly PlatformRow[];
+  /** How the present trouble spreads, or the last cascade while nothing is in trouble. */
   timeline: Timeline | null;
   history: HistoryChart;
 }
@@ -99,6 +101,7 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
     };
   });
   const spread = spreadOf(board.reaches);
+  const isCalm = ![...board.providers.values(), ...board.platforms.values()].some(isTrouble);
   const states = subjects.map(({ state }) => state);
   // The headline about a platform marks what it says about the providers.
   const tone = spread ? worst(spread.providers.map(({ state }) => state)) : boardState(board);
@@ -114,7 +117,7 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
     issues: issueCount(states),
     providers: catalog.providers.map((provider) => providerRow(data, board, provider, reader)),
     platforms: catalog.platforms.map((platform) => platformRow(data, board, platform, reader)),
-    timeline: spread && timelineOf(data, spread, reader),
+    timeline: isCalm ? pastTimeline(data, reader) : spread && openTimeline(data, spread, reader),
     history: historyChart(data, reader, range),
   };
 }

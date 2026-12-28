@@ -5,6 +5,7 @@ import { pageData, publish } from "../../src/collector/publish.ts";
 import { finishPoll, saveGathers, startPoll } from "../../src/collector/store.ts";
 import type { Catalog } from "../../src/domain/catalog.ts";
 import type { State } from "../../src/domain/state.ts";
+import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { DB, PAGES } from "./database.ts";
 
 const checked = "2026-12-27";
@@ -224,5 +225,43 @@ test("the incidents of the last 31 days are there, and when each reference last 
     "acme/api": at(-DAY).toISOString(),
     cloud: at(695 - 31 * DAY).toISOString(),
     other: at(690 - 31 * DAY).toISOString(),
+  });
+});
+
+test("the last cascade is there however long ago it was, whether polled or imported", async () => {
+  const time = (day: number, minute: number) => at(day * DAY + minute).toISOString();
+  const incident = (reference: string, day: number, minute: number) => ({
+    reference,
+    openedAt: time(day, minute),
+    closedAt: time(day, 30),
+    worst: "Degraded",
+  });
+  /** Trouble at Cloudflare, and ten minutes later at a provider that depends on it. */
+  const add = (source: "board" | "import", day: number, provider: string, product: string) =>
+    DB.batch(
+      [
+        incident("cloudflare", day, 0),
+        incident("cloudflare/network", day, 0),
+        incident(provider, day, 10),
+        incident(`${provider}/${product}`, day, 10),
+      ].map(({ reference, openedAt, closedAt, worst }) =>
+        DB.prepare(
+          `INSERT INTO incidents (reference, opened_at, closed_at, worst, source)
+           VALUES (?, ?, ?, ?, ?)`,
+        ).bind(reference, openedAt, closedAt, worst, source),
+      ),
+    );
+  const last = async () => (await pageData(DB, SEED_CATALOG, NOW)).cascade;
+
+  expect(await last()).toBeUndefined();
+  await add("import", -400, "openai", "chatgpt");
+  expect(await last()).toEqual({
+    platform: incident("cloudflare", -400, 0),
+    providers: [incident("openai", -400, 10)],
+  });
+  await add("board", -40, "spacexsi", "grok");
+  expect(await last()).toEqual({
+    platform: incident("cloudflare", -40, 0),
+    providers: [incident("spacexsi", -40, 10)],
   });
 });

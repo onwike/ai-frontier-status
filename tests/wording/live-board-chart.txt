@@ -950,6 +950,19 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + 100% | 86% | 72% | 58%
 + screen reader: Availability across all providers, last 24 hours in 30-minute steps: lowest 62.50% at Dec 17, 2026, 1:31 PM, latest 62.50%.
 
+# / when a cascade that is over is on record
+
+  OpenAI, Anthropic, Google Gemini, SpaceXSI, DeepSeek, Cohere, Perplexity and Meta report normal operation.  [9 unchanged]
++ Replay the last cascade
+  Details | Clear  [197 unchanged]
++ How the degradation spread
++ Dec 14, 1:10 PM to 1:30 PM
++ Cloudflare | 1:10 PM | OpenAI and Perplexity | 1:15 PM | SpaceXSI | 1:20 PM
++ 1:10 PM | Cloudflare
++ 1:15 PM | OpenAI and Perplexity
++ 1:20 PM | SpaceXSI
++ All three went degraded within 10 minutes of Cloudflare.
+
 # / when Cloudflare and WorkOS are down and no provider is
 
   WO  [110 unchanged]
