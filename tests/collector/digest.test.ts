@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { sendDigest } from "../../src/collector/digest.ts";
 import { sendTestAlarm } from "../../src/collector/test-alarm.ts";
-import { watch } from "../../src/collector/watchdog.ts";
+import { watch, type Alarm } from "../../src/collector/watchdog.ts";
 import { DAILY_BUDGET } from "../../src/domain/sends.ts";
 import { DIGEST_HOURS } from "../../src/domain/settings.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
@@ -11,6 +11,7 @@ import { mailbox } from "./mailbox.ts";
 /** A time in New York on a day of December 2026, five hours behind UTC. */
 const newYork = (day: number, hour: number, minute = 2) =>
   new Date(Date.UTC(2026, 11, day, hour + 5, minute));
+const RUNBOOKS = "https://github.com/onwike/ai-frontier-status/blob/main/docs/runbooks";
 const raise = (subject: string, at: Date, cleared: Date | null = null) =>
   DB.prepare(
     "INSERT INTO alarms (kind, subject, raised_at, cleared_at) VALUES ('stale source', ?, ?, ?)",
@@ -25,7 +26,7 @@ test("jobs that stand still all night go into the next digest, once each", async
     await sendDigest(DB, mail, newYork(27, hour));
   }
   const raised = (job: string, hour: number) =>
-    `overdue job: ${job}\nRaised Dec 27, ${String(hour)}:02 AM EST, still open`;
+    `overdue job: ${job}\nRaised Dec 27, ${String(hour)}:02 AM EST, still open\nRunbook: ${RUNBOOKS}/overdue-job.md`;
   expect(sent).toHaveLength(1);
   expect(sent[0]?.body).toMatchObject({
     to: ["owner@example.com"],
@@ -48,8 +49,52 @@ test("a job above its budget goes into the next digest", async () => {
   await sendDigest(DB, mail, newYork(27, 8));
   expect(sent[0]?.body).toMatchObject({
     subject: "AI Frontier Status Alarm: one alarm, 2026-12-27",
-    text: "slow job: poll\nRaised Dec 27, 7:57 AM EST, still open",
+    text: `slow job: poll\nRaised Dec 27, 7:57 AM EST, still open\nRunbook: ${RUNBOOKS}/slow-job.md`,
   });
+});
+
+test("the email links the runbook of each alarm", async () => {
+  const { sent, mail } = mailbox();
+  const kinds: Alarm["kind"][] = ["missing source", "overdue job", "stale source"];
+  const raised = newYork(27, 1).toISOString();
+  await DB.batch(
+    kinds.map((kind) =>
+      DB.prepare("INSERT INTO alarms (kind, subject, raised_at) VALUES (?, 'a', ?)").bind(
+        kind,
+        raised,
+      ),
+    ),
+  );
+  await sendDigest(DB, mail, newYork(27, 8));
+  const pages = [...(sent[0]?.body.text.matchAll(/^Runbook: (.+)$/gm) ?? [])].map(
+    ([, page]) => page,
+  );
+  expect(pages).toEqual([
+    `${RUNBOOKS}/missing-source.md`,
+    `${RUNBOOKS}/overdue-job.md`,
+    `${RUNBOOKS}/stale-source.md`,
+  ]);
+});
+
+test("there is a runbook for each kind of alarm, and each says what to check and what to do", () => {
+  const kinds: Record<Alarm["kind"], string> = {
+    "missing component": "missing-component.md",
+    "missing source": "missing-source.md",
+    "overdue job": "overdue-job.md",
+    "slow job": "slow-job.md",
+    "stale source": "stale-source.md",
+  };
+  const pages = import.meta.glob<string>("../../docs/runbooks/*.md", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  });
+  expect(Object.keys(pages)).toEqual(
+    Object.values(kinds).map((page) => `../../docs/runbooks/${page}`),
+  );
+  for (const page of Object.values(pages)) {
+    expect(page).toMatch(/^# .+\n\n.+\n\n## What to check\n\n1\. [^]+\n\n## What to do\n\n- /);
+  }
 });
 
 test("a component that is missing stays out of the email", async () => {
@@ -98,8 +143,8 @@ test("a send that fails is tried again with the same words and the same key", as
   expect(sent).toHaveLength(2);
   expect(sent[1]).toEqual(sent[0]);
   expect(sent[0]?.body.text).toBe(
-    "stale source: a\nRaised Dec 27, 1:02 AM EST, cleared Dec 27, 2:02 AM EST\n\n" +
-      "stale source: b\nRaised Dec 27, 3:02 AM EST, still open",
+    `stale source: a\nRaised Dec 27, 1:02 AM EST, cleared Dec 27, 2:02 AM EST\nRunbook: ${RUNBOOKS}/stale-source.md\n\n` +
+      `stale source: b\nRaised Dec 27, 3:02 AM EST, still open\nRunbook: ${RUNBOOKS}/stale-source.md`,
   );
   expect(await rows("SELECT day, class, count FROM sends")).toEqual([
     { day: "2026-12-27", class: "alarm", count: 1 },
@@ -122,7 +167,7 @@ test("a digest that never went out hands its alarms to the next day's, and one e
     ...["alarm-digest-2026-12-26", "alarm-digest-2026-12-26"],
     ...["alarm-digest-2026-12-27", "alarm-digest-2026-12-27"],
   ]);
-  expect(sent[3]?.body.text).toMatch(/^stale source: a\n.*\n\nstale source: b\n.*$/);
+  expect(sent[3]?.body.text).toMatch(/^stale source: a\n.*\n.*\n\nstale source: b\n.*\n.*$/);
 });
 
 test("without a slot in the day's budget the digest waits for the next day", async () => {
@@ -144,7 +189,7 @@ test("no digest goes out while the switch for alarm emails is off, and the next 
   await setting("alarm-emails", true);
   await sendDigest(DB, mail, newYork(27, 10));
   expect(sent).toHaveLength(1);
-  expect(sent[0]?.body.text).toMatch(/^stale source: a\n.*\n\nstale source: b\n.*$/);
+  expect(sent[0]?.body.text).toMatch(/^stale source: a\n.*\n.*\n\nstale source: b\n.*\n.*$/);
 });
 
 test("the digest goes out at the hour that is set, and every hour on offer works all year", async () => {
