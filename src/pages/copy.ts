@@ -653,3 +653,6 @@ export const COPY = {
     },
   },
 } as const;
+
+/** The looks that the site has, by the name that its settings use. */
+export type LookName = keyof typeof COPY.console.look.names;

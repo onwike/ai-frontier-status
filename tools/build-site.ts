@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import { relative } from "node:path";
 import { build } from "esbuild";
+import type { LookName } from "../src/pages/copy.ts";
 import type { BuildReport } from "../src/pages/engineering-data.ts";
 import { git } from "./gates/git.ts";
 
@@ -9,7 +10,7 @@ import { git } from "./gates/git.ts";
 type Parts = Readonly<Record<string, Record<string, string>>>;
 
 /** Each look with the font of its headings. */
-const FONTS = {
+const FONTS: Readonly<Record<LookName, string>> = {
   chart: "node_modules/@fontsource-variable/chivo/files/chivo-latin-wght-normal.woff2",
   orbit: "node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2",
 };
