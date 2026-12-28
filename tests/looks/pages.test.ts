@@ -114,7 +114,7 @@ describe.each(BOTH)("in the look %s", (look) => {
   });
 
   test.each([
-    ["$4.27 AI tokens used today. 48,210", { spending: spending() }, 2],
+    ["· Estimate $4.27 AI tokens used today. 48,210", { spending: spending() }, 2],
     [
       "No data AI tokens used today. 48,210",
       { spending: { ...spending(), spentDollars: null } },

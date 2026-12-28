@@ -105,7 +105,11 @@ function silent() {
 test.each([
   ["with every part at work", records(), spending()],
   ["after a source was silent for hours", silent(), spending()],
-  ["before the first poll", noRecords(), { ...spending(), spentDollars: 0, tokensToday: 0 }],
+  [
+    "before the first poll",
+    noRecords(),
+    { ...spending(), spentDollars: 0, estimatedDollars: 0, tokensToday: 0 },
+  ],
 ])("every number stands in a record that it links to, %s", async (_, recorded, spent) => {
   site.content.records = recorded;
   site.content.spending = spent;
