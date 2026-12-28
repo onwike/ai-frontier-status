@@ -71,7 +71,7 @@ test("a source whose last gathering failed shows how, and when it last gave a re
       "https://c.example.com Refused: HTTP 404 No data " +
       "https://status.openai.com/api/v2/incidents.json Timeout: 10000 ms Dec 16, 6:25 PM " +
       "OpenAI bill Refused: HTTP 401 Dec 17, 4:04 PM " +
-      "Failed source Time " +
+      "Failed source, last seven days Last failure " +
       "https://a.example.com Refused: HTTP 503, one time Dec 17, 6:25 PM " +
       "https://c.example.com Refused: HTTP 404, one time Dec 17, 6:25 PM " +
       "https://b.example.com Refused: HTTP 500, one time Dec 17, 6:20 PM",
@@ -90,7 +90,7 @@ describe("the sources that failed in the last seven days", () => {
     await poll("17T10:10:00", { [url]: 0 });
     await poll("17T10:15:00", { [url]: 200 });
     expect(await read()).toBe(
-      "Diagnostics Failed source Time " +
+      "Diagnostics Failed source, last seven days Last failure " +
         "https://a.example.com Unreachable: The connection failed, one time Dec 17, 10:10 AM " +
         "https://a.example.com Refused: HTTP 503, three times Dec 17, 10:05 AM " +
         "https://a.example.com Refused: HTTP 404, one time Dec 17, 10:00 AM",
