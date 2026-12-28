@@ -8,6 +8,16 @@ import { scan, spacingFaults } from "./scan.ts";
 let site: Console;
 beforeAll(async () => {
   site = await openConsole();
+  const at = "2026-12-17T18:30:00.000Z";
+  const url = "https://status.example.com/api/v2/components.json";
+  const problem = "components[12].status holds an unknown word.";
+  await site.query("INSERT INTO polls (scheduled_at, started_at) VALUES (?1, ?1)", at);
+  await site.query("INSERT INTO gathers VALUES (?1, ?2, ?1, 'malformed', ?3)", at, url, problem);
+  await site.query(
+    "INSERT INTO alarms (kind, subject, raised_at) VALUES ('stale source', ?, ?)",
+    url,
+    at,
+  );
 });
 beforeEach(async () => {
   await site.query("DELETE FROM settings");
@@ -27,6 +37,7 @@ test("a scan finds no fault at any width in either theme", async () => {
   const { page, problems } = await site.visit({ reducedMotion: "reduce" });
   await look(page, "Orbit").check();
   await page.getByText(CONFIRMED).waitFor();
+  expect(await page.locator("#diagnostics tbody tr").count()).toBe(2);
   expect([...(await scan(page)), ...problems]).toEqual([]);
 });
 

@@ -457,5 +457,15 @@ export const COPY = {
       },
       lastPing: (when: string) => `Dead-man’s switch: last ping ${when}.`,
     },
+    diagnostics: {
+      heading: "Diagnostics",
+      none: "No entries.",
+      columns: {
+        sources: ["Failed source", "Last reading"],
+        alarms: ["Open alarm", "Raised"],
+        summaries: ["Rejected summary", "Written"],
+        fallbacks: ["Look fallback", "Time"],
+      },
+    },
   },
 } as const;

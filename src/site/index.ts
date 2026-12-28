@@ -9,7 +9,7 @@ import { currentPath } from "../pages/moved.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readAssets } from "./assets.ts";
 import { askContact, isContact } from "./contact.ts";
-import { readData, readLook, readRecord, readRecords } from "./content.ts";
+import { noteFallback, readData, readLook, readRecord, readRecords } from "./content.ts";
 import { fileAt } from "./files.ts";
 import { FILE_HEADERS, HEADERS, pageHeaders } from "./headers.ts";
 import { pageAt } from "./pages.ts";
@@ -30,7 +30,7 @@ export interface Env {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const contact = isContact(url.pathname);
     const reads = request.method === "GET" || request.method === "HEAD";
@@ -55,12 +55,14 @@ export default {
     const [data, records, live, assets] = await Promise.all([
       readData(env.PAGES, reader.now),
       url.pathname === "/engineering" ? readRecords(env.PAGES, env.ASSETS) : {},
-      readLook(env.PAGES, LOOKS, DEFAULTS.look),
+      readLook(env.PAGES, LOOKS),
       readAssets(env.ASSETS),
     ]);
+    if (live === null) ctx.waitUntil(noteFallback(env.PAGES, reader.now));
     // An open page keeps its look when it brings itself up to date.
     const open = request.headers.get("Page-Style");
-    const name = Object.keys(LOOKS).find((one) => assets[one]?.style === open) ?? live;
+    const kept = Object.keys(LOOKS).find((one) => assets[one]?.style === open);
+    const name = kept ?? live ?? DEFAULTS.look;
     const look = LOOKS[name];
     const files = assets[name];
     if (look === undefined || files === undefined) throw new Error(`No look is named ${name}.`);

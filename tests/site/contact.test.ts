@@ -1,3 +1,4 @@
+import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { SETTINGS_KEY } from "../../src/site/content.ts";
@@ -26,13 +27,17 @@ const contact = (give: () => Response) => ({
 });
 
 const visit = (path: string, init?: RequestInit) =>
-  site.fetch(new Request(`https://status.example.com${path}`, init) as never, {
-    PAGES,
-    ASSETS,
-    ORIGIN: "https://status.example.com",
-    ROBOTS: "all",
-    ...(answer && { CONTACT: contact(answer) as unknown as Fetcher }),
-  });
+  site.fetch(
+    new Request(`https://status.example.com${path}`, init) as never,
+    {
+      PAGES,
+      ASSETS,
+      ORIGIN: "https://status.example.com",
+      ROBOTS: "all",
+      ...(answer && { CONTACT: contact(answer) as unknown as Fetcher }),
+    },
+    createExecutionContext(),
+  );
 const send = (path: string, headers = {}) =>
   visit(path, { method: "POST", body: "one message", headers });
 const markup = (text: string, status = 200, headers = {}) =>

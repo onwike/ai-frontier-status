@@ -25,6 +25,18 @@ const CHANGED: ConsoleData = {
     ],
     more: true,
   },
+  diagnostics: {
+    sources: [
+      {
+        subject: "https://status.example.com/feed.json",
+        detail: "refused: HTTP 503",
+        at: "2026-12-17T18:20:00.000Z",
+      },
+    ],
+    alarms: [{ subject: "poll", detail: "overdue job", at: "2026-12-17T18:25:00.000Z" }],
+    summaries: [],
+    fallbacks: [{ subject: "Chart", detail: "", at: null }],
+  },
 };
 const drawn = (data = CHANGED) =>
   compact(operationsConsole(consolePage(data, READER), "https://status.example.com").text);
@@ -46,10 +58,13 @@ test("the console is whole markup with the approved lines", () => {
     "7 of 100 sent today Class Sent today Daily budget",
     "Alarm digest 1 1 Contact 4 94 Test alarm 2 Held contact 0 1 Catalog 0 3 Log scan 0 1",
     "Dead-man’s switch: last ping at 1:31 PM.",
+    "Diagnostics Failed source Last reading https://status.example.com/feed.json refused: HTTP 503 Dec 17, 1:20 PM",
+    "Open alarm Raised poll overdue job Dec 17, 1:25 PM Look fallback Time Chart No data",
   ]) {
     expect(words).toContain(line);
   }
   expect(page).toContain('href="https://status.example.com"');
+  expect(page).not.toContain('<p class="meta"></p>');
 });
 
 test("the menu leads to every section, and to nothing else", () => {

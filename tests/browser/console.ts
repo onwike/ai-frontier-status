@@ -20,7 +20,7 @@ interface Statement {
 
 export interface Console extends Pages {
   /** Runs a statement in the database behind the console. */
-  query: (statement: string) => Promise<unknown[]>;
+  query: (statement: string, ...values: string[]) => Promise<unknown[]>;
   /** Puts these messages in the place of all others, the newest one first. */
   receive: (...messages: Partial<typeof MESSAGE>[]) => Promise<void>;
 }
@@ -56,7 +56,12 @@ export async function openConsole(): Promise<Console> {
   });
   return {
     ...pages,
-    query: async (statement) => (await env.DB.prepare(statement).all()).results,
+    async query(statement, ...values) {
+      const { results } = await env.DB.prepare(statement)
+        .bind(...values)
+        .all();
+      return results;
+    },
     async receive(...messages) {
       const row = (query: string, ...values: string[]) =>
         env.SUBMISSIONS.prepare(query).bind(...values);

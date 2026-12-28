@@ -1,3 +1,4 @@
+import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BOARD_KEY } from "../../src/pages/data.ts";
@@ -21,7 +22,11 @@ const LOOKS = {
 const ASSETS = { fetch: () => Promise.resolve(Response.json(LOOKS)) } as unknown as Fetcher;
 
 const visit = (path: string, origin = ORIGIN) =>
-  site.fetch(new Request(`${origin}${path}`) as never, { PAGES, ASSETS, ORIGIN, ROBOTS });
+  site.fetch(
+    new Request(`${origin}${path}`) as never,
+    { PAGES, ASSETS, ORIGIN, ROBOTS },
+    createExecutionContext(),
+  );
 const read = async (path: string, origin?: string) => (await visit(path, origin)).text();
 /** The addresses that a page gives as its own. */
 const ownAddresses = (page: string) =>

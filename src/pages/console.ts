@@ -3,7 +3,7 @@ import { DIGEST_HOURS, type Settings } from "../domain/settings.ts";
 import { COPY } from "./copy.ts";
 import { HOUR_MS, MINUTE_MS } from "./figures.ts";
 import { submissionOf, type ShownSubmission, type Submission } from "./submissions.ts";
-import { atOf, dateOf, timeOf, type Reader } from "./time.ts";
+import { atOf, dateAndTimeOf, dateOf, timeOf, type Reader } from "./time.ts";
 
 /** A change of a setting, as the audit has it. */
 export interface SettingChange {
@@ -16,6 +16,14 @@ export interface TestAlarm {
   at: string;
   /** "Sent.", or what went wrong. */
   outcome: string;
+}
+
+/** Something that went wrong, as the storage has it. */
+export interface Problem {
+  subject: string;
+  detail: string;
+  /** Null when the storage has no time for it. */
+  at: string | null;
 }
 
 /** What the storage holds for the console. */
@@ -31,6 +39,7 @@ export interface ConsoleData {
   pingedAt: string | null;
   /** A page of submissions with the newest one first, or null when nobody can read them. */
   submissions: { list: readonly Submission[]; more: boolean } | null;
+  diagnostics: Readonly<Record<keyof typeof WORDS.diagnostics.columns, readonly Problem[]>>;
 }
 
 /** Everything that the operations console shows. */
@@ -65,6 +74,14 @@ export interface ConsolePage {
     /** Empty before the first ping. */
     lastPing: string;
   };
+  diagnostics: {
+    /** What stands in the place of the tables when nothing is wrong. */
+    note: string;
+    tables: readonly {
+      columns: readonly string[];
+      rows: readonly { subject: string; detail: string; when: string }[];
+    }[];
+  };
 }
 
 export interface Switch {
@@ -77,6 +94,9 @@ export interface Switch {
 }
 
 const { console: WORDS } = COPY;
+
+const LOOK_NAMES: Readonly<Record<string, string>> = WORDS.look.names;
+export const nameOfLook = (id: string): string => LOOK_NAMES[id] ?? id;
 
 /** How long a new look needs to reach every visitor. */
 const REACHES_ALL_MS = 2 * MINUTE_MS;
@@ -94,25 +114,24 @@ export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => (
     locked: id === "real-requests",
   })),
   email: emailOf(data, reader),
+  diagnostics: diagnosticsOf(data, reader),
 });
 
 function lookOf(
   { settings: { look }, lookChange }: ConsoleData,
   reader: Reader,
 ): ConsolePage["look"] {
-  const names: Readonly<Record<string, string>> = WORDS.look.names;
-  const nameOf = (id: string): string => names[id] ?? id;
-  const choices = Object.entries(names).map(([id, name]) => ({ id, name, on: id === look }));
+  const choices = Object.entries(LOOK_NAMES).map(([id, name]) => ({ id, name, on: id === look }));
   if (lookChange === null) return { choices, confirmation: "", lastChange: "" };
   const at = new Date(lookChange.at);
   const isOnItsWay = reader.now.getTime() - at.getTime() < REACHES_ALL_MS;
   return {
     choices,
-    confirmation: isOnItsWay ? WORDS.look.confirmation(nameOf(look)) : "",
+    confirmation: isOnItsWay ? WORDS.look.confirmation(nameOfLook(look)) : "",
     lastChange: WORDS.look.lastChange(
       `${dateOf(at, reader)} at ${timeOf(at, reader)}`,
-      nameOf(lookChange.old),
-      nameOf(lookChange.new),
+      nameOfLook(lookChange.old),
+      nameOfLook(lookChange.new),
     ),
   };
 }
@@ -164,4 +183,20 @@ function emailOf(
     })),
     lastPing: pingedAt === null ? "" : email.lastPing(when(pingedAt)),
   };
+}
+
+/** One table for each kind of trouble that there is. */
+function diagnosticsOf({ diagnostics }: ConsoleData, reader: Reader): ConsolePage["diagnostics"] {
+  const { none, columns } = WORDS.diagnostics;
+  const tables = (["sources", "alarms", "summaries", "fallbacks"] as const)
+    .filter((kind) => diagnostics[kind].length > 0)
+    .map((kind) => ({
+      columns: columns[kind],
+      rows: diagnostics[kind].map(({ subject, detail, at }) => ({
+        subject,
+        detail,
+        when: at === null ? COPY.noData : dateAndTimeOf(new Date(at), reader),
+      })),
+    }));
+  return { note: tables.length === 0 ? none : "", tables };
 }
