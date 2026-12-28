@@ -64,12 +64,14 @@ describe("the reliability of the polls", () => {
     expect(readings && written(readings.line)).toBe("[99.95%] of expected readings arrived");
   });
 
-  test("an older entry without the readings keeps all the others", () => {
+  test("an older entry without the readings and the sources keeps all the others", () => {
     const { reliability: known, ...others } = records();
     delete known.readings;
+    delete known.sources;
     expect(reliability({ ...others, reliability: known })).toEqual({
       ...reliability(),
       readings: null,
+      sources: [],
     });
   });
 
@@ -83,6 +85,39 @@ describe("the reliability of the polls", () => {
     expect(budgetOf(43, 43)).toMatchObject({ share: 1, state: "Degraded" });
     expect(budgetOf(43, 50)).toMatchObject({ share: 1, state: "Down" });
     expect(budgetOf(0, 1)).toBeNull();
+  });
+
+  test("each status page stands there under the name of its owner", () => {
+    const read = Object.values(SEED_CATALOG.pages).filter(({ feeds }) => feeds.length > 0);
+    const pages = records().reliability.sources?.map(({ page }) => page);
+    expect(new Set(pages)).toEqual(new Set(read.map(({ url }) => url)));
+    const owners = [...SEED_CATALOG.providers, ...SEED_CATALOG.platforms].map(({ name }) => name);
+    const names = reliability().sources.map(({ name }) => name);
+    expect(names.filter((name) => !owners.includes(name))).toEqual([]);
+    expect(new Set(names).size).toBe(pages?.length);
+  });
+
+  test("a source has its last reading, if there is one, and its longest gap", () => {
+    const source = "/engineering/reliability.json";
+    const [first] = reliability().sources;
+    expect(first).toEqual({
+      name: "Google Cloud",
+      lastRead: "12:35 PM",
+      longestGap: { text: "56 min", source },
+    });
+    const { reliability: known, ...others } = records();
+    const never = {
+      page: "https://status.x.ai/",
+      lastReadAt: null,
+      unreadSince: at(10, 10).toISOString(),
+      longestGapMinutes: 200,
+    };
+    const dayBefore = { ...never, lastReadAt: at(-14).toISOString() };
+    const sources = [never, dayBefore];
+    expect(reliability({ ...others, reliability: { ...known, sources } }).sources).toMatchObject([
+      { name: "SpaceXSI", lastRead: "No data", longestGap: { text: "3 h 20 min", source } },
+      { lastRead: "Dec 16, 10:00 AM" },
+    ]);
   });
 
   test("each job has its processor time, next to the budget of all", () => {

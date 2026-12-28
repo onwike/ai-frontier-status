@@ -66,6 +66,7 @@ describe("the reliability figures", () => {
       hours: [],
       freshness: { underMinutes: 15, minutes: 0, freshMinutes: 0, percent: null },
       readings: { expected: 0, read: 0, percent: null },
+      sources: [],
       alarms: [],
     });
   });
@@ -485,12 +486,152 @@ describe("the expected readings", () => {
     expect(await readings(0)).toMatchObject({ expected, read: FEEDS.length });
   });
 
-  test("figures of an entry without them give way to new ones", async () => {
+  test("figures of an entry without the sources give way to new ones", async () => {
     await poll(0);
     const { reliability: known, ...others } = await published(at(6));
-    const before = { ...known, readings: undefined };
+    const before = { ...known, sources: undefined };
     await PAGES.put("engineering", JSON.stringify({ ...others, reliability: before }));
     expect(await readings(11)).toMatchObject({ expected: 2 * FEEDS.length });
+  });
+
+  describe("by source", () => {
+    const { pages } = SEED_CATALOG;
+    const feedOf = (id: string, index = 0) => pages[id]?.feeds[index]?.url ?? "";
+    const sources = async (now: Date) => (await reliability(now)).sources ?? [];
+    const source = async (id: string, now: Date) =>
+      (await sources(now)).filter(({ page }) => page === pages[id]?.url);
+
+    test("each has its last good one and its longest time without one, the longest first", async () => {
+      for (let minute = 0; minute < 60; minute += 5) {
+        await poll(minute, {
+          [feedOf("workos")]: "timeout",
+          ...(minute > 30 && { [feedOf("meta")]: "timeout" }),
+          ...(minute > 15 && minute < 40 && { [feedOf("cohere")]: "timeout" }),
+          ...(minute < 15 && { [feedOf("deepseek")]: "timeout" }),
+        });
+      }
+      const found = await sources(at(60));
+      expect(found.slice(0, 5)).toEqual([
+        { page: pages.workos?.url, lastReadAt: null, unreadSince: iso(0), longestGapMinutes: 60 },
+        { page: pages.meta?.url, lastReadAt: iso(30, 3), unreadSince: null, longestGapMinutes: 30 },
+        {
+          page: pages.cohere?.url,
+          lastReadAt: iso(55, 3),
+          unreadSince: null,
+          longestGapMinutes: 25,
+        },
+        {
+          page: pages.deepseek?.url,
+          lastReadAt: iso(55, 3),
+          unreadSince: null,
+          longestGapMinutes: 15,
+        },
+        {
+          page: pages.openai?.url,
+          lastReadAt: iso(55, 3),
+          unreadSince: null,
+          longestGapMinutes: 5,
+        },
+      ]);
+      const read = Object.values(pages).filter(({ feeds }) => feeds.length > 0);
+      expect(found.map(({ page }) => page).toSorted()).toEqual(
+        [...new Set(read.map(({ url }) => url))].toSorted(),
+      );
+    });
+
+    test("a page with several feeds counts as its worst one, also once that one is back", async () => {
+      const never = { [feedOf("aws-us-west-2")]: "timeout" } as const;
+      await poll(0, never);
+      await poll(5, { ...never, [feedOf("openai", 1)]: "timeout" });
+      await poll(10, { ...never, [feedOf("openai", 1)]: "timeout" });
+      const worst = { lastReadAt: iso(0, 3), unreadSince: null, longestGapMinutes: 15 };
+      expect(await source("openai", at(15))).toEqual([{ page: pages.openai?.url, ...worst }]);
+      expect(await source("aws-us-east-1", at(15))).toEqual([
+        { page: pages["aws-us-east-1"]?.url, ...worst, lastReadAt: null, unreadSince: iso(0) },
+      ]);
+      await poll(15, never);
+      await PAGES.delete("engineering");
+      expect(await source("openai", at(20))).toEqual([
+        { page: pages.openai?.url, ...worst, lastReadAt: iso(15, 3) },
+      ]);
+    });
+
+    test("a page counts from its longest silence while one of its feeds was never read", async () => {
+      const [one, other] = [feedOf("openai"), feedOf("openai", 1)];
+      await poll(0, { [other]: null });
+      await poll(5, { [one]: "timeout", [other]: null });
+      await poll(10, { [one]: "timeout", [other]: "timeout" });
+      const silent = { page: pages.openai?.url, lastReadAt: null, unreadSince: iso(10) };
+      expect(await source("openai", at(16))).toEqual([{ ...silent, longestGapMinutes: 16 }]);
+      expect(await source("openai", at(40))).toEqual([{ ...silent, longestGapMinutes: 40 }]);
+    });
+
+    test("only the feeds that the board still reads count", async () => {
+      await poll(0);
+      await poll(5, { [feedOf("aws-us-west-2")]: null });
+      const { "aws-us-west-2": west, ...others } = pages;
+      if (west === undefined) throw new Error("The page has left the catalog.");
+      const catalog = {
+        ...SEED_CATALOG,
+        pages: { ...others, "aws-us-west-2": { ...west, namedBy: null } },
+      };
+      await publishEngineering(DB, PAGES, catalog, at(10));
+      const entry = await PAGES.get<EngineeringData>("engineering", "json");
+      expect(entry?.reliability.sources?.find(({ page }) => page === west.url)).toMatchObject({
+        lastReadAt: iso(5, 3),
+        longestGapMinutes: 5,
+      });
+    });
+
+    test("the last ones follow every run, and the time since then counts as well", async () => {
+      await poll(55);
+      await poll(60);
+      const gone = "https://retired.example.com/";
+      const { reliability: known, ...others } = await published(at(66));
+      const retired = { page: gone, lastReadAt: null, unreadSince: null, longestGapMinutes: 5 };
+      const more = [...(known.sources ?? []), retired];
+      const entry = { ...others, reliability: { ...known, sources: more } };
+      await PAGES.put("engineering", JSON.stringify(entry));
+      await poll(75, { [feedOf("meta")]: "timeout" });
+      const page = pages.meta?.url;
+      const [first, ...rest] = await sources(at(85));
+      expect(first).toEqual({
+        page,
+        lastReadAt: iso(60, 3),
+        unreadSince: null,
+        longestGapMinutes: 25,
+      });
+      expect(new Set(rest.map(({ lastReadAt }) => lastReadAt))).toEqual(new Set([iso(75, 3)]));
+      expect(rest.map((one) => one.page)).not.toContain(gone);
+      await poll(85);
+      expect(await source("meta", at(86))).toEqual([
+        { page, lastReadAt: iso(85, 3), unreadSince: null, longestGapMinutes: 25 },
+      ]);
+    });
+
+    test("one that was never read has gone without one since its first try, in every run", async () => {
+      const page = pages.meta?.url;
+      const since = { page, lastReadAt: null, unreadSince: iso(10) };
+      await poll(0, { [feedOf("meta")]: null });
+      await poll(5, { [feedOf("meta")]: null, [feedOf("cohere")]: "timeout" });
+      await poll(10, { [feedOf("meta")]: "timeout", [feedOf("cohere")]: "timeout" });
+      expect(await source("meta", at(16))).toEqual([{ ...since, longestGapMinutes: 6 }]);
+      await poll(40, { [feedOf("meta")]: "timeout" });
+      expect((await sources(at(41)))[0]).toEqual({ ...since, longestGapMinutes: 31 });
+      await poll(45);
+      expect(await source("meta", at(46))).toEqual([
+        { page, lastReadAt: iso(45, 3), unreadSince: null, longestGapMinutes: 31 },
+      ]);
+    });
+
+    test("a silence counts from the start of the 30 days on", async () => {
+      await poll(-31 * DAY);
+      await poll(-DAY, { [feedOf("meta")]: "timeout" });
+      const page = pages.meta?.url;
+      expect(await source("meta", at(0))).toEqual([
+        { page, lastReadAt: iso(-31 * DAY, 3), unreadSince: null, longestGapMinutes: 30 * DAY },
+      ]);
+    });
   });
 });
 

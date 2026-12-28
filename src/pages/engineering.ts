@@ -63,8 +63,16 @@ export interface ReliabilityPart {
   policy: Line;
   freshness: Share | null;
   readings: Share | null;
+  sources: readonly Source[];
   processor: { budget: Line; jobs: readonly { name: string; time: Figure }[] } | null;
   alarms: Folded<Alarm> | null;
+}
+
+/** A status page that the board reads, under the name of its owner. */
+export interface Source {
+  name: string;
+  lastRead: string;
+  longestGap: Figure;
 }
 
 /** The worst that happened to the polls of each hour, one column for each of the reader's days. */
@@ -195,6 +203,7 @@ function reliabilityOf(
     policy: lineOf(lines.policy(target, counted(budget.allowedInFullWindow)), "reliability"),
     freshness: shareOf(freshness.percent, lines.fresh),
     readings: shareOf(readings?.percent ?? null, lines.read),
+    sources: [],
     processor: processor ? processorOf(processor) : null,
     alarms:
       polls.expected === 0 && data.alarms.length === 0
