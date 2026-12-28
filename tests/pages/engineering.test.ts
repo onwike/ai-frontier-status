@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { Records } from "../../src/pages/engineering-data.ts";
+import type { Accuracy, Records } from "../../src/pages/engineering-data.ts";
 import { engineeringPage, type Line } from "../../src/pages/engineering.ts";
 import { dateAndTimeOf } from "../../src/pages/time.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
@@ -333,6 +333,18 @@ test("the accuracy of the probes and the cascades", () => {
       [{ text: "Nov 28, 8:25 PM", source }, "Google Cloud", "Google Gemini and Cohere", "No"],
     ],
   });
+});
+
+test("the cascades are missing before the first poll, and empty in a calm month", () => {
+  const cascadesOf = (accuracy: Accuracy) =>
+    page({ ...records(), accuracy }).accuracy?.cascades?.length;
+  const { accuracy } = records();
+  const { accuracy: never } = noRecords();
+  const { unknown, ...older } = never;
+  expect(unknown?.states).toBe(0);
+  const quiet = { ...accuracy, cascades: never.cascades };
+  expect([never, quiet, older].map(cascadesOf)).toEqual([undefined, 0, 0]);
+  expect(cascadesOf({ ...never, cascades: accuracy.cascades })).toBe(3);
 });
 
 test("how often the board said Unknown, and why", () => {

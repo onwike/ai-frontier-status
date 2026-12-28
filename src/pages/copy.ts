@@ -470,6 +470,7 @@ export const COPY = {
       disagreements: "Probe disagreements raised",
       cascades: "Cascades flagged in the last 30 days",
       cascadeColumns: ["Started", "Platform", "Providers", "Platform confirmed"],
+      noCascades: "No cascades.",
       yes: "Yes",
       no: "No",
       unknown: "Unknown states, last 30 days",

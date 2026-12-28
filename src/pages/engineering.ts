@@ -62,7 +62,8 @@ type Row = readonly (string | Figure)[];
 
 export interface AccuracyPart {
   stats: readonly Stat[];
-  cascades: readonly Row[];
+  /** Null before the first poll. */
+  cascades: readonly Row[] | null;
   /** How often the board said Unknown, with a row for each cause. */
   unknown: { share: Line; causes: readonly Row[] } | null;
 }
@@ -374,12 +375,15 @@ function accuracyOf({ probes, cascades, unknown }: Accuracy, reader: Reader): Ac
       statOf(lines.confirmed, counted(cascades.confirmed), "accuracy"),
       statOf(lines.disagreements, counted(disagreements), "accuracy"),
     ],
-    cascades: cascades.list.map(({ startedAt, platform, providers, confirmed }) => [
-      { text: dateAndTimeOf(new Date(startedAt), reader), source: recordAt("accuracy") },
-      platform,
-      listed(providers),
-      said(confirmed),
-    ]),
+    cascades:
+      unknown?.states === 0 && cascades.list.length === 0
+        ? null
+        : cascades.list.map(({ startedAt, platform, providers, confirmed }) => [
+            { text: dateAndTimeOf(new Date(startedAt), reader), source: recordAt("accuracy") },
+            platform,
+            listed(providers),
+            said(confirmed),
+          ]),
     unknown: unknown ? unknownOf(unknown) : null,
   };
 }
