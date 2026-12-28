@@ -174,6 +174,32 @@ test("a model that fails leaves no summary, and the next subject still gets its 
   ]);
 });
 
+describe("a run has its answers", () => {
+  const silent: Models = { run: () => Promise.reject(new Error("The model is busy.")) };
+
+  test("once a model has answered for every summary that is due", async () => {
+    expect(await run(1, silent)).toBe(false);
+    await read(60, "major_outage");
+    expect(await run(60, silent)).toBe(false);
+    expect(await run(61, models(OUTAGE).ai)).toBe(true);
+    expect(await run(66, silent)).toBe(true);
+  });
+
+  test("as soon as no summary is due any more", async () => {
+    expect(await run(1, silent)).toBe(false);
+    await read(5, "operational");
+    expect(await run(6, silent)).toBe(true);
+  });
+
+  test("only while a due summary still fits the day's cap and the month's limit", async () => {
+    await DB.prepare("INSERT INTO neurons VALUES ('2026-12-27', ?)").bind(DAILY_NEURONS).run();
+    expect(await run(1, models(OUTAGE).ai)).toBe(false);
+    await DB.prepare("DELETE FROM neurons").run();
+    await setting("monthly-limit", 0);
+    expect(await run(1, models(OUTAGE).ai)).toBe(false);
+  });
+});
+
 describe("a summary is written again", () => {
   test("an hour after a call that got no answer", async () => {
     await run(1, { run: () => Promise.reject(new Error("The model is busy.")) });

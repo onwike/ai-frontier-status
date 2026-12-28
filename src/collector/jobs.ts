@@ -10,8 +10,12 @@ export const JOBS = {
 
 export type Job = keyof typeof JOBS;
 
-/** Notes that a job, or the ping to the outside check, has finished a run. */
-export async function finishJob(db: D1Database, job: Job | "ping", now: Date): Promise<void> {
+/** Notes when a job finished, the outside check took a ping, or every summary had its answer. */
+export async function finishJob(
+  db: D1Database,
+  job: Job | "ping" | "answers",
+  now: Date,
+): Promise<void> {
   await db
     .prepare(
       `INSERT INTO jobs (name, watched_from, finished_at) VALUES (?1, ?2, ?2)
