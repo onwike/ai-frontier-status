@@ -46,6 +46,12 @@ test("a scan finds no fault at any width in either theme", async () => {
   expect([...(await scan(page)), ...problems]).toEqual([]);
 });
 
+test("the skip link leads past the menu", async () => {
+  const { page } = await site.visit();
+  for (const key of ["Tab", "Enter", "Tab"]) await page.keyboard.press(key);
+  expect(await page.locator("main a:focus").count()).toBe(1);
+});
+
 test("the console still fits when a reader spaces the text out", async () => {
   const { page } = await site.visit({ reducedMotion: "reduce" });
   expect(await spacingFaults(page)).toEqual([]);
@@ -92,7 +98,7 @@ describe("a message", () => {
   const first = (page: Page) => messages(page).filter({ hasText: "Jordan Lee" });
   const REMOVE = "Delete the message from Jordan Lee";
 
-  test("goes with the second key, and the focus moves to the list", async () => {
+  test("goes with the second key, and the focus moves to the heading", async () => {
     const { page, problems } = await site.visit();
     expect(await messages(page).count()).toBe(2);
     await first(page).locator("summary").press("Enter");
@@ -100,7 +106,7 @@ describe("a message", () => {
     await first(page).getByRole("button", { name: REMOVE }).press("Enter");
     await expect.poll(() => first(page).count()).toBe(0);
     expect(await messages(page).count()).toBe(1);
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe("submissions");
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe("submissions-name");
     expect(problems).toEqual([]);
   });
 
@@ -140,6 +146,14 @@ describe("a message", () => {
     await expect.poll(() => messages(page).count()).toBe(50);
     await page.goBack();
     await expect.poll(() => messages(page).count()).toBe(50);
+  });
+
+  test("keeps the place of a reader who clicks into it and goes on with the keys", async () => {
+    const { page } = await site.visit();
+    const last = messages(page).last();
+    await last.locator(".submission-text").click();
+    await page.keyboard.press("Tab");
+    expect(await last.locator("a:focus").getAttribute("aria-label")).toBe("Reply to Sam Rivera");
   });
 
   test.each([1280, 390, 320])("has its time at the right end of its head, %i px", async (width) => {
