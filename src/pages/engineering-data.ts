@@ -136,6 +136,14 @@ export interface Run {
   limitMinutes: number;
 }
 
+/** How much of some code the tests cover, and the least that they have to, in percent. */
+export interface Coverage {
+  lines: number;
+  functions: number;
+  statements: number;
+  target: number;
+}
+
 /** What CI found out about the code of a build. */
 export interface BuildReport {
   computedAt: string;
@@ -146,8 +154,8 @@ export interface BuildReport {
   checks: string[];
   /** How many tests passed. */
   tests: { unit: number; workers: number; browser: number };
-  /** How much of the code the tests cover, in percent. */
-  coverage: { lines: number; functions: number; statements: number };
+  /** What the tests cover of all code, and of the trust-critical code alone. */
+  coverage: Partial<Record<"overall" | "trustCritical", Coverage>>;
   accessibility: { standard: string; scans: number; issues: number };
   /** The scores of the measured pages, out of 100. */
   lighthouse: { pages: number; lowest: number; highest: number };

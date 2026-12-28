@@ -26,11 +26,26 @@ test("a run counts the tests that passed in each project, and what the scans fou
   ).toEqual({ passed: { node: 3, workers: 1, browser: 3 }, scans: 12, issues: 2 });
 });
 
+/** A file as istanbul counts it, with as many lines, functions and statements. */
+const counted = (covered: number, total: number) => ({
+  lines: { covered, total },
+  functions: { covered, total },
+  statements: { covered, total },
+});
+
 describe("the report of a build", () => {
   const results: Results = {
     tests: { passed: { node: 1103, workers: 212, browser: 94 }, scans: 324, issues: 0 },
     coverage: {
-      total: { lines: { pct: 97.41 }, functions: { pct: 96.3 }, statements: { pct: 97.02 } },
+      total: {
+        lines: { covered: 2435, total: 2500 },
+        functions: { covered: 385, total: 400 },
+        statements: { covered: 2911, total: 3000 },
+      },
+      "/home/runner/work/board/src/domain/feeds/aws.ts": counted(1999, 2000),
+      "/home/runner/work/board/tools/gates/git.ts": counted(90, 100),
+      "/home/runner/work/board/tools/readme.ts": counted(50, 99),
+      "/home/runner/work/board/src/site/index.ts": counted(385, 400),
     },
     speed: {
       "http://localhost:1/": { performance: 98, accessibility: 100 },
@@ -56,7 +71,10 @@ describe("the report of a build", () => {
       run: "https://github.com/onwike/ai-frontier-status/actions/runs/1",
       checks: ["Types and lint", "Tests", "Speed", "Secret scan", "PII gate"],
       tests: { unit: 1103, workers: 212, browser: 94 },
-      coverage: { lines: 97.41, functions: 96.3, statements: 97.02 },
+      coverage: {
+        overall: { lines: 97.4, functions: 96.25, statements: 97.03, target: 75 },
+        trustCritical: { lines: 99.47, functions: 99.47, statements: 99.47, target: 95 },
+      },
       accessibility: { standard: "WCAG 2.2 AA", scans: 324, issues: 0 },
       lighthouse: { pages: 2, lowest: 97, highest: 100 },
     });
@@ -83,6 +101,7 @@ describe("the report of a build", () => {
     ["browser tests", { tests: { ...tests, passed: { node: 1103, workers: 212 } } }],
     ["scans", { tests: { ...tests, scans: 0 } }],
     ["scores", { speed: {} }],
+    ["trust-critical code", { coverage: { total: counted(385, 400) } }],
   ])("needs %s", (name, change) => {
     expect(() => buildReport({ ...results, ...change }, build)).toThrow(name);
   });

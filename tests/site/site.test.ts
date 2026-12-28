@@ -10,7 +10,7 @@ import * as entry from "../../src/site/index.ts";
 import { readBuild } from "../../src/site/assets.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.site.jsonc?raw";
-import { build, records, spending } from "../pages/records.ts";
+import { build, olderBuild, records, spending } from "../pages/records.ts";
 import { READER, sample } from "../pages/sample.ts";
 
 const { PAGES, SNAPSHOTS } = env as unknown as { PAGES: KVNamespace; SNAPSHOTS: R2Bucket };
@@ -296,6 +296,13 @@ describe("the report of the build", () => {
     expect(await read("/engineering")).toContain(
       '<a class="figure" href="/engineering/build.json">1,103 passed</a>',
     );
+  });
+
+  test("shows what it holds when an older run made it", async () => {
+    built.set("/build.json", olderBuild());
+    const page = await read("/engineering");
+    expect(page).toContain('<a class="figure" href="/engineering/build.json">1,103 passed</a>');
+    expect(page).not.toContain("Coverage");
   });
 
   test("is missing on a site that was built without one", async () => {
