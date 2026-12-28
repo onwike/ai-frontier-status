@@ -216,7 +216,7 @@ function emailOf(
 /** One table for each kind of entry that there is. */
 function diagnosticsOf({ diagnostics }: ConsoleData, reader: Reader): ConsolePage["diagnostics"] {
   const { none, columns } = WORDS.diagnostics;
-  const tables = (["sources", "alarms", "fallbacks", "logs", "realRequests"] as const)
+  const tables = (["sources", "failures", "alarms", "fallbacks", "logs", "realRequests"] as const)
     .filter((kind) => diagnostics[kind].length > 0)
     .map((kind) => tableOf(columns[kind], diagnostics[kind], reader));
   return { note: tables.length === 0 ? none : "", tables };

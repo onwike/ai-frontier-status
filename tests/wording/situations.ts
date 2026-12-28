@@ -501,6 +501,18 @@ export const BUSY: ConsoleData = {
     sources: [
       { subject: "https://status.example.com/feed.json", detail: "Refused: HTTP 503", at: now },
     ],
+    failures: [
+      {
+        subject: "https://status.example.com/feed.json",
+        detail: diagnostics.failed("Refused: HTTP 503", 2),
+        at: now,
+      },
+      {
+        subject: "https://status.example.com/feed.json",
+        detail: diagnostics.failed("Timeout: 10000 ms", 1),
+        at: now,
+      },
+    ],
     alarms: [{ subject: COPY.engineering.reliability.jobs.poll, detail: "Overdue job", at: now }],
     fallbacks: [{ subject: "Chart", detail: "", at: null }],
     logs: [
@@ -539,6 +551,7 @@ export const CONSOLE: Readonly<Record<string, ConsoleData>> = {
     requests: [],
     diagnostics: {
       sources: [],
+      failures: [],
       alarms: [],
       fallbacks: [],
       logs: [],

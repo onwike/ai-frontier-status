@@ -55,7 +55,7 @@ test("a scan finds no fault at any width in either theme", async () => {
   await look(page, "Orbit").check();
   await page.getByText(CONFIRMED).waitFor();
   expect(await page.locator("#submissions tbody tr").count()).toBe(1);
-  expect(await page.locator("#diagnostics tbody tr").count()).toBe(4);
+  expect(await page.locator("#diagnostics tbody tr").count()).toBe(5);
   expect([...(await scan(page)), ...problems]).toEqual([]);
 });
 

@@ -19,6 +19,7 @@ const ORBIT: ConsoleData = {
   requests: [],
   diagnostics: {
     sources: [],
+    failures: [],
     alarms: [],
     fallbacks: [],
     logs: [],

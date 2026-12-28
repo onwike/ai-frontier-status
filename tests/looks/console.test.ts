@@ -37,6 +37,7 @@ const CHANGED: ConsoleData = {
         at: "2026-12-17T18:20:00.000Z",
       },
     ],
+    failures: [],
     alarms: [{ subject: "Poller", detail: "Overdue job", at: "2026-12-17T18:25:00.000Z" }],
     fallbacks: [{ subject: "Chart", detail: "", at: null }],
     logs: [
