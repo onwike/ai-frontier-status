@@ -123,7 +123,7 @@ export const COPY = {
     sources: {
       heading: "Sources",
       text: [
-        "Each provider’s state comes from its official status page, and every 5 minutes a probe sends one lightweight request to a public endpoint to check that state.",
+        "Each provider’s state comes from its official status page. Every 5 minutes, a probe sends one lightweight request to each public endpoint listed below to check that state.",
         "Public records show which cloud platforms each provider runs on. When one of those platforms reports degraded performance, the board lists that platform as a possible cause for every provider on it.",
         "Each product description draws on the provider’s own documentation.",
       ],
@@ -502,7 +502,7 @@ export const COPY = {
     problem: {
       heading: "The problem",
       text: [
-        "Each frontier AI provider publishes its own status page, and when a shared platform such as Cloudflare has an outage, the outage reaches several providers at once. I built this board to read every one of those official pages and check each provider with a probe every 5 minutes. It also maps which provider runs on which platform, so a single view shows whether the providers are up and, when one isn’t, which platform sits behind the problem.",
+        "Each frontier AI provider publishes its own status page, and when a shared platform such as Cloudflare has an outage, the outage reaches several providers at once. I built this board to read every one of those official pages and check the providers’ public endpoints with a probe every 5 minutes. It also maps which provider runs on which platform, so a single view shows whether the providers are up and, when one isn’t, which platform sits behind the problem.",
         "I designed the jobs that read the official status pages and the rules that turn those readings into one state for each product. Before a change goes live, it has to pass the tests and the release gates I set, and you can see how both are doing today on the Engineering page.",
       ],
     },
