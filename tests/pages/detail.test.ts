@@ -171,7 +171,11 @@ describe("the page of a provider", () => {
       state: "Operational",
       note: "US East (N. Virginia) and US West (Oregon)",
       atRisk: false,
+      troubled: false,
     });
+    expect(dependencies?.entries).toContainEqual(
+      expect.objectContaining({ name: "Cloudflare", state: "Degraded", troubled: true }),
+    );
     expect(dependencies?.entries.at(-1)).toMatchObject({ name: "WorkOS", note: "Directory Sync" });
     expect(provider("deepseek").dependencies).toMatchObject({
       text: "The hosted API and chat app run on in-house infrastructure.",
@@ -279,6 +283,7 @@ describe("the page of a platform", () => {
         state: "Degraded",
         note: "ChatGPT and API",
         atRisk: false,
+        troubled: true,
       },
       {
         code: "AN",
@@ -287,8 +292,23 @@ describe("the page of a platform", () => {
         state: "Operational",
         note: "Claude API, claude.ai and Claude Code",
         atRisk: true,
+        troubled: false,
       },
     ]);
+  });
+
+  test("its trouble reaches a provider that uses the part where it is, and no other", () => {
+    const openaiWith = (part: string) => {
+      const [since, later] = [at(13, 10), at(13, 15)];
+      const trouble = {
+        [part]: ["Degraded", since],
+        "openai/chatgpt": ["Degraded", later],
+      } as const;
+      return platform("workos", sample({ trouble })).dependencies?.entries[0];
+    };
+    const openai = { name: "OpenAI", state: "Degraded" };
+    expect(openaiWith("workos/directory-sync")).toMatchObject({ ...openai, troubled: true });
+    expect(openaiWith("workos/sso")).toMatchObject({ ...openai, troubled: false });
   });
 
   test("shows a part that its status page doesn't list as such", () => {
