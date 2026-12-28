@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import budgets from "../config/budgets.json" with { type: "json" };
 import { LOOKS } from "../src/looks/looks.ts";
-import { misses, scoresOf, type Report } from "../tools/budgets.ts";
+import { misses, overweight, scoresOf, type Report } from "../tools/budgets.ts";
 
 const report = (scores: Record<string, number | null>, kilobytes: number): Report => ({
   categories: Object.fromEntries(
@@ -18,6 +18,14 @@ const report = (scores: Record<string, number | null>, kilobytes: number): Repor
 
 test("every look has a weight that its pages have to stay within", () => {
   expect(Object.keys(budgets.kilobytes)).toEqual(Object.keys(LOOKS));
+});
+
+test("a page may weigh as many whole kilobytes as its look allows", () => {
+  expect(overweight(100 * 1024, "chart")).toEqual([]);
+  expect(overweight(100 * 1024 + 1, "chart")).toEqual([
+    "the page weighs 101 KB and may weigh 100 KB",
+  ]);
+  expect(overweight(100 * 1024 + 1, "orbit")).toEqual([]);
 });
 
 describe("A page", () => {

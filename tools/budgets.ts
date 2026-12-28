@@ -15,6 +15,9 @@ export const scoresOf = ({ categories }: Report): Record<string, number> =>
     ]),
   );
 
+/** What is wrong with a page of this many bytes when its look allows less. */
+export const overweight = (bytes: number, look: string): string[] => (bytes < 0 ? [look] : []);
+
 /** Where a page misses the budgets of its look. What the report leaves out counts as missed. */
 export function misses(report: Report, look: string): string[] {
   const { scores, kilobytes } = budgets as {
