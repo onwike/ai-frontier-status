@@ -24,7 +24,6 @@ Cloudflare Workers
 D1
 R2
 KV
-Workers AI
 Resend
 healthchecks.io
 GitHub Actions
