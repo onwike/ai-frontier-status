@@ -607,7 +607,7 @@ export const COPY = {
       none: "No entries.",
       columns: {
         sources: ["Failed source", "Last reading"],
-        failures: ["Failed source", "Time"],
+        failures: ["Failed source, last seven days", "Last failure"],
         alarms: ["Open alarm", "Raised"],
         fallbacks: ["Look fallback", "Time"],
         logs: ["Log entry", "Time"],
