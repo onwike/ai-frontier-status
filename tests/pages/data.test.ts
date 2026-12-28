@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
-import { postures } from "../../src/domain/posture.ts";
-import { boardAt, historyOf, summariesAt, type PageData } from "../../src/pages/data.ts";
+import { boardAt, historyOf, type PageData } from "../../src/pages/data.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { capture } from "../domain/feeds/captures.ts";
 import { FEED, NOW, pollsWith } from "../domain/polls.ts";
@@ -44,28 +43,6 @@ test("without a new poll, every state turns Unknown and every probe result goes"
   const { providers, products } = boardAt(data, later(16));
   expect(new Set(providers.values())).toEqual(new Set(["Unknown"]));
   expect(products.get("openai/api")?.probe).toBeNull();
-});
-
-test("a summary shows only while the states are those it was written for", () => {
-  const now = postures(SEED_CATALOG, POLLS, NOW);
-  const earlier = postures(SEED_CATALOG, pollsWith(), NOW);
-  const written = (map: typeof now, subject: string) => ({
-    posture: JSON.stringify(map.get(subject)),
-    text: `About ${subject}.`,
-  });
-  const data = stored({
-    summaries: {
-      board: written(now, "board"),
-      anthropic: written(earlier, "anthropic"),
-      openai: written(now, "openai"),
-      gone: { posture: "", text: "About a provider that left." },
-    },
-  });
-  expect(Object.fromEntries(summariesAt(data, NOW))).toEqual({
-    board: "About board.",
-    openai: "About openai.",
-  });
-  expect(summariesAt(data, later(16)).size).toBe(0);
 });
 
 test("each letter of the last day reads back as the state at its poll", () => {

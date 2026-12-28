@@ -127,7 +127,7 @@ describe("the reliability of the polls", () => {
     expect(processor && written(processor.budget)).toBe("Budget: [1,000 ms]");
     expect(processor?.jobs[0]).toEqual({ name: "Poller", time: { text: "325 ms", source } });
     expect(processor?.jobs.map(({ name }) => name)).toEqual([
-      ...["Poller", "Probes", "Summarizer", "Spending", "Real-request probes"],
+      ...["Poller", "Probes", "Spending", "Real-request probes"],
       ...["Watchdog", "Clean-up", "Log scan", "Processor time"],
     ]);
     expect(reliability(noRecords()).processor).toBeNull();
@@ -308,7 +308,7 @@ describe("how a status reaches the page", () => {
   test("the parts stand in five stages", () => {
     expect(page().stages.map(({ name, parts }) => [name, parts.map((part) => part.name)])).toEqual([
       ["Sources", ["Official status pages", "Probes"]],
-      ["Scheduled Workers", ["Poller", "Summarizer", "Log scan"]],
+      ["Scheduled Workers", ["Poller", "Log scan"]],
       ["Storage", ["D1", "R2", "KV"]],
       ["Out", ["Public Worker", "Admin Worker", "Email"]],
       ["Watchdog", ["Dead-man’s switch"]],
@@ -349,9 +349,9 @@ describe("how a status reaches the page", () => {
 
   test("a part without a run in the record shows none", () => {
     const { runs, ...others } = records();
-    delete runs.parts.summarizer;
+    delete runs.parts.email;
     const shown = page({ ...others, runs });
-    expect(runOf("summarizer", shown)).toBeNull();
+    expect(runOf("email", shown)).toBeNull();
     expect(runOf("poller", shown)).not.toBeNull();
   });
 });

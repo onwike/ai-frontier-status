@@ -117,7 +117,7 @@ describe("the alarm record", () => {
     const entries = gathers.filter(({ url }) => url !== skipped);
     await saveGathers(DB, at(minute), entries);
     await finishPoll(DB, at(minute), new Map(), at(minute));
-    for (const job of ["poll", "probes", "summaries"] as const) {
+    for (const job of ["poll", "probes"] as const) {
       if (!late.includes(job)) await finishJob(DB, job, at(minute));
     }
   };
@@ -219,7 +219,6 @@ describe("the alarm record", () => {
       alarm("stale source", FIRST, 22),
       alarm("overdue job", "poll", 40),
       alarm("overdue job", "probes", 40),
-      alarm("overdue job", "summaries", 40),
     ]);
   });
 });

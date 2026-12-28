@@ -10,7 +10,6 @@ import {
   PROBE_CRON,
   PROCESSOR_TIME_CRON,
   REAL_REQUEST_CRON,
-  SUMMARY_CRON,
   WATCHDOG_CRON,
 } from "../../src/collector/schedule.ts";
 import { feedsOf } from "../../src/collector/gather.ts";
@@ -83,7 +82,6 @@ test("the configuration schedules every job, names the secrets and keeps the Wor
     POLL_CRON,
     PROBE_CRON,
     WATCHDOG_CRON,
-    SUMMARY_CRON,
     BILLS_CRON,
     REAL_REQUEST_CRON,
     PROCESSOR_TIME_CRON,
@@ -185,22 +183,7 @@ test("the probes ask every address in the catalog", async () => {
   expect(await finished()).toEqual([{ name: "probes" }]);
 });
 
-test("the summaries run on the states of the last poll", async () => {
-  await run(POLL_CRON);
-  await run(SUMMARY_CRON);
-  expect(await finished()).toEqual([{ name: "poll" }, { name: "answers" }, { name: "summaries" }]);
-});
-
-test("a summary that gets no answer still lets the job finish", async () => {
-  await run(POLL_CRON);
-  await DB.prepare(
-    "UPDATE readings SET states = replace(states, 'Operational', 'Down') WHERE url LIKE '%cohere%'",
-  ).run();
-  await run(SUMMARY_CRON);
-  expect(await finished()).toEqual([{ name: "poll" }, { name: "summaries" }]);
-});
-
-test.each([POLL_CRON, PROBE_CRON, SUMMARY_CRON, BILLS_CRON, REAL_REQUEST_CRON])(
+test.each([POLL_CRON, PROBE_CRON, BILLS_CRON, REAL_REQUEST_CRON])(
   "the job on %s ends with the pages",
   async (cron) => {
     await run(cron);
@@ -290,7 +273,6 @@ test("the processor time of every schedule is saved under the name of its job", 
     [POLL_CRON]: "poll",
     [PROBE_CRON]: "probes",
     [WATCHDOG_CRON]: "watchdog",
-    [SUMMARY_CRON]: "summaries",
     [BILLS_CRON]: "spending",
     [REAL_REQUEST_CRON]: "real-requests",
     [PROCESSOR_TIME_CRON]: "processor-time",
@@ -324,7 +306,7 @@ test.each([LOG_SCAN_CRON, PROCESSOR_TIME_CRON])(
 
 test("what the Workers logged reaches no page", async () => {
   await run(LOG_SCAN_CRON, NOW, { ...env, SQL: logsWith(logged()).logs });
-  for (const cron of [POLL_CRON, PROBE_CRON, SUMMARY_CRON, BILLS_CRON]) await run(cron);
+  for (const cron of [POLL_CRON, PROBE_CRON, BILLS_CRON]) await run(cron);
   const { keys } = await PAGES.list();
   expect(keys.map(({ name }) => name)).toEqual(["board", "engineering", "spending"]);
   for (const { name } of keys) expect(await PAGES.get(name)).not.toMatch(/no page data/i);
@@ -346,11 +328,7 @@ test("the watchdog shows an alarm among the records at once, also while no email
   refused = MAIL_URL;
   await expect(run(WATCHDOG_CRON)).rejects.toThrow("The mail service answered HTTP 500.");
   const records = await PAGES.get<EngineeringData>("engineering", "json");
-  expect(records?.reliability.alarms.map(({ subject }) => subject)).toEqual([
-    "poll",
-    "probes",
-    "summaries",
-  ]);
+  expect(records?.reliability.alarms.map(({ subject }) => subject)).toEqual(["poll", "probes"]);
 });
 
 test("a ping or a digest that fails fails the run, and a failed digest holds the ping back", async () => {
