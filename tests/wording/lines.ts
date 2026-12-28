@@ -41,10 +41,10 @@ export const linesOf = (markup: string): string[] =>
     .map((line) => {
       const words = wordsOf(line).split("|");
       const filled = words.map((one) => one.trim()).filter((one) => one !== "");
-      // A comma or a colon goes on with the words before it, and a colon leads to those after it.
+      // A comma, a colon or a full stop goes on with the words before it, and a colon leads to those after it.
       return filled
         .join(" | ")
-        .replace(/ \| (?=[,:])/g, "")
+        .replace(/ \| (?=[,:.])/g, "")
         .replace(/: \| /g, ": ");
     })
     .filter((line) => line !== "");
