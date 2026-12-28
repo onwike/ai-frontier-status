@@ -1,9 +1,9 @@
 import type { Look } from "../look.ts";
 import { about } from "../parts/about.ts";
 import { contact } from "../parts/contact.ts";
-import { dataHandling } from "../parts/data-handling.ts";
 import { engineering } from "../parts/engineering.ts";
 import { missing } from "../parts/missing.ts";
+import { textPage } from "../parts/text-page.ts";
 import { detail } from "./detail.ts";
 import { card, frame } from "./frame.ts";
 import { liveBoard } from "./live-board.ts";
@@ -16,7 +16,7 @@ export const orbit: Look = {
   detail,
   engineering: (page) => engineering(page, ["M210 122C300 122 300 70 370 64", ""]),
   about,
-  dataHandling,
+  textPage,
   contact,
   missing,
   card,

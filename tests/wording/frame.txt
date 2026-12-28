@@ -36,6 +36,7 @@ EN | Engineering | Page
 DH | Data handling | Page
 AB | About | Page
 CT | Contact | Page
+PP | Privacy policy | Page
 LB | Live board | Page
 OA | OpenAI / ChatGPT | Operational
 OA | OpenAI / API | Operational
@@ -75,6 +76,7 @@ Resume
 Source
 Build 1a2b3c4 | Last deploy Dec 17, 1:14 PM
 Data handling
+Privacy policy
 
 # Around every page when one provider is down, one is degraded and one has no fresh reading
 
@@ -86,7 +88,7 @@ Data handling
   PX | Perplexity | Operational  [1 unchanged]
 - ME | Meta | Operational
 + ME | Meta | Degraded
-  SX | SpaceXSI / SpaceXSI API | Operational  [16 unchanged]
+  SX | SpaceXSI / SpaceXSI API | Operational  [17 unchanged]
 - DS | DeepSeek / DeepSeek Chat | Operational
 - DS | DeepSeek / DeepSeek API | Operational
 - CO | Cohere / Command | Operational
@@ -129,7 +131,7 @@ Data handling
 + CO | Cohere | Unknown
 + PX | Perplexity | Unknown
 + ME | Meta | Unknown
-  LB | Live board | Page  [6 unchanged]
+  LB | Live board | Page  [7 unchanged]
 - OA | OpenAI / ChatGPT | Operational
 - OA | OpenAI / API | Operational
 - OA | OpenAI / dots | Operational
@@ -201,7 +203,7 @@ Data handling
 + CO | Cohere | Unknown
 + PX | Perplexity | Unknown
 + ME | Meta | Unknown
-  LB | Live board | Page  [6 unchanged]
+  LB | Live board | Page  [7 unchanged]
 - OA | OpenAI / ChatGPT | Operational
 - OA | OpenAI / API | Operational
 - OA | OpenAI / dots | Operational
@@ -288,6 +290,7 @@ EN | Engineering | Page
 DH | Data handling | Page
 AB | About | Page
 CT | Contact | Page
+PP | Privacy policy | Page
 LB | Live board | Page
 OA | OpenAI / ChatGPT | Unknown
 OA | OpenAI / API | Unknown
@@ -323,6 +326,7 @@ Contact
 GitHub
 Source
 Data handling
+Privacy policy
 
 # Words that the styles add
 

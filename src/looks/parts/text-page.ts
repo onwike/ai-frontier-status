@@ -1,17 +1,15 @@
 import { COPY } from "../../pages/copy.ts";
-import type { DataSection, Term } from "../../pages/data-handling.ts";
+import type { Section, Term, TextPage } from "../../pages/text-page.ts";
 import { html, type Html } from "../html.ts";
 
-const { data: LINES } = COPY;
-
-export const dataHandling = (sections: readonly DataSection[]): Html =>
-  html` <section class="page-head" aria-labelledby="data">
-      <p class="kicker">${LINES.kicker}</p>
-      <h1 id="data">${LINES.name}</h1>
-      <p class="lead">${LINES.lead}</p>
+export const textPage = ({ name, lead, sections }: TextPage): Html =>
+  html` <section class="page-head" aria-labelledby="page">
+      <p class="kicker">${COPY.textPage.kicker}</p>
+      <h1 id="page">${name}</h1>
+      <p class="lead">${lead}</p>
     </section>
     <div class="detail">
-      <nav class="sheet siblings" aria-label="${LINES.index}">
+      <nav class="sheet siblings" aria-label="${COPY.textPage.index}">
         <ul>
           ${sections.map(({ id, heading }) => html`<li><a href="#${id}">${heading}</a></li>`)}
         </ul>
@@ -19,7 +17,7 @@ export const dataHandling = (sections: readonly DataSection[]): Html =>
       <div class="sheet long"><div class="long-in">${sections.map(passage)}</div></div>
     </div>`;
 
-const passage = ({ id, heading, text = [], lists = [], rules = [] }: DataSection): Html =>
+const passage = ({ id, heading, text = [], lists = [], rules = [], closing }: Section): Html =>
   html`<section id="${id}" class="passage" aria-labelledby="${id}-heading">
     <h2 id="${id}-heading">${heading}</h2>
     <div class="passage-in">
@@ -31,6 +29,7 @@ const passage = ({ id, heading, text = [], lists = [], rules = [] }: DataSection
           ${rules.map((rule) => html`<li>${rule}</li>`)}
         </ul>`
       }
+      ${closing !== undefined && html`<p>${closing}</p>`}
     </div>
   </section>`;
 

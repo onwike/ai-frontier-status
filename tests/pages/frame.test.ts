@@ -20,7 +20,10 @@ test("the frame names the page, the last poll and the pages that it links to", (
       { href: "/about", name: "About", current: null },
       { href: "/contact", name: "Contact", current: null },
     ],
-    documents: [{ href: "/data", name: "Data handling" }],
+    documents: [
+      { href: "/data", name: "Data handling" },
+      { href: "/privacy", name: "Privacy policy" },
+    ],
   });
 });
 
@@ -30,13 +33,14 @@ test("a search finds every page, first the providers and the pages about the sit
   });
   const { search } = frameOf(data, READER, { owner: {}, version: undefined }, PAGE);
   expect(search.map(({ href }) => href).toSorted()).toEqual(pathsOf(data.catalog).toSorted());
-  expect(search.slice(7, 15)).toEqual([
+  expect(search.slice(7, 16)).toEqual([
     { href: "/meta", code: "ME", name: "Meta", hint: "Operational", state: "Operational" },
     { href: "/providers", code: "PR", name: "Providers", hint: "Page", state: null },
     { href: "/engineering", code: "EN", name: "Engineering", hint: "Page", state: null },
     { href: "/data", code: "DH", name: "Data handling", hint: "Page", state: null },
     { href: "/about", code: "AB", name: "About", hint: "Page", state: null },
     { href: "/contact", code: "CT", name: "Contact", hint: "Page", state: null },
+    { href: "/privacy", code: "PP", name: "Privacy policy", hint: "Page", state: null },
     { href: "/", code: "LB", name: "Live board", hint: "Page", state: null },
     {
       href: "/openai/chatgpt",

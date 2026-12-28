@@ -30,6 +30,7 @@ test.each([
   ["/data", "quiet"],
   ["/about", "quiet"],
   ["/contact", "quiet"],
+  ["/privacy", "quiet"],
   ["/nowhere", "quiet"],
 ])("a scan finds no fault on %s, %s, at any width in either theme", async (path, scenario) => {
   site.content.data = dataFor(scenario);
@@ -47,6 +48,7 @@ test.each([
   "/data",
   "/about",
   "/contact",
+  "/privacy",
 ])("%s still fits when a reader spaces the text out", async (path) => {
   const { page } = await site.visit({ path, reducedMotion: "reduce" });
   expect(await spacingFaults(page)).toEqual([]);
