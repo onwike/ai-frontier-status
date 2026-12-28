@@ -46,7 +46,7 @@ Amber
 Any stage, two requests, any note
 Dec 17, 1:31 PM
 Spending
-Spent this month | $4.20
+Spent on AI calls this month | $4.20
 Monthly limit
 $ | Save
 Spending switches
@@ -145,7 +145,7 @@ Save
 Contact submissions
 No submissions.
 Spending
-Spent this month | No data
+Spent on AI calls this month | No data
 Monthly limit
 $ | Save
 Spending switches
