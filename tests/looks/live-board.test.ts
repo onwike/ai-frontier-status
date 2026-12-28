@@ -1,4 +1,8 @@
 import { describe, expect, test } from "vitest";
+import { LOOKS } from "../../src/looks/looks.ts";
+import { historyChart } from "../../src/pages/history-chart.ts";
+import { liveBoard } from "../../src/pages/live-board.ts";
+import { READER } from "../pages/sample.ts";
 import { dataFor, scenarios } from "../pages/scenarios.ts";
 import { BOTH, count, drawn } from "./drawn.ts";
 import { expectWholeMarkup, wordsOf } from "./markup.ts";
@@ -21,6 +25,34 @@ describe.each(BOTH)("the Live board in the look %s", (look) => {
     test("doesn't name the look", () => {
       expect(drawn(look, "/", scenario)).not.toMatch(/orbit|chart/i);
     });
+  });
+
+  test("gives a lower share a longer bar in the history, always inside its frame", () => {
+    const quiet = dataFor("quiet");
+    const board = liveBoard(quiet, READER, "1y");
+    for (let lowest = 0; lowest <= 100; lowest += 1) {
+      // The last 101 days go down from 100 percent, one by one, and stop at the lowest share.
+      const days = quiet.days.map((day, index, { length }) => {
+        const share = Math.min(100, Math.max(lowest, length - 1 - index)) / 100;
+        return { ...day, normal: day.known * share, down: day.known * (1 - share) };
+      });
+      const history = historyChart({ ...quiet, days }, READER, "1y");
+      const page = LOOKS[look]?.liveBoard({ ...board, history }).text ?? "";
+      const frame = Number(/viewBox="0 0 1000 (\d+)"/.exec(page)?.[1]);
+      const charts = Array.from(page.matchAll(/<path class="down" d="([^"]+)"/g), ([, path = ""]) =>
+        Array.from(path.matchAll(/ 0h[\d.]+v([\d.]+)h/g), ([, height]) => Number(height)),
+      );
+      expect(charts.map(({ length }) => length)).toEqual(lowest === 100 ? [] : [100, 15]);
+      for (const heights of charts) {
+        expect(heights).toEqual(heights.toSorted((a, b) => a - b));
+        expect(heights.at(-1)).toBeLessThanOrEqual(frame);
+      }
+      // The first bar stands for 99 percent, the next one for 98.
+      const [full = []] = charts;
+      expect(new Set(full).size).toBe(100 - lowest);
+      const [at97 = 0, at70 = 0] = [full[99 - 97], full[99 - 70]];
+      if (lowest <= 70) expect(at70 - at97).toBeGreaterThan(frame / 4);
+    }
   });
 
   test("shows trouble that spreads in its wires, their dots and the timeline", () => {
