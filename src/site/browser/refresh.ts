@@ -48,12 +48,11 @@ async function load(show: () => void, isAsked = false): Promise<void> {
   }
 }
 
-/** The addresses of the stylesheet and the script. */
+/** The addresses of the stylesheets and the script. The stylesheet of the look comes first. */
 const filesOf = (page: Document): string[] =>
-  ["link[rel=stylesheet][href]", "script[src]"].flatMap((file) => {
-    const element = page.head.querySelector(file);
-    return element?.getAttribute("href") ?? element?.getAttribute("src") ?? [];
-  });
+  [...page.head.querySelectorAll("link[rel=stylesheet], script[src]")].map(
+    (file) => file.getAttribute("href") ?? file.getAttribute("src") ?? "",
+  );
 
 /** Loads the page again every minute while somebody can see it. */
 export function keepFresh(show: () => void): void {
