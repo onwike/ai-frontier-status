@@ -20,6 +20,12 @@ beforeAll(async () => {
     url,
     at,
   );
+  await site.query(
+    `INSERT INTO findings (worker, level, pattern, message, first_at, last_at, count)
+     VALUES ('ai-frontier-status-collector', 'error', '', ?1, ?2, ?2, 1)`,
+    `D1_ERROR: ${"unbroken".repeat(36)}`,
+    at,
+  );
 });
 beforeEach(async () => {
   await site.query("DELETE FROM settings");
@@ -42,7 +48,7 @@ test("a scan finds no fault at any width in either theme", async () => {
   const { page, problems } = await site.visit({ reducedMotion: "reduce" });
   await look(page, "Orbit").check();
   await page.getByText(CONFIRMED).waitFor();
-  expect(await page.locator("#diagnostics tbody tr").count()).toBe(2);
+  expect(await page.locator("#diagnostics tbody tr").count()).toBe(3);
   expect([...(await scan(page)), ...problems]).toEqual([]);
 });
 

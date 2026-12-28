@@ -32,6 +32,7 @@ export async function lastRuns(db: D1Database, catalog: Catalog, now: Date): Pro
       probes: run(probes, JOBS.probes),
       poller: run(polled, JOBS.poll),
       ...(settings.summaries && { summarizer: run(answers, JOBS.summaries) }),
+      logs: run(null, 0),
       database: run(polled, JOBS.poll),
       snapshots: run(poll, JOBS.poll),
       cache: run(now.toISOString(), JOBS.poll),

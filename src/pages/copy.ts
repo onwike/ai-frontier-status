@@ -495,6 +495,7 @@ export const COPY = {
         alarms: ["Open alarm", "Raised"],
         summaries: ["Missing summary", "Last try"],
         fallbacks: ["Look fallback", "Time"],
+        logs: ["", ""],
       },
       /** What the storage calls by an id, besides the jobs and the providers. */
       names: { board: "Live board", "workers-ai": "Workers AI" },

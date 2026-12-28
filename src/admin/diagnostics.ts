@@ -49,7 +49,7 @@ export async function readDiagnostics(
     read(DB.prepare(SUMMARIES).bind(daysBefore(now, 1))),
     readFallbacks(PAGES, daysBefore(now, 7)),
   ]);
-  return { sources, alarms, summaries, fallbacks };
+  return { sources, alarms, summaries, fallbacks, logs: [] };
 }
 
 const daysBefore = (now: Date, days: number) =>

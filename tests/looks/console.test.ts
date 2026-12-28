@@ -39,6 +39,13 @@ const CHANGED: ConsoleData = {
     alarms: [{ subject: "Poller", detail: "Overdue job", at: "2026-12-17T18:25:00.000Z" }],
     summaries: [],
     fallbacks: [{ subject: "Chart", detail: "", at: null }],
+    logs: [
+      {
+        subject: "There is no page data yet.",
+        detail: "warning in ai-frontier-status, three times",
+        at: "2026-12-17T11:09:46.792Z",
+      },
+    ],
   },
 };
 const drawn = (data = CHANGED, isOlder = false) =>
@@ -63,6 +70,7 @@ test("the console is whole markup with the approved lines", () => {
     "Dead-man’s switch: last ping at 1:31 PM.",
     "Diagnostics Failed source Last reading https://status.example.com/feed.json Refused: HTTP 503 Dec 17, 1:20 PM",
     "Open alarm Raised Poller Overdue job Dec 17, 1:25 PM Look fallback Time Chart No data",
+    "Log entry Time There is no page data yet. warning in ai-frontier-status, three times Dec 17, 6:09 AM",
   ]) {
     expect(words).toContain(line);
   }
