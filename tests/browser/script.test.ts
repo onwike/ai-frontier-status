@@ -119,6 +119,33 @@ describe("an open page", () => {
     await pass(page, 61);
     await expect.poll(() => isMarked(page)).toBe(false);
   });
+
+  test("keeps a form when the site has new files, with the age of the states around it", async () => {
+    site.content.contact = () =>
+      new Response('<input aria-label="One field" />', {
+        headers: { "Content-Type": "text/html" },
+      });
+    const { page } = await site.visit({ path: "/contact" });
+    delete site.content.contact;
+    const [field, notice] = [page.getByLabel("One field"), page.locator("[data-lost]").first()];
+    await field.fill("One message");
+    await mark(page);
+    await page.context().setOffline(true);
+    await pass(page, 5 * 60);
+    await notice.waitFor();
+
+    site.content.data = dataFor("cascade", site.content.now);
+    await page.route("**/contact", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/\w+\.js/, "new-file");
+      await route.fulfill({ response, body });
+    });
+    await page.context().setOffline(false);
+    await notice.waitFor({ state: "hidden" });
+    expect(await textOf(page, "[data-polled]")).toMatch(/last poll [5-7] min ago$/);
+    expect(await field.inputValue()).toBe("One message");
+    expect(await isMarked(page)).toBe(true);
+  });
 });
 
 describe("the history", () => {
