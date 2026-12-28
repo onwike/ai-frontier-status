@@ -1,6 +1,7 @@
 import { BOARD_KEY, noData, type PageData } from "../pages/data.ts";
 import { ENGINEERING_KEY, type EngineeringData, type Records } from "../pages/engineering-data.ts";
 import { HOUR_MS } from "../pages/figures.ts";
+import { SPENDING_KEY, type SpendingData } from "../pages/spending-data.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readBuild } from "./assets.ts";
 
@@ -24,10 +25,10 @@ export async function readData(pages: KVNamespace, now: Date): Promise<PageData>
   return noData(SEED_CATALOG, now);
 }
 
-/** What the board records about itself, or null while there's nothing to read. */
-async function readEngineering(pages: KVNamespace): Promise<EngineeringData | null> {
+/** An entry of the collector, or null while there's nothing to read. */
+async function readable<T>(read: () => Promise<T | null>): Promise<T | null> {
   try {
-    return await pages.get<EngineeringData>(ENGINEERING_KEY, "json");
+    return await read();
   } catch (error) {
     console.error("The board's records can't be read.", error);
     return null;
@@ -36,8 +37,12 @@ async function readEngineering(pages: KVNamespace): Promise<EngineeringData | nu
 
 /** What the engineering page is drawn from, as far as it's there. */
 export async function readRecords(pages: KVNamespace, files: Fetcher): Promise<Partial<Records>> {
-  const [board, build] = await Promise.all([readEngineering(pages), readBuild(files)]);
-  return { ...board, ...(build && { build }) };
+  const [board, spending, build] = await Promise.all([
+    readable(() => pages.get<EngineeringData>(ENGINEERING_KEY, "json")),
+    readable(() => pages.get<SpendingData>(SPENDING_KEY, "json")),
+    readBuild(files),
+  ]);
+  return { ...board, ...(spending && { spending }), ...(build && { build }) };
 }
 
 /** What stands at an address such as /engineering/runs.json, or undefined for any other. */

@@ -1,6 +1,7 @@
 import type { Catalog } from "../domain/catalog.ts";
 import { inWords } from "../domain/posture.ts";
 import { isUpToDate, WINDOW_DAYS } from "../domain/reliability.ts";
+import { monthOf } from "../domain/spending.ts";
 import type { ReportedState } from "../domain/state.ts";
 import { alarmsOf, type Alarm } from "./alarms.ts";
 import { COPY } from "./copy.ts";
@@ -12,8 +13,9 @@ import {
   type Reliability,
   type Run,
 } from "./engineering-data.ts";
-import { DAY_MS, HOUR_MS, MINUTE_MS } from "./figures.ts";
+import { DAY_MS, dollars, HOUR_MS, MINUTE_MS } from "./figures.ts";
 import { listed } from "./sentences.ts";
+import type { SpendingData } from "./spending-data.ts";
 import { dateAndTimeOf, sinceOf, type Reader } from "./time.ts";
 
 const LINES = COPY.engineering;
@@ -128,7 +130,7 @@ const upToDate = <T extends Reliability | Accuracy>(figures: T | undefined, { no
   figures && isUpToDate(figures.computedAt, now) ? figures : null;
 
 export function engineeringPage(
-  { runs, build, ...figures }: Partial<Records>,
+  { runs, build, spending, ...figures }: Partial<Records>,
   catalog: Catalog,
   reader: Reader,
 ): EngineeringPage {
@@ -144,7 +146,7 @@ export function engineeringPage(
       text: lineOf(text, runs ? "runs" : null),
     })),
     accuracy: accuracy ? accuracyOf(accuracy, reader) : null,
-    cost: [],
+    cost: costOf(spending ?? {}, reader),
   };
 }
 
@@ -317,4 +319,16 @@ function accuracyOf({ probes, cascades }: Accuracy, reader: Reader) {
       said(confirmed),
     ]),
   };
+}
+
+/** The figures of a record hold for its own month and day (UTC) alone. */
+function costOf(record: Partial<SpendingData>, { now }: Reader): Stat[] {
+  const { cost: lines } = LINES;
+  const { computedAt = "", month, spentDollars = null, tokensToday } = record;
+  const spent = month === monthOf(now) ? spentDollars : null;
+  const tokens = computedAt.startsWith(now.toISOString().slice(0, 10)) ? tokensToday : undefined;
+  return [
+    statOf(lines.spent, spent === null ? null : dollars(spent), "spending"),
+    statOf(lines.tokens, tokens === undefined ? null : counted(tokens), "spending"),
+  ];
 }

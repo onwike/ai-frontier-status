@@ -91,6 +91,10 @@ export const together = (parts: readonly Measured[]): Measured =>
 export const percent = (value: number): string =>
   `${(Math.floor(value * 10_000 + 1e-6) / 100).toFixed(2)}%`;
 
+/** An amount in dollars, such as $1,234.50. */
+export const dollars = (amount: number): string =>
+  amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
+
 /** How fast a product answered the probes of the last 24 hours, in milliseconds. */
 export interface Responses {
   /** The median of each quarter of an hour, or null without a response. */

@@ -1,6 +1,6 @@
 import type { Alarm } from "../../pages/alarms.ts";
 import { COPY } from "../../pages/copy.ts";
-import type { EngineeringPage, ReliabilityPart, Timing } from "../../pages/engineering.ts";
+import type { EngineeringPage, ReliabilityPart, Stat, Timing } from "../../pages/engineering.ts";
 import { html, type Html } from "../html.ts";
 import { halves, hatchOf, stateClass } from "../marks.ts";
 import { flow, handling, type ProbeWay } from "./architecture.ts";
@@ -22,6 +22,7 @@ export function engineering(page: EngineeringPage, probeWay: ProbeWay): Html {
     { id: "flow", name: LINES.flow.name, content: flow(stages) },
     { id: "handling", name: LINES.handling.name, content: handling(rules, probeWay) },
     accuracy && { id: "accuracy", name: LINES.accuracy.name, content: scores(accuracy) },
+    { id: "cost", name: LINES.cost.name, content: spend(page.cost) },
   ].filter((section) => section !== null);
   return html` <section class="page-head tracking" aria-labelledby="engineering">
       <div>
@@ -171,3 +172,9 @@ function scores({ stats: all, cascades }: NonNullable<EngineeringPage["accuracy"
       </div>`
     }`;
 }
+
+const spend = (all: readonly Stat[]): Html =>
+  html`<div class="section-head">
+      <h2>${halves(LINES.cost.heading)}</h2>
+    </div>
+    <div class="block cost">${stats(all)}</div>`;
