@@ -62,7 +62,8 @@ type Row = readonly (string | Figure)[];
 
 export interface AccuracyPart {
   stats: readonly Stat[];
-  cascades: readonly Row[];
+  /** Null before the first poll. */
+  cascades: readonly Row[] | null;
   /** How often the board said Unknown, with a row for each cause. */
   unknown: { share: Line; causes: readonly Row[] } | null;
 }
