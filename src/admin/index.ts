@@ -13,6 +13,7 @@ import { readConsole } from "./content.ts";
 import type { Env } from "./env.ts";
 import { HEADERS } from "./headers.ts";
 import { publishSettings } from "./settings.ts";
+import { openAll } from "./submissions.ts";
 
 export default {
   async fetch(request, env) {
@@ -35,8 +36,10 @@ export default {
 /** What another Worker of the account calls, over a service binding. */
 export class Messages extends WorkerEntrypoint<Env> {
   /** The message in each envelope, or null for one that doesn't open. */
-  open(envelopes: readonly string[]): Promise<(Message | null)[]> {
-    return Promise.resolve(envelopes.map(() => null));
+  async open(envelopes: readonly string[]): Promise<(Message | null)[]> {
+    const sealed = envelopes.map((envelope) => ({ envelope }));
+    const opened = await openAll(sealed, this.env.SUBMISSIONS_PRIVATE_KEY);
+    return opened.map(({ message }) => message);
   }
 }
 
