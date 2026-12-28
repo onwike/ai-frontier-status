@@ -126,6 +126,23 @@ function past(now: Date): Pick<PageData, "incidents" | "notices"> {
   return { incidents, notices };
 }
 
+/** Trouble at Cloudflare three days ago, and after how many minutes it reached which providers. */
+export function overcome(
+  now: Date,
+  reached: Readonly<Record<string, number>>,
+): NonNullable<PageData["cascade"]> {
+  const incident = (reference: string, minute: number) => ({
+    reference,
+    openedAt: before(now, 3 * 1_440 + 20 - minute).toISOString(),
+    closedAt: before(now, 3 * 1_440 - 25).toISOString(),
+    worst: "Degraded" as const,
+  });
+  return {
+    platform: incident("cloudflare", 0),
+    providers: Object.entries(reached).map(([reference, minute]) => incident(reference, minute)),
+  };
+}
+
 /** The states that the design of every page covers. */
 export const scenarios: Readonly<Record<string, (now: Date) => PageData>> = {
   quiet: (now) =>
@@ -184,6 +201,10 @@ export const scenarios: Readonly<Record<string, (now: Date) => PageData>> = {
       ),
     ),
   past: (now) => lively(sample({ more: past(now) }, now)),
+  replay: (now) => {
+    const cascade = overcome(now, { openai: 5, spacexsi: 10, perplexity: 5 });
+    return lively(sample({ more: { cascade } }, now));
+  },
   stale: (now) => {
     const silent = { deepseek: before(now, 21), "aws-us-east-1": before(now, 21) };
     return lively(sample({ silent }, now));

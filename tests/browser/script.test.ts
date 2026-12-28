@@ -375,6 +375,26 @@ describe("the board", () => {
   });
 });
 
+describe("the last cascade", () => {
+  beforeEach(() => {
+    site.content.data = dataFor("replay");
+  });
+  const key = (page: Page) => page.getByRole("link", { name: "Replay the last cascade" });
+  const block = (page: Page) => page.getByRole("region", { name: "How the degradation spread" });
+  const isInView = (page: Page) =>
+    block(page).evaluate((part) => {
+      const { top, bottom } = part.getBoundingClientRect();
+      const bar = document.querySelector(".bar")?.getBoundingClientRect().bottom ?? 0;
+      return top >= bar && bottom <= innerHeight;
+    });
+
+  test("is where the key leads without a script", async () => {
+    const { page } = await site.visit({ javaScriptEnabled: false });
+    await key(page).click();
+    expect(await isInView(page)).toBe(true);
+  });
+});
+
 describe("the search", () => {
   const found = (page: Page) => page.locator("[data-name]:visible .hit-name").allInnerTexts();
 

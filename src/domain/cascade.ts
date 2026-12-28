@@ -1,5 +1,5 @@
 import type { Catalog } from "./catalog.ts";
-import type { State } from "./state.ts";
+import type { State, Trouble } from "./state.ts";
 
 interface Cascade {
   /** The part or product in trouble, such as "aws/us-east-1". */
@@ -27,6 +27,23 @@ export interface Flagged {
   /** The ids of the providers. */
   providers: string[];
 }
+
+/** An incident with the worst state in it. */
+export interface RatedIncident extends Incident {
+  worst: Trouble;
+}
+
+/** A cascade that is over: the platform's incident, and that of each provider that followed. */
+export interface PastCascade {
+  platform: RatedIncident;
+  providers: RatedIncident[];
+}
+
+/** The last cascade that is over and in which a provider with degraded performance followed. */
+export const lastCascade: (
+  catalog: Catalog,
+  incidents: readonly RatedIncident[],
+) => PastCascade | null = () => null;
 
 /**
  * The cascades that official states start, each at one part of a platform or at one product. A product

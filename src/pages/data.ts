@@ -1,5 +1,6 @@
 import type { History, Measured } from "../domain/availability.ts";
 import { readBoard, type Board } from "../domain/board.ts";
+import type { PastCascade } from "../domain/cascade.ts";
 import type { Catalog } from "../domain/catalog.ts";
 import type { Step } from "../domain/feeds/notices.ts";
 import type { FeedReading } from "../domain/feeds/reading.ts";
@@ -56,6 +57,8 @@ export interface PageData {
   notices: Record<string, { title: string; steps: readonly Step[] }>;
   /** When the last incident of each reference ended. */
   ended: Record<string, string>;
+  /** The last cascade on record that is over, if there is one. */
+  cascade?: PastCascade;
 }
 
 interface Reading {

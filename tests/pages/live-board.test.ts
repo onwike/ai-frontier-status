@@ -150,6 +150,7 @@ describe("Trouble spreads from a platform", () => {
         { names: "Cloudflare", time: "1:10 PM", minute: 0 },
         { names: "OpenAI, SpaceXSI and Perplexity", time: "1:15 PM", minute: 5 },
       ],
+      isPast: false,
     });
   });
 });
@@ -245,6 +246,88 @@ test("a platform that is down has a timeline of its own", () => {
     line: "OpenAI went degraded within five minutes of Cloudflare.",
   });
   expect(platformOf(data, "cloudflare")?.panel.text).toMatch(/run on it\. Down since 1:10 PM\.$/);
+});
+
+describe("The last cascade on record", () => {
+  const incident = (
+    reference: string,
+    openedAt: Date,
+    worst: "Degraded" | "Down" = "Degraded",
+  ) => ({
+    reference,
+    openedAt: openedAt.toISOString(),
+    closedAt: new Date(openedAt.getTime() + 3_600_000).toISOString(),
+    worst,
+  });
+  const MONDAY = at(13 - 72, 10);
+  const later = (seconds: number) => new Date(MONDAY.getTime() + seconds * 1000);
+  const more = {
+    cascade: {
+      platform: incident("cloudflare", MONDAY),
+      providers: [incident("openai", later(300)), incident("spacexsi", later(900))],
+    },
+  };
+
+  test("is there with its date while everything works", () => {
+    expect(board(sample({ more })).timeline).toEqual({
+      title: "How the degradation spread",
+      range: "Dec 14, 1:10 PM to 1:30 PM",
+      line: "Both went degraded within 15 minutes of Cloudflare.",
+      minutes: 20,
+      points: [
+        { names: "Cloudflare", time: "1:10 PM", minute: 0 },
+        { names: "OpenAI", time: "1:15 PM", minute: 5 },
+        { names: "SpaceXSI", time: "1:25 PM", minute: 15 },
+      ],
+      isPast: true,
+    });
+  });
+
+  test("stays while the state of a provider is unknown", () => {
+    const data = sample({ silent: { deepseek: at(13, 9, 30) }, more });
+    expect(board(data).timeline?.isPast).toBe(true);
+  });
+
+  test.each(["cloudflare/network", "cohere/command"])(
+    "gives way to trouble at a platform or a provider alone, such as %s",
+    (reference) => {
+      const data = sample({ trouble: { [reference]: ["Degraded", at(13, 10)] }, more });
+      expect(board(data).timeline).toBeNull();
+    },
+  );
+
+  test("gives way to the open one", () => {
+    const { timeline } = board({ ...CASCADE, ...more });
+    expect(timeline).toEqual(board(CASCADE).timeline);
+  });
+
+  test("has the date of its reader's zone, and the year of another year", () => {
+    const rangeFor = (reader: Partial<typeof READER>) =>
+      liveBoard({ ...sample(), ...more }, { ...READER, ...reader }, "24h").timeline?.range;
+    expect(rangeFor({ zone: "Asia/Tokyo" })).toBe("Dec 15, 3:10 AM to 3:30 AM");
+    expect(rangeFor({ now: new Date("2027-01-02T12:00:00Z") })).toBe(
+      "Dec 14, 2026, 1:10 PM to 1:30 PM",
+    );
+  });
+
+  test("puts providers of the same minute at one point", () => {
+    const providers = [
+      incident("openai", later(301)),
+      incident("spacexsi", later(359)),
+      incident("perplexity", later(360)),
+    ];
+    const cascade = { ...more.cascade, providers };
+    expect(board(sample({ more: { cascade } })).timeline?.points.slice(1)).toEqual([
+      { names: "OpenAI and SpaceXSI", time: "1:15 PM", minute: 5 },
+      { names: "Perplexity", time: "1:16 PM", minute: 6 },
+    ]);
+  });
+
+  test("names an outage of the platform", () => {
+    const platform = incident("cloudflare", MONDAY, "Down");
+    const cascade = { ...more.cascade, platform };
+    expect(board(sample({ more: { cascade } })).timeline?.title).toBe("How the outage spread");
+  });
 });
 
 describe("The headline about a platform", () => {

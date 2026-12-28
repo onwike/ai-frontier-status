@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { readBoard } from "../../src/domain/board.ts";
 import type { Catalog, Tracked } from "../../src/domain/catalog.ts";
-import { cascades, flaggedCascades, type Incident } from "../../src/domain/cascade.ts";
+import { cascades, flaggedCascades, lastCascade, type Incident } from "../../src/domain/cascade.ts";
 import { officialStates } from "../../src/domain/official.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { capture, edited, googleIncident } from "./feeds/captures.ts";
@@ -358,5 +358,89 @@ describe("Flagged cascades", () => {
     expect(
       flagged(...cloudflare(40, 50), ...cloudflare(0, 30), incident("openai/api", 42, 45)),
     ).toEqual([["cloudflare", at(40), ["openai"]]]);
+  });
+
+  describe("the last one on record", () => {
+    /** Whom it names, and when the trouble of each began. */
+    const last = (...incidents: (Incident & { worst?: "Down" })[]) => {
+      const rated = incidents.map((one) => ({ worst: "Degraded" as const, ...one }));
+      const cascade = lastCascade(SEED_CATALOG, rated);
+      const named = cascade && [cascade.platform, ...cascade.providers];
+      return named?.map(({ reference, openedAt }) => [reference, openedAt]) ?? null;
+    };
+    const openai = (opened: number, closed: number | null) => [
+      incident("openai", opened, closed),
+      incident("openai/chatgpt", opened, closed),
+    ];
+    const spacexsi = (opened: number, closed: number) => [
+      incident("spacexsi", opened, closed),
+      incident("spacexsi/grok", opened, closed),
+    ];
+    const first = [...cloudflare(0, 30), ...openai(5, 40)];
+    const FIRST = [
+      ["cloudflare", at(0)],
+      ["openai", at(5)],
+    ];
+
+    test("is the newest, with the platform and the providers that followed it", () => {
+      const second = [...cloudflare(900, 960), ...spacexsi(910, 920), ...openai(905, 990)];
+      const SECOND = [
+        ["cloudflare", at(900)],
+        ["openai", at(905)],
+        ["spacexsi", at(910)],
+      ];
+      expect(last(...first)).toEqual(FIRST);
+      expect(last(...first, ...second)).toEqual(SECOND);
+      expect(last(...second, ...first)).toEqual(SECOND);
+    });
+
+    test("is over at the platform and at every provider", () => {
+      expect(last(...first, ...cloudflare(900, null), ...openai(905, 930))).toEqual(FIRST);
+      expect(last(...first, ...cloudflare(900, 930), ...openai(905, null))).toEqual(FIRST);
+      expect(last(...cloudflare(0, 30), ...openai(5, null))).toBeNull();
+    });
+
+    test("names a provider whose trouble began with the platform's or up to an hour later", () => {
+      const following = (minute: number) =>
+        last(...cloudflare(0, 90), ...openai(minute, 100))?.slice(1);
+      expect(following(0)).toEqual([["openai", at(0)]]);
+      expect(following(60)).toEqual([["openai", at(60)]]);
+      expect(following(-1)).toBeUndefined();
+      expect(following(61)).toBeUndefined();
+      expect(last(...first, ...cloudflare(900, 960), ...openai(890, 960))).toEqual(FIRST);
+    });
+
+    test("takes the first trouble that began while the platform was in trouble", () => {
+      expect(last(...cloudflare(0, 30), ...openai(20, 40), ...openai(5, 10))).toEqual(FIRST);
+      expect(last(...cloudflare(0, 30), ...openai(-5, 10), ...openai(40, 50))).toBeNull();
+    });
+
+    test("goes by the products that depend on the part in trouble", () => {
+      const workos = [incident("workos", 0, 60), incident("workos/directory-sync", 0, 60)];
+      const before = [incident("openai", -10, 5), incident("openai/chatgpt", -10, 5)];
+      const api = (opened: number, closed: number) => [
+        incident("openai", opened, closed),
+        incident("openai/api", opened, closed),
+      ];
+      expect(last(...workos, ...before, ...api(20, 30))).toBeNull();
+      expect(last(...workos, ...api(5, 20), ...openai(40, 50))).toEqual([
+        ["workos", at(0)],
+        ["openai", at(40)],
+      ]);
+    });
+
+    test("leaves out a provider that was down", () => {
+      const down = openai(5, 40).map((one) => ({ ...one, worst: "Down" as const }));
+      expect(last(...cloudflare(0, 30), ...down)).toBeNull();
+      expect(last(...cloudflare(0, 30), ...down, ...spacexsi(10, 20))).toEqual([
+        ["cloudflare", at(0)],
+        ["spacexsi", at(10)],
+      ]);
+    });
+
+    test("isn't there while none is on record", () => {
+      expect(last()).toBeNull();
+      expect(last(...cloudflare(0, 30))).toBeNull();
+    });
   });
 });

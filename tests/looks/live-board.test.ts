@@ -62,6 +62,13 @@ describe.each(BOTH)("the Live board in the look %s", (look) => {
     expect(drawn(look)).not.toMatch(/troubled|spread-line/);
   });
 
+  test("has a key in the hero that leads to the last cascade while nothing is in trouble", () => {
+    const page = drawn(look, "/", "replay");
+    const [hero = ""] = page.split("</section>");
+    expect(hero).toMatch(/<a class="key" href="#spread"[^>]*>Replay the last cascade<\/a>/);
+    expect(page).toContain(' id="spread"');
+  });
+
   test("has a landmark with one heading for each of its parts, and names its lists", () => {
     const page = drawn(look, "/", "cascade");
     const [, ...parts] = page.split("<section");
