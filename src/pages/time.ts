@@ -6,11 +6,17 @@ export interface Reader {
   zone: string;
 }
 
-const inWords =
-  (options: Intl.DateTimeFormatOptions) =>
-  (at: Date, { zone }: Reader): string =>
+/** Writes times in one form. The format stays until a reader has another zone. */
+function inWords(options: Intl.DateTimeFormatOptions): (at: Date, reader: Reader) => string {
+  let last: { zone: string; format: Intl.DateTimeFormat } | undefined;
+  return (at, { zone }) => {
+    if (last?.zone !== zone) {
+      last = { zone, format: new Intl.DateTimeFormat("en-US", { ...options, timeZone: zone }) };
+    }
     // Some runtimes put a narrow space before AM and PM.
-    at.toLocaleString("en-US", { ...options, timeZone: zone }).replaceAll("\u202f", " ");
+    return last.format.format(at).replaceAll("\u202f", " ");
+  };
+}
 
 const TIME = { hour: "numeric", minute: "2-digit" } as const;
 const DATE = { month: "short", day: "numeric" } as const;
