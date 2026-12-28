@@ -3,7 +3,7 @@ import type { Accuracy, Records } from "../../src/pages/engineering-data.ts";
 import { engineeringPage, type Line } from "../../src/pages/engineering.ts";
 import { dateAndTimeOf } from "../../src/pages/time.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-import { build, noRecords, records, spending } from "./records.ts";
+import { build, noRecords, olderBuild, records, spending } from "./records.ts";
 import { at, READER } from "./sample.ts";
 
 const MINUTE = 60_000;
@@ -259,6 +259,47 @@ describe("the gates of a release", () => {
 
   test("stay out without a report of the build", () => {
     expect(page().gates).toBeNull();
+  });
+});
+
+describe("the coverage of the code", () => {
+  const coverage = (report = build()) => page({ build: report }).gates?.coverage ?? [];
+
+  test("stands next to its target", () => {
+    expect(
+      coverage().map(({ name, target, share }) => [name, written(target), written(share.line)]),
+    ).toEqual([
+      ["Coverage, trust-critical code", "Target: [95%]", "[99.72%] of lines"],
+      ["Coverage, all code", "Target: [75%]", "[97.41%] of lines"],
+    ]);
+    expect(coverage().map(({ share }) => share.share)).toEqual([0.9972, 0.9741]);
+  });
+
+  test.each([
+    [95, 75, ["Operational", "Operational"]],
+    [94.99, 75, ["Degraded", "Operational"]],
+    [95, 74.99, ["Operational", "Degraded"]],
+  ])("of %d and %d percent meets or misses its target", (trustCritical, overall, states) => {
+    const others = { functions: 100, statements: 100 };
+    const report = {
+      ...build(),
+      coverage: {
+        trustCritical: { ...others, lines: trustCritical, target: 95 },
+        overall: { ...others, lines: overall, target: 75 },
+      },
+    };
+    expect(coverage(report).map(({ share }) => share.state)).toEqual(states);
+  });
+
+  test("goes by the target of its own report", () => {
+    const all = { functions: 100, statements: 100, lines: 98.5, target: 99 };
+    const [found] = coverage({ ...build(), coverage: { trustCritical: all, overall: all } });
+    expect(found && written(found.target)).toBe("Target: [99%]");
+    expect(found?.share.state).toBe("Degraded");
+  });
+
+  test("stays out while the report has no target", () => {
+    expect(coverage(olderBuild())).toEqual([]);
   });
 });
 

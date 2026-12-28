@@ -82,6 +82,12 @@ Worker integration tests | Result: 212 passed | What it proves: Crons, storage a
 Browser tests | Result: 94 passed | What it proves: Every page renders correctly on desktop and mobile.
 Accessibility scan | Result: 0 issues | What it proves: axe finds no WCAG 2.2 AA violations on any page.
 Lighthouse | Result: 97 to 100 | What it proves: Scores below the set budgets fail the build.
+Coverage, trust-critical code
+Target: 95%
+99.72% of lines
+Coverage, all code
+Target: 75%
+97.41% of lines
 How a status reaches this page.
 01 | Sources
 Official status pages | 8 providers, 6 platforms
@@ -170,127 +176,129 @@ AI tokens used today. | 48,210
 
 # /engineering when no poll has finished yet
 
-AI Frontier Status: Engineering
-description: This page tracks this site’s reliability, tests, architecture and cost.
-shared link, title: AI Frontier Status: Engineering
-shared link, description: This page tracks this site’s reliability, tests, architecture and cost.
-shared link, picture: AI Frontier Status: Engineering. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
-Engineering
-This page tracks this site’s reliability, tests, architecture and cost.
-polls on time, 30 days | No data
-polls run | 0
-typical poll | No data
-missed polls | 0
-screen reader: Engineering sections
-01 | Reliability | 02 | Tests and gates | 03 | How it works | 04 | Data handling | 05 | Accuracy | 06 | Cost Center
-Poll reliability, last 30 days.
-Target: 99.5% of polls on time
-Poll timing by hour
-No data
-Error budget, last 30 days
-No data
-A 99.5% target allows 43 late polls a month. Past that limit, feature work stops until reliability recovers.
-Freshness, last 30 days
-No data
-Readings, last 30 days
-No data
-Sources, last 30 days
-No data
-Processor time
-No data
-Alarms, last 30 days
-No data
-All release code must clear these five gates.
-UT | Unit | 1,103 passed
-IT | Workers | 212 passed
-E2E | Browser | 94 passed
-A11Y | Accessibility | 0 issues
-LH | Lighthouse | 97 to 100
-GO | Deploy | Live
-All release code must clear these five gates.
-Check | Result | What it proves
-Unit tests | Result: 1,103 passed | What it proves: Test-driven development: every status rule starts as a failing test.
-Worker integration tests | Result: 212 passed | What it proves: Crons, storage and email pass their tests in a Workers runtime.
-Browser tests | Result: 94 passed | What it proves: Every page renders correctly on desktop and mobile.
-Accessibility scan | Result: 0 issues | What it proves: axe finds no WCAG 2.2 AA violations on any page.
-Lighthouse | Result: 97 to 100 | What it proves: Scores below the set budgets fail the build.
-How a status reaches this page.
-01 | Sources
-Official status pages | 8 providers, 6 platforms
-No data
-Selected | Official status pages
-The provider’s official status page sets each state.
-Probes | Every 5 minutes
-No data
-Selected | Probes
-Each probe sends a lightweight request to a public endpoint and flags any disagreement with the official status.
-02 | Scheduled Workers
-Poller | Every 5 minutes
-No data
-Selected | Poller
-A scheduled Worker reads every feed, runs the probes, applies the status rules and writes the result. Readings older than 15 minutes turn Unknown.
-Summarizer | Workers AI
-No data
-Selected | Summarizer
-Writes the status summary for the board and for each provider.
-Log scan | Daily
-No data
-Selected | Log scan
-A scheduled Worker reads the previous day’s logs and emails a short report when something new appears.
-03 | Storage
-D1 | History and incidents
-No data
-Selected | D1
-A SQL database holds the full history, so every chart and incident list runs on real queries.
-R2 | Raw snapshots
-No data
-Selected | R2
-R2 keeps every raw feed response for 30 days and after that only the stretches with a problem, so any status from the last 30 days traces back to its source.
-KV | Page cache
-1:31 PM · succeeded
-Selected | KV
-Serves the public page from cache and refreshes after every poll.
-04 | Out
-Public Worker | Server rendering
-Selected | Public Worker
-Renders every page and chart on the server, with charts as SVG.
-Admin Worker | Private operations console
-Selected | Admin Worker
-Runs the private operations console.
-Email | Alarms and contact, via Resend
-No data
-Selected | Email
-Sends one daily digest of board-health alerts and delivers contact messages.
-05 | Watchdog
-Dead-man’s switch | healthchecks.io
-No data
-Selected | Dead-man’s switch
-Every poll pings an outside check, and a missed ping raises an alert from outside Cloudflare.
-Status rules
-Data handling document
-screen reader: Official status pages set each state. Probes confirm the official status. When a reading is more than 15 minutes old, the board shows Unknown.
-SETS STATE | CHECKS | FRESH | OLDER THAN 15 MIN | Official status page | Probe | Status rules | Board state | Unknown
-Official status sets the state.
-Probes confirm the official status.
-Stale readings turn Unknown.
-Any reading older than 15 minutes shows as Unknown.
-Every state traces to its source.
-Every state on the board comes from an official status page.
-Unlisted products show Not listed.
-When a status page doesn’t list a product, the board shows Not listed with the product’s probe results beside it.
-Accuracy, last 30 days.
-Probe agreement with official status | No data
-Cascades flagged | 0
-Cascades the platform confirmed | 0
-Probe disagreements raised | 0
-Cascades flagged in the last 30 days
-No data
-Unknown states, last 30 days
-No data
-Cost Center: this month’s spend.
-Spent this month | No data
-AI tokens used today. | No data
+  This page tracks this site’s reliability, tests, architecture and cost.  [8 unchanged]
+- polls on time, 30 days | 99.6%
+- polls run | 8,638
+- typical poll | 1.8 s
+- missed polls | 2
++ polls on time, 30 days | No data
++ polls run | 0
++ typical poll | No data
++ missed polls | 0
+  Poll timing by hour  [5 unchanged]
+- On time
+- Late
+- Missed
+- 12 AM | 12 PM | 11 PM
+- screen reader: Poll timing by hour, last 30 days: 26 late, 2 missed, the rest on time.
+- Nov 17 | Dec 2 | Dec 17
+- Show as a table
+- Time | Poll timing by hour
+- Nov 21, 2:00 AM | 2 late, 0 missed
+- [11 more like it]
++ No data
+  Error budget, last 30 days  [1 unchanged]
+- 28 of 43 used, counting missed polls
++ No data
+  Freshness, last 30 days  [2 unchanged]
+- 99.94% of minutes with every source under 15 minutes old
++ No data
+  Readings, last 30 days  [1 unchanged]
+- 99.95% of expected readings arrived
++ No data
+  Sources, last 30 days  [1 unchanged]
+- Show as a table
+- Source | Last reading | Longest gap
+- Google Cloud | 12:35 PM | 56 min
+- DeepSeek | 1:30 PM | 15 min
+- Meta | 1:30 PM | 15 min
+- OpenAI | 1:30 PM | 10 min
+- Anthropic | 1:30 PM | 10 min
+- SpaceXSI | 1:30 PM | 10 min
+- Cohere | 1:30 PM | 10 min
+- Perplexity | 1:30 PM | 10 min
+- Azure | 1:30 PM | 10 min
+- AWS | 1:30 PM | 10 min
+- Oracle Cloud | 1:30 PM | 10 min
+- Cloudflare | 1:30 PM | 10 min
+- WorkOS | 1:30 PM | 10 min
++ No data
+  Processor time  [1 unchanged]
+- Budget: 1,000 ms
+- Processor time
+- Job | 99th percentile, 24 hours
+- Poller | 99th percentile, 24 hours: 325 ms
+- Probes | 99th percentile, 24 hours: 96 ms
+- Summarizer | 99th percentile, 24 hours: 71 ms
+- Spending | 99th percentile, 24 hours: 41 ms
+- Real-request probes | 99th percentile, 24 hours: 36 ms
+- Watchdog | 99th percentile, 24 hours: 33 ms
+- Clean-up | 99th percentile, 24 hours: 24 ms
+- Log scan | 99th percentile, 24 hours: 21 ms
+- Processor time | 99th percentile, 24 hours: 18 ms
++ No data
+  Alarms, last 30 days  [1 unchanged]
+- Alarms, last 30 days
+- Alarm | Raised | Cleared
+- Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
+- Overdue job | Summarizer | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
++ No data
+  Official status pages | 8 providers, 6 platforms  [23 unchanged]
+- 1:30 PM · succeeded
++ No data
+  Probes | Every 5 minutes  [3 unchanged]
+- 1:26 PM · succeeded
++ No data
+  Poller | Every 5 minutes  [4 unchanged]
+- 1:30 PM · succeeded
++ No data
+  Summarizer | Workers AI  [3 unchanged]
+- 1:28 PM · succeeded
++ No data
+  Log scan | Daily  [3 unchanged]
+- 6:44 AM · succeeded
++ No data
+  D1 | History and incidents  [4 unchanged]
+- 1:30 PM · succeeded
++ No data
+  R2 | Raw snapshots  [3 unchanged]
+- 1:30 PM · succeeded
++ No data
+  Email | Alarms and contact, via Resend  [14 unchanged]
+- 8:02 AM · succeeded
++ No data
+  Dead-man’s switch | healthchecks.io  [4 unchanged]
+- 1:27 PM · succeeded
++ No data
+  Accuracy, last 30 days.  [15 unchanged]
+- Probe agreement with official status | 99.96%
+- Cascades flagged | 3
+- Cascades the platform confirmed | 1
+- Probe disagreements raised | 3
++ Probe agreement with official status | No data
++ Cascades flagged | 0
++ Cascades the platform confirmed | 0
++ Probe disagreements raised | 0
+  Cascades flagged in the last 30 days  [1 unchanged]
+- Cascades flagged in the last 30 days
+- Started | Platform | Providers | Platform confirmed
+- Dec 17, 1:10 PM | Platform: Cloudflare | Providers: OpenAI, SpaceXSI and Perplexity | Platform confirmed: Yes
+- Dec 9, 9:40 AM | Platform: AWS | Providers: Anthropic | Platform confirmed: No data
+- Nov 28, 8:25 PM | Platform: Google Cloud | Providers: Google Gemini and Cohere | Platform confirmed: No
++ No data
+  Unknown states, last 30 days  [1 unchanged]
+- 5.31% of all states
+- Show as a table
+- Cause | States | Share
+- No feed | 8,572 | 5.26%
+- Timeout | 53 | 0.03%
+- Missed poll | 36 | 0.02%
++ No data
+  Cost Center: this month’s spend.  [1 unchanged]
+- Spent this month | $4.27
+- AI tokens used today. | 48,210
++ Spent this month | No data
++ AI tokens used today. | No data
 
 # /engineering when the month was calm
 
@@ -311,7 +319,7 @@ AI tokens used today. | No data
 - Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
 - Overdue job | Summarizer | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
 + No alarms.
-  Probe agreement with official status | 99.96%  [80 unchanged]
+  Probe agreement with official status | 99.96%  [86 unchanged]
 - Cascades flagged | 3
 - Cascades the platform confirmed | 1
 + Cascades flagged | 0
@@ -348,7 +356,7 @@ AI tokens used today. | No data
   Accessibility scan | Result: 0 issues | What it proves: axe finds no WCAG 2.2 AA violations on any page.  [7 unchanged]
 - Lighthouse | Result: 97 to 100 | What it proves: Scores below the set budgets fail the build.
 + Lighthouse | Result: 100 | What it proves: Scores below the set budgets fail the build.
-  Poller | Every 5 minutes  [12 unchanged]
+  Poller | Every 5 minutes  [18 unchanged]
 - 1:30 PM · succeeded
 + 1:30 PM · overdue
   Summarizer | Workers AI  [3 unchanged]
