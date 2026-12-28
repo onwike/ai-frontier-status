@@ -1,7 +1,7 @@
 import { DAILY_BUDGET, type SendClass } from "../domain/sends.ts";
 import { DIGEST_HOURS, LIMIT_RANGE, type Settings } from "../domain/settings.ts";
 import { COPY } from "./copy.ts";
-import { HOUR_MS, MINUTE_MS } from "./figures.ts";
+import { dollars, HOUR_MS, MINUTE_MS } from "./figures.ts";
 import { submissionOf, type ShownSubmission, type Submission } from "./submissions.ts";
 import { atOf, dateAndTimeOf, dateOf, timeOf, type Reader } from "./time.ts";
 
@@ -115,7 +115,11 @@ export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => (
   zone: reader.zone,
   look: lookOf(data, reader),
   submissions: submissionsOf(data, reader),
-  spending: { spent: "", limit: null, range: LIMIT_RANGE },
+  spending: {
+    spent: data.spent === null ? COPY.noData : dollars(data.spent),
+    limit: data.settings["monthly-limit"],
+    range: LIMIT_RANGE,
+  },
   switches: (["summaries", "real-requests", "alarm-emails"] as const).map((id) => ({
     id,
     ...WORDS.switches[id],

@@ -224,6 +224,51 @@
   text-align: left;
 }
 
+/* What the month has cost, and its limit */
+.amounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.amounts div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--back2);
+}
+.amounts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.amounts dd {
+  margin: 0;
+  color: var(--text);
+  font: 26px/44px var(--mono);
+}
+.amounts form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.amounts input {
+  width: 116px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 0 0 10px;
+  border: 1px solid var(--muted);
+  border-radius: 9px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+.amounts button {
+  font-family: var(--sans);
+}
+
 /* Switches */
 .console-section h3 {
   margin-top: 8px;

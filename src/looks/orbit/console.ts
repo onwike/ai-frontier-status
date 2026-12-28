@@ -25,7 +25,11 @@ export function operationsConsole(page: ConsolePage, site: string): Html {
       heading: WORDS.submissions.heading,
       content: submissions(page.submissions),
     },
-    { id: "spending", heading: WORDS.spending.heading, content: switches(page.switches) },
+    {
+      id: "spending",
+      heading: WORDS.spending.heading,
+      content: html`${amounts(page.spending)}${switches(page.switches)}`,
+    },
     { id: "email", heading: WORDS.email.heading, key: testAlarmKey, content: email(page.email) },
     {
       id: "diagnostics",
@@ -95,6 +99,31 @@ const look = ({ choices, confirmation, lastChange }: ConsolePage["look"]): Html 
     </form>
     <p class="confirmation" role="status">${confirmation}</p>
     ${lastChange !== "" && html`<p class="meta">${lastChange}</p>`}`;
+
+const amounts = ({ spent, limit, range }: ConsolePage["spending"]): Html =>
+  html`<dl class="amounts">
+    <div>
+      <dt>${WORDS.spending.spent}</dt>
+      <dd>${spent}</dd>
+    </div>
+    <div>
+      <dt><label for="dollars">${WORDS.spending.limit}</label></dt>
+      <dd>
+        <form id="monthly-limit" method="post" action="/monthly-limit" autocomplete="off">
+          $<input
+            id="dollars"
+            type="number"
+            name="dollars"
+            min="${range.min}"
+            max="${range.max}"
+            value="${limit}"
+            required
+          />
+          <button class="key" type="submit">${WORDS.save}</button>
+        </form>
+      </dd>
+    </div>
+  </dl>`;
 
 const switches = (all: readonly Switch[]): Html =>
   html`<h3>${WORDS.spending.switches}</h3>
