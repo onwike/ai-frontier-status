@@ -14,7 +14,7 @@ export interface SettingChange {
 
 export interface TestAlarm {
   at: string;
-  /** "Sent.", or what went wrong. */
+  /** "Sent.", or what went wrong, in the words of the console. */
   outcome: string;
 }
 

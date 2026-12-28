@@ -462,6 +462,12 @@ export const COPY = {
       heading: "Email and alerts",
       sendTest: "Send a test alarm",
       testAlarm: (when: string, outcome: string) => `Test alarm ${when}: ${outcome}`,
+      outcomes: {
+        sent: "Sent.",
+        refused: (status: string) => `The mail service answered HTTP ${status}.`,
+        spent: "The budget for emails is spent.",
+        failed: "Failed.",
+      },
       rules: (limit: number) =>
         `All alarms go out as one daily digest. Once the day’s sends pass ${String(limit)}, every other message waits and goes out the next day as one combined email.`,
       digest: "Daily digest",
