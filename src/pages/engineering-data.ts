@@ -18,6 +18,7 @@ export const recordAt = (name: keyof Records): string => `/engineering/${name}.j
 export interface EngineeringData {
   reliability: Reliability;
   accuracy: Accuracy;
+  processor?: Processor;
   runs: Runs;
 }
 
@@ -77,6 +78,17 @@ export interface Accuracy extends Computed {
       confirmed: boolean | null;
     }[];
   };
+}
+
+/** The processor time of the collector's jobs over the last 24 hours. */
+export interface Processor {
+  window: { hours: number; from: string; to: string };
+  computedAt: string;
+  /** This share of a job's runs, in percent, needed the given time or less. */
+  percentile: number;
+  budgetMs: number;
+  /** The slowest first. */
+  jobs: { name: string; runs: number; ms: number }[];
 }
 
 /** When each part of the board last did its work, and the numbers it works by. */

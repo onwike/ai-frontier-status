@@ -60,6 +60,7 @@ export interface ReliabilityPart {
   budget: Share | null;
   policy: Line;
   freshness: Share | null;
+  processor: { budget: Line; jobs: readonly { name: string; time: Figure }[] } | null;
   alarms: readonly Alarm[] | null;
 }
 
@@ -191,6 +192,7 @@ function reliabilityOf(data: Reliability, catalog: Catalog, reader: Reader): Rel
             state: "Operational",
             line: lineOf(lines.fresh(inPercent(freshness.percent, 2)), "reliability"),
           },
+    processor: null,
     alarms:
       polls.expected === 0 && data.alarms.length === 0
         ? null

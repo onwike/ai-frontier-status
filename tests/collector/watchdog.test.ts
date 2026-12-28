@@ -5,6 +5,7 @@ import { finishJob, type Job } from "../../src/collector/jobs.ts";
 import { sourceAlarms, watch } from "../../src/collector/watchdog.ts";
 import { FEED_READERS } from "../../src/domain/feeds/readers.ts";
 import type { Poll } from "../../src/domain/official.ts";
+import { PROCESSOR_BUDGET_MS } from "../../src/domain/reliability.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { savedAnswer } from "./answers.ts";
 import { DB, rows } from "./database.ts";
@@ -146,16 +147,19 @@ describe("the alarm record", () => {
     expect(await alarms()).toEqual([alarm("overdue job", "probes", 17, 27)]);
   });
 
-  test("an overdue log scan raises its alarm and holds no ping back", async () => {
-    await finish(0);
-    await DB.prepare("INSERT INTO jobs VALUES ('log-scan', ?1, ?1)")
-      .bind(at(-26 * 60).toISOString())
-      .run();
-    expect(await watch(DB, SEED_CATALOG, at(2))).toBe(true);
-    expect(await alarms()).toEqual([alarm("overdue job", "log-scan", 2)]);
-    await finish(20, [], ["probes"]);
-    expect(await watch(DB, SEED_CATALOG, at(22))).toBe(false);
-  });
+  test.each(["log-scan", "processor-time"])(
+    "an overdue run of %s raises its alarm and holds no ping back",
+    async (job) => {
+      await finish(0);
+      await DB.prepare("INSERT INTO jobs VALUES (?1, ?2, ?2)")
+        .bind(job, at(-26 * 60).toISOString())
+        .run();
+      expect(await watch(DB, SEED_CATALOG, at(2))).toBe(true);
+      expect(await alarms()).toEqual([alarm("overdue job", job, 2)]);
+      await finish(20, [], ["probes"]);
+      expect(await watch(DB, SEED_CATALOG, at(22))).toBe(false);
+    },
+  );
 
   test("a single failed read raises nothing, not even the first one of a new source", async () => {
     await finish(0);
@@ -186,6 +190,24 @@ describe("the alarm record", () => {
       alarm("missing source", FIRST, 7, 77),
       alarm("stale source", FIRST, 17, 77),
     ]);
+  });
+
+  test("a job above its budget raises an alarm that waits for no poll and holds no ping back", async () => {
+    const measure = (ms: number) =>
+      DB.prepare("INSERT OR REPLACE INTO processor_time VALUES ('poll', 57, ?, ?)")
+        .bind(ms, at(0).toISOString())
+        .run();
+    await measure(PROCESSOR_BUDGET_MS);
+    await watch(DB, SEED_CATALOG, at(2));
+    expect(await alarms()).toEqual([]);
+    for (const minute of [7, 12]) {
+      await measure(PROCESSOR_BUDGET_MS + minute);
+      expect(await watch(DB, SEED_CATALOG, at(minute))).toBe(true);
+    }
+    expect(await alarms()).toEqual([alarm("slow job", "poll", 7)]);
+    await measure(PROCESSOR_BUDGET_MS);
+    await watch(DB, SEED_CATALOG, at(17));
+    expect(await alarms()).toEqual([alarm("slow job", "poll", 7, 17)]);
   });
 
   test("a stale source keeps its alarm while the poll is overdue", async () => {

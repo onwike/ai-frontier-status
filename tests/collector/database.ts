@@ -8,11 +8,11 @@ const bindings = env as unknown as {
   PAGES: KVNamespace;
   MIGRATIONS: D1Migration[];
 };
-export const { DB, SNAPSHOTS, PAGES } = bindings;
+export const { DB, SNAPSHOTS, PAGES, MIGRATIONS } = bindings;
 
 beforeEach(async () => {
   await reset();
-  await applyD1Migrations(DB, bindings.MIGRATIONS);
+  await applyD1Migrations(DB, MIGRATIONS);
 });
 
 export async function rows<T>(query: string): Promise<T[]> {

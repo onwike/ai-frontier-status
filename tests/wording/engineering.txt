@@ -32,6 +32,19 @@ Error budget, last 30 days
 A 99.5% target allows 43 late polls a month. Past that limit, feature work stops until reliability recovers.
 Freshness, last 30 days
 99.94% of minutes with every source under 15 minutes old
+Processor time
+Budget: 1,000 ms
+Processor time
+Job | 99th percentile, 24 hours
+Poller | 99th percentile, 24 hours: 325 ms
+Probes | 99th percentile, 24 hours: 96 ms
+Summarizer | 99th percentile, 24 hours: 71 ms
+Spending | 99th percentile, 24 hours: 41 ms
+Real-request probes | 99th percentile, 24 hours: 36 ms
+Watchdog | 99th percentile, 24 hours: 33 ms
+Clean-up | 99th percentile, 24 hours: 24 ms
+Log scan | 99th percentile, 24 hours: 21 ms
+Processor time | 99th percentile, 24 hours: 18 ms
 Alarms, last 30 days
 Alarms, last 30 days
 Alarm | Raised | Cleared
@@ -158,6 +171,20 @@ AI tokens used today. | 48,210
   Freshness, last 30 days  [2 unchanged]
 - 99.94% of minutes with every source under 15 minutes old
 + No data
+  Processor time  [1 unchanged]
+- Budget: 1,000 ms
+- Processor time
+- Job | 99th percentile, 24 hours
+- Poller | 99th percentile, 24 hours: 325 ms
+- Probes | 99th percentile, 24 hours: 96 ms
+- Summarizer | 99th percentile, 24 hours: 71 ms
+- Spending | 99th percentile, 24 hours: 41 ms
+- Real-request probes | 99th percentile, 24 hours: 36 ms
+- Watchdog | 99th percentile, 24 hours: 33 ms
+- Clean-up | 99th percentile, 24 hours: 24 ms
+- Log scan | 99th percentile, 24 hours: 21 ms
+- Processor time | 99th percentile, 24 hours: 18 ms
++ No data
   Alarms, last 30 days  [1 unchanged]
 - Alarms, last 30 days
 - Alarm | Raised | Cleared
@@ -224,7 +251,7 @@ AI tokens used today. | 48,210
 - Time | Poll timing by hour
 - Nov 21, 2:00 AM | 2 late, 0 missed
 - [11 more like it]
-  Alarms, last 30 days  [6 unchanged]
+  Alarms, last 30 days  [19 unchanged]
 - Alarms, last 30 days
 - Alarm | Raised | Cleared
 - Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
@@ -236,7 +263,7 @@ AI tokens used today. | 48,210
   Error budget, last 30 days  [28 unchanged]
 - 28 of 43 used, counting missed polls
 + 50 of 43 used, counting missed polls
-  Alarm | Raised | Cleared  [6 unchanged]
+  Alarm | Raised | Cleared  [19 unchanged]
 - Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
 - Overdue job | Summarizer | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
 + Missing source | Raised: Dec 17, 12:52 PM | Cleared: Not yet

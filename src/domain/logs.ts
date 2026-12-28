@@ -46,6 +46,8 @@ const joined = (one: Finding, other: Finding): Finding => ({
   count: one.count + other.count,
 });
 
+export const readProcessorTimes: (rows: unknown) => unknown[] = () => [];
+
 /** UUIDs, long words with a digit in them, short names of days and months, AM and PM, and numbers. */
 const VARYING = [
   /\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi,

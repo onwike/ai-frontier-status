@@ -102,6 +102,23 @@ export function records(now = READER.now): EngineeringData {
         ],
       },
     },
+    processor: {
+      window: { hours: 24, from: text(at(13).getTime() - DAY), to: text(at(13).getTime()) },
+      computedAt: text(at(13, 19).getTime()),
+      percentile: 99,
+      budgetMs: 1_000,
+      jobs: [
+        { name: "poll", runs: 288, ms: 325 },
+        { name: "probes", runs: 288, ms: 96 },
+        { name: "summaries", runs: 288, ms: 71 },
+        { name: "spending", runs: 24, ms: 41 },
+        { name: "real-requests", runs: 24, ms: 36 },
+        { name: "watchdog", runs: 288, ms: 33 },
+        { name: "clean-up", runs: 1, ms: 24 },
+        { name: "log-scan", runs: 1, ms: 21 },
+        { name: "processor-time", runs: 24, ms: 18 },
+      ],
+    },
     runs: {
       computedAt: text(slot + MINUTE + 3_000),
       everyMinutes: 5,

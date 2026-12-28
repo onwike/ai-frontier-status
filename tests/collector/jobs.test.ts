@@ -9,6 +9,8 @@ test("a job that hasn't run yet has its whole time from the first look", async (
   expect(await overdueJobs(DB, after(0))).toEqual([]);
   expect(await overdueJobs(DB, after(15))).toEqual([]);
   expect(await overdueJobs(DB, after(16))).toEqual(["poll", "probes", "summaries"]);
+  expect(await overdueJobs(DB, after(3 * 60))).not.toContain("processor-time");
+  expect(await overdueJobs(DB, after(3 * 60 + 1))).toContain("processor-time");
   expect(await overdueJobs(DB, after(25 * 60))).not.toContain("clean-up");
   expect(await overdueJobs(DB, after(25 * 60 + 1))).toContain("clean-up");
   expect(await overdueJobs(DB, after(25 * 60))).not.toContain("log-scan");

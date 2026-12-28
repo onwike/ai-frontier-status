@@ -73,6 +73,18 @@ describe("the reliability of the polls", () => {
     expect(budgetOf(0, 1)).toBeNull();
   });
 
+  test("each job has its processor time, next to the budget of all", () => {
+    const source = "/engineering/processor.json";
+    const { processor } = reliability();
+    expect(processor && written(processor.budget)).toBe("Budget: [1,000 ms]");
+    expect(processor?.jobs[0]).toEqual({ name: "Poller", time: { text: "325 ms", source } });
+    expect(processor?.jobs.map(({ name }) => name)).toEqual([
+      ...["Poller", "Probes", "Summarizer", "Spending", "Real-request probes"],
+      ...["Watchdog", "Clean-up", "Log scan", "Processor time"],
+    ]);
+    expect(reliability(noRecords()).processor).toBeNull();
+  });
+
   test("a board without a poll or an alarm has no data on alarms", () => {
     const { reliability: known, ...others } = noRecords();
     const { alarms } = records().reliability;
