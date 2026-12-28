@@ -131,6 +131,8 @@ export const COPY = {
       },
       evidence: "Source",
       history: "Incident feed",
+      probed: "Addresses that the probes ask",
+      own: "The board’s own data",
     },
     rules: {
       heading: "Status rules",
@@ -211,14 +213,16 @@ export const COPY = {
         id: "companies",
         heading: "Companies that receive data",
         lists: [
-          [
-            {
-              name: "Cloudflare",
-              text: "Hosts the site, stores the messages and processes each visitor’s IP address and browser details to deliver the pages and the form.",
-            },
-            { name: "Resend", text: "Sends each message to the operator as an email." },
-            { name: "Google", text: "Hosts the mailbox that receives the email." },
-          ],
+          {
+            terms: [
+              {
+                name: "Cloudflare",
+                text: "Hosts the site, stores the messages and processes each visitor’s IP address and browser details to deliver the pages and the form.",
+              },
+              { name: "Resend", text: "Sends each message to the operator as an email." },
+              { name: "Google", text: "Hosts the mailbox that receives the email." },
+            ],
+          },
         ],
         closing:
           "All three companies are based in the United States and process the data there and in other countries.",

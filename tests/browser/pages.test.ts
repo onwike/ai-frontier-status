@@ -280,7 +280,7 @@ describe("the lists on the page about the data", () => {
         [...document.querySelectorAll(".passage dd a")]
           .flatMap((link) => [...link.childNodes])
           .flatMap((node) =>
-            [...(node.textContent ?? "").matchAll(/[^ /-]+/g)].flatMap(({ 0: word, index }) => {
+            [...(node.textContent ?? "").matchAll(/[^ ./-]+/g)].flatMap(({ 0: word, index }) => {
               const range = document.createRange();
               range.setStart(node, index);
               range.setEnd(node, index + word.length);

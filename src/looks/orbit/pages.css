@@ -732,6 +732,10 @@ a.name:hover {
   color: var(--text2);
   text-wrap: pretty;
 }
+.passage h3 {
+  margin-top: 14px;
+  color: var(--text);
+}
 .passage dl {
   display: flex;
   flex-direction: column;
