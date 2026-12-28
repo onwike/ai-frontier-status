@@ -170,7 +170,10 @@ export const scenarios: Readonly<Record<string, (now: Date) => PageData>> = {
       ),
     ),
   past: (now) => lively(sample({ more: past(now) }, now)),
-  stale: (now) => lively(sample({ silent: { deepseek: before(now, 21) } }, now)),
+  stale: (now) => {
+    const silent = { deepseek: before(now, 21), "aws-us-east-1": before(now, 21) };
+    return lively(sample({ silent }, now));
+  },
   limited: (now) =>
     lively(
       sample(

@@ -1172,6 +1172,21 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + screen reader, after a click: Perplexity, not listed. Runs on AWS and Cloudflare.
 + Perplexity | Not listed
 
+# / when the latest reading of one region is an hour old
+
+  Cloudflare | CF  [124 unchanged]
+- screen reader: AWS, operational. Shows which providers run on it.
++ screen reader: AWS, unknown. Last reading 62 min ago. Shows which providers run on it.
+  Details | Clear  [63 unchanged]
+- screen reader, after a click: AWS, operational. OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
+- AWS | Operational
++ screen reader, after a click: AWS, unknown. OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
++ AWS | Unknown
+  AWS  [36 unchanged]
+- Operational
++ Unknown
++ Last reading 62 min ago
+
 # / when OpenAI’s endpoint limits public access
 
   100.00% | 24 h availability  [25 unchanged]
