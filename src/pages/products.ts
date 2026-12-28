@@ -17,6 +17,8 @@ export interface Entry {
 export interface ProductEntry extends Entry {
   /** "Consumer app" */
   kind: string;
+  /** What it does and how people use it. Empty when the catalog has no text for it. */
+  description: string;
   /** Its status page reports normal operation, but something it depends on is in trouble. */
   atRisk: boolean;
   /** "Probe: reachable, 344 ms nominal" */
@@ -39,6 +41,7 @@ export const productsOf = (
     return {
       name: product.name,
       kind: product.kind,
+      description: product.description?.text ?? "",
       state: reading?.state ?? "Unknown",
       href: `/${reference}`,
       atRisk: (reading?.atRiskFrom.length ?? 0) > 0,

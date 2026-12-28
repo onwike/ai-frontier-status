@@ -60,6 +60,8 @@ export interface Tracked {
 interface Product extends Tracked {
   /** What it is, such as "Consumer app". */
   kind: string;
+  /** What it does and how people use it, and the pages of its provider behind that. */
+  description?: { text: string; evidence: readonly Evidence[] };
   /** The public address that the board's own probes ask, without a key. */
   probe?: string;
   dependsOn: readonly Dependency[];

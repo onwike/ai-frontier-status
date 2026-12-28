@@ -125,6 +125,7 @@ export const COPY = {
       text: [
         "Each provider’s state comes from its official status page, and every 5 minutes a probe sends one lightweight request to a public endpoint to check that state.",
         "Public records show which cloud platforms each provider runs on. When one of those platforms reports degraded performance, the board lists that platform as a possible cause for every provider on it.",
+        "Each product description draws on the provider’s own documentation.",
       ],
       /** What the board reads from each platform. */
       platforms: {

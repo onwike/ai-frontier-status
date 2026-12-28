@@ -271,6 +271,12 @@ a.name:hover {
   font-size: 18px;
   font-weight: 700;
 }
+.product-text {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--text2);
+  text-wrap: pretty;
+}
 .product-probe {
   margin-top: 6px;
   font-size: 13px;
