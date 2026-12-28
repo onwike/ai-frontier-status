@@ -5,10 +5,12 @@ import { sendDigest } from "./digest.ts";
 import { publishEngineering } from "./engineering.ts";
 import type { GatherOptions } from "./gather.ts";
 import { finishJob, type Job } from "./jobs.ts";
+import { scanLogs, type Workers } from "./log-scan.ts";
 import { poll } from "./poll.ts";
 import {
   BILLS_CRON,
   DAILY_CRON,
+  LOG_SCAN_CRON,
   POLL_CRON,
   PROBE_CRON,
   REAL_REQUEST_CRON,
@@ -31,6 +33,9 @@ export interface Env extends BillSecrets, ModelSecrets {
   /** Holds the entries that the public site reads. */
   PAGES: KVNamespace;
   AI: Models;
+  /** Reads the logs of the account's Workers. */
+  SQL: AnalyticsSQLBinding;
+  WORKERS: Workers;
   RESEND_API_KEY: string;
   /** Who gets the alarm digest. */
   CONTACT_TO: string;
@@ -79,6 +84,10 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
       await expireSnapshots(SNAPSHOTS, now());
     },
   ],
+  [LOG_SCAN_CRON]: [
+    "log-scan",
+    ({ DB, SQL, WORKERS }, scheduledAt) => scanLogs(DB, SQL, WORKERS, scheduledAt),
+  ],
 };
 
 const options: GatherOptions = {
@@ -107,7 +116,7 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
-/** The outside check gets its ping only while every job runs on time and the digest goes out. */
+/** The outside check gets its ping only while every job that the board needs runs on time and the digest goes out. */
 async function runWatchdog(
   { DB, PAGES, RESEND_API_KEY: apiKey, CONTACT_TO: recipient, PING_URL }: Env,
   options: GatherOptions,

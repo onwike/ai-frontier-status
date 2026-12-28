@@ -210,6 +210,7 @@ export const COPY = {
         spending: "Spending",
         "real-requests": "Real-request probes",
         "clean-up": "Clean-up",
+        "log-scan": "Log scan",
       },
     },
     gates: {

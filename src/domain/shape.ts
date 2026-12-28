@@ -45,6 +45,13 @@ export function number(value: unknown, place: string): number {
   return value;
 }
 
+/** Reads a whole number, zero or above. */
+export function count(value: unknown, place: string): number {
+  const amount = number(value, place);
+  if (!Number.isSafeInteger(amount) || amount < 0) throw new ShapeError(`${place} isn't a count.`);
+  return amount;
+}
+
 /** Reads a moment in any common notation and gives it as UTC text. */
 export function time(value: unknown, place: string): string {
   const at = new Date(text(value, place));

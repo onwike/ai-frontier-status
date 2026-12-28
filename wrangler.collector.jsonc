@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": false,
   "preview_urls": false,
-  // The poll runs every 5 minutes, the probes, the watchdog and the summaries 1, 2 and 3 minutes after it, the bills and the real requests once an hour, and the clean-up once a day.
+  // The poll runs every 5 minutes, the probes, the watchdog and the summaries 1, 2 and 3 minutes after it, the bills and the real requests once an hour, the clean-up once a day, and the log scan twice a day over the same 24 hours.
   "triggers": {
     "crons": [
       "*/5 * * * *",
@@ -15,6 +15,7 @@
       "4 * * * *",
       "9 * * * *",
       "33 0 * * *",
+      "14,44 11 * * *",
     ],
   },
   "d1_databases": [
@@ -23,6 +24,16 @@
   "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "ai-frontier-status-snapshots" }],
   "kv_namespaces": [{ "binding": "PAGES" }],
   "ai": { "binding": "AI" },
+  "analytics": { "binding": "SQL" },
+  // The names of the board's Workers.
+  "vars": {
+    "WORKERS": {
+      "site": "ai-frontier-status",
+      "admin": "ai-frontier-status-admin",
+      "collector": "ai-frontier-status-collector",
+      "contact": "ai-frontier-status-contact",
+    },
+  },
   "secrets": { "required": ["RESEND_API_KEY", "CONTACT_TO", "PING_URL"] },
   "observability": { "enabled": true },
   "env": {
@@ -39,6 +50,15 @@
       ],
       "kv_namespaces": [{ "binding": "PAGES", "id": "501f98e70b5d4ea68f428c505aafe33b" }],
       "ai": { "binding": "AI" },
+      "analytics": { "binding": "SQL" },
+      "vars": {
+        "WORKERS": {
+          "site": "ai-frontier-status-preview",
+          "admin": "ai-frontier-status-admin-preview",
+          "collector": "ai-frontier-status-collector-preview",
+          "contact": "ai-frontier-status-contact-preview",
+        },
+      },
       // Preview also runs without the secrets.
       "secrets": { "required": [] },
     },

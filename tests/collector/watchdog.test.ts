@@ -146,6 +146,17 @@ describe("the alarm record", () => {
     expect(await alarms()).toEqual([alarm("overdue job", "probes", 17, 27)]);
   });
 
+  test("an overdue log scan raises its alarm and holds no ping back", async () => {
+    await finish(0);
+    await DB.prepare("INSERT INTO jobs VALUES ('log-scan', ?1, ?1)")
+      .bind(at(-26 * 60).toISOString())
+      .run();
+    expect(await watch(DB, SEED_CATALOG, at(2))).toBe(true);
+    expect(await alarms()).toEqual([alarm("overdue job", "log-scan", 2)]);
+    await finish(20, [], ["probes"]);
+    expect(await watch(DB, SEED_CATALOG, at(22))).toBe(false);
+  });
+
   test("a single failed read raises nothing, not even the first one of a new source", async () => {
     await finish(0);
     // As if the source had joined the catalog after that poll.
