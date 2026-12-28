@@ -484,7 +484,10 @@ export const COPY = {
     me: "About me",
     problem: {
       heading: "The problem",
-      text: "Each frontier AI provider publishes its own status page, and when a shared platform such as Cloudflare has an outage, the outage reaches several providers at once. I built this board to read every one of those official pages and check each provider with a probe every 5 minutes. It also maps which provider runs on which platform, so a single view shows whether the providers are up and, when one isn’t, which platform sits behind the problem.",
+      text: [
+        "Each frontier AI provider publishes its own status page, and when a shared platform such as Cloudflare has an outage, the outage reaches several providers at once. I built this board to read every one of those official pages and check each provider with a probe every 5 minutes. It also maps which provider runs on which platform, so a single view shows whether the providers are up and, when one isn’t, which platform sits behind the problem.",
+        "I designed the jobs that read the official status pages and the rules that turn those readings into one state for each product. Before a change goes live, it has to pass the tests and the release gates I set, and you can see how both are doing today on the Engineering page.",
+      ],
     },
     stack: {
       heading: "Stack",
