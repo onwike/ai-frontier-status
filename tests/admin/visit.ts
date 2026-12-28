@@ -36,8 +36,6 @@ export const ENV = {
   COLLECTOR: { sendTestAlarm: () => Promise.resolve() },
   SUBMISSIONS: empty,
   SUBMISSIONS_PRIVATE_KEY: "",
-  RESEND_API_KEY: "",
-  CONTACT_TO: "",
 };
 
 /** Sends a request to the admin, with a token if there is one. */

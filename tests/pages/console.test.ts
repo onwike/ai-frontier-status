@@ -145,7 +145,7 @@ describe("the emails", () => {
 
 describe("the submissions", () => {
   const submission = (id: string) => ({
-    ...{ id, receivedAt: CHANGED.toISOString(), standIn: "Dave", stage: "Held" },
+    ...{ id, receivedAt: CHANGED.toISOString(), standIn: "Dave", stage: "Stored" },
     message: null,
   });
   const shown = (submissions: ConsoleData["submissions"]) =>

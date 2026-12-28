@@ -71,8 +71,8 @@ export async function openConsole(): Promise<Console> {
           const time = new Date(READER.now.getTime() - (index + 1) * 60_000).toISOString();
           const envelope = await seal({ ...MESSAGE, ...message }, publicKey);
           return [
-            row("INSERT INTO requests VALUES (?1, ?2, 'Dave', 'Delivered', ?2, NULL)", id, time),
-            row("INSERT INTO submissions VALUES (?, ?, ?, 0)", id, time, envelope),
+            row("INSERT INTO requests VALUES (?, ?, 'Dave', 'Delivered')", id, time),
+            row("INSERT INTO submissions VALUES (?, ?, ?)", id, time, envelope),
           ];
         }),
       );
