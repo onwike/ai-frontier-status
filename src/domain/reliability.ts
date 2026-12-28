@@ -41,6 +41,21 @@ export function pollWindow(
   };
 }
 
+/** A stretch without a poll in which the readings of the last one were too old. */
+export interface Silence {
+  /** When the last poll before it was due. */
+  after: number;
+  /** How many polls were due while the readings were too old. */
+  slots: number;
+}
+
+/** The silences between two times, given when the finished polls were due, the earliest first. */
+export const silencesIn: (
+  polls: readonly number[],
+  window: { from: number; to: number },
+  every: number,
+) => Silence[] = () => [];
+
 /** Holds the polls against the schedule, which has one for every step between the two times. */
 export function pollTiming(
   polls: readonly PollTimes[],

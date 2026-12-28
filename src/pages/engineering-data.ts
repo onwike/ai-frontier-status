@@ -75,6 +75,7 @@ export interface Accuracy extends Computed {
     /** The stretches in which a product's probes disagreed with its official state. */
     disagreements: number;
   };
+  unknown?: UnknownStates;
   cascades: {
     flagged: number;
     confirmed: number;
@@ -88,6 +89,15 @@ export interface Accuracy extends Computed {
       confirmed: boolean | null;
     }[];
   };
+}
+
+/** The states that the polls set, with those of missed polls once the last readings were too old. */
+export interface UnknownStates {
+  states: number;
+  unknown: number;
+  percent: number | null;
+  /** The most frequent first. */
+  causes: { cause: string; states: number; percent: number }[];
 }
 
 /** The processor time of the collector's jobs over the last 24 hours. */

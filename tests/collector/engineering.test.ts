@@ -1,12 +1,14 @@
 import { describe, expect, test, vi } from "vitest";
+import { accuracyOf } from "../../src/collector/accuracy.ts";
 import { publishEngineering } from "../../src/collector/engineering.ts";
-import { feedsOf } from "../../src/collector/gather.ts";
+import { feedsOf, type Gather } from "../../src/collector/gather.ts";
 import { finishJob, JOBS } from "../../src/collector/jobs.ts";
 import { historiesOf } from "../../src/collector/notices.ts";
 import { expireRows } from "../../src/collector/retention.ts";
 import { noteFreshness, saveGathers, startPoll } from "../../src/collector/store.ts";
 import type { Notice } from "../../src/domain/feeds/notices.ts";
 import { percentOf } from "../../src/domain/reliability.ts";
+import type { State } from "../../src/domain/state.ts";
 import { alarmsOf } from "../../src/pages/alarms.ts";
 import { COPY } from "../../src/pages/copy.ts";
 import type { EngineeringData } from "../../src/pages/engineering-data.ts";
@@ -132,6 +134,19 @@ describe("the reliability figures", () => {
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();
   });
+});
+
+test.each([
+  ["reliability", "sources"],
+  ["accuracy", "unknown"],
+] as const)("an entry whose %s lacks its %s gives way to new figures", async (name, part) => {
+  await saved([[0, 2, 4]]);
+  const entry = await published(at(6));
+  const older = { ...entry, [name]: { ...entry[name], [part]: undefined } };
+  await PAGES.put("engineering", JSON.stringify(older));
+  const { [name]: figures } = await published(at(11));
+  expect(figures.computedAt).toBe(iso(11));
+  expect(figures).toHaveProperty(part);
 });
 
 describe("the alarms", () => {
@@ -486,14 +501,6 @@ describe("the expected readings", () => {
     expect(await readings(0)).toMatchObject({ expected, read: FEEDS.length });
   });
 
-  test("figures of an entry without the sources give way to new ones", async () => {
-    await poll(0);
-    const { reliability: known, ...others } = await published(at(6));
-    const before = { ...known, sources: undefined };
-    await PAGES.put("engineering", JSON.stringify({ ...others, reliability: before }));
-    expect(await readings(11)).toMatchObject({ expected: 2 * FEEDS.length });
-  });
-
   describe("by source", () => {
     const { pages } = SEED_CATALOG;
     const feedOf = (id: string, index = 0) => pages[id]?.feeds[index]?.url ?? "";
@@ -659,6 +666,7 @@ describe("the accuracy figures", () => {
       window: { days: 30, from: iso(-29 * DAY), to: iso(14 * 60) },
       computedAt: iso(14 * 60),
       probes: { compared: 0, agreed: 0, agreementPercent: null, disagreements: 0 },
+      unknown: { states: 0, unknown: 0, percent: null, causes: [] },
       cascades: { flagged: 0, confirmed: 0, list: [] },
     });
   });
@@ -683,6 +691,146 @@ describe("the accuracy figures", () => {
       agreed: 479,
       agreementPercent: 98.15,
       disagreements: 2,
+    });
+  });
+
+  describe("how often the board said Unknown", () => {
+    const providers = SEED_CATALOG.providers.filter(({ id }) => id === "google" || id === "meta");
+    /** The figures at 2 PM for four products: one without a feed, one that's Not listed, and two others. */
+    const ofFour = async () =>
+      (await accuracyOf(DB, { ...SEED_CATALOG, providers }, at(14 * 60))).unknown;
+    const states = (...entries: [minute: number, reference: string, state: State][]) =>
+      insert(
+        "states",
+        ...entries.map(([minute, reference, state]) => [reference, iso(minute), state]),
+      );
+    /** What the feeds of a status page answered at a poll, the preferred one first. */
+    const answers = (minute: number, page: string, ...outcomes: Gather["outcome"][]) =>
+      insert(
+        "gathers",
+        ...(SEED_CATALOG.pages[page]?.feeds ?? []).map(({ url }, index) => [
+          iso(minute),
+          url,
+          iso(minute),
+          outcomes[index] ?? "read",
+          null,
+        ]),
+      );
+    const [first, second, third, latest] = [13 * 60 + 45, 13 * 60 + 50, 13 * 60 + 55, 14 * 60];
+
+    test("the cause is what the product's feed answered at that poll", async () => {
+      await saved([first, second, third, latest].map((minute) => [minute, 1, 2]));
+      await answers(first, "openai", "timeout", "refused");
+      await answers(first, "claude", "refused");
+      await answers(second, "claude", "unreachable");
+      await answers(first, "cohere", "malformed");
+      await answers(first, "spacexsi", "read");
+      await answers(latest, "openai", "timeout");
+      await states(
+        [first, "openai/api", "Unknown"],
+        [second, "openai/api", "Operational"],
+        [first, "openai/chatgpt", "Unknown"],
+        [first, "anthropic/claude-api", "Unknown"],
+        [second, "anthropic/claude-api", "Unknown"],
+        [first, "cohere/command", "Unknown"],
+        // This one has no feed, and the next one had another feed then.
+        [first, "google/gemini-api", "Unknown"],
+        [second, "google/gemini-api", "Unknown"],
+        [third, "google/gemini-api", "Unknown"],
+        [first, "spacexsi/grok", "Unknown"],
+        [first, "meta/muse", "Not listed"],
+        // Neither a provider nor a product that has left the catalog counts, nor the latest poll.
+        [first, "openai", "Unknown"],
+        [first, "cohere/retired", "Unknown"],
+        [latest, "openai/api", "Unknown"],
+      );
+      expect((await accuracy()).unknown).toEqual({
+        states: 11,
+        unknown: 9,
+        percent: 81.81,
+        causes: [
+          { cause: "no feed", states: 4, percent: 36.36 },
+          { cause: "timeout", states: 2, percent: 18.18 },
+          { cause: "unknown format", states: 1, percent: 9.09 },
+          { cause: "HTTP error", states: 1, percent: 9.09 },
+          { cause: "no connection", states: 1, percent: 9.09 },
+        ],
+      });
+    });
+
+    test("a missed poll counts for the products of the last one once its readings are too old", async () => {
+      const early = 13 * 60;
+      // The other polls left no record, and the last one never finished.
+      await saved([
+        [early, 1, 2],
+        [early + 5, 1, 2],
+        [third, 1, null],
+      ]);
+      await states(
+        [early, "meta/model-api", "Operational"],
+        [early + 5, "meta/model-api", "Operational"],
+        [early + 5, "meta/muse", "Not listed"],
+        [early + 5, "google/gemini-api", "Unknown"],
+      );
+      const missed = (third - (early + 5)) / 5 - 3;
+      expect(await ofFour()).toEqual({
+        states: 4 + 3 * missed,
+        unknown: 1 + 2 * missed,
+        percent: 60,
+        causes: [
+          { cause: "missed poll", states: 2 * missed, percent: 56 },
+          { cause: "no feed", states: 1, percent: 4 },
+        ],
+      });
+    });
+
+    test("up to three missed polls in a row leave every state as it was", async () => {
+      await saved([first - 30, first - 10, latest - 5].map((minute) => [minute, 1, 2]));
+      await states([first - 30, "meta/model-api", "Operational"]);
+      expect(await ofFour()).toEqual({ states: 1, unknown: 0, percent: 0, causes: [] });
+    });
+
+    test("the states before a silence are read by their product and their time", async () => {
+      const prepare = vi.spyOn(DB, "prepare");
+      await ofFour();
+      const [query = ""] = prepare.mock.calls.flat().filter((sql) => sql.includes("AS silence"));
+      prepare.mockRestore();
+      const explained = DB.prepare(`EXPLAIN QUERY PLAN ${query}`).bind("[]", "[]", "[]");
+      const { results: plan } = await explained.all<{ detail: string }>();
+      expect(plan.map(({ detail }) => detail)).toContain(
+        "SEARCH states USING PRIMARY KEY (reference=? AND scheduled_at=?)",
+      );
+    });
+
+    test("a silence that began before the 30 days counts from their start", async () => {
+      const start = -29 * DAY;
+      await saved([
+        [start - 60, 1, 2],
+        [start - 30, 1, 2],
+        [start - 25, 1, null],
+        [start + 30, 1, 2],
+        [14 * 60 - 5, 1, 2],
+      ]);
+      await states(
+        [start - 60, "cohere/command", "Operational"],
+        [start - 30, "meta/model-api", "Operational"],
+        [start - 25, "google/gemini-api", "Unknown"],
+      );
+      expect(await ofFour()).toMatchObject({ states: 6, unknown: 6 });
+    });
+
+    test("only the polls of the 30 days count", async () => {
+      const start = -29 * DAY;
+      await saved([start - 5, start].map((minute) => [minute, 1, 2]));
+      await states(
+        [start - 5, "google/gemini-api", "Unknown"],
+        [start, "google/gemini-api", "Unknown"],
+      );
+      const missed = 29 * 288 + 14 * 12 - 1 - 3;
+      expect(await ofFour()).toMatchObject({
+        states: 1 + missed,
+        causes: [{ states: missed }, { cause: "no feed", states: 1 }],
+      });
     });
   });
 
