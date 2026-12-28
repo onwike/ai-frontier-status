@@ -14,7 +14,7 @@ import {
   type Bucket,
   type Span,
 } from "./figures.ts";
-import { dateOf, fullTimeOf, hourOf, monthOf, timeOf, type Reader } from "./time.ts";
+import { dateOf, fullTimeOf, hourOf, monthOf, sinceOf, timeOf, type Reader } from "./time.ts";
 
 export const RANGES = ["24h", "7d", "30d", "1y"] as const;
 export type Range = (typeof RANGES)[number];
@@ -47,32 +47,38 @@ export interface Plot {
 interface Words {
   label: string;
   tick: (at: Date, reader: Reader) => string;
+  /** How the name of the chart says when its record begins. */
+  since: (at: Date, reader: Reader) => string;
   /** How many steps share a bar on a narrow screen, and what such a bar covers. */
   joined: number;
   steps: string;
 }
 
 const WORDS: Record<Range, Words> = {
-  "24h": { label: "24 hours", tick: timeOf, joined: 2, steps: "30-minute" },
-  "7d": { label: "7 days", tick: hourOf, joined: 4, steps: "four-hour" },
-  "30d": { label: "30 days", tick: dateOf, joined: 2, steps: "one-day" },
-  "1y": { label: "12 months", tick: monthOf, joined: 7, steps: "one-week" },
+  "24h": { label: "24 hours", tick: timeOf, since: sinceOf, joined: 2, steps: "30-minute" },
+  "7d": { label: "7 days", tick: hourOf, since: sinceOf, joined: 4, steps: "four-hour" },
+  "30d": { label: "30 days", tick: dateOf, since: dateOf, joined: 2, steps: "one-day" },
+  "1y": { label: "12 months", tick: monthOf, since: dateOf, joined: 7, steps: "one-week" },
 };
 
 /** The availability of all providers together. */
 export function historyChart(data: PageData, reader: Reader, range: Range): HistoryChart {
-  const { label, tick, joined, steps } = WORDS[range];
+  const { label, tick, since, joined, steps } = WORDS[range];
   const buckets = bucketsOf(data, reader, range);
   // A wide bar can hide a step without a reading, so the single steps decide for both charts.
-  const isCalm = buckets.every((bucket) => share(bucket) === 1);
+  const begun = buckets.findIndex(({ known }) => known > 0);
+  const first = buckets[begun];
+  const isCalm = buckets.slice(begun).every((bucket) => share(bucket) === 1);
+  const calm =
+    first && isCalm ? (begun === 0 ? "throughout" : `since ${since(first.to, reader)}`) : null;
   return {
     ranges: RANGES.map((name) => ({
       range: name,
       label: WORDS[name].label,
       current: name === range,
     })),
-    full: plotOf(buckets, reader, tick, `last ${label}`, isCalm),
-    narrow: plotOf(join(buckets, joined), reader, tick, `last ${label} in ${steps} steps`, isCalm),
+    full: plotOf(buckets, reader, tick, `last ${label}`, calm),
+    narrow: plotOf(join(buckets, joined), reader, tick, `last ${label} in ${steps} steps`, calm),
   };
 }
 
@@ -94,7 +100,7 @@ function plotOf(
   reader: Reader,
   tick: Words["tick"],
   span: string,
-  isCalm: boolean,
+  calm: string | null,
 ): Plot {
   const bars = buckets.map((bucket) => {
     const available = share(bucket);
@@ -119,7 +125,7 @@ function plotOf(
       const bucket = buckets[Math.min(buckets.length - 1, Math.floor((step * buckets.length) / 4))];
       return bucket ? tick(bucket.to, reader) : "";
     }),
-    label: `Availability across all providers, ${span}: ${summary(isCalm, lowest, known.at(-1))}`,
+    label: `Availability across all providers, ${span}: ${summary(calm, lowest, known.at(-1))}`,
   };
 }
 
@@ -168,11 +174,11 @@ function axisFrom(floor: number): string[] {
 }
 
 function summary(
-  isCalm: boolean,
+  calm: string | null,
   lowest: { time: string; value: string } | null,
   latest: { value: string } | undefined,
 ): string {
-  if (isCalm) return "100.00% throughout.";
+  if (calm !== null) return `100.00% ${calm}.`;
   if (lowest === null || latest === undefined) return "no data.";
   return `lowest ${lowest.value} at ${lowest.time}, latest ${latest.value}.`;
 }
