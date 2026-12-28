@@ -23,8 +23,15 @@ export const commandsIn = (text: string): string[] =>
       .split(/\s*\n\s*| \| /),
   );
 
-/** The links of a document that lead to no file of the repository. */
+/** The headings of a document as GitHub writes them in an address. */
+const headingsIn = (text: string): string[] =>
+  matches(text, /^#+ (.+)$/gm).map((heading) => heading.toLowerCase().replaceAll(" ", "-"));
+
+/** The links of a document that lead to no file of the repository, or to no heading in one. */
 export const deadLinks = (path: string): string[] =>
-  matches(read(path), /\]\(([^)]+)\)/g).filter(
-    (href) => !href.startsWith("https://") && !existsSync(join(dirname(path), href)),
-  );
+  matches(read(path), /\]\(([^)]+)\)/g).filter((href) => {
+    if (href.startsWith("https://")) return false;
+    const [file = "", heading] = join(dirname(path), href).split("#");
+    if (!existsSync(file)) return true;
+    return heading !== undefined && !headingsIn(read(file)).includes(heading);
+  });
