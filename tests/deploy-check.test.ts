@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { unstable_readConfig as readConfig } from "wrangler";
-import { openAddresses, type Deploy } from "../tools/deploy-check.ts";
+import { openAddresses, unsharedStorage, type Deploy } from "../tools/deploy-check.ts";
 
+const WORKERS = ["site", "admin", "collector"];
 const CLOSED: Deploy = { workers_dev: false, preview_urls: false };
 const ADMIN: Deploy = { workers_dev: true, preview_urls: false };
 const DOMAIN = { pattern: "console.example.com", custom_domain: true };
@@ -21,22 +22,22 @@ describe("the command", () => {
   let folder: string;
   beforeEach(() => {
     folder = mkdtempSync(join(tmpdir(), "deploy-check-"));
-    for (const name of ["admin", "collector"]) {
+    for (const name of WORKERS) {
       cpSync(`wrangler.${name}.jsonc`, join(folder, `wrangler.${name}.jsonc`));
     }
   });
   afterEach(() => {
     rmSync(folder, { recursive: true });
   });
-  const run = () => {
-    const { status, stdout } = spawnSync(process.execPath, [command], {
+  const run = (...target: string[]) => {
+    const { status, stdout } = spawnSync(process.execPath, [command, ...target], {
       encoding: "utf8",
       cwd: folder,
     });
     return [status, stdout];
   };
-  const change = (old: string, next: string) => {
-    const file = join(folder, "wrangler.admin.jsonc");
+  const change = (old: string | RegExp, next: string, worker = "admin") => {
+    const file = join(folder, `wrangler.${worker}.jsonc`);
     writeFileSync(file, readFileSync(file, "utf8").replace(old, next));
   };
 
@@ -53,6 +54,52 @@ describe("the command", () => {
   test("looks at preview too", () => {
     change('"preview": {', '"preview": { "preview_urls": true,');
     expect(run()).toEqual([1, "preview: The admin has preview URLs on.\n"]);
+  });
+
+  describe("before a deploy", () => {
+    const store = (id: string) => `"kv_namespaces": [{ "binding": "PAGES"${id} }]`;
+    /** Production stands above preview in each file. */
+    const give = (id: string, workers = WORKERS) => {
+      for (const worker of workers) change(/"kv_namespaces": \[.*?\]/, store(id), worker);
+    };
+
+    test("fails while a Worker of production has no id for its storage", () => {
+      give("");
+      const lines = WORKERS.map((worker) => `production: The ${worker} has no id for PAGES.\n`);
+      expect(run("")).toEqual([1, lines.join("")]);
+      expect(run("preview")).toEqual([0, "Deploy check: clean.\n"]);
+    });
+
+    test("refuses a name that no environment has", () => {
+      expect(run("production")).toEqual([1, "No environment has the name production.\n"]);
+    });
+
+    test("passes once production has one storage, and fails for two", () => {
+      give(', "id": "1a2b"');
+      expect(run("")).toEqual([0, "Deploy check: clean.\n"]);
+      give(', "id": "3c4d"', ["site"]);
+      expect(run("")).toEqual([1, "production: The Workers have different ids for PAGES.\n"]);
+    });
+  });
+});
+
+describe("the storage", () => {
+  const storeAt = (id?: string): Deploy => ({ kv_namespaces: [{ binding: "PAGES", id }] });
+
+  test("has one id in all the Workers that use it", () => {
+    const other = { kv_namespaces: [{ binding: "OTHER", id: "3c4d" }] };
+    expect(
+      unsharedStorage({ site: storeAt("1a2b"), admin: storeAt("1a2b"), collector: other }),
+    ).toEqual([]);
+    expect(
+      unsharedStorage({ site: storeAt("1a2b"), admin: storeAt("3c4d"), collector: {} }),
+    ).toEqual(["The Workers have different ids for PAGES."]);
+  });
+
+  test("can't go without an id, whatever the other Workers have", () => {
+    const line = "The admin has no id for PAGES.";
+    expect(unsharedStorage({ admin: storeAt() })).toEqual([line]);
+    expect(unsharedStorage({ site: storeAt("1a2b"), admin: storeAt("") })).toEqual([line]);
   });
 });
 
