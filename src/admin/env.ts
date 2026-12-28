@@ -14,4 +14,7 @@ export interface Env extends Door {
   SUBMISSIONS: D1Database;
   /** What opens the envelopes: PKCS #8 in base64. */
   SUBMISSIONS_PRIVATE_KEY: string;
+  RESEND_API_KEY: string;
+  /** Who gets the email with the messages that waited. */
+  CONTACT_TO: string;
 }
