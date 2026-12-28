@@ -1,14 +1,15 @@
 import { COPY } from "../../pages/copy.ts";
-import type { Covered, EngineeringPage } from "../../pages/engineering.ts";
+import type { Change, Covered, EngineeringPage } from "../../pages/engineering.ts";
 import { html, type Html } from "../html.ts";
 import { halves, stateClass } from "../marks.ts";
 import { figure, line, share } from "./figures.ts";
 import { table } from "./table.ts";
 
 const { gates: LINES } = COPY.engineering;
+type Gates = NonNullable<EngineeringPage["gates"]>;
 
 /** The gates that code passes on its way to the site, as a picture and in a table. */
-export const release = ({ heading, all, coverage }: NonNullable<EngineeringPage["gates"]>): Html =>
+export const release = ({ heading, all, coverage, rules }: Gates): Html =>
   html`<div class="section-head">
       <h2>${halves(heading)}</h2>
     </div>
@@ -29,7 +30,33 @@ export const release = ({ heading, all, coverage }: NonNullable<EngineeringPage[
         ]),
       )}
     </div>
-    ${coverage.length > 0 && html`<div class="blocks">${coverage.map(covered)}</div>`}`;
+    ${coverage.length > 0 && html`<div class="blocks">${coverage.map(covered)}</div>`}
+    ${rules.shown.length > 0 && changes(rules)}`;
+
+const changes = ({ shown, rest }: Gates["rules"]): Html =>
+  html`<div class="block">
+    <h3>${LINES.rules.heading}</h3>
+    <ul class="lines commits">
+      ${shown.map(change)}
+    </ul>
+    ${
+      rest.length > 0 &&
+      html`<details class="rest">
+        <summary><span>${COPY.detail.more(rest.length)}</span></summary>
+        <ul class="lines commits">
+          ${rest.map(change)}
+        </ul>
+      </details>`
+    }
+  </div>`;
+
+const change = ({ title, commits }: Change): Html =>
+  html`<li>
+    <span>${title}</span
+    ><span
+      >${commits.map(({ name, label, href }) => html`<a href="${href}" aria-label="${label}">${name}</a>`)}</span
+    >
+  </li>`;
 
 const covered = ({ name, target, share: part }: Covered): Html =>
   html`<div class="block">
