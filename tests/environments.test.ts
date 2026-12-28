@@ -57,16 +57,27 @@ test.each([undefined, "preview"])("the collector has the logs that its jobs read
   expect(read("wrangler.collector.jsonc", env).observability).toEqual({ enabled: true });
 });
 
-test("the Workers of one environment use the same storage", () => {
-  for (const env of [undefined, "preview"]) {
-    const targets = new Map<string, unknown>();
-    for (const [binding, target] of FILES.flatMap((file) =>
-      Object.entries(bindingsOf(file, env)),
-    )) {
-      expect(targets.get(binding) ?? target).toEqual(target);
-      targets.set(binding, target);
+/** Everything that the bindings of an environment's Workers lead to, by the name of the binding. */
+const targetsIn = (env?: string) =>
+  Map.groupBy(
+    FILES.flatMap((file) => Object.entries(bindingsOf(file, env))),
+    ([binding]) => binding,
+  );
+
+test.each([undefined, "preview"])(
+  "the Workers of one environment use the same storage: %s",
+  (env) => {
+    for (const [binding, [first, ...others]] of targetsIn(env)) {
+      for (const other of others) expect([binding, other[1]]).toEqual([binding, first?.[1]]);
     }
-  }
+  },
+);
+
+test("every binding of preview leads somewhere", () => {
+  const missing = [...targetsIn("preview")].filter(([, targets]) =>
+    targets.some(([, target]) => target === undefined),
+  );
+  expect(missing).toEqual([]);
 });
 
 test.each([undefined, "preview"])("the site has the snapshots of the collector: %s", (env) => {

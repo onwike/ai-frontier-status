@@ -159,6 +159,12 @@ test("a deploy waits for the checks of its commit and for its environment", () =
   });
 });
 
+test("a deploy checks the Wrangler files of its environment before it changes anything", () => {
+  const deploy = files.find(({ name }) => name === "deploy.yml")?.workflow;
+  const step = deploy?.jobs["deploy"]?.steps.find(({ run }) => run?.includes("wrangler"));
+  expect(step?.run).toMatch(/^node tools\/bin\/deploy-check\.ts "\$TARGET"\n/);
+});
+
 test("a deploy names its commit, which the footer shows", () => {
   const deploy = files.find(({ name }) => name === "deploy.yml")?.workflow;
   const commands = deploy?.jobs["deploy"]?.steps.map(({ run = "" }) => run).join("\n");
