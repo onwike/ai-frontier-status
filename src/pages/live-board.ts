@@ -80,6 +80,8 @@ export interface PlatformRow {
   state: State;
   /** "Degraded since 1:12 PM" */
   stateText: string;
+  /** "Last reading 22 min ago", while the state is Unknown */
+  lastReading: string;
   providers: readonly { id: string; code: string }[];
   panel: Panel;
 }
@@ -234,16 +236,19 @@ function platformRow(
   const trouble =
     since === null ? "" : ` ${TROUBLE[state as keyof typeof TROUBLE]} since ${since}.`;
   const stateText = stateSince(state, since);
+  const lastReading = changeText(data, platform.parts, state, null, reader);
+  const age = lastReading && ` ${lastReading}.`;
   return {
     id,
     code,
     name,
     state,
     stateText,
+    lastReading,
     providers: users.map((provider) => ({ id: provider.id, code: provider.code })),
     panel: {
       // The words on the screen, so that a reader who speaks them presses this button.
-      hint: `${name}, ${stateText.charAt(0).toLowerCase()}${stateText.slice(1)}. Shows which providers ${shows}.`,
+      hint: `${name}, ${stateText.charAt(0).toLowerCase()}${stateText.slice(1)}.${age} Shows which providers ${shows}.`,
       text: `${lines.text}${trouble}`,
     },
   };
