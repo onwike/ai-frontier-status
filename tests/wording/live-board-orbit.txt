@@ -2006,12 +2006,12 @@ Dec 16, 2026, 2:00 PM | 100.00%
   100.00% | 99.83% | 99.67% | 99.50%  [265 unchanged]
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
-+ screen reader: Availability across all providers, last 30 days: lowest 100.00% at Dec 15, 2026, 7:00 AM, latest 100.00%.
++ screen reader: Availability across all providers, last 30 days: 100.00% since Dec 15.
 + Nov 18 | Nov 25 | Dec 3 | Dec 10 | Dec 17
   100.00% | 99.83% | 99.67% | 99.50%  [1 unchanged]
 - screen reader: Availability across all providers, last 24 hours in 30-minute steps: 100.00% throughout.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
-+ screen reader: Availability across all providers, last 30 days in one-day steps: lowest 100.00% at Dec 15, 2026, 7:00 AM, latest 100.00%.
++ screen reader: Availability across all providers, last 30 days in one-day steps: 100.00% since Dec 15.
 + Nov 18 | Nov 25 | Dec 3 | Dec 11 | Dec 17
   Time | Availability  [2 unchanged]
 - Dec 16, 2026, 2:00 PM | 100.00%

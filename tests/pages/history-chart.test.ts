@@ -126,12 +126,47 @@ test.each([
   expect(bars.slice(-2).map(({ value }) => value)).toEqual(["100.00%", "100.00%"]);
 });
 
+describe("while the record is younger than the range", () => {
+  const from = (start: Date, data = QUIET) => ({
+    ...data,
+    hours: Object.fromEntries(
+      Object.entries(data.hours).map(([reference, runs]) => [
+        reference,
+        runs.flatMap((run) => {
+          const end = Date.parse(run.from) + run.hours * 3_600_000;
+          const first = Math.max(Date.parse(run.from), start.getTime());
+          const hours = (end - first) / 3_600_000;
+          return hours > 0 ? [{ ...run, from: new Date(first).toISOString(), hours }] : [];
+        }),
+      ]),
+    ),
+    days: data.days.filter((day) => Date.parse(day.from) >= start.getTime()),
+  });
+
+  test.each([
+    ["7d", "Dec 15, 1:00 AM"],
+    ["30d", "Dec 15"],
+    ["1y", "Dec 15"],
+  ] as const)("both names of %s say since when nothing has gone wrong", (range, since) => {
+    const { full, narrow } = historyChart(from(at(-48)), READER, range);
+    for (const { label } of [full, narrow]) {
+      expect(label.split(": ").at(-1)).toBe(`100.00% since ${since}.`);
+    }
+  });
+
+  test("the name still gives the lowest and the latest value after trouble", () => {
+    const trouble = sample({ trouble: { "openai/chatgpt": ["Down", at(12, 45)] } });
+    const { label } = historyChart(from(at(-48), trouble), READER, "30d").full;
+    expect(label).toMatch(/: lowest 98\.52% at Dec 17, 2026, 1:31 PM, latest 98\.52%\.$/);
+  });
+});
+
 test("a bar without a reading says so and doesn't count as the lowest", () => {
   const short = { ...QUIET, hours: {}, days: QUIET.days.slice(-1) };
   const { bars, label } = historyChart(short, READER, "1y").full;
   expect(bars.map(({ value }) => value).slice(-3)).toEqual(["No data", "100.00%", "100.00%"]);
   expect(bars[0]).toMatchObject({ share: null, state: null });
-  expect(label).toMatch(/: lowest 100\.00% at Dec 16, 2026, 7:00 PM, latest 100\.00%\.$/);
+  expect(label).toMatch(/: 100\.00% since Dec 16\.$/);
   const empty = historyChart(noData(SEED_CATALOG, READER.now), READER, "1y").full;
   expect(empty.label).toMatch(/: no data\.$/);
 });
