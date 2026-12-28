@@ -49,7 +49,7 @@ describe("the reliability of the polls", () => {
   };
 
   test("stands against its target and its budget", () => {
-    const { target, budget, policy, freshness } = reliability();
+    const { target, budget, policy, freshness, readings } = reliability();
     expect(written(target)).toBe("Target: [99.5%] of polls on time");
     expect(budget).toMatchObject({ share: 28 / 43, state: "Degraded" });
     expect(budget && written(budget.line)).toBe("[28 of 43] used, counting missed polls");
@@ -60,6 +60,17 @@ describe("the reliability of the polls", () => {
     expect(freshness && written(freshness.line)).toBe(
       "[99.94%] of minutes with every source under 15 minutes old",
     );
+    expect(readings).toMatchObject({ share: 0.9995, state: "Operational" });
+    expect(readings && written(readings.line)).toBe("[99.95%] of expected readings arrived");
+  });
+
+  test("an older entry without the readings keeps all the others", () => {
+    const { reliability: known, ...others } = records();
+    delete known.readings;
+    expect(reliability({ ...others, reliability: known })).toEqual({
+      ...reliability(),
+      readings: null,
+    });
   });
 
   test("the bar of the budget is empty at first and full once the budget is spent", () => {
