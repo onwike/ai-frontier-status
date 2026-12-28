@@ -22,9 +22,6 @@ import { lastRuns } from "./runs.ts";
 const MINUTE_MS = 60_000;
 const WINDOW_MS = WINDOW_DAYS * 24 * 60 * MINUTE_MS;
 
-/** The page lists no more alarms than this. */
-const MOST_ALARMS = 50;
-
 /**
  * Writes the board's records about itself into their entry. The figures of 30 days change once an hour,
  * the alarms and the last runs every time.
@@ -157,9 +154,9 @@ async function lastAlarms(db: D1Database, now: Date): Promise<Reliability["alarm
     .prepare(
       `SELECT kind, subject, raised_at AS raisedAt, cleared_at AS clearedAt FROM alarms
        WHERE kind <> 'missing component' AND (cleared_at IS NULL OR cleared_at >= ?)
-       ORDER BY cleared_at IS NOT NULL, raised_at DESC, kind, subject LIMIT ?`,
+       ORDER BY cleared_at IS NOT NULL, raised_at DESC, kind, subject`,
     )
-    .bind(textOf(now.getTime() - WINDOW_MS), MOST_ALARMS)
+    .bind(textOf(now.getTime() - WINDOW_MS))
     .all<Reliability["alarms"][number]>();
   return results;
 }
