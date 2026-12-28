@@ -43,6 +43,7 @@ export async function readConsole(
     spent: spent === null ? null : inDollars(spent),
     testAlarm,
     sent,
+    contactBudget: null,
     pingedAt,
     submissions,
     diagnostics,

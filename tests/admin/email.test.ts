@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
-import { MONTHLY_GUARD, takeSlot } from "../../src/collector/sends.ts";
+import { MONTHLY_GUARD } from "../../src/collector/sends.ts";
 import { finishJob } from "../../src/collector/jobs.ts";
 import { sendTestAlarm } from "../../src/collector/test-alarm.ts";
 import { DB, rows } from "../collector/database.ts";
@@ -105,16 +105,16 @@ describe("a test alarm", () => {
   });
 });
 
-test("the console counts the emails of the mail service's day by class", async () => {
-  await takeSlot(DB, "held contact", new Date("2026-12-16T23:59:59Z"));
-  for (const kind of ["alarm", "contact", "contact", "catalog", "test alarm"] as const) {
-    await takeSlot(DB, kind, new Date("2026-12-17T00:00:00Z"));
-  }
+test("the console counts the emails of the mail service's day, and takes the budget of contact from the database", async () => {
+  await rows(
+    `INSERT INTO sends VALUES ('2026-12-16', 'catalog', 3), ('2026-12-17', 'alarm', 1),
+     ('2026-12-17', 'contact', 2), ('2026-12-17', 'test alarm', 1), ('2026-12-17', 'other', 1)`,
+  );
   const words = await read();
   expect(words).toContain("5 of 100 sent today");
-  expect(words).toContain(
-    "Alarm digest 1 1 Contact 2 94 Test alarm 1 Held contact 0 1 Catalog 1 3 Log scan 0 1",
-  );
+  expect(words).toContain("Alarm digest 1 1 Contact 3 No data Catalog 0 3 Log scan 0 1");
+  await rows("INSERT INTO email_budgets VALUES ('another', 4), ('contact', 9)");
+  expect(await read()).toContain("Contact 3 9 Catalog");
 });
 
 test("the console says when the outside check last had a ping", async () => {

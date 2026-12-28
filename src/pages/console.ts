@@ -38,7 +38,8 @@ export interface ConsoleData {
   /** The last test alarm, or null before the first one. */
   testAlarm: TestAlarm | null;
   /** How many emails of each class went out today. */
-  sent: Partial<Record<SendClass, number>>;
+  sent: Readonly<Record<string, number>>;
+  contactBudget: number | null;
   /** When the outside check last answered a ping, or null before the first one. */
   pingedAt: string | null;
   /** A page of submissions with the newest one first, or null when nobody can read them. */
@@ -83,6 +84,7 @@ export interface ConsolePage {
     line: string;
     /** The classes of emails, grouped by the budget that they share. */
     budgets: readonly { budget: number; classes: readonly { name: string; sent: number }[] }[];
+    classes: readonly { name: string; sent: number; budget: number | string }[];
     /** Empty before the first ping. */
     lastPing: string;
   };
@@ -195,6 +197,7 @@ function emailOf(
     sent: today,
     limit,
     line: email.sent(today, limit),
+    classes: [],
     budgets: BUDGETS.map((classes) => ({
       budget: DAILY_BUDGET[classes[0]],
       classes: classes.map((kind) => ({ name: email.classes[kind], sent: sent[kind] ?? 0 })),

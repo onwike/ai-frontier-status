@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { sendDigest } from "../../src/collector/digest.ts";
 import { sendTestAlarm } from "../../src/collector/test-alarm.ts";
 import { watch } from "../../src/collector/watchdog.ts";
+import { DAILY_BUDGET } from "../../src/domain/sends.ts";
 import { DIGEST_HOURS } from "../../src/domain/settings.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { DB, rows, setting } from "./database.ts";
@@ -199,7 +200,7 @@ describe("a test alarm", () => {
     await expect(sendTestAlarm(DB, mail, newYork(27, 3))).rejects.toThrow(
       "The mail service answered HTTP 401.",
     );
-    await DB.prepare("INSERT INTO sends VALUES ('2026-12-27', 'contact', 93)").run();
+    await DB.prepare("UPDATE sends SET count = ?").bind(DAILY_BUDGET["test alarm"]).run();
     await expect(sendTestAlarm(DB, mail, newYork(27, 4))).rejects.toThrow(
       "The budget for emails is spent.",
     );

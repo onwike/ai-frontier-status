@@ -4,8 +4,9 @@ export const DAILY_BUDGET = {
   catalog: 3,
   "log scan": 1,
   "held contact": 1,
+  "test alarm": 1,
   contact: 94,
 } as const;
 
 /** A test alarm comes out of the budget of contact. */
-export type SendClass = keyof typeof DAILY_BUDGET | "test alarm";
+export type SendClass = keyof typeof DAILY_BUDGET;

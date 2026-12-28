@@ -14,6 +14,7 @@ const CHANGED: ConsoleData = {
   spent: 4.2,
   testAlarm: { at: READER.now.toISOString(), outcome: "Sent." },
   sent: { alarm: 1, contact: 4, "test alarm": 2 },
+  contactBudget: 9,
   pingedAt: READER.now.toISOString(),
   submissions: {
     list: [
@@ -58,7 +59,7 @@ test("the console is whole markup with the approved lines", () => {
     "Email and alerts Send a test alarm Test alarm at 1:31 PM: Sent.",
     "All alarms go out as one daily digest. Once the day’s sends pass 100, every other message waits and goes out the next day as one combined email.",
     "7 of 100 sent today Class Sent today Daily budget",
-    "Alarm digest 1 1 Contact 4 94 Test alarm 2 Held contact 0 1 Catalog 0 3 Log scan 0 1",
+    "Alarm digest 1 1 Contact 6 9 Catalog 0 3 Log scan 0 1",
     "Dead-man’s switch: last ping at 1:31 PM.",
     "Diagnostics Failed source Last reading https://status.example.com/feed.json Refused: HTTP 503 Dec 17, 1:20 PM",
     "Open alarm Raised Poller Overdue job Dec 17, 1:25 PM Look fallback Time Chart No data",
@@ -167,13 +168,6 @@ test("the bar shows the part of the day's emails that has gone out", () => {
     /<svg class="[^"]*meter[^"]*" viewBox="0 0 (\d+) \d+"[^>]*><rect width="(\d+)"/.exec(drawn()) ??
     [];
   expect([sent, all]).toEqual(["7", "100"]);
-});
-
-test("contact and test alarms share one cell with their budget", () => {
-  expect(drawn()).toContain(
-    '<tr><th scope="row">Contact</th><td>4</td><td rowspan="2">94</td></tr>' +
-      '<tr><th scope="row">Test alarm</th><td>2</td></tr>',
-  );
 });
 
 test("a message goes only with the key behind the first one", () => {

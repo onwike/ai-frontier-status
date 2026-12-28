@@ -12,7 +12,8 @@ const ORBIT: ConsoleData = {
   publicLook: "orbit",
   spent: 4.2,
   testAlarm: null,
-  sent: { alarm: 1, contact: 4, "test alarm": 2 },
+  sent: { alarm: 1, contact: 3, "test alarm": 2, other: 1 },
+  contactBudget: 9,
   pingedAt: null,
   submissions: { list: [], more: false },
   diagnostics: { sources: [], alarms: [], summaries: [], fallbacks: [] },
@@ -94,24 +95,24 @@ test("each switch shows its setting, and the one for real requests is locked wit
 describe("the emails", () => {
   const emails = (data: Partial<ConsoleData> = {}) => seenAfter(60, { ...ORBIT, ...data }).email;
 
-  test("of the day stand by class with each budget, and contact and test alarms share theirs", () => {
-    const { sent, limit, line, budgets } = emails();
+  test("of the day stand by class with each budget, and test alarms count with contact", () => {
+    const { sent, limit, line, classes } = emails();
     expect([sent, limit, line]).toEqual([7, 100, "7 of 100 sent today"]);
-    expect(budgets).toEqual([
-      { budget: 1, classes: [{ name: "Alarm digest", sent: 1 }] },
-      {
-        budget: 94,
-        classes: [
-          { name: "Contact", sent: 4 },
-          { name: "Test alarm", sent: 2 },
-        ],
-      },
-      { budget: 1, classes: [{ name: "Held contact", sent: 0 }] },
-      { budget: 3, classes: [{ name: "Catalog", sent: 0 }] },
-      { budget: 1, classes: [{ name: "Log scan", sent: 0 }] },
+    expect(classes).toEqual([
+      { name: "Alarm digest", sent: 1, budget: 1 },
+      { name: "Contact", sent: 5, budget: 9 },
+      { name: "Catalog", sent: 0, budget: 3 },
+      { name: "Log scan", sent: 0, budget: 1 },
     ]);
-    const classes = Object.keys(DAILY_BUDGET).length + 1;
-    expect(budgets.flatMap((row) => row.classes)).toHaveLength(classes);
+    // Contact stands in the place of the test alarms.
+    expect(classes).toHaveLength(Object.keys(DAILY_BUDGET).length);
+  });
+
+  test.each([
+    [null, "No data"],
+    [0, 0],
+  ])("show a contact budget of %s as %s", (contactBudget, shown) => {
+    expect(emails({ contactBudget }).classes[1]?.budget).toBe(shown);
   });
 
   test("have a digest at one of the hours on offer", () => {
