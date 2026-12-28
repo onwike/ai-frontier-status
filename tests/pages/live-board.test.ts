@@ -323,6 +323,16 @@ describe("The last cascade on record", () => {
     ]);
   });
 
+  test("says that a provider that was down went degraded or down", () => {
+    const providers = [incident("openai", later(300), "Down"), incident("spacexsi", later(900))];
+    const lineOf = (count: number) => {
+      const cascade = { ...more.cascade, providers: providers.slice(0, count) };
+      return board(sample({ more: { cascade } })).timeline?.line;
+    };
+    expect(lineOf(1)).toBe("OpenAI went degraded or down within five minutes of Cloudflare.");
+    expect(lineOf(2)).toBe("Both went degraded or down within 15 minutes of Cloudflare.");
+  });
+
   test("names an outage of the platform", () => {
     const platform = incident("cloudflare", MONDAY, "Down");
     const cascade = { ...more.cascade, platform };

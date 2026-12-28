@@ -1040,6 +1040,20 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + 1:20 PM | SpaceXSI
 + All three went degraded within 10 minutes of Cloudflare.
 
+# / when a cascade that is over and in which the providers were down is on record
+
+  0 | Unknown  [14 unchanged]
+- Search providers and pages
++ Search providers and pages | Replay the last cascade
+  No provider reports an issue.  [85 unchanged]
++ How the degradation spread
++ Dec 14, 1:10 PM to 1:30 PM
++ Cloudflare | 1:10 PM | OpenAI and Perplexity | 1:15 PM | SpaceXSI | 1:20 PM
++ 1:10 PM | Cloudflare
++ 1:15 PM | OpenAI and Perplexity
++ 1:20 PM | SpaceXSI
++ All three went degraded or down within 10 minutes of Cloudflare.
+
 # / when Cloudflare and WorkOS are down and no provider is
 
   Azure | AZ  [122 unchanged]
