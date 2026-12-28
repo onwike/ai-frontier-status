@@ -216,6 +216,7 @@ function scores({ stats: all, cascades, unknown }: AccuracyPart): Html {
     </div>
     <div class="block">${stats(all)}</div>
     ${
+      cascades !== null &&
       cascades.length > 0 &&
       html`<div class="block">
         ${table(

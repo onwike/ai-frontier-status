@@ -152,6 +152,7 @@ Cascades flagged | 3
 Cascades the platform confirmed | 1
 Probe disagreements raised | 3
 Cascades flagged in the last 30 days
+Cascades flagged in the last 30 days
 Started | Platform | Providers | Platform confirmed
 Dec 17, 1:10 PM | Platform: Cloudflare | Providers: OpenAI, SpaceXSI and Perplexity | Platform confirmed: Yes
 Dec 9, 9:40 AM | Platform: AWS | Providers: Anthropic | Platform confirmed: No data
@@ -283,6 +284,8 @@ Probe agreement with official status | No data
 Cascades flagged | 0
 Cascades the platform confirmed | 0
 Probe disagreements raised | 0
+Cascades flagged in the last 30 days
+No data
 Unknown states, last 30 days
 No data
 Cost Center: this month’s spend.
@@ -308,7 +311,19 @@ AI tokens used today. | No data
 - Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
 - Overdue job | Summarizer | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
 + No alarms.
-  Unknown states, last 30 days  [89 unchanged]
+  Probe agreement with official status | 99.96%  [80 unchanged]
+- Cascades flagged | 3
+- Cascades the platform confirmed | 1
++ Cascades flagged | 0
++ Cascades the platform confirmed | 0
+  Cascades flagged in the last 30 days  [2 unchanged]
+- Cascades flagged in the last 30 days
+- Started | Platform | Providers | Platform confirmed
+- Dec 17, 1:10 PM | Platform: Cloudflare | Providers: OpenAI, SpaceXSI and Perplexity | Platform confirmed: Yes
+- Dec 9, 9:40 AM | Platform: AWS | Providers: Anthropic | Platform confirmed: No data
+- Nov 28, 8:25 PM | Platform: Google Cloud | Providers: Google Gemini and Cohere | Platform confirmed: No
++ No cascades.
+  Unknown states, last 30 days  [1 unchanged]
 - 5.31% of all states
 - Show as a table
 - Cause | States | Share
@@ -340,7 +355,7 @@ AI tokens used today. | No data
 - 1:28 PM · succeeded
   Email | Alarms and contact, via Resend  [27 unchanged]
 - 8:02 AM · succeeded
-  Unknown states, last 30 days  [30 unchanged]
+  Unknown states, last 30 days  [31 unchanged]
 - 5.31% of all states
 + 3.00% of all states
   Cause | States | Share  [2 unchanged]
