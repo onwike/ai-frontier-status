@@ -93,6 +93,39 @@ test.each(["/robots.txt", "/sitemap.xml", "/badge.svg", "/api/incidents"])(
 );
 
 describe("the page of a provider", () => {
+  test("keeps the dates of the last 30 days apart on a phone", async () => {
+    const { page } = await site.visit({ path: "/openai", viewport: { width: 320, height: 800 } });
+    const dates = page.locator(":is(.tape-dates, .month-dates) text");
+    const touching = () =>
+      dates.evaluateAll((texts) => {
+        const places = texts.map((text) => text.getBoundingClientRect());
+        return places.flatMap((one, index) =>
+          places
+            .slice(index + 1)
+            .filter(
+              (other) =>
+                one.left < other.right &&
+                other.left < one.right &&
+                one.top < other.bottom &&
+                other.top < one.bottom,
+            ),
+        ).length;
+      });
+    for (let calm = 0; calm < 8; calm += 1) {
+      // Every day has an incident from then on, so the dates stand as close as they ever get.
+      const incidents = Array.from({ length: 30 - calm }, (_, day) => ({
+        reference: "openai/chatgpt",
+        worst: "Degraded" as const,
+        openedAt: new Date(at(9).getTime() - day * 86_400_000).toISOString(),
+        closedAt: new Date(at(10).getTime() - day * 86_400_000).toISOString(),
+      }));
+      site.content.data = { ...dataFor("quiet"), incidents };
+      await page.reload();
+      expect(await dates.count()).toBeGreaterThan(2);
+      expect(await touching(), `after ${String(calm)} calm days`).toBe(0);
+    }
+  });
+
   test("goes round the probe results with the arrow keys, and keeps the open one", async () => {
     const { page } = await site.visit({ path: "/openai" });
     const tab = (name: string) => page.getByRole("tab", { name });
