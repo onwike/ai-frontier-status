@@ -24,6 +24,8 @@ export interface Step {
 
 /** A reader for each format in which a status page keeps its incidents. */
 export const HISTORY_READERS = {
+  aws: (() => []) as (body: string) => Notice[],
+  azure: (() => []) as (body: string) => Notice[],
   "google-cloud": readGoogleCloudHistory,
   spacexsi: readSpaceXsiHistory,
   statuspage: readStatuspageHistory,

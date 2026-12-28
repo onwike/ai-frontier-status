@@ -697,7 +697,7 @@ describe("the accuracy figures", () => {
       steps: [],
     };
     await insert("notices", ["cloudflare", "1", iso(to), JSON.stringify(notice)]);
-    await insert("histories", ["cloudflare", iso(-DAY), iso(0), null]);
+    await insert("histories", ["cloudflare", iso(-6 * DAY), iso(0), null]);
   };
 
   test("a cascade is confirmed once the platform's status page has written about it", async () => {

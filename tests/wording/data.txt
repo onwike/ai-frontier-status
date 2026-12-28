@@ -87,6 +87,8 @@ screen reader: azure.status.microsoft/en-us/status
 azure.status.microsoft/en-us/status
 screen reader: Source, azure.status.microsoft/en-us/status
 Source
+screen reader: Incident feed, azure.status.microsoft/en-us/status
+Incident feed
 Cloudflare
 screen reader: www.cloudflarestatus.com
 www.cloudflarestatus.com
@@ -99,6 +101,8 @@ screen reader: health.aws.amazon.com/health/status
 health.aws.amazon.com/health/status
 screen reader: Source, health.aws.amazon.com/health/status
 Source
+screen reader: Incident feed, health.aws.amazon.com/health/status
+Incident feed
 Google Cloud
 screen reader: status.cloud.google.com
 status.cloud.google.com
@@ -257,10 +261,10 @@ Each full snapshot expires after 30 days, leaving the daily figures and the stre
 
 # /data when real requests have gone out
 
-  Every chart and figure carries the time it covers, in the viewer’s time zone.  [249 unchanged]
+  Every chart and figure carries the time it covers, in the viewer’s time zone.  [253 unchanged]
 + Real requests answered is the share of valid requests that got an answer over 24 hours.
 
 # /data when some figures are older than the board’s own polls
 
-  Every chart and figure carries the time it covers, in the viewer’s time zone.  [249 unchanged]
+  Every chart and figure carries the time it covers, in the viewer’s time zone.  [253 unchanged]
 + The board’s own polls began on Dec 10, 2026. Earlier figures come from version one of the board, and those for Google Gemini, Meta, Cloudflare and WorkOS begin with the first poll.
