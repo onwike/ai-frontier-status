@@ -147,9 +147,10 @@ test("the sitemap follows the catalog of the page data", async () => {
   expect(pages).not.toContain(`${ORIGIN}/cohere`);
 });
 
-test("robots.txt explains the content signals, lets search engines in and names the sitemap", async () => {
+test("robots.txt allows search and AI answers but no AI training, and has the sitemap", async () => {
+  const rules = "User-agent: *\nContent-Signal: ai-train=no, search=yes, ai-input=yes\nAllow: /";
   expect(await read("/robots.txt")).toBe(
-    `${SIGNALS}\nUser-agent: *\nAllow: /\n\nSitemap: https://status.example.com/sitemap.xml\n`,
+    `${SIGNALS}\n${rules}\n\nSitemap: https://status.example.com/sitemap.xml\n`,
   );
 });
 
