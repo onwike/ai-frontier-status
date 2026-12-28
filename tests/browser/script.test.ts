@@ -714,7 +714,8 @@ test("the script says what tests/wording/script.txt says", async () => {
   const notice = () => textOf(page, "[data-lost]");
   await page.context().setOffline(true);
   await pass(page, 111);
-  const lost = [await said("[data-lost]"), await textOf(page, "[data-polled]")];
+  await page.locator("[data-lost]").first().waitFor();
+  const lost = [await notice(), await textOf(page, "[data-polled]")];
   await pass(page, 24 * 60 * 60);
   await expect.poll(notice).not.toBe(lost[0]);
 

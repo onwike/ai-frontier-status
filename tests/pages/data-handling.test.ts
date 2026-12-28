@@ -132,7 +132,7 @@ test("the board's own data leads to its last snapshot once there is a poll", () 
 
 test("the rules give the numbers that the board works with", () => {
   const minutes = String(SLOT_MS / 60_000);
-  expect(linesOf("sources")).toContain(`every ${minutes} minutes a probe sends one`);
+  expect(linesOf("sources")).toContain(`Every ${minutes} minutes, a probe sends one`);
   const stale = `Any reading older than ${String(STALE_AFTER_MINUTES)} minutes shows as Unknown.`;
   expect(linesOf("status-rules")).toContain(stale);
   const failed = inWords(FAILED_PROBES_FOR_DOWN);
