@@ -15,7 +15,9 @@ export interface Section {
   closing?: string;
 }
 
+/** Entries that belong together, under a heading when the text around them doesn't say what they are. */
 interface List {
+  heading?: string;
   terms: readonly Term[];
 }
 

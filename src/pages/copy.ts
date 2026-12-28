@@ -131,6 +131,8 @@ export const COPY = {
       },
       evidence: "Source",
       history: "Incident feed",
+      probed: "Addresses that the probes ask",
+      own: "The board’s own data",
     },
     rules: {
       heading: "Status rules",
