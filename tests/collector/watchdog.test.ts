@@ -57,6 +57,19 @@ describe("what counts as an alarm", () => {
     expect(alarms(6, polls, asked)).toContainEqual({ kind: "stale source", subject: FIRST });
   });
 
+  test("a source without an entry in the last hour counts from its last good reading", () => {
+    const polls = pollsAt(at(0));
+    const reading = polls.get(FIRST)?.reading;
+    if (reading === undefined) throw new Error("The first feed has no reading.");
+    polls.set(FIRST, { readAt: at(-65), reading });
+    const asked = askedUntil(at(0));
+    asked.delete(FIRST);
+    expect(alarms(2, polls, asked)).toEqual([
+      { kind: "missing source", subject: FIRST },
+      { kind: "stale source", subject: FIRST },
+    ]);
+  });
+
   test("a source that no poll has asked yet raises nothing", () => {
     const polls = pollsAt(at(0));
     polls.delete(FIRST);
@@ -84,15 +97,24 @@ describe("what counts as an alarm", () => {
 });
 
 describe("the alarm record", () => {
-  /** Finishes a poll in which every feed answered, except the ones given, and the other jobs with it. */
-  const finish = async (minute: number, silent: readonly string[] = [], late: Job[] = []) => {
+  /**
+   * Finishes a poll in which every feed answered, except the silent ones, and the other jobs with it.
+   * It leaves no entry for a feed that it skipped.
+   */
+  const finish = async (
+    minute: number,
+    silent: readonly string[] = [],
+    late: Job[] = [],
+    skipped = "",
+  ) => {
     await startPoll(DB, at(minute), at(minute));
     const gathers = [...pollsAt(at(minute))].map(([url, { reading }]): Gather =>
       silent.includes(url)
         ? { url, at: at(minute), outcome: "timeout", detail: "10000 ms" }
         : { url, at: at(minute), outcome: "read", reading },
     );
-    await saveGathers(DB, at(minute), gathers);
+    const entries = gathers.filter(({ url }) => url !== skipped);
+    await saveGathers(DB, at(minute), entries);
     await finishPoll(DB, at(minute), new Map(), at(minute));
     for (const job of ["poll", "probes", "summaries"] as const) {
       if (!late.includes(job)) await finishJob(DB, job, at(minute));
@@ -135,6 +157,24 @@ describe("the alarm record", () => {
     await finish(5, [FIRST]);
     await watch(DB, SEED_CATALOG, at(7));
     expect(await alarms()).toEqual([]);
+  });
+
+  test("a source that the polls skip keeps its alarms until it's back", async () => {
+    await finish(0);
+    for (let minute = 5; minute <= 70; minute += 5) {
+      await finish(minute, [], [], FIRST);
+      await watch(DB, SEED_CATALOG, at(minute + 2));
+    }
+    expect(await alarms()).toEqual([
+      alarm("missing source", FIRST, 7),
+      alarm("stale source", FIRST, 17),
+    ]);
+    await finish(75);
+    await watch(DB, SEED_CATALOG, at(77));
+    expect(await alarms()).toEqual([
+      alarm("missing source", FIRST, 7, 77),
+      alarm("stale source", FIRST, 17, 77),
+    ]);
   });
 
   test("a stale source keeps its alarm while the poll is overdue", async () => {

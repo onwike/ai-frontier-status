@@ -22,7 +22,10 @@ const ASKED_WITHIN_MS = 3_600_000;
 /** What the status pages wrote about their incidents is due once a day, and an hour is left for it. */
 const HISTORY_FRESH_MS = 25 * 3_600_000;
 
-/** What is wrong with the sources, given the last finished poll and when each feed was asked. */
+/**
+ * What is wrong with the sources, given the last finished poll and when each feed was asked. A feed
+ * without an entry in the last hour counts from its last good reading.
+ */
 export function sourceAlarms(
   catalog: Catalog,
   lastPoll: Date,
@@ -31,7 +34,8 @@ export function sourceAlarms(
   now: Date,
 ): Alarm[] {
   const feeds = feedsOf(catalog).flatMap(({ url }) => {
-    const times = asked.get(url);
+    const readAt = polls.get(url)?.readAt;
+    const times = asked.get(url) ?? (readAt && { first: readAt, last: readAt });
     return times ? [{ url, ...times }] : [];
   });
   return [
