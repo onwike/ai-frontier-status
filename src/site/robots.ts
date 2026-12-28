@@ -29,6 +29,6 @@ const SIGNALS = `# As a condition of accessing this website, you agree to
 # IN THE DIGITAL SINGLE MARKET.
 `;
 
-/** The rules for crawlers. */
+/** The rules for crawlers: search engines and AI answers may use the pages, and AI training may not. */
 export const robots = (origin: string): string =>
-  `${SIGNALS}\nUser-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
+  `${SIGNALS}\nUser-agent: *\nContent-Signal: ai-train=no, search=yes, ai-input=yes\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
