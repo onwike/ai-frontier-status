@@ -1,9 +1,12 @@
-import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import type { Gather } from "../../src/collector/gather.ts";
+import { scanLogs } from "../../src/collector/log-scan.ts";
 import { saveGathers, startPoll } from "../../src/collector/store.ts";
 import { FALLBACKS_KEY } from "../../src/site/content.ts";
 import { DB, PAGES } from "../collector/database.ts";
-import { compact, wordsOf } from "../looks/markup.ts";
+import { entry, logsWith, WORKERS } from "../collector/logs.ts";
+import { compact, expectWholeMarkup, wordsOf } from "../looks/markup.ts";
+import { PAYLOADS } from "../pages/messages.ts";
 import { makeKey, NOW, publishKeys, tokenOf } from "./access.ts";
 import { ENV, visit } from "./visit.ts";
 
@@ -20,11 +23,12 @@ afterAll(() => {
   vi.useRealTimers();
 });
 
-/** The words of the section about what went wrong. */
-async function read(env = ENV): Promise<string> {
+/** The section about what went wrong. */
+async function section(env = ENV): Promise<string> {
   const page = compact(await (await visit(token, "/", {}, env)).text());
-  return wordsOf(/<section id="diagnostics".*?<\/section>/.exec(page)?.[0] ?? "");
+  return /<section id="diagnostics".*?<\/section>/.exec(page)?.[0] ?? "";
 }
+const read = async (env = ENV) => wordsOf(await section(env));
 const fill = (statement: string) => DB.prepare(statement).run();
 
 /** Saves what a poll got from its feeds: a good reading with the status 200, and a refusal with any other. */
@@ -125,6 +129,54 @@ test("each time that the site fell back to its default look has a line for a wee
   expect(await read()).toBe(
     "Diagnostics Look fallback Time Chart Dec 17, 6:12 PM Chart Dec 10, 6:32 PM",
   );
+});
+
+describe("what the log scan found", () => {
+  const find = DB.prepare(
+    `INSERT INTO findings (worker, level, pattern, message, first_at, last_at, count)
+     VALUES ('ai-frontier-status', ?, ?2, ?2, '2026-12-01T00:00:00.000Z', ?, ?)`,
+  );
+
+  test("shows with its latest entry, as long as that's within seven days", async () => {
+    await DB.batch([
+      find.bind("error", "HTTP 500", "2026-12-16T10:59:00.000Z", 1),
+      find.bind("warning", "There is no page data yet.", "2026-12-17T10:59:00.000Z", 1234),
+      find.bind("error", "HTTP 404", "2026-12-10T18:31:00.000Z", 2),
+      find.bind("error", "HTTP 403", "2026-12-10T18:29:00.000Z", 2),
+    ]);
+    expect(await read()).toBe(
+      "Diagnostics Log entry Time " +
+        "There is no page data yet. warning in ai-frontier-status, 1,234 times Dec 17, 10:59 AM " +
+        "HTTP 500 error in ai-frontier-status, one time Dec 16, 10:59 AM " +
+        "HTTP 404 error in ai-frontier-status, two times Dec 10, 6:31 PM",
+    );
+  });
+
+  test("has 50 lines at most", async () => {
+    const minutes = Array.from({ length: 51 }, (_, minute) => String(minute).padStart(2, "0"));
+    await DB.batch(
+      minutes.map((minute) =>
+        find.bind("error", `Finding ${minute}.`, `2026-12-17T10:${minute}:00.000Z`, 1),
+      ),
+    );
+    const shown = (await read()).match(/Finding \d\d/g);
+    expect(shown).toHaveLength(50);
+    expect(shown).not.toContain("Finding 00");
+  });
+
+  test("is plain text, whatever a Worker logged", async () => {
+    const entries = PAYLOADS.map((words, index) =>
+      entry({ words: String.fromCharCode(65 + index) + words }),
+    );
+    await scanLogs(DB, logsWith(...entries).logs, WORKERS, new Date(NOW * 1000));
+    const table = await section();
+    expectWholeMarkup(table);
+    const [, plain, ...others] = table.match(/<tr>.*?<\/tr>/g) ?? [];
+    expect(others).toHaveLength(PAYLOADS.length - 1);
+    const tagsOf = (row = "") => row.match(/<[^>]+>/g);
+    for (const row of others) expect(tagsOf(row)).toEqual(tagsOf(plain));
+    expect(wordsOf(table)).not.toMatch(/[a-z]\.com|[a-z]@[a-z]|:\/\/|555-0100|\u202e|\0/);
+  });
 });
 
 test("a store that is away leaves the rest of the console as it is", async () => {

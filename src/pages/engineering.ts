@@ -257,7 +257,7 @@ function gatesOf({ tests, accessibility, lighthouse }: BuildReport) {
 
 const STAGES: readonly [keyof typeof LINES.flow.stages, readonly PartName[]][] = [
   ["sources", ["sources", "probes"]],
-  ["workers", ["poller", "summarizer"]],
+  ["workers", ["poller", "summarizer", "logs"]],
   ["storage", ["database", "snapshots", "cache"]],
   ["out", ["site", "admin", "email"]],
   ["watchdog", ["switch"]],

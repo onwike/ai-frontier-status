@@ -289,6 +289,11 @@ export const COPY = {
           note: "Workers AI",
           text: "Writes the status summary for the board and for each provider.",
         },
+        logs: {
+          name: "Log scan",
+          note: "Daily",
+          text: "A scheduled Worker reads the previous day’s logs and emails a short report when something new appears.",
+        },
         database: {
           name: "D1",
           note: "History and incidents",
@@ -495,6 +500,7 @@ export const COPY = {
         alarms: ["Open alarm", "Raised"],
         summaries: ["Missing summary", "Last try"],
         fallbacks: ["Look fallback", "Time"],
+        logs: ["Log entry", "Time"],
       },
       /** What the storage calls by an id, besides the jobs and the providers. */
       names: { board: "Live board", "workers-ai": "Workers AI" },

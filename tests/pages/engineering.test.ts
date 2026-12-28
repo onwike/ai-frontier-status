@@ -184,7 +184,7 @@ describe("how a status reaches the page", () => {
   test("the parts stand in five stages", () => {
     expect(page().stages.map(({ name, parts }) => [name, parts.map((part) => part.name)])).toEqual([
       ["Sources", ["Official status pages", "Probes"]],
-      ["Scheduled Workers", ["Poller", "Summarizer"]],
+      ["Scheduled Workers", ["Poller", "Summarizer", "Log scan"]],
       ["Storage", ["D1", "R2", "KV"]],
       ["Out", ["Public Worker", "Admin Worker", "Email"]],
       ["Watchdog", ["Dead-man’s switch"]],
@@ -199,6 +199,7 @@ describe("how a status reaches the page", () => {
       text: { text: "1:30 PM · succeeded", source },
     });
     expect(runOf("email")).toMatchObject({ text: { text: "8:02 AM · succeeded" } });
+    expect(runOf("logs")).toMatchObject({ text: { text: "6:44 AM · succeeded" } });
     expect([runOf("site"), runOf("admin")]).toEqual([null, null]);
   });
 

@@ -215,7 +215,7 @@ describe("the alarms", () => {
 
 describe("the last runs", () => {
   const parts = async (now: Date) => (await published(now)).runs.parts;
-  const jobs = (...finished: [name: "poll" | "probes" | "answers" | "ping", minute: number][]) =>
+  const jobs = (...finished: [name: Parameters<typeof finishJob>[1], minute: number][]) =>
     Promise.all(finished.map(([name, minute]) => finishJob(DB, name, at(minute))));
 
   test("before the first run no part has one, except the entry itself", async () => {
@@ -241,14 +241,23 @@ describe("the last runs", () => {
       [5, 0, 3],
       [10, 0, null],
     ]);
-    await jobs(["poll", 6], ["probes", 7], ["answers", 8], ["ping", 9]);
-    const { poller, database, snapshots, probes, summarizer, switch: ping } = await parts(at(11));
+    await jobs(["poll", 6], ["probes", 7], ["answers", 8], ["ping", 9], ["log-scan", 10]);
+    const {
+      poller,
+      database,
+      snapshots,
+      probes,
+      summarizer,
+      switch: ping,
+      logs,
+    } = await parts(at(11));
     expect([poller, database, snapshots, probes, summarizer, ping]).toEqual(
       [iso(5, 3), iso(5, 3), iso(6), iso(7), iso(8), iso(9)].map((succeededAt) => ({
         succeededAt,
         limitMinutes: 15,
       })),
     );
+    expect(logs).toEqual({ succeededAt: iso(10), limitMinutes: 25 * 60 });
   });
 
   test("they change with every call", async () => {
