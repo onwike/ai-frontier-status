@@ -45,7 +45,10 @@ export const document = (head: Head, assets: Assets, place: Place, body: Html): 
 
 /** What search engines and the sites where people share a page read about it. */
 function links({ title, description }: Head, { cards }: Assets, { origin, path }: Place): Html {
-  const card = cards?.[path] ?? cards?.["/"];
+  const own = cards?.[path];
+  // A page without a card of its own has the one of the board.
+  const card = own ?? cards?.["/"];
+  const shown = own === undefined ? COPY.site : title;
   return html`<link rel="canonical" href="${origin}${path}" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="${origin}${path}" />
@@ -56,7 +59,7 @@ function links({ title, description }: Head, { cards }: Assets, { origin, path }
       html`<meta property="og:image" content="${origin}${card}" />
         <meta property="og:image:width" content="${CARD.width}" />
         <meta property="og:image:height" content="${CARD.height}" />
-        <meta property="og:image:alt" content="${COPY.purpose}" />`
+        <meta property="og:image:alt" content="${shown}. ${COPY.purpose}" />`
     }
     <meta name="twitter:card" content="summary_large_image" />`;
 }

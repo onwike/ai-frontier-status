@@ -95,16 +95,20 @@ describe("a shared link", () => {
       "og:image": `${ORIGIN}/assets/openai.png`,
       "og:image:width": "1200",
       "og:image:height": "630",
-      "og:image:alt": "An independent status board for frontier AI providers.",
+      "og:image:alt":
+        "AI Frontier Status: OpenAI. An independent status board for frontier AI providers.",
       "twitter:card": "summary_large_image",
     });
   });
 
   test("shows the picture of the live look, and the board's on a page without one", async () => {
-    const picture = async () => (await sharedBy("/anthropic"))["og:image"];
-    expect(await picture()).toBe(`${ORIGIN}/assets/board.png`);
+    const shared = await sharedBy("/anthropic");
+    expect(shared["og:image"]).toBe(`${ORIGIN}/assets/board.png`);
+    expect(shared["og:image:alt"]).toBe(
+      "AI Frontier Status. An independent status board for frontier AI providers.",
+    );
     await PAGES.put(SETTINGS_KEY, JSON.stringify({ look: "orbit" }));
-    expect(await picture()).toBe(`${ORIGIN}/assets/other.png`);
+    expect((await sharedBy("/anthropic"))["og:image"]).toBe(`${ORIGIN}/assets/other.png`);
   });
 
   test("shows nothing of its own where there is no page", async () => {
