@@ -1,7 +1,13 @@
 import type { Catalog, Evidence, StatusPage } from "./domain/catalog.ts";
 
 /** A source, and the day it was last read. */
-const source = (url: string): Evidence => ({ url, checked: "2026-12-26" });
+const source = (url: string, checked = "2026-12-26"): Evidence => ({ url, checked });
+
+/** What a product does, with the pages of its provider behind that. */
+const described = (text: string, ...urls: string[]) => ({
+  text,
+  evidence: urls.map((url) => source(url, "2026-12-27")),
+});
 
 export const DEEPSEEK_HOSTING = {
   text: "The hosted API and chat app run on in-house infrastructure.",
@@ -129,6 +135,10 @@ export const SEED_CATALOG: Catalog = {
           id: "chatgpt",
           name: "ChatGPT",
           kind: "Consumer app",
+          description: described(
+            "People ask questions and create documents from their own files, on a computer or a phone.",
+            "https://learn.chatgpt.com/docs/web",
+          ),
           page: "openai",
           probe: "https://chatgpt.com/",
           components: [
@@ -165,6 +175,10 @@ export const SEED_CATALOG: Catalog = {
           id: "api",
           name: "API",
           kind: "Developer platform",
+          description: described(
+            "Developers call models from their own software to generate text, images, audio and video or to run agents.",
+            "https://developers.openai.com/api/docs/quickstart",
+          ),
           page: "openai",
           probe: "https://api.openai.com/v1/models",
           components: [
@@ -194,6 +208,10 @@ export const SEED_CATALOG: Catalog = {
           id: "dots",
           name: "dots",
           kind: "Inside ChatGPT",
+          description: described(
+            "People give ongoing work to an agent that runs in the cloud and comes back with results or questions.",
+            "https://learn.chatgpt.com/docs/dots",
+          ),
           page: "openai",
           components: [{ id: "01M3Q6NERHVE2WPPAQRHBAC6XB", name: "Dots", carries: "whole" }],
           dependsOn: [
@@ -215,6 +233,10 @@ export const SEED_CATALOG: Catalog = {
           id: "claude-api",
           name: "Claude API",
           kind: "Developer platform",
+          description: described(
+            "Developers send messages to the models from their own code or run agents in managed cloud sandboxes.",
+            "https://platform.claude.com/docs/en/api/overview",
+          ),
           page: "claude",
           probe: "https://api.anthropic.com/v1/models",
           components: [
@@ -232,6 +254,10 @@ export const SEED_CATALOG: Catalog = {
           id: "claude-ai",
           name: "claude.ai",
           kind: "Consumer app",
+          description: described(
+            "People ask quick questions or hand off longer tasks, on a computer or a phone.",
+            "https://claude.com/product/overview",
+          ),
           page: "claude",
           probe: "https://claude.ai/",
           components: [{ id: "rwppv331jlwc", name: "claude.ai", carries: "whole" }],
@@ -246,6 +272,10 @@ export const SEED_CATALOG: Catalog = {
           id: "claude-code",
           name: "Claude Code",
           kind: "CLI and SDK",
+          description: described(
+            "Developers describe a feature or a bug in plain language to an agent that writes and checks the code.",
+            "https://code.claude.com/docs/en/overview",
+          ),
           page: "claude",
           components: [{ id: "yyzkbfz2thpt", name: "Claude Code", carries: "whole" }],
           dependsOn: [
@@ -267,6 +297,10 @@ export const SEED_CATALOG: Catalog = {
           id: "gemini-api",
           name: "Gemini API",
           kind: "Developer platform",
+          description: described(
+            "Software teams build apps and agents on models for text, images, video, music and live voice.",
+            "https://aistudio.google.com/docs",
+          ),
           page: "google-ai-studio",
           probe: "https://generativelanguage.googleapis.com/v1beta/models",
           components: [],
@@ -281,6 +315,10 @@ export const SEED_CATALOG: Catalog = {
           id: "agent-platform",
           name: "Gemini platform",
           kind: "Agent platform",
+          description: described(
+            "Teams design agents with or without code, then deploy and manage them in the cloud.",
+            "https://docs.cloud.google.com/gemini/platform/overview",
+          ),
           page: "google-cloud",
           probe: "https://aiplatform.googleapis.com/v1/projects/-/locations/global/endpoints",
           components: [
@@ -334,6 +372,10 @@ export const SEED_CATALOG: Catalog = {
           id: "grok",
           name: "Grok",
           kind: "Consumer app",
+          description: described(
+            "People get answers from live search or make images and video, on the web, iOS, Android or X.",
+            "https://grok.com/product/grok",
+          ),
           page: "spacexsi",
           probe: "https://grok.com/",
           components: [
@@ -356,6 +398,10 @@ export const SEED_CATALOG: Catalog = {
           id: "api",
           name: "SpaceXSI API",
           kind: "Developer platform",
+          description: described(
+            "Apps call these models for text, code, images, video and voice, and can search the web in the same request.",
+            "https://docs.grok.com/overview",
+          ),
           page: "spacexsi",
           probe: "https://api.x.ai/v1/models",
           components: [
@@ -384,6 +430,10 @@ export const SEED_CATALOG: Catalog = {
           id: "chat",
           name: "DeepSeek Chat",
           kind: "Consumer app",
+          description: described(
+            "This assistant searches the web and reads people’s files and links to answer their questions.",
+            "https://api-docs.deepseek.com/guides/build_a_chatbot/",
+          ),
           page: "deepseek",
           probe: "https://chat.deepseek.com/",
           components: [
@@ -398,6 +448,11 @@ export const SEED_CATALOG: Catalog = {
           id: "api",
           name: "DeepSeek API",
           kind: "Developer platform",
+          description: described(
+            "Developers connect these hosted models to chatbots and coding tools, with web search and file input.",
+            "https://api-docs.deepseek.com/",
+            "https://api-docs.deepseek.com/guides/build_a_chatbot/",
+          ),
           page: "deepseek",
           probe: "https://api.deepseek.com/models",
           components: [
@@ -429,6 +484,10 @@ export const SEED_CATALOG: Catalog = {
           id: "command",
           name: "Command",
           kind: "Developer platform",
+          description: described(
+            "These models follow instructions to write or translate text and to answer from a company’s documents.",
+            "https://docs.cohere.com/docs/models",
+          ),
           page: "cohere",
           probe: "https://api.cohere.com/v2/chat",
           components: [
@@ -462,6 +521,10 @@ export const SEED_CATALOG: Catalog = {
           id: "embed",
           name: "Embed",
           kind: "Developer platform",
+          description: described(
+            "The models turn text and images into vectors, so that developers can build search that works by meaning.",
+            "https://docs.cohere.com/docs/models",
+          ),
           page: "cohere",
           probe: "https://api.cohere.com/v2/embed",
           components: [
@@ -481,6 +544,10 @@ export const SEED_CATALOG: Catalog = {
           id: "rerank",
           name: "Rerank",
           kind: "Developer platform",
+          description: described(
+            "The model reads the question beside each search result and puts the relevant ones first.",
+            "https://cohere.com/rerank",
+          ),
           page: "cohere",
           probe: "https://api.cohere.com/v2/rerank",
           components: [
@@ -507,6 +574,10 @@ export const SEED_CATALOG: Catalog = {
           id: "perplexity",
           name: "Perplexity",
           kind: "Consumer app",
+          description: described(
+            "This assistant searches the web for each question and answers with citations and links to the sources.",
+            "https://www.perplexity.ai/help-center/en/articles/10352155-what-is-perplexity",
+          ),
           page: "perplexity",
           probe: "https://www.perplexity.ai/",
           components: [
@@ -524,6 +595,10 @@ export const SEED_CATALOG: Catalog = {
           id: "agent-api",
           name: "Agent API",
           kind: "Developer platform",
+          description: described(
+            "Software teams call models from several companies through one interface that can also search the web.",
+            "https://docs.perplexity.ai/docs/agent-api/quickstart",
+          ),
           page: "perplexity",
           probe: "https://api.perplexity.ai/v1/responses",
           components: [{ id: "01M2R6E5FPASTEW3A3V8TSYHJ0", name: "API", carries: "whole" }],
@@ -545,6 +620,10 @@ export const SEED_CATALOG: Catalog = {
           id: "model-api",
           name: "Meta Model API",
           kind: "Developer platform",
+          description: described(
+            "Developers build apps and agents on models that take or produce text, images, video and speech.",
+            "https://dev.meta.ai/docs/overview",
+          ),
           page: "meta",
           components: [
             { id: "service_status", name: "Meta Model API", carries: "whole" },
@@ -556,6 +635,10 @@ export const SEED_CATALOG: Catalog = {
           id: "muse",
           name: "Muse",
           kind: "Personal agent",
+          description: described(
+            "It sends emails and books trips for people who message it in its own app or in WhatsApp.",
+            "https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/",
+          ),
           page: "meta",
           components: [],
           dependsOn: [

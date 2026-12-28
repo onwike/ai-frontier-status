@@ -35,7 +35,7 @@ const lastPoll = ({ at, ago }: NonNullable<Detail["polled"]>): Html =>
 
 /** The head of such a page. A look adds the drawing of the last 30 days. */
 export const head = (
-  { trail, kind, polled, name, state, status, risk, change }: Detail,
+  { trail, kind, polled, name, description, state, status, risk, change }: Detail,
   month: Html,
   below?: Html,
 ): Html =>
@@ -53,6 +53,7 @@ export const head = (
       </nav>
       <p class="kicker">${kind}${polled && lastPoll(polled)}</p>
       <h1 id="name">${name}</h1>
+      ${description !== "" && html`<p class="lead">${description}</p>`}
       <p class="status">
         <span class="marked ${stateClass(state)}">${glyph(state)} ${status}</span>
       </p>
@@ -94,6 +95,7 @@ const productList = (products: Detail["products"]): Html =>
                 ${stateLine(product.state)} ${product.atRisk && atRisk}
               </div>
               <p class="meta">${product.kind}</p>
+              ${product.description !== "" && html`<p class="product-text">${product.description}</p>`}
               ${product.probe !== "" && html`<p class="mono product-probe">${product.probe}</p>`}
             </div>
             ${productLists(product)}
