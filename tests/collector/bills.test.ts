@@ -337,20 +337,11 @@ describe("A bill that can't be read", () => {
     expect(await setCentsAside(1, at(27))).not.toBeNull();
   });
 
-  test("raises an alarm after a day, which clears once the bill is back", async () => {
-    const look = async (now: Date) => {
-      await startPoll(DB, now, now);
-      await finishPoll(DB, now, new Map(), now);
-      await watch(DB, { pages: {}, providers: [], platforms: [] }, now);
-      return rows(
-        "SELECT subject, cleared_at IS NULL AS open FROM alarms WHERE kind = 'stale source'",
-      );
-    };
-    await read(at(26, 12), OPENAI);
-    expect(await look(at(27, 12))).toEqual([]);
-    await read(at(27, 13), OPENAI);
-    expect(await look(at(27, 13))).toEqual([{ subject: "openai bill", open: 1 }]);
-    await read(at(27, 14), OPENAI, costs({}));
-    expect(await look(at(27, 14))).toEqual([{ subject: "openai bill", open: 0 }]);
+  test("raises no alarm", async () => {
+    await read(at(26), OPENAI);
+    await startPoll(DB, at(28), at(28));
+    await finishPoll(DB, at(28), new Map(), at(28));
+    await watch(DB, { pages: {}, providers: [], platforms: [] }, at(28));
+    expect(await rows("SELECT * FROM alarms")).toEqual([]);
   });
 });

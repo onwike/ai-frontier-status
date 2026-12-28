@@ -140,7 +140,7 @@ test.each([POLL_CRON, PROBE_CRON, SUMMARY_CRON, BILLS_CRON, REAL_REQUEST_CRON])(
 test("the bills are read with the keys among the secrets", async () => {
   await run(BILLS_CRON);
   expect(asked).toEqual([]);
-  expect(await finished()).toEqual([{ name: "bills" }]);
+  expect(await finished()).toEqual([{ name: "spending" }]);
   const keyed = { ...env, OPENAI_ADMIN_KEY: "openai-key", OPENAI_PROJECT_ID: "proj_1" };
   await run(BILLS_CRON, NOW, keyed);
   expect(asked).toEqual([

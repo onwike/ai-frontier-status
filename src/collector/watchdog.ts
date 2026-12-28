@@ -1,7 +1,6 @@
 import type { Catalog } from "../domain/catalog.ts";
 import { isFresh } from "../domain/freshness.ts";
 import type { Polls } from "../domain/official.ts";
-import { staleBills } from "./bills.ts";
 import { feedsOf } from "./gather.ts";
 import { overdueJobs } from "./jobs.ts";
 import { historiesOf, lastReads } from "./notices.ts";
@@ -9,7 +8,7 @@ import { lastReadings } from "./store.ts";
 
 export interface Alarm {
   kind: "overdue job" | "missing source" | "stale source" | "missing component";
-  /** The job's name, the feed's address, the bill's source, or the component's name with its page. */
+  /** The job's name, the feed's address, or the component's name with its page. */
   subject: string;
 }
 
@@ -97,10 +96,6 @@ export async function watch(db: D1Database, catalog: Catalog, now: Date): Promis
             now,
           ),
           ...(await staleHistories(db, catalog, now)),
-          ...(await staleBills(db, now)).map((source): Alarm => ({
-            kind: "stale source",
-            subject: `${source} bill`,
-          })),
         ]
       : []),
   ];

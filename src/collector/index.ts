@@ -65,7 +65,7 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
     "summaries",
     published(({ DB, AI }, _, { now }) => summarize(DB, AI, SEED_CATALOG, now())),
   ],
-  [BILLS_CRON]: ["bills", published((env, _, options) => readBills(env.DB, env, options))],
+  [BILLS_CRON]: ["spending", published((env, _, options) => readBills(env.DB, env, options))],
   [REAL_REQUEST_CRON]: [
     "real-requests",
     published((env, scheduledAt, options) => sendRealRequests(env.DB, env, scheduledAt, options)),
