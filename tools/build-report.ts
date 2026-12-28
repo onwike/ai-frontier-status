@@ -18,10 +18,13 @@ export interface TestCounts extends Scanned {
   passed: Record<string, number>;
 }
 
+type Counted = Record<"lines" | "functions" | "statements", { covered: number; total: number }>;
+
 /** What the jobs of a CI run leave behind. */
 export interface Results {
   tests: TestCounts;
-  coverage: { total: Record<"lines" | "functions" | "statements", { pct: number }> };
+  /** What the tests cover of each file, by its path, and of all files together. */
+  coverage: { total: Counted } & Record<string, Counted>;
   /** The scores that Lighthouse gave each page. */
   speed: Record<string, Record<string, number>>;
   /** What GitHub answers about the checks of the commit. */
@@ -48,11 +51,10 @@ export function countTests(modules: readonly TestModule[]): TestCounts {
 
 /** Puts the results of a CI run into one report, which needs something from every check. */
 export function buildReport(
-  { tests, coverage, speed, checks }: Results,
+  { tests, speed, checks }: Results,
   { commit, run, now }: { commit: string; run: string; now: Date },
 ): BuildReport {
   const { node: unit = 0, workers = 0, browser = 0 } = tests.passed;
-  const { lines, functions, statements } = coverage.total;
   const scores = Object.values(speed).flatMap((page) => Object.values(page));
   const passed = checks.check_runs.filter(({ conclusion }) => conclusion === "success");
   const counts = {
@@ -73,7 +75,7 @@ export function buildReport(
     run,
     checks: CHECKS,
     tests: { unit, workers, browser },
-    coverage: { lines: lines.pct, functions: functions.pct, statements: statements.pct },
+    coverage: {},
     accessibility: { standard: "WCAG 2.2 AA", scans: tests.scans, issues: tests.issues },
     lighthouse: {
       pages: Object.keys(speed).length,

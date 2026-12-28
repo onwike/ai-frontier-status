@@ -181,9 +181,18 @@ export const build = (): BuildReport => ({
   run: "https://github.com/onwike/ai-frontier-status/actions/runs/1",
   checks: ["Types and lint", "Tests", "Speed", "Secret scan", "PII gate"],
   tests: { unit: 1103, workers: 212, browser: 94 },
-  coverage: { lines: 97.41, functions: 96.3, statements: 97.02 },
+  coverage: {
+    overall: { lines: 97.41, functions: 96.3, statements: 97.02, target: 75 },
+    trustCritical: { lines: 99.72, functions: 100, statements: 99.31, target: 95 },
+  },
   accessibility: { standard: "WCAG 2.2 AA", scans: 324, issues: 0 },
   lighthouse: { pages: 16, lowest: 97, highest: 100 },
+});
+
+/** The same report from a run that noted less. */
+export const olderBuild = (): BuildReport => ({
+  ...build(),
+  coverage: { lines: 97.41, functions: 96.3, statements: 97.02 } as BuildReport["coverage"],
 });
 
 /** The same board before its first poll. */

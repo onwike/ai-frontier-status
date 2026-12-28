@@ -56,9 +56,9 @@ describe.each(BOTH)("in the look %s", (look) => {
     }
   });
 
-  test("each result of a gate leads to the report of the build", () => {
+  test("each result of a gate and each share leads to the report of the build", () => {
     const links = /<a class="figure" href="\/engineering\/build\.json">/g;
-    expect(count(drawn(look, "/engineering"), links)).toBe(2 * 5);
+    expect(count(drawn(look, "/engineering"), links)).toBe(2 * 5 + 2 * 2);
   });
 
   test("the time of each job has figures of one width and leads to its record", () => {
