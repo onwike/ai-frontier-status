@@ -17,6 +17,7 @@ const SITE: Parts = Object.fromEntries(
     look,
     {
       style: `src/looks/${look}/style.css`,
+      engineering: `src/looks/${look}/engineering.css`,
       font,
       icon: `src/looks/${look}/icon.svg`,
       script: `src/site/browser/${look}.ts`,

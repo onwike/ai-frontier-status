@@ -6,6 +6,8 @@ import { CARD } from "./parts/card.ts";
 /** Where a browser finds the parts of a look. */
 export interface Assets {
   style: string;
+  /** The styles that only the engineering page needs. */
+  engineering?: string;
   /** The font of the headings, which loads before the browser has read the style. */
   font: string;
   icon: string;
@@ -36,6 +38,10 @@ export const document = (head: Head, assets: Assets, place: Place, body: Html): 
         <link rel="icon" href="${assets.icon}" type="image/svg+xml" />
         <link rel="preload" href="${assets.font}" as="font" type="font/woff2" crossorigin />
         <link rel="stylesheet" href="${assets.style}" />
+        ${
+          place.path === "/engineering" &&
+          html`<link rel="stylesheet" href="${assets.engineering}" />`
+        }
         <script src="${assets.script}"></script>
       </head>
       <body>
