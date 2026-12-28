@@ -2,7 +2,7 @@ import type { Catalog } from "../domain/catalog.ts";
 import { isFresh } from "../domain/freshness.ts";
 import type { Polls } from "../domain/official.ts";
 import { feedsOf } from "./gather.ts";
-import { overdueJobs } from "./jobs.ts";
+import { LOG_JOBS, overdueJobs } from "./jobs.ts";
 import { historiesOf, lastReads } from "./notices.ts";
 import { lastReadings } from "./store.ts";
 
@@ -83,7 +83,7 @@ async function staleHistories(db: D1Database, catalog: Catalog, now: Date): Prom
   });
 }
 
-/** Raises what is new, clears what is over, and says whether every job runs on time. */
+/** Raises what is new, clears what is over, and says whether every job that the board needs runs on time. */
 export async function watch(db: D1Database, catalog: Catalog, now: Date): Promise<boolean> {
   const overdue = await overdueJobs(db, now);
   const lastPoll = await lastFinishedPoll(db);
@@ -123,7 +123,7 @@ export async function watch(db: D1Database, catalog: Catalog, now: Date): Promis
     ...over.map(({ kind, subject }) => clear.bind(at, kind, subject)),
   ];
   if (changes.length > 0) await db.batch(changes);
-  return overdue.length === 0;
+  return overdue.every((job) => LOG_JOBS.includes(job));
 }
 
 const same = (a: Alarm, b: Alarm) => a.kind === b.kind && a.subject === b.subject;
