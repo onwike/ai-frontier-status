@@ -102,6 +102,20 @@ describe("what the status page wrote", () => {
     ]);
   });
 
+  test("leaves out a notice without updates", () => {
+    const silent = { title: "Late answers", steps: [] };
+    const [entry, only] = list(
+      [
+        told("openai/chatgpt", "Late answers", ["silent", "one"]),
+        told("openai/api", "Late answers", ["silent"]),
+      ],
+      PRODUCTS,
+      { ...NOTICES, silent },
+    );
+    expect(entry?.notices.map(({ title }) => title)).toEqual(["Slow API responses"]);
+    expect(only).toMatchObject({ title: "Late answers", who: "API", notices: [] });
+  });
+
   test("leaves the state as the title when it has none", () => {
     expect(list([told("openai/api", "", ["one"])], PRODUCTS, NOTICES)[0]?.title).toBe(
       "Degraded performance",
