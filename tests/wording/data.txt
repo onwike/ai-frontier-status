@@ -187,3 +187,8 @@ The public pipeline stays hidden until the first request reaches the server.
 The pipeline shows only the stages and their timings, so names, addresses and message content stay private.
 Retention
 Each full snapshot expires after 30 days, leaving the daily figures and the stretches with a problem.
+
+# /data when some figures are older than the board’s own polls
+
+  Every chart and figure carries the time it covers, in the viewer’s time zone.  [182 unchanged]
++ The board’s own polls began on Dec 10, 2026. Earlier figures come from version one of the board, and those for Google Gemini, Meta, Cloudflare and WorkOS begin with the first poll.

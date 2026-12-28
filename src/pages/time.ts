@@ -28,7 +28,8 @@ export function dateAndTimeOf(at: Date, reader: Reader): string {
   return `${(isThisYear ? dateOf : fullDateOf)(at, reader)}, ${timeOf(at, reader)}`;
 }
 const yearOf = inWords({ year: "numeric" });
-const fullDateOf = inWords({ ...DATE, year: "numeric" });
+/** "Dec 17, 2026" */
+export const fullDateOf = inWords({ ...DATE, year: "numeric" });
 /** "Thu 1 PM" */
 export const hourOf = inWords({ weekday: "short", hour: "numeric" });
 /** "Dec 2026" */

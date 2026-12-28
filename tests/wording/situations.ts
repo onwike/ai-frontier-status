@@ -413,6 +413,14 @@ export const SITUATIONS: readonly Situation[] = [
     },
   },
   { paths: ["/engineering"], when: "nothing is on record", given: { recorded: {} } },
+  on(["/data"], "some figures are older than the board’s own polls", {
+    more: {
+      began: {
+        at: at(-24 * 7).toISOString(),
+        first: ["google", "meta", "cloudflare", "workos"],
+      },
+    },
+  }),
   { paths: ["/about"], when: "the site has no owner on file", given: { owner: {} } },
   { paths: ["/contact"], when: "the form loads", given: { contact: html`<p>The form</p>` } },
 ];

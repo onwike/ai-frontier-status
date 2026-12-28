@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { saveFigures } from "../../src/collector/figures.ts";
+import { finishJob } from "../../src/collector/jobs.ts";
 import { probeAll } from "../../src/collector/probe.ts";
 import { pageData, publish } from "../../src/collector/publish.ts";
 import { finishPoll, saveGathers, startPoll } from "../../src/collector/store.ts";
@@ -77,6 +78,46 @@ test("the entry holds the data as JSON", async () => {
   const entry = await PAGES.get("board", "json");
   expect(entry).toEqual(JSON.parse(JSON.stringify(await data())));
   expect(entry).toMatchObject({ polledAt: "2026-12-27T11:30:00.000Z" });
+});
+
+describe("when the polls began", () => {
+  /** A day with a reading of each reference, or without one. */
+  const day = (date: string, known: number, ...references: string[]) =>
+    DB.batch(
+      references.map((reference) =>
+        DB.prepare("INSERT INTO days VALUES (?, ?, 0, 0, ?)").bind(reference, date, known),
+      ),
+    );
+  const began = async (now = NOW) => (await pageData(DB, CATALOG, now)).began;
+  const states: Record<string, State> = { acme: "Operational", cloud: "Operational" };
+
+  test("stands there with whose figures begin with them, whichever polls follow", async () => {
+    await finishJob(DB, "probes", at(0));
+    await day("2026-12-26", 1, "acme", "acme/api", "gone");
+    await day("2026-12-26", 0, "cloud");
+    expect(await began()).toBeNull();
+    for (const minute of [5, 10, 690, DAY + 5]) {
+      await poll(minute, states);
+      // The pages go out before the job is on record.
+      expect(await began(at(minute))).toEqual({ at: "2026-12-27T00:05:00.000Z", first: ["cloud"] });
+      await finishJob(DB, "poll", at(minute));
+    }
+  });
+
+  test("leaves out what joined the board later", async () => {
+    await day("2026-12-26", 1, "cloud");
+    await poll(5, { acme: "Operational" });
+    await finishJob(DB, "poll", at(5));
+    await poll(DAY + 5, { ...states, other: "Operational" });
+    expect((await began(at(DAY + 5)))?.first).toEqual(["acme"]);
+  });
+
+  test("is gone once the charts hold nothing from before", async () => {
+    await day("2026-12-26", 1, "acme");
+    await poll(5, states);
+    expect(await began(at(363 * DAY + 5))).not.toBeNull();
+    expect(await began(at(364 * DAY + 5))).toBeNull();
+  });
 });
 
 test("each slot of the last day holds a letter, and one without a poll a dash", async () => {

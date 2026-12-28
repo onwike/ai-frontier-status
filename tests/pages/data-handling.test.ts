@@ -1,16 +1,18 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { STALE_AFTER_MINUTES } from "../../src/domain/freshness.ts";
 import { inWords } from "../../src/domain/posture.ts";
 import { FAILED_PROBES_FOR_DOWN } from "../../src/domain/probes.ts";
 import { dataHandling } from "../../src/pages/data-handling.ts";
-import { SLOT_MS } from "../../src/pages/data.ts";
+import { SLOT_MS, type PageData } from "../../src/pages/data.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
+import { READER, sample } from "./sample.ts";
 
-const { sections: SECTIONS } = dataHandling(SEED_CATALOG);
+const sectionsOf = (more: Partial<PageData>) => dataHandling(sample({ more }), READER).sections;
+const SECTIONS = sectionsOf({});
 const [FEEDS = [], PAGES = [], NEEDS = []] = SECTIONS[0]?.lists ?? [];
 const { pages, providers, platforms } = SEED_CATALOG;
-const linesOf = (id: string) => {
-  const section = SECTIONS.find((one) => one.id === id);
+const linesOf = (id: string, sections = SECTIONS) => {
+  const section = sections.find((one) => one.id === id);
   return [...(section?.text ?? []), ...(section?.rules ?? [])].join("\n");
 };
 
@@ -28,8 +30,8 @@ test("the page has its sections in order", () => {
 test("every platform of the board stands there with what the board reads from it", () => {
   expect(FEEDS.map(({ name }) => name)).toEqual(platforms.map(({ name }) => name));
   const [first, ...others] = platforms;
-  const { sections } = dataHandling({ ...SEED_CATALOG, platforms: others });
-  const [without = []] = sections[0]?.lists ?? [];
+  const catalog = { ...SEED_CATALOG, platforms: others };
+  const [without = []] = sectionsOf({ catalog })[0]?.lists ?? [];
   expect(without.map(({ name }) => name)).not.toContain(first?.name);
 });
 
@@ -95,6 +97,29 @@ test("the rules give the numbers that the board works with", () => {
   expect(linesOf("status-rules")).toContain(stale);
   const failed = inWords(FAILED_PROBES_FOR_DOWN);
   expect(linesOf("status-rules")).toContain(`a server error on ${failed} consecutive probes.`);
+});
+
+describe("where the earlier figures come from", () => {
+  /** 10:20 PM on December 9 for the reader in New York */
+  const at = "2026-12-10T03:20:31.000Z";
+  const figuresOf = (more: Partial<PageData>) => linesOf("figures", sectionsOf(more));
+
+  test("stands there with the date of the first poll, and with everything that begins with it", () => {
+    const first = ["workos", "cloudflare", "meta", "google"];
+    expect(figuresOf({ began: { at, first } }).split("\n").at(-1)).toBe(
+      "The board’s own polls began on Dec 9, 2026. Earlier figures come from version one of the board, and those for Google Gemini, Meta, Cloudflare and WorkOS begin with the first poll.",
+    );
+    expect(figuresOf({ began: { at, first: [] } })).toMatch(
+      /Earlier figures come from version one of the board\.$/,
+    );
+  });
+
+  test.each([
+    ["the charts hold none", { began: null }],
+    ["nobody noted the first poll", {}],
+  ])("is left out while %s", (_, more) => {
+    expect(figuresOf(more)).toMatch(/in the viewer’s time zone\.$/);
+  });
 });
 
 test("the page says what the contact pipeline shows, and from when on", () => {
