@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Records } from "../../src/pages/engineering-data.ts";
 import { engineeringPage, type Line } from "../../src/pages/engineering.ts";
+import { dateAndTimeOf } from "../../src/pages/time.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { build, noRecords, records, spending } from "./records.ts";
 import { at, READER } from "./sample.ts";
@@ -89,9 +90,32 @@ describe("the reliability of the polls", () => {
     const { reliability: known, ...others } = noRecords();
     const { alarms } = records().reliability;
     expect(reliability(noRecords()).alarms).toBeNull();
-    expect(reliability({ ...others, reliability: { ...known, alarms } }).alarms).toHaveLength(2);
+    const recorded = { ...others, reliability: { ...known, alarms } };
+    expect(reliability(recorded).alarms?.shown).toHaveLength(2);
     const calm = { ...records().reliability, alarms: [] };
-    expect(reliability({ ...others, reliability: calm }).alarms).toEqual([]);
+    expect(reliability({ ...others, reliability: calm }).alarms).toEqual({ shown: [], rest: [] });
+  });
+
+  test("the newest three alarms and all that are open stand in view", () => {
+    const { reliability: known, ...others } = records();
+    const alarmsAfter = (open: number) => {
+      const alarms = Array.from({ length: 6 }, (_, index) => ({
+        kind: "overdue job",
+        subject: "probes",
+        raisedAt: at(12, -index).toISOString(),
+        clearedAt: index < open ? null : at(12, 1 - index).toISOString(),
+      }));
+      const { shown, rest } =
+        reliability({ ...others, reliability: { ...known, alarms } }).alarms ?? {};
+      return [shown, rest].map((part) => part?.map(({ raised }) => raised.text));
+    };
+    const [first, second, third, fourth, ...oldest] = [0, 1, 2, 3, 4, 5].map((minutes) =>
+      dateAndTimeOf(at(12, -minutes), READER),
+    );
+    const newest = [first, second, third];
+    expect(alarmsAfter(0)).toEqual([newest, [fourth, ...oldest]]);
+    expect(alarmsAfter(2)).toEqual([newest, [fourth, ...oldest]]);
+    expect(alarmsAfter(4)).toEqual([[...newest, fourth], oldest]);
   });
 });
 

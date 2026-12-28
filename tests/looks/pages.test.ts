@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { pathsOf } from "../../src/pages/paths.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { records, spending } from "../pages/records.ts";
+import { at } from "../pages/sample.ts";
 import { scenarios } from "../pages/scenarios.ts";
 import { BOTH, count, drawn, OWNER } from "./drawn.ts";
 import { expectWholeMarkup, wordsOf } from "./markup.ts";
@@ -78,6 +79,20 @@ describe.each(BOTH)("in the look %s", (look) => {
     const { reliability, ...rest } = records();
     const calm = pictures({ ...rest, reliability: { ...reliability, hours: [] } });
     expect(count(calm?.[0] ?? "", /<path/g)).toBe(1);
+  });
+
+  test("each of 60 alarms has a row", () => {
+    const { reliability, ...rest } = records();
+    const alarms = Array.from({ length: 60 }, (_, index) => ({
+      kind: "overdue job",
+      subject: "probes",
+      raisedAt: at(12, -index).toISOString(),
+      clearedAt: at(12, 1 - index).toISOString(),
+    }));
+    const recorded = { ...rest, reliability: { ...reliability, alarms } };
+    const page = drawn(look, "/engineering", "quiet", recorded);
+    const [inView = "", older = ""] = page.split(/<summary><span>57 more</);
+    expect([inView, older].map((part) => count(part, />Overdue job</g))).toEqual([3, 57]);
   });
 
   test("the cost has the last tab", () => {
