@@ -5,6 +5,7 @@ test.each([
   "We run a small API and want a similar board. Could you share how the cascade rule works?",
   "It took 5,000 people (40%) from 10:30 to 11:45. Really... it did!\n\nThanks / Merci: 2026",
   'She said "yes." (So did he.) And then...nothing.',
+  "10-12 people in 3 teams, on call 24/7 from 12/25.",
   "",
 ])("a text without a link stays as it is: %j", (text) => {
   expect(inert(text)).toBe(text);
@@ -17,7 +18,7 @@ test.each([
   ["hxxp://example.com", "hxxp[:]//example[.]com"],
   ["xn--e1afmkfd.xn--p1ai", "xn--e1afmkfd[.]xn--p1ai"],
   ["example。com, example｡com, example．com", "example[。]com, example[。]com, example[.]com"],
-  ["192.0.2.1", "192[.]0[.]2[.]1"],
+  ["192.0.2.1", "192[.]·0[.]·2[.]·1"],
   ["jane@example.com", "jane[@]example[.]com"],
   ["ｊａｎｅ＠ｅｘａｍｐｌｅ．ｃｏｍ", "jane[@]example[.]com"],
   [
@@ -30,6 +31,8 @@ test.each([
   ["+1 555.555.0100", "+1 ·555[.]·555[.]·0100"],
   ["5555550100", "555·555·0100"],
   ["+1 55 501", "+1 ·55 ·501"],
+  ["Tel. 118 118, fax 555-010", "Tel. 118 ·118, fax 555-·010"],
+  ["Phone 13 11 14 or 11 8 33", "Phone 13 ·11 ·14 or 11 ·8 ·33"],
   ["٥٥٥٥٥٥٠١٠٠", "٥٥٥·٥٥٥·٠١٠٠"],
   ["1-800-FLOWERS or 800 GOT-JUNK", "1-800-·FLOWERS or 800 ·GOT-JUNK"],
   ["Call 911", "Call 9·11"],
@@ -52,7 +55,7 @@ describe("in every mixture of signs", () => {
     /[^[]@|@[^\]]/,
     /\p{L}:[^\s\]]/u,
     /:\/|\\\\/,
-    /(?:[-x‐-―−ー ()[\].~⁓∼/]{0,4}\p{Nd}){7}/u,
+    /(?:[-x‐-―−ー ()[\].~⁓∼/]{0,4}\p{Nd}){5}/u,
   ];
   const linksIn = (text: string) => LINKS.filter((link) => link.test(inert(text)));
   /** Every text of so many pieces. */
@@ -75,6 +78,8 @@ describe("in every mixture of signs", () => {
           `555${a}010${b}0199${c}5`,
           `+1${a}555${b}010${c}0199`,
           `55${a}50${b}10${c}0199`,
+          `118${a}118`,
+          `1${a}18${b}3${c}3`,
         ]),
       ),
     );

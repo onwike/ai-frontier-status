@@ -3,8 +3,8 @@ const LINE_END = /\r\n?|[\u0085\u2028\u2029]/g;
 const UNSEEN = /[^\P{Cc}\n]|\p{Default_Ignorable_Code_Point}/gu;
 /** A dot inside a word, an at sign, the colon of a protocol and the first of two backslashes. */
 const LINK_SIGN = /(?<=[^\s.。])[.。](?=[\p{L}\p{N}])|@|(?<=\p{L}\p{N}*):(?=\S)|:(?=\/)|\\(?=\\)/gu;
-/** Seven digits or more, or six behind a plus, with no more between them than phone numbers have. */
-const PHONE_NUMBER = /[\p{Nd}+](?:[ ()[\]./~⁓∼−ーx\p{Pd}]{0,9}\p{Nd}){6,}/gu;
+/** Five digits or more, or four behind a plus, with no more between them than phone numbers have. */
+const PHONE_NUMBER = /[\p{Nd}+](?:[ ()[\]./~⁓∼−ーx\p{Pd}]{0,9}\p{Nd}){4,}/gu;
 const BETWEEN_DIGITS = /(?<=\p{Nd})\P{Nd}+/gu;
 /** Three digits with more behind them, or the place before the letters of 800-FLOWERS. */
 const LONG_NUMBER = /\p{Nd}{3}(?=\p{Nd}{2})|(?<=\p{Nd}{3}[ ().-]{0,3})(?=(?:\p{Lu}[ -]?){7})/gu;

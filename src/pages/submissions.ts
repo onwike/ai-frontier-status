@@ -24,7 +24,7 @@ export interface Submission {
 
 type Detail = readonly [name: string, value: string];
 
-/** A message for a person to read. No mail app makes a link of anything in it. */
+/** A message for a person to read, in inert texts. */
 export interface Letter {
   subject: string;
   details: readonly Detail[];
