@@ -199,7 +199,7 @@ h3 {
   gap: 6px;
   min-height: 40px;
   padding: 0 12px;
-  border: 1px solid var(--line2);
+  border: 1px solid var(--edge);
   border-radius: 9px;
   background: transparent;
   color: var(--text2);
@@ -220,7 +220,7 @@ h3 {
   gap: 2px;
   max-width: 100%;
   padding: 3px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 999px;
   background: var(--back2);
 }
@@ -244,6 +244,7 @@ h3 {
 }
 .choices > :is([aria-pressed="true"], [aria-current="true"], [aria-selected="true"]),
 .bar-key[aria-pressed="true"] {
+  border-color: transparent;
   background: var(--panel-high);
   color: var(--text);
   box-shadow: 0 0 0 1.5px var(--text2);
@@ -393,7 +394,7 @@ h3 {
   min-width: 40px;
   min-height: 40px;
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 999px;
   background: var(--back2);
   color: var(--muted);
