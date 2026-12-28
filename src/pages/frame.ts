@@ -70,6 +70,7 @@ export const PAGES: readonly {
   { href: "/data", name: COPY.data.name, code: "DH", places: ["documents"] },
   { href: "/about", name: COPY.about.name, code: "AB", places: ["bar", "foot"] },
   { href: "/contact", name: COPY.contact.name, code: "CT", places: ["bar", "foot"] },
+  { href: "/privacy", name: COPY.privacy.name, code: "PP", places: ["documents"] },
 ];
 
 const linked = (place: (typeof PAGES)[number]["places"][number]) =>

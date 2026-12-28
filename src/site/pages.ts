@@ -10,6 +10,7 @@ import { engineeringPage } from "../pages/engineering.ts";
 import type { Address, Owner } from "../pages/frame.ts";
 import { RANGES } from "../pages/history-chart.ts";
 import { liveBoard } from "../pages/live-board.ts";
+import { privacyPolicy } from "../pages/privacy.ts";
 import { providersPage } from "../pages/providers.ts";
 import type { Reader } from "../pages/time.ts";
 
@@ -49,10 +50,10 @@ export function pageAt(
       look.engineering(engineeringPage(records, data.catalog, reader)),
     );
   }
-  if (pathname === "/data") {
-    const { name, lead } = COPY.data;
-    return shown({ path: pathname, name, description: lead }, (look) =>
-      look.dataHandling(dataHandling(data.catalog)),
+  if (pathname === "/data" || pathname === "/privacy") {
+    const page = pathname === "/data" ? dataHandling(data.catalog) : privacyPolicy(owner);
+    return shown({ path: pathname, name: page.name, description: page.lead }, (look) =>
+      look.textPage(page),
     );
   }
   if (pathname === "/about") {

@@ -6,7 +6,7 @@ import { dataHandling } from "../../src/pages/data-handling.ts";
 import { SLOT_MS } from "../../src/pages/data.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 
-const SECTIONS = dataHandling(SEED_CATALOG);
+const { sections: SECTIONS } = dataHandling(SEED_CATALOG);
 const [FEEDS = [], PAGES = [], NEEDS = []] = SECTIONS[0]?.lists ?? [];
 const { pages, providers, platforms } = SEED_CATALOG;
 const linesOf = (id: string) => {
@@ -28,7 +28,8 @@ test("the page has its sections in order", () => {
 test("every platform of the board stands there with what the board reads from it", () => {
   expect(FEEDS.map(({ name }) => name)).toEqual(platforms.map(({ name }) => name));
   const [first, ...others] = platforms;
-  const [without = []] = dataHandling({ ...SEED_CATALOG, platforms: others })[0]?.lists ?? [];
+  const { sections } = dataHandling({ ...SEED_CATALOG, platforms: others });
+  const [without = []] = sections[0]?.lists ?? [];
   expect(without.map(({ name }) => name)).not.toContain(first?.name);
 });
 

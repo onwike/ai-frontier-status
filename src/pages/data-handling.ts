@@ -2,40 +2,29 @@ import type { Catalog, StatusPage, Tracked } from "../domain/catalog.ts";
 import { COPY } from "./copy.ts";
 import { linksOf } from "./links.ts";
 import { listed } from "./sentences.ts";
+import type { Term, TextPage } from "./text-page.ts";
 
-/** An entry of a list, with a line about it and the addresses behind it. */
-export interface Term {
-  name: string;
-  text?: string;
-  /** Links that go by the same name say what each is about. */
-  links?: readonly { href: string; name: string; about?: string }[];
-}
-
-/** A part of the page about where the data comes from and how the board reads it. */
-export interface DataSection {
-  id: string;
-  heading: string;
-  text?: readonly string[];
-  lists?: readonly (readonly Term[])[];
-  rules?: readonly string[];
-}
-
-const { sources, rules, probes, figures, contact, retention } = COPY.data;
+const { name, lead, sources, rules, probes, figures, contact, retention } = COPY.data;
 const PLATFORMS: Readonly<Record<string, string>> = sources.platforms;
 
-export const dataHandling = (catalog: Catalog): readonly DataSection[] => [
-  {
-    id: "sources",
-    heading: sources.heading,
-    text: sources.text,
-    lists: [feedsOf(catalog), pagesOf(catalog), needsOf(catalog)],
-  },
-  { id: "status-rules", heading: rules.heading, rules: rules.list },
-  { id: "probe-classes", heading: probes.heading, rules: probes.list },
-  { id: "figures", heading: figures.heading, rules: figures.list },
-  { id: "contact-pipeline", heading: contact.heading, rules: contact.list },
-  { id: "retention", heading: retention.heading, text: retention.text },
-];
+/** Where the data comes from and how the board reads it. */
+export const dataHandling = (catalog: Catalog): TextPage => ({
+  name,
+  lead,
+  sections: [
+    {
+      id: "sources",
+      heading: sources.heading,
+      text: sources.text,
+      lists: [feedsOf(catalog), pagesOf(catalog), needsOf(catalog)],
+    },
+    { id: "status-rules", heading: rules.heading, rules: rules.list },
+    { id: "probe-classes", heading: probes.heading, rules: probes.list },
+    { id: "figures", heading: figures.heading, rules: figures.list },
+    { id: "contact-pipeline", heading: contact.heading, rules: contact.list },
+    { id: "retention", heading: retention.heading, text: retention.text },
+  ],
+});
 
 /** What the board reads from each platform. */
 const feedsOf = ({ platforms }: Catalog): Term[] =>

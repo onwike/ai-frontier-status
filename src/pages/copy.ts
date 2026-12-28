@@ -110,11 +110,10 @@ export const COPY = {
     },
     incidents: { index: "Last 30 days", heading: "Incidents" },
   },
+  textPage: { kicker: "Document", index: "On this page" },
   data: {
     name: "Data handling",
-    kicker: "Document",
     lead: "The sources and rules behind every state here.",
-    index: "On this page",
     sources: {
       heading: "Sources",
       text: [
@@ -174,6 +173,81 @@ export const COPY = {
         "Each full snapshot expires after 30 days, leaving the daily figures and the stretches with a problem.",
       ],
     },
+  },
+  privacy: {
+    name: "Privacy policy",
+    lead: "The personal data on this site and the companies that receive it.",
+    operator: {
+      id: "operator",
+      heading: "Operator",
+      text: ["For anything about your personal data, use the contact form."],
+    },
+    sections: [
+      {
+        id: "contact-messages",
+        heading: "Contact messages",
+        text: [
+          "The contact form asks for a name, an email address, a company, a subject, a reason and a message. The operator uses them to answer the message, on the legal basis of a legitimate interest in answering inquiries.",
+          "The site encrypts each stored message, and only the operator holds the key.",
+        ],
+      },
+      {
+        id: "request-pipeline",
+        heading: "Request pipeline",
+        text: [
+          "The Contact page shows each request with a made-up first name, the stages it has reached and one time, rounded to a quarter of an hour. The rest of the request stays off that page.",
+        ],
+      },
+      {
+        id: "your-browser",
+        heading: "Your browser",
+        text: [
+          "Your browser keeps the theme you picked, the Pause motion setting and the receipt of a request you sent. The site sets no cookies.",
+        ],
+      },
+      {
+        id: "companies",
+        heading: "Companies that receive data",
+        lists: [
+          [
+            {
+              name: "Cloudflare",
+              text: "Hosts the site, stores the messages and processes each visitor’s IP address and browser details to deliver the pages and the form.",
+            },
+            { name: "Resend", text: "Sends each message to the operator as an email." },
+            { name: "Google", text: "Hosts the mailbox that receives the email." },
+          ],
+        ],
+        closing:
+          "All three companies are based in the United States and process the data there and in other countries.",
+      },
+      {
+        id: "retention",
+        heading: "Retention",
+        rules: [
+          "A stored message expires after 12 months.",
+          "A deleted message leaves the database backups within 30 days.",
+          "Resend keeps each sent email for 30 days.",
+          "The email stays in the operator’s mailbox until the operator deletes it.",
+          "The site stores a code computed from the sender’s IP address in place of the address, and that code expires within 30 days.",
+        ],
+      },
+      {
+        id: "your-rights",
+        heading: "Your rights",
+        text: [
+          "You can ask for a copy of your data, for a correction or for its deletion, and you can object to its use. Send that request through the contact form with the email address you used before.",
+          "You can also file a complaint with the data protection authority where you live.",
+        ],
+      },
+      {
+        id: "do-not-track",
+        heading: "Do Not Track",
+        text: [
+          "The site follows no visitor across other sites, so every browser gets the same pages with or without a Do Not Track signal.",
+        ],
+      },
+    ],
   },
   /** Figures stand in brackets here, and each becomes a link to the record it comes from. */
   engineering: {
