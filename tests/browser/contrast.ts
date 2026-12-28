@@ -4,8 +4,9 @@ import type { Page } from "playwright-core";
 const DECORATION = `defs *, .brand *, .look-picture *, .ticks *, .ring, .month-edge, .area, .base,
   .cursor, .off, .dim *`;
 
-/** What a reader has to see as a box: the fields, and the chosen part of a group of keys. */
+/** What a reader has to see as a box: the fields, the keys, and the chosen part of a group of keys. */
 const BOXES = `input:not([type="radio"]), select, textarea,
+  .key, .choices, .bar-keys, .bar-key:not(.bar-keys > *),
   :is(.choices, .bar-keys) > :is([aria-pressed="true"], [aria-current="true"], [aria-selected="true"])`;
 
 /**
