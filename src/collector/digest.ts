@@ -1,3 +1,4 @@
+import { inWords } from "../domain/posture.ts";
 import { ALARM_PREFIX, send, type Email, type Mail } from "./mail.ts";
 import { slot } from "./sends.ts";
 import { currentSettings } from "./settings.ts";
@@ -72,7 +73,7 @@ async function alarmsOf(db: D1Database, day: string, closedAt: string): Promise<
 }
 
 export function digestEmail(day: string, alarms: readonly Row[]): Email {
-  const count = alarms.length === 1 ? "1 alarm" : `${String(alarms.length)} alarms`;
+  const count = `${inWords(alarms.length)} alarm${alarms.length === 1 ? "" : "s"}`;
   const lines = alarms.map(({ kind, subject, raised_at, cleared_at }) => {
     const end = cleared_at === null ? "still open" : `cleared ${inNewYork(cleared_at)}`;
     return `${kind}: ${subject}\nRaised ${inNewYork(raised_at)}, ${end}`;
