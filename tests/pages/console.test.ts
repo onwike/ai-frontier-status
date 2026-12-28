@@ -9,6 +9,7 @@ const CHANGED = new Date("2026-12-26T01:40:00Z");
 const ORBIT: ConsoleData = {
   settings: { ...DEFAULTS, look: "orbit" },
   lookChange: { at: CHANGED.toISOString(), old: "chart", new: "orbit" },
+  publicLook: "orbit",
   spent: 4.2,
   testAlarm: null,
   sent: { alarm: 1, contact: 4, "test alarm": 2 },
@@ -41,6 +42,10 @@ describe("the look", () => {
       line,
       "",
     ]);
+  });
+
+  test.each(["chart", null])("waits for its confirmation while visitors get %j", (publicLook) => {
+    expect(seenAfter(0, { ...ORBIT, publicLook }).look.confirmation).toBe("");
   });
 
   test("keeps its last change, in the reader's time", () => {

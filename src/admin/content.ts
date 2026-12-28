@@ -29,6 +29,7 @@ export async function readConsole(
   return {
     settings,
     lookChange,
+    publicLook: null,
     spent: spent === null ? null : inDollars(spent),
     testAlarm,
     sent,

@@ -31,6 +31,8 @@ export interface ConsoleData {
   settings: Settings;
   /** The last change of the look, or null before the first one. */
   lookChange: SettingChange | null;
+  /** The look in the public site's store, or null when the store has none or is away. */
+  publicLook: string | null;
   /** Dollars since the month began, or null while a bill isn't current. */
   spent: number | null;
   /** The last test alarm, or null before the first one. */
