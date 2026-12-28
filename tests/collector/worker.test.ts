@@ -15,6 +15,7 @@ import {
 } from "../../src/collector/schedule.ts";
 import { feedsOf } from "../../src/collector/gather.ts";
 import { historiesOf } from "../../src/collector/notices.ts";
+import type { PageData } from "../../src/pages/data.ts";
 import type { EngineeringData } from "../../src/pages/engineering-data.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import site from "../../src/site/index.ts";
@@ -224,16 +225,17 @@ test("the bills are read with the keys among the secrets", async () => {
   ]);
 });
 
-test("a real request that gets no answer leaves the board as it is", async () => {
+test("a real request that gets no answer joins the page data and changes nothing else", async () => {
   await setting("real-requests", true);
   await setting("monthly-limit", 5);
   await run(POLL_CRON);
-  const board = await PAGES.get("board");
+  const board = await PAGES.get<PageData>("board", "json");
   refused = "https://api.openai.com/v1/responses";
   await run(REAL_REQUEST_CRON, NOW, { ...env, OPENAI_API_KEY: "openai-key" });
   expect(asked).toContain(refused);
   expect(await rows("SELECT answered FROM real_requests")).toEqual([{ answered: 0 }]);
-  expect(await PAGES.get("board")).toBe(board);
+  const openai = { at: NOW.toISOString(), ms: null, asked: 1, answered: 0 };
+  expect(await PAGES.get("board", "json")).toEqual({ ...board, requests: { openai } });
   expect(await finished()).toEqual([{ name: "poll" }, { name: "real-requests" }]);
 });
 

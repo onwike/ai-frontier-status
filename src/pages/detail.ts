@@ -8,7 +8,7 @@ import { isOf, useLines, usersOf, whereItRuns } from "./dependencies.ts";
 import { incidentsOf, type IncidentEntry } from "./incidents.ts";
 import { linksOf, type Link } from "./links.ts";
 import { monthOf, type Month } from "./month.ts";
-import { probeCard, type ProbeCard } from "./probe-card.ts";
+import { probeCard, requestFigures, type ProbeCard } from "./probe-card.ts";
 import {
   causesOf,
   componentList,
@@ -44,6 +44,8 @@ export interface Detail {
   products: readonly ProductEntry[];
   components: Folded<Omit<Entry, "href">>;
   probe: (ProbeCard & { product: { name: string; href: string } | null }) | null;
+  /** How a provider answered real requests. Empty without any. */
+  requests: ProbeCard["figures"];
   incidents: Folded<IncidentEntry>;
   /** What it runs on, or who runs on it. */
   dependencies: {
@@ -108,6 +110,7 @@ export function providerPage(data: PageData, reader: Reader, id: string): Detail
           product: { name: shown.name, href: `/${id}/${shown.id}` },
         }
       : null,
+    requests: requestFigures(data, id, reader),
     incidents: folded(incidents, INCIDENTS_SHOWN),
     dependencies: dependenciesOf(data, board, provider, products),
   };
@@ -144,6 +147,7 @@ export function productPage(
       product.probe === undefined
         ? null
         : { ...probeOf(data, board, reference, reader), product: null },
+    requests: [],
     incidents: folded(incidents, INCIDENTS_SHOWN),
     dependencies: dependenciesOf(data, board, provider, [product]),
   };
@@ -192,6 +196,7 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
     products: [],
     components: componentList(components),
     probe: null,
+    requests: [],
     incidents: folded(incidents, INCIDENTS_SHOWN),
     dependencies: {
       kind: COPY.providers.name,

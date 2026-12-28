@@ -7,7 +7,7 @@ import { finishPoll, saveGathers, startPoll } from "../../src/collector/store.ts
 import type { Catalog } from "../../src/domain/catalog.ts";
 import type { State } from "../../src/domain/state.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-import { DB, PAGES } from "./database.ts";
+import { DB, PAGES, setting } from "./database.ts";
 
 const checked = "2026-12-27";
 const FEED = "https://status.example.com/api/v2/components.json";
@@ -234,6 +234,39 @@ test("each probed product shows its response times, its last results and its cou
       asked: 5,
       answered: 4,
     },
+  });
+});
+
+test("the real requests of the last 24 hours count for each provider while their switch is on", async () => {
+  /** The hours since midnight, whether the model answered, and how long it took. */
+  const sent: [string, number, 0 | 1 | null, number | null][] = [
+    ["acme", -13, 0, null],
+    ["acme", -12, 1, 400],
+    ["acme", 9, 0, 30],
+    ["acme", 10, 1, 812],
+    ["acme", 11, null, 50],
+    ["other", 10, 1, 400],
+    ["other", 11, 0, 30],
+    ["silent", 11, 1, 400],
+  ];
+  const insert = DB.prepare(
+    "INSERT INTO real_requests (provider, hour, model, sent_at, answered, answered_ms) VALUES (?, ?, 'model', ?, ?, ?)",
+  );
+  await DB.batch(
+    sent.map(([provider, hour, ...answer]) =>
+      insert.bind(
+        provider,
+        at(hour * 60).toISOString(),
+        at(hour * 60 + 9).toISOString(),
+        ...answer,
+      ),
+    ),
+  );
+  expect((await data()).requests).toEqual({});
+  await setting("real-requests", true);
+  expect((await data()).requests).toEqual({
+    acme: { at: "2026-12-27T10:09:00.000Z", ms: 812, asked: 3, answered: 2 },
+    other: { at: "2026-12-27T11:09:00.000Z", ms: null, asked: 2, answered: 1 },
   });
 });
 

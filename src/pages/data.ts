@@ -52,6 +52,8 @@ export interface PageData {
     responses: Record<string, (number | null)[]>;
   };
   probes: Record<string, ProbeRecord>;
+  /** The real requests of the last 24 hours to each provider that had one with a known outcome. */
+  requests?: Record<string, RequestRecord>;
   /** The finished hours of the last 31 days in which each reference had a reading. */
   hours: Record<string, Hours[]>;
   /** The finished days of the last 12 months, all providers together. */
@@ -78,6 +80,15 @@ interface ProbeRecord {
   /** The last three results, oldest first, and when the newest one was due. */
   latest: { at: string; results: readonly Probe[] } | null;
   /** The probes of the last 30 days, and how many got a response. */
+  asked: number;
+  answered: number;
+}
+
+interface RequestRecord {
+  /** When the last request with a known outcome went out. */
+  at: string;
+  /** How long its answer took, or null without one. */
+  ms: number | null;
   asked: number;
   answered: number;
 }

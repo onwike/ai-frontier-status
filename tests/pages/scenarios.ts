@@ -196,6 +196,11 @@ export const scenarios: Readonly<Record<string, (now: Date) => PageData>> = {
               "Investigating failed requests on Command.",
             ]),
           },
+          more: {
+            requests: {
+              cohere: { at: before(now, 22).toISOString(), ms: null, asked: 24, answered: 22 },
+            },
+          },
         },
         now,
       ),

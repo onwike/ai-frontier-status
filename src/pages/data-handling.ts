@@ -32,7 +32,11 @@ export const dataHandling = (data: PageData, reader: Reader): TextPage => ({
     {
       id: "figures",
       heading: figures.heading,
-      rules: [...figures.list, ...originOf(data, reader)],
+      rules: [
+        ...figures.list,
+        ...(Object.keys(data.requests ?? {}).length > 0 ? [figures.requests] : []),
+        ...originOf(data, reader),
+      ],
     },
     { id: "contact-pipeline", heading: contact.heading, rules: contact.list },
     { id: "retention", heading: retention.heading, text: retention.text },

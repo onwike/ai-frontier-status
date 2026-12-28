@@ -413,6 +413,14 @@ export const SITUATIONS: readonly Situation[] = [
     },
   },
   { paths: ["/engineering"], when: "nothing is on record", given: { recorded: {} } },
+  on(["/openai", "/meta", "/data"], "real requests have gone out", {
+    more: {
+      requests: {
+        openai: { at: at(13, 9).toISOString(), ms: 812, asked: 24, answered: 23 },
+        meta: { at: at(-1, 9).toISOString(), ms: null, asked: 24, answered: 23 },
+      },
+    },
+  }),
   on(["/data"], "some figures are older than the board’s own polls", {
     more: {
       began: {

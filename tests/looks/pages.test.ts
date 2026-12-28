@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { pathsOf } from "../../src/pages/paths.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { records, spending } from "../pages/records.ts";
+import { at, sample } from "../pages/sample.ts";
 import { scenarios } from "../pages/scenarios.ts";
 import { BOTH, count, drawn, OWNER } from "./drawn.ts";
 import { expectWholeMarkup, wordsOf } from "./markup.ts";
@@ -148,6 +149,21 @@ describe.each(BOTH)("in the look %s", (look) => {
     expect(wires("/openai")).toEqual([1, 5]);
     expect(wires("/platforms/cloudflare")).toEqual([3, 1]);
     expect(wires("/platforms/workos")).toEqual([0, 2]);
+  });
+
+  test("real requests stand beside the official status, whether or not a probe does", () => {
+    const record = { at: at(13, 9).toISOString(), ms: 812, asked: 24, answered: 24 };
+    const data = sample({ more: { requests: { openai: record, meta: record } } });
+    const found =
+      "Real requests, every hour Secondary Last result, 1:09 PM 812 ms Real requests answered over 24 hours 100.00%";
+    for (const path of ["/openai", "/meta"]) {
+      const page = drawn(look, path, data);
+      expectWholeMarkup(page);
+      expect(wordsOf(page)).toContain("Official status page Primary");
+      expect(wordsOf(page).includes("Official status and probe")).toBe(path === "/openai");
+      expect(wordsOf(page)).toContain(found);
+      expect(wordsOf(drawn(look, path))).not.toContain("Real requests");
+    }
   });
 
   test("the probe chart draws its line, and an area only where the look shows one", () => {

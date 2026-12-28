@@ -77,6 +77,18 @@ No incidents in 30 days.
 - No incidents in 30 days.
 + Degraded performance | Meta Model API · Dec 17, 1:15 PM · Ongoing, 16 min
 
+# /meta when real requests have gone out
+
+  WhatsApp | Unknown  [38 unchanged]
++ Official status
+  Official status page  [1 unchanged]
++ Primary
+  Models | Operational  [2 unchanged]
++ Real requests, every hour
++ Secondary
++ Last result, Dec 16, 11:09 PM | No answer
++ Real requests answered over 24 hours | 95.83%
+
 # /meta/model-api
 
 AI Frontier Status: Meta / Meta Model API

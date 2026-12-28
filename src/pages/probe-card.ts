@@ -2,7 +2,7 @@ import { inWords } from "../domain/posture.ts";
 import { SLOT_MS, type PageData, type ProbeClass } from "./data.ts";
 import { DAY_MS, percent, quarters, responsesOf, type Responses } from "./figures.ts";
 import { COPY } from "./copy.ts";
-import { timeOf, type Reader } from "./time.ts";
+import { sinceOf, timeOf, type Reader } from "./time.ts";
 
 /** What the probe of one product found. A limited endpoint has its result alone. */
 export interface ProbeCard {
@@ -29,7 +29,7 @@ export interface ProbeChart {
   label: string;
 }
 
-const { probe: LINES } = COPY.detail;
+const { probe: LINES, requests: REQUESTS } = COPY.detail;
 /** The least that the chart covers, so that small differences look small. */
 const LEAST_TOP = 700;
 
@@ -94,6 +94,24 @@ function slowText(count: number, highest: number): string {
   return count === 1
     ? `one slow check at ${inMs(highest)}`
     : `${inWords(count)} slow checks, slowest ${inMs(highest)}`;
+}
+
+/** How a provider answered the real requests of the last 24 hours, or nothing without any. */
+export function requestFigures(
+  { requests }: PageData,
+  provider: string,
+  reader: Reader,
+): ProbeCard["figures"] {
+  const record = requests?.[provider];
+  if (record === undefined || reader.now.getTime() - Date.parse(record.at) > DAY_MS) return [];
+  const { at, ms, asked, answered } = record;
+  return [
+    {
+      value: ms === null ? REQUESTS.none : inMs(ms),
+      name: REQUESTS.last(sinceOf(new Date(at), reader)),
+    },
+    { value: percent(answered / asked), name: REQUESTS.answered },
+  ];
 }
 
 /** "Probe: reachable, 344 ms nominal" */

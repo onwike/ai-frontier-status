@@ -255,6 +255,11 @@ The pipeline shows only the stages and their timings, so names, addresses and me
 Retention
 Each full snapshot expires after 30 days, leaving the daily figures and the stretches with a problem.
 
+# /data when real requests have gone out
+
+  Every chart and figure carries the time it covers, in the viewer’s time zone.  [249 unchanged]
++ Real requests answered is the share of valid requests that got an answer over 24 hours.
+
 # /data when some figures are older than the board’s own polls
 
   Every chart and figure carries the time it covers, in the viewer’s time zone.  [249 unchanged]

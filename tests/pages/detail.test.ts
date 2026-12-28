@@ -167,6 +167,29 @@ describe("the page of a provider", () => {
     expect(provider("meta").probe).toBeNull();
   });
 
+  test("shows how it answered the real requests of the last 24 hours, if there were any", () => {
+    const record = { at: at(13, 9).toISOString(), ms: 812, asked: 24, answered: 23 };
+    const last = { ...record, at: at(-1, 9).toISOString(), ms: null };
+    const data = sample({ more: { requests: { openai: record, meta: last } } });
+    const answered = { value: "95.83%", name: "Real requests answered over 24 hours" };
+    expect(provider("openai", data).requests).toEqual([
+      { value: "812 ms", name: "Last result, 1:09 PM" },
+      answered,
+    ]);
+    expect(provider("meta", data).requests).toEqual([
+      { value: "No answer", name: "Last result, Dec 16, 11:09 PM" },
+      answered,
+    ]);
+    const old = { ...record, at: at(-11, 31).toISOString() };
+    for (const page of [
+      provider("cohere", data),
+      provider("openai"),
+      provider("openai", sample({ more: { requests: { openai: old } } })),
+      product("openai/api", data),
+    ])
+      expect(page.requests).toEqual([]);
+  });
+
   test("lists the platforms it runs on, each with the parts that the board reads", () => {
     const { dependencies } = provider("openai", CASCADE);
     expect(dependencies).toMatchObject({
