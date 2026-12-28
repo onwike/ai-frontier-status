@@ -1,42 +1,13 @@
-/** The name of the entry that holds what the board costs. */
+/** The name of the entry that holds what the board's AI calls cost. */
 export const SPENDING_KEY = "spending";
 
-/** What the board costs. It's plain JSON, and every time in it is UTC text. */
-export interface SpendingData extends Spent {
+/** What the board's AI calls cost. It's plain JSON, and every time in it is UTC text. */
+export interface SpendingData {
   computedAt: string;
-  /** The month (UTC) that the figures cover, such as "2026-12". */
+  /** The month (UTC) that the amount covers, such as "2026-12". */
   month: string;
-  /** Whether the month has reached its limit, so that no paid call goes out, or null while nobody can tell. */
-  limitReached: boolean | null;
-  /** The sources that have a bill or a cost, by name. */
-  sources: Record<string, SourceSpent>;
+  /** Since the month began, to the cent, or null while a bill isn't current. */
+  spentDollars: number | null;
   /** The tokens of every AI call since midnight UTC. */
   tokensToday: number;
-  /** The last real request to each provider that got one. */
-  realRequests: Record<string, RealRequest>;
-}
-
-/** Dollars since the month began. */
-interface Spent {
-  /** Null while a bill hasn't been read for a day. */
-  spent: number | null;
-  /** The part that isn't on a bill, from the board's own count and the published prices. */
-  estimated: number;
-}
-
-interface SourceSpent extends Spent {
-  /** How far the source's bill reaches, or null without one. */
-  billedUntil: string | null;
-}
-
-interface RealRequest {
-  at: string;
-  model: string;
-  /** Whether an answer with text came back, or null when nobody can tell. */
-  answered: boolean | null;
-  /** The time to the whole answer. */
-  ms: number | null;
-  tokens: number | null;
-  /** In dollars. */
-  cost: number;
 }

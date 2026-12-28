@@ -29,12 +29,6 @@ export function mayRun({ on, capped, highestCost }: Activity, { limit, spent }: 
   return spent !== null && spent <= ceilingFor(limit, highestCost);
 }
 
-/** Whether the limit has no more room for any paid call, or null while the cost of the month isn't known. */
-export function limitReached({ limit, spent }: Budget): boolean | null {
-  if (limit === null) return false;
-  return spent === null ? null : spent > ceilingFor(limit, 0);
-}
-
 /** Whether a bill whose amounts reach up to the given time still tells what its source costs. */
 export const isCurrent = (asOf: string | null, now: Date): boolean =>
   asOf !== null && now.getTime() - Date.parse(asOf) <= DAY_MS;
@@ -49,6 +43,9 @@ export function limitFrom(setting: unknown): number | null {
   const isAmount = typeof setting === "number" && Number.isFinite(setting) && setting >= 0;
   return isAmount ? Math.round(setting * DOLLAR) : 0;
 }
+
+/** An amount in dollars, to the cent. */
+export const inDollars = (nanos: number): number => Math.round((nanos * 100) / DOLLAR) / 100;
 
 /** The month (UTC) of a time, such as "2026-12". As text it comes before each of its days. */
 export const monthOf = (at: Date): string => at.toISOString().slice(0, 7);

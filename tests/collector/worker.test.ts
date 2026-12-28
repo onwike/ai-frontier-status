@@ -156,9 +156,7 @@ test("a real request that gets no answer leaves the board as it is", async () =>
   refused = "https://api.openai.com/v1/responses";
   await run(REAL_REQUEST_CRON, NOW, { ...env, OPENAI_API_KEY: "openai-key" });
   expect(asked).toContain(refused);
-  expect(await PAGES.get("spending", "json")).toMatchObject({
-    realRequests: { openai: { answered: false } },
-  });
+  expect(await rows("SELECT answered FROM real_requests")).toEqual([{ answered: 0 }]);
   expect(await PAGES.get("board")).toBe(board);
   expect(await finished()).toEqual([{ name: "poll" }, { name: "real-requests" }]);
 });
