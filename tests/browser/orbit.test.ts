@@ -29,6 +29,12 @@ function withProviders(count: number): PageData {
   return { ...data, catalog: { ...data.catalog, providers } };
 }
 
+test.each(["/about", "/contact"])("the end of the title of %s has the accent", async (path) => {
+  const { page } = await site.visit({ path });
+  const end = page.locator("h1 > span");
+  expect(await end.evaluate((one) => getComputedStyle(one).color)).toBe("rgb(47, 68, 192)");
+});
+
 test.each([1, 2, 9, 12, 32])(
   "each wire on the map ends below the dots that it joins, with %i providers",
   async (count) => {
