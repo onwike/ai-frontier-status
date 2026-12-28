@@ -171,7 +171,7 @@ No feed | 8,572 | 5.26%
 Timeout | 53 | 0.03%
 Missed poll | 36 | 0.02%
 Cost Center: this month’s spend.
-Spent this month | $4.27
+Spent this month · Estimate | $4.27
 AI tokens used today. | 48,210
 
 # /engineering when no poll has finished yet
@@ -295,7 +295,7 @@ AI tokens used today. | 48,210
 - Missed poll | 36 | 0.02%
 + No data
   Cost Center: this month’s spend.  [1 unchanged]
-- Spent this month | $4.27
+- Spent this month · Estimate | $4.27
 - AI tokens used today. | 48,210
 + Spent this month | No data
 + AI tokens used today. | No data
