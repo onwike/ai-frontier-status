@@ -15,15 +15,16 @@ const LONG_NUMBER =
 /** The first digit of a short number behind a word that makes a phone number of it. */
 const SHORT_NUMBER = /(?<=\b(?:call|dial|ring|hotline|emergency)\W{0,3})\d(?=\d\d)/gi;
 
+/** Somebody else's text without what nobody sees, and with one sign for every line end. */
+export const visible = (text: string): string =>
+  text.toWellFormed().replace(LINE_END, "\n").replace(UNSEEN, "");
+
 /**
  * Somebody else's text without what nobody sees, and with a sign in every address, link and phone
  * number that keeps a mail app from making a link of it.
  */
 export const inert = (text: string): string =>
-  text
-    .toWellFormed()
-    .replace(LINE_END, "\n")
-    .replace(UNSEEN, "")
+  visible(text)
     .normalize("NFKC")
     .replace(LINK_SIGN, "[$&]")
     .replace(PHONE_NUMBER, (number) => number.replace(BETWEEN_DIGITS, "$&·"))

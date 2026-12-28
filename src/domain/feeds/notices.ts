@@ -24,6 +24,9 @@ export interface Step {
   text: string;
 }
 
+/** The most updates that one incident keeps. */
+const MOST_STEPS = 50;
+
 /** A reader for each format in which a status page keeps its incidents. */
 export const HISTORY_READERS = {
   aws: readAwsHistory,
@@ -57,7 +60,7 @@ function readStatuspageHistory(body: string): Notice[] {
     return [
       {
         id: text(id, `${place}.id`),
-        title: plain(text(name, `${place}.name`)),
+        title: line(text(name, `${place}.name`)),
         startedAt: first.at,
         endedAt: over ? (during.at(-1)?.at ?? null) : null,
         components: each(components, `${place}.components`, (one, at) => text(one.id, `${at}.id`)),
@@ -71,7 +74,7 @@ function readStatuspageHistory(body: string): Notice[] {
 function readGoogleCloudHistory(body: string): Notice[] {
   return each(parseJson(body), "incidents", (incident, place) => ({
     id: text(incident.id, `${place}.id`),
-    title: plain(text(incident.external_desc, `${place}.external_desc`)),
+    title: line(text(incident.external_desc, `${place}.external_desc`)),
     startedAt: time(incident.begin, `${place}.begin`),
     endedAt: incident.end ? time(incident.end, `${place}.end`) : null,
     components: componentsIn(incident, place, [
@@ -97,7 +100,7 @@ function readSpaceXsiHistory(body: string): Notice[] {
     const place = `item[${String(index)}]`;
     return {
       id: item.one("guid"),
-      title: plain(item.one("title").replace(/^\[[^\]]*\] /, "")),
+      title: line(item.one("title").replace(/^\[[^\]]*\] /, "")),
       component: componentOf(item, place),
       over: isOver(item, place),
       updates: updatesOf(item, place),
@@ -139,7 +142,7 @@ function readAwsHistory(body: string): Notice[] {
       id: item.one("guid"),
       service,
       at: new Date(at).toISOString(),
-      title: plain(title.replace(/^[^:]*:/, "").replace(RESOLVED, "")),
+      title: line(title.replace(/^[^:]*:/, "").replace(RESOLVED, "")),
       over: isEnd(title),
       text: item.one("description").replace(/<[^<>]+>/g, ""),
     };
@@ -167,7 +170,7 @@ function readAzureHistory(body: string): Notice[] {
     const startedAt = time(event.one("pubDate"), `item[${String(index)}].pubDate`);
     return {
       id: startedAt,
-      title: plain(event.one("title")),
+      title: line(event.one("title")),
       startedAt,
       endedAt: null,
       components: placesOf(event),
@@ -195,9 +198,14 @@ function eventsIn<U extends { at: string; title: string; over: boolean }>(update
 const inOrder = <U extends { at: string }>(updates: U[]): U[] =>
   updates.toSorted((a, b) => a.at.localeCompare(b.at));
 
-/** The updates that say something, as they stand on a page. */
+/** A title or an update as it stands on a page. */
+const line = (markup: string): string => shortened(plain(markup));
+
+/** The newest updates that say something, as many as one incident keeps. */
 const written = (updates: readonly { at: string; text: unknown }[]): Step[] =>
-  updates.flatMap(({ at, text: words }) => {
-    const said = typeof words === "string" ? shortened(plain(words)) : "";
-    return said === "" ? [] : [{ at, text: said }];
-  });
+  updates
+    .flatMap(({ at, text: words }) => {
+      const said = typeof words === "string" ? line(words) : "";
+      return said === "" ? [] : [{ at, text: said }];
+    })
+    .slice(-MOST_STEPS);

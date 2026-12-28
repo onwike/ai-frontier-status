@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { HISTORY_READERS, type Notice } from "../../../src/domain/feeds/notices.ts";
+import {
+  HISTORY_READERS,
+  type HistoryFormat,
+  type Notice,
+} from "../../../src/domain/feeds/notices.ts";
 import { ShapeError } from "../../../src/domain/shape.ts";
 import { capture, edited, googleIncident } from "./captures.ts";
 
@@ -98,6 +102,22 @@ describe("Statuspage's history", () => {
       { startedAt: "2026-09-02T00:00:00.000Z", steps: [] },
     ]);
     expect(read(incident({ incident_updates: [] }))).toEqual([]);
+  });
+
+  test("keeps the newest 50 updates of an incident, and when it began", () => {
+    const updates = Array.from({ length: 51 }, (_, index) =>
+      update(
+        "investigating",
+        new Date(Date.UTC(2026, 8, 1, 0, index)).toISOString(),
+        String(index),
+      ),
+    );
+    const [notice] = read(incident({ status: "resolved", incident_updates: updates }));
+    expect(notice?.steps.map(({ text }) => text)).toEqual(updates.slice(1).map(({ body }) => body));
+    expect(notice).toMatchObject({
+      startedAt: "2026-09-01T00:00:00.000Z",
+      endedAt: "2026-09-01T00:50:00.000Z",
+    });
   });
 
   test.each([
@@ -329,5 +349,22 @@ describe("Azure's history", () => {
 
   test("is empty while nothing is wrong", () => {
     expect(read(capture("azure/all-clear.xml"))).toEqual([]);
+  });
+});
+
+describe("A title", () => {
+  const LONG = `Error\u200bs ${"on ".repeat(400)}`;
+  const history = capture("statuspage/claude-outage.json");
+  const [incident] = (JSON.parse(history) as { incidents: object[] }).incidents;
+
+  test.each<[HistoryFormat, string]>([
+    ["statuspage", JSON.stringify({ incidents: [{ ...incident, name: LONG }] })],
+    ["google-cloud", googleIncident({ external_desc: LONG })],
+    ["spacexsi", edited("spacexsi/one-active-incident.xml", "API Document Search Outage", LONG)],
+    ["aws", edited("aws/virginia-outage.xml", "Service degradation:", `Service impact: ${LONG}`)],
+    ["azure", edited("azure/dns-outage.xml", "Active- Azure DNS", LONG)],
+  ])("of %s has 400 characters at most, and nothing that nobody sees", (format, body) => {
+    const [notice] = HISTORY_READERS[format](body);
+    expect(notice?.title).toBe(`Errors ${"on ".repeat(131).trimEnd()} …`);
   });
 });

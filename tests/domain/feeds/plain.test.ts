@@ -18,6 +18,12 @@ describe("A text from a status page", () => {
   ])("%j reads as %j", (markup, text) => {
     expect(plain(markup)).toBe(text);
   });
+
+  test("loses what nobody sees, and keeps the space of a tab and of every line end", () => {
+    const unseen = "\u202eErrors\u202c on the A\u200bPI\u0000\u{e0041}";
+    expect(plain(unseen)).toBe("Errors on the API");
+    expect(plain("## Summary\r\nErrors\tand\u2028delays\vagain")).toBe("Errors and delays again");
+  });
 });
 
 describe("A long text", () => {
