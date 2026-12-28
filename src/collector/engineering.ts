@@ -4,8 +4,11 @@ import {
   percentOf,
   pollTiming,
   pollWindow,
+  readingsOf,
   TARGET_PERCENT,
   WINDOW_DAYS,
+  type PollReadings,
+  type PollTimes,
 } from "../domain/reliability.ts";
 import { STALE_AFTER_MINUTES } from "../domain/freshness.ts";
 import { SLOT_MS } from "../pages/data.ts";
@@ -16,6 +19,7 @@ import {
 } from "../pages/engineering-data.ts";
 import { median } from "../pages/figures.ts";
 import { accuracyOf } from "./accuracy.ts";
+import { feedsOf } from "./gather.ts";
 import { lastProcessorTime } from "./processor-time.ts";
 import { lastRuns } from "./runs.ts";
 
@@ -33,7 +37,7 @@ export async function publishEngineering(
   now: Date,
 ): Promise<void> {
   const { reliability, accuracy } = (await figuresOfThisHour(pages, now)) ?? {
-    reliability: await reliabilityOf(db, now),
+    reliability: await reliabilityOf(db, catalog, now),
     accuracy: await accuracyOf(db, catalog, now),
   };
   const processor = await lastProcessorTime(db, now);
@@ -58,7 +62,8 @@ async function figuresOfThisHour(
     const isOfThisHour = [reliability, accuracy].every(
       ({ computedAt }) => hourOf(computedAt) === hourOf(now.toISOString()),
     );
-    return isOfThisHour ? { reliability, accuracy } : null;
+    // An entry from before a deploy can lack the readings.
+    return isOfThisHour && "readings" in reliability ? { reliability, accuracy } : null;
   } catch (error) {
     console.error("The last records can't be read.", error);
     return null;
@@ -68,10 +73,15 @@ async function figuresOfThisHour(
 const hourOf = (time: string): string => time.slice(0, 13);
 const textOf = (ms: number): string => new Date(ms).toISOString();
 
-async function reliabilityOf(db: D1Database, now: Date): Promise<Omit<Reliability, "alarms">> {
+async function reliabilityOf(
+  db: D1Database,
+  catalog: Catalog,
+  now: Date,
+): Promise<Omit<Reliability, "alarms">> {
   const first = await db.prepare("SELECT min(scheduled_at) AS at FROM polls").first<string>("at");
   const window = pollWindow(Date.parse(first ?? now.toISOString()), now.getTime(), SLOT_MS);
-  const polls = await pollsIn(db, window);
+  const feeds = feedsOf(catalog).map(({ url }) => url);
+  const polls = await pollsIn(db, feeds, window);
   const { expected, late, missed, hours } = pollTiming(polls, window, SLOT_MS);
   const typical = median(
     polls.flatMap(({ startedAt, finishedAt }) =>
@@ -99,38 +109,41 @@ async function reliabilityOf(db: D1Database, now: Date): Promise<Omit<Reliabilit
     },
     hours: hours.map((hour) => ({ ...hour, from: textOf(hour.from) })),
     freshness: freshnessOf(polls, expected),
-    readings: { expected: 0, read: 0, percent: null },
+    readings: totalOf([...readingsOf(feeds, polls, window, SLOT_MS).values()]),
   };
 }
 
-interface PollRow {
-  scheduledAt: number;
-  startedAt: number;
-  finishedAt: number | null;
+interface PollRow extends PollTimes, PollReadings {
   freshMs: number | null;
 }
 
 async function pollsIn(
   db: D1Database,
+  feeds: readonly string[],
   { from, to }: { from: number; to: number },
 ): Promise<PollRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT scheduled_at, started_at, finished_at, fresh_ms FROM polls
-       WHERE scheduled_at >= ? AND scheduled_at < ? ORDER BY scheduled_at`,
+      `SELECT scheduled_at, started_at, finished_at, fresh_ms,
+         (SELECT json_group_object(value, outcome) FROM json_each(?)
+          LEFT JOIN gathers ON gathers.scheduled_at = polls.scheduled_at AND url = value
+          WHERE outcome IS NOT 'read') AS unread
+       FROM polls WHERE scheduled_at >= ? AND scheduled_at < ? ORDER BY scheduled_at`,
     )
-    .bind(textOf(from), textOf(to))
+    .bind(JSON.stringify(feeds), textOf(from), textOf(to))
     .all<{
       scheduled_at: string;
       started_at: string;
       finished_at: string | null;
       fresh_ms: number | null;
+      unread: string;
     }>();
-  return results.map(({ scheduled_at, started_at, finished_at, fresh_ms }) => ({
+  return results.map(({ scheduled_at, started_at, finished_at, fresh_ms, unread }) => ({
     scheduledAt: Date.parse(scheduled_at),
     startedAt: Date.parse(started_at),
     finishedAt: finished_at === null ? null : Date.parse(finished_at),
     freshMs: fresh_ms,
+    unread: JSON.parse(unread) as PollReadings["unread"],
   }));
 }
 
@@ -147,6 +160,15 @@ function freshnessOf(polls: readonly PollRow[], expected: number): Reliability["
     freshMinutes: Math.floor(fresh / MINUTE_MS),
     percent: percentOf(fresh, total, 2),
   };
+}
+
+/** The readings of all feeds together. */
+function totalOf(
+  feeds: readonly { expected: number; read: number }[],
+): Required<Reliability>["readings"] {
+  const expected = feeds.reduce((sum, feed) => sum + feed.expected, 0);
+  const read = feeds.reduce((sum, feed) => sum + feed.read, 0);
+  return { expected, read, percent: percentOf(read, expected, 2) };
 }
 
 /** The alarms of the last 30 days on the board's own health, as in the email. */
