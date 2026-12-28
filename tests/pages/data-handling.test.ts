@@ -38,9 +38,10 @@ test("every platform of the board stands there with what the board reads from it
 
 test("every official status page comes with the page that names it and its incident feed", () => {
   const addresses = PAGES.flatMap(({ links = [] }) => links.map(({ href }) => href));
-  for (const { url, namedBy, history } of Object.values(pages)) {
-    expect(addresses).toEqual(expect.arrayContaining([url, namedBy?.url]));
-    if (history) expect(addresses).toContain(history.url);
+  // The entries of AWS stand for one page.
+  for (const [url, [first]] of Map.groupBy(Object.values(pages), (page) => page.url)) {
+    expect(addresses).toEqual(expect.arrayContaining([url, first?.namedBy?.url]));
+    if (first?.history) expect(addresses).toContain(first.history.url);
   }
   const linksOf = (wanted: string) => PAGES.find(({ name }) => name === wanted)?.links;
   expect(linksOf("OpenAI")).toEqual([
@@ -55,6 +56,7 @@ test("every official status page comes with the page that names it and its incid
   expect(linksOf("AWS")?.map(({ name }) => name)).toEqual([
     "health.aws.amazon.com/health/status",
     "Source",
+    "Incident feed",
   ]);
 });
 

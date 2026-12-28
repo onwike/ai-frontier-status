@@ -9,11 +9,17 @@ export const DEEPSEEK_HOSTING = {
 };
 
 /** AWS publishes a feed for each service in each region, and one for events that hit a whole region. */
-const awsFeed = (name: string): StatusPage => ({
-  url: "https://health.aws.amazon.com/health/status",
-  namedBy: source("https://docs.aws.amazon.com/health/latest/ug/aws-health-dashboard-status.html"),
-  feeds: [{ format: "aws", url: `https://status.aws.amazon.com/rss/${name}.rss` }],
-});
+const awsFeed = (name: string): StatusPage => {
+  const feed = { format: "aws", url: `https://status.aws.amazon.com/rss/${name}.rss` } as const;
+  return {
+    url: "https://health.aws.amazon.com/health/status",
+    namedBy: source(
+      "https://docs.aws.amazon.com/health/latest/ug/aws-health-dashboard-status.html",
+    ),
+    feeds: [feed],
+    history: feed,
+  };
+};
 
 /** Statuspage and incident.io keep the incidents at the same address on every page. */
 const statuspageHistory = (page: string): NonNullable<StatusPage["history"]> => ({
@@ -89,6 +95,7 @@ export const SEED_CATALOG: Catalog = {
         "https://learn.microsoft.com/en-us/azure/service-health/azure-status-overview",
       ),
       feeds: [{ format: "azure", url: "https://azure.status.microsoft/en-us/status/feed/" }],
+      history: { format: "azure", url: "https://azure.status.microsoft/en-us/status/feed/" },
     },
     "aws-us-east-1": awsFeed("multipleservices-us-east-1"),
     "aws-us-east-1-ec2": awsFeed("ec2-us-east-1"),

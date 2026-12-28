@@ -208,3 +208,126 @@ describe("SpaceXSI's history", () => {
     expect(() => read(body)).toThrow(new ShapeError("item[0].description holds no update."));
   });
 });
+
+describe("AWS's history", () => {
+  const read = HISTORY_READERS.aws;
+  const OREGON = "aws/ec2-oregon-resolved.xml";
+
+  test("joins the updates of an event, which have an item each", () => {
+    const [event, ...others] = read(capture(OREGON));
+    expect(others).toEqual([]);
+    expect(event).toMatchObject({
+      id: "https://status.aws.amazon.com/#ec2-us-west-2_1794005465",
+      title: "Elevated Launch Failures",
+      startedAt: "2026-11-06T22:51:05.000Z",
+      endedAt: "2026-11-07T01:12:16.000Z",
+      components: ["ec2-us-west-2"],
+    });
+    expect(event?.steps.map(({ at }) => at)).toEqual([
+      "2026-11-06T22:51:05.000Z",
+      "2026-11-06T23:19:12.000Z",
+      "2026-11-07T00:08:32.000Z",
+      "2026-11-07T01:12:16.000Z",
+    ]);
+    expect(event?.steps.at(-1)?.text).toMatch(/^Between 2:35 PM and 4:21 PM PST, we experienced/);
+  });
+
+  test("keeps the events of each service and region apart, also when one ends during another", () => {
+    const [end, later] = ["eu-central-1_1784165075", "eu-central-1_1784195000"];
+    const events = read(edited("aws/resolved-beside-open.xml", end, later));
+    expect(events.at(-1)?.title).toBe("Increased Connectivity Issues and API Error Rates");
+    expect(events.map(({ components, endedAt }) => [...components, endedAt])).toEqual([
+      ["cloudfront", "2026-07-16T12:21:59.000Z"],
+      ["multipleservices-eu-central-1", "2026-07-16T09:43:20.000Z"],
+      ["multipleservices-me-central-1", null],
+      ["multipleservices-me-south-1", null],
+    ]);
+  });
+
+  test("starts a new event with the first update after an end", () => {
+    const [impact, over] = ["Service impact:", "Service is operating normally: [RESOLVED]"];
+    const body = edited(OREGON, impact, over).replace(over, impact);
+    expect(read(body)).toMatchObject([
+      { startedAt: "2026-11-06T22:51:05.000Z", endedAt: "2026-11-07T00:08:32.000Z" },
+      { startedAt: "2026-11-07T01:12:16.000Z", endedAt: null },
+    ]);
+  });
+
+  test("ends an event with its first end, with or without the mark of one", () => {
+    const [impact, normal] = ["Service impact:", "Service is operating normally:"];
+    expect(read(edited(OREGON, impact, normal))).toMatchObject([
+      { startedAt: "2026-11-06T22:51:05.000Z", endedAt: "2026-11-07T00:08:32.000Z" },
+    ]);
+  });
+
+  test("ends an event also with an end that doesn't name one, before or after the one that does", () => {
+    const [impact, normal] = [
+      "Service impact: Elevated Launch Failures",
+      "Service is operating normally",
+    ];
+    const named = `${normal}: [RESOLVED] Elevated Launch Failures`;
+    const event = { title: "Elevated Launch Failures", startedAt: "2026-11-06T22:51:05.000Z" };
+    expect(read(edited(OREGON, named, normal))).toMatchObject([
+      { ...event, endedAt: "2026-11-07T01:12:16.000Z" },
+    ]);
+    expect(read(edited(OREGON, impact, normal))).toMatchObject([
+      { ...event, endedAt: "2026-11-07T00:08:32.000Z" },
+    ]);
+  });
+
+  test("keeps an event that stands there only with its end", () => {
+    const [impact, other] = ["Service impact:", "Service is operating normally: [RESOLVED] Other"];
+    const body = edited(OREGON, impact, other);
+    expect(read(body).map(({ startedAt, endedAt }) => [startedAt, endedAt])).toEqual([
+      ["2026-11-06T22:51:05.000Z", "2026-11-07T00:08:32.000Z"],
+      ["2026-11-07T01:12:16.000Z", "2026-11-07T01:12:16.000Z"],
+    ]);
+  });
+
+  test("gives an update without the markup of its links", () => {
+    const link = 'See <a href="https://aws.amazon.com/support">AWS Support</a>.';
+    const [event] = read(edited("aws/virginia-outage.xml", "We are investigating", link));
+    expect(event?.steps[0]?.text).toMatch(/^See AWS Support\. increased error rates/);
+    const [other] = read(
+      edited("aws/virginia-outage.xml", "We are investigating", "< 5% <b>of</b>"),
+    );
+    expect(other?.steps[0]?.text).toMatch(/^< 5% of increased error rates/);
+  });
+});
+
+describe("Azure's history", () => {
+  const read = HISTORY_READERS.azure;
+
+  test("keeps each open event with the services and the regions it names", () => {
+    const [outage, ...others] = read(capture("azure/storage-outage.xml"));
+    expect(others).toEqual([]);
+    expect(outage).toMatchObject({
+      title: "Azure Storage experiencing issues across multiple regions",
+      startedAt: "2026-12-13T18:00:00.000Z",
+      endedAt: null,
+    });
+    expect(outage?.components).toEqual(expect.arrayContaining(["Virtual Machines", "East US 2"]));
+  });
+
+  test("files an event without either under the services outside any region", () => {
+    expect(read(capture("azure/dns-outage.xml"))).toEqual([
+      {
+        id: "2026-12-14T15:46:22.000Z",
+        title: "Active- Azure DNS",
+        startedAt: "2026-12-14T15:46:22.000Z",
+        endedAt: null,
+        components: ["Public Non-Regional"],
+        steps: [],
+      },
+    ]);
+  });
+
+  test("gives a title without markup", () => {
+    const [event] = read(edited("azure/dns-outage.xml", "Active- Azure DNS", "Azure `DNS`"));
+    expect(event?.title).toBe("Azure DNS");
+  });
+
+  test("is empty while nothing is wrong", () => {
+    expect(read(capture("azure/all-clear.xml"))).toEqual([]);
+  });
+});
