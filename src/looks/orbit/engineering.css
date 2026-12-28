@@ -266,6 +266,22 @@
   font-weight: 600;
   color: var(--text);
 }
+/* The older alarms go on in a table of their own, with the same columns */
+.records:has(+ .rest),
+.records + .rest > .records {
+  table-layout: fixed;
+}
+.records + .rest > .records thead {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.records + .rest {
+  margin-top: -14px;
+}
+.records + .rest > summary {
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+}
 .records .figure {
   white-space: nowrap;
 }
