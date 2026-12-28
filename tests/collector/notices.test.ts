@@ -6,6 +6,7 @@ import { watch } from "../../src/collector/watchdog.ts";
 import { finishPoll, saveGathers, startPoll } from "../../src/collector/store.ts";
 import type { Catalog } from "../../src/domain/catalog.ts";
 import type { State } from "../../src/domain/state.ts";
+import { liveBoard } from "../../src/pages/live-board.ts";
 import { DB, rows } from "./database.ts";
 
 const named = { url: "https://example.com/", checked: "2026-12-27" };
@@ -198,23 +199,24 @@ test("a notice that is still open gives an open incident its title", async () =>
   expect(incidents.map(({ told }) => told?.title)).toEqual(["Title 1"]);
 });
 
+/**
+ * A finished poll in which Acme's API and the platform on the same page have the given state. The
+ * other status page can always be read.
+ */
+async function polled(now: Date, state: State, isRead = true): Promise<void> {
+  const feed = { url: "https://acme.example.com/summary.json", at: now };
+  const other = { url: "https://other.example.com/summary.json", at: now };
+  const reading = { states: new Map(), unnamed: "Operational" as const };
+  await startPoll(DB, now, now);
+  await saveGathers(DB, now, [
+    isRead ? { ...feed, outcome: "read", reading } : { ...feed, outcome: "timeout", detail: "" },
+    { ...other, outcome: "read", reading },
+  ]);
+  const states = ["acme", "acme/api", "cloud", "cloud/east"].map((one) => [one, state] as const);
+  await finishPoll(DB, now, new Map(states), now);
+}
+
 describe("The last change", () => {
-  /**
-   * A finished poll in which Acme's API and the platform on the same page have the given state. The
-   * other status page can always be read.
-   */
-  async function polled(now: Date, state: State, isRead = true): Promise<void> {
-    const feed = { url: "https://acme.example.com/summary.json", at: now };
-    const other = { url: "https://other.example.com/summary.json", at: now };
-    const reading = { states: new Map(), unnamed: "Operational" as const };
-    await startPoll(DB, now, now);
-    await saveGathers(DB, now, [
-      isRead ? { ...feed, outcome: "read", reading } : { ...feed, outcome: "timeout", detail: "" },
-      { ...other, outcome: "read", reading },
-    ]);
-    const states = ["acme", "acme/api", "cloud", "cloud/east"].map((one) => [one, state] as const);
-    await finishPoll(DB, now, new Map(states), now);
-  }
   const changed = async () => (await pageData(DB, CATALOG, at(14))).changed;
   const both = (time: Date) => ({ acme: time.toISOString(), "acme/api": time.toISOString() });
 
@@ -262,6 +264,110 @@ describe("The last change", () => {
       [ACME]: [incident("1", at(13, 4), at(13, 8)), incident("2", at(13, 12), null)],
     });
     expect(await changed()).toEqual(both(at(13, 12)));
+  });
+});
+
+describe("The last change of a product that has left its status page", () => {
+  type Poll = [now: Date, state: State];
+  const DOWN: Poll = [at(0, 5), "Down"];
+  const LEFT: Poll = [at(0, 15), "Not listed"];
+  /** The time that Acme and its API show after these polls, by their status page or else by the board. */
+  const shownAfter = async (polls: Poll[]) => {
+    for (const [now, state] of polls) await polled(now, state);
+    const { ended, changed } = await pageData(DB, CATALOG, at(14));
+    const shown = { ...ended, ...changed };
+    expect(shown["acme/api"]).toBe(shown.acme);
+    return shown.acme;
+  };
+
+  test.each<[string, Poll[], Date]>([
+    ["is when it came back", [[at(3), "Operational"]], at(3)],
+    [
+      "stays there while it's normal",
+      [
+        [at(3), "Operational"],
+        [at(9), "Operational"],
+      ],
+      at(3),
+    ],
+    [
+      "is the last time it came back",
+      [
+        [at(3), "Operational"],
+        [at(4), "Not listed"],
+        [at(5), "Operational"],
+      ],
+      at(5),
+    ],
+    [
+      "waits until its state is known",
+      [
+        [at(3), "Unknown"],
+        [at(4), "Operational"],
+      ],
+      at(4),
+    ],
+    [
+      "is the end of its trouble when it came back with some",
+      [
+        [at(3), "Degraded"],
+        [at(4), "Operational"],
+      ],
+      at(4),
+    ],
+    [
+      "is the end of a later incident",
+      [
+        [at(3), "Operational"],
+        [at(4), "Degraded"],
+        [at(5), "Operational"],
+      ],
+      at(5),
+    ],
+  ])("%s", async (_, polls, time) => {
+    expect(await shownAfter([DOWN, LEFT, ...polls])).toBe(time.toISOString());
+  });
+
+  test("isn't the end that its status page gives for the incident before", async () => {
+    await shownAfter([[at(0), "Operational"], DOWN]);
+    await read(at(0, 14), { [ACME]: [incident("1", at(0, 4), at(0, 14))] });
+    expect(await shownAfter([LEFT])).toBeUndefined();
+    expect(await shownAfter([[at(3), "Operational"]])).toBe(at(3).toISOString());
+  });
+
+  test("is the end that its status page gives for a later incident", async () => {
+    await shownAfter([DOWN, LEFT, [at(3), "Operational"], [at(4), "Down"], [at(4, 5), "Down"]]);
+    await read(at(4, 9), { [ACME]: [incident("2", at(3, 59), at(4, 8))] });
+    expect(await shownAfter([[at(4, 10), "Operational"]])).toBe(at(4, 8).toISOString());
+  });
+
+  test("needs no incident", async () => {
+    expect(await shownAfter([LEFT, [at(3), "Operational"]])).toBe(at(3).toISOString());
+  });
+
+  test("stays once its polls are gone", async () => {
+    await shownAfter([DOWN, LEFT, [at(3), "Operational"]]);
+    await expireRows(DB, at(100 * 24));
+    expect(await rows("SELECT * FROM states")).toEqual([]);
+    expect(await shownAfter([])).toBe(at(3).toISOString());
+  });
+
+  test("is the same for a poll that a later one has overtaken", async () => {
+    await shownAfter([DOWN, LEFT, [at(3), "Operational"]]);
+    expect(await shownAfter([[at(2), "Not listed"]])).toBe(at(3).toISOString());
+    await shownAfter([[at(5), "Not listed"]]);
+    expect(await shownAfter([[at(4), "Operational"]])).toBeUndefined();
+  });
+
+  test("is where the strip begins to count", async () => {
+    await shownAfter([DOWN, LEFT]);
+    for (let minute = 0; minute <= 30; minute += 5) await polled(at(3, minute), "Operational");
+    const reader = { now: at(3, 31), zone: "UTC" };
+    const { providers } = liveBoard(await pageData(DB, CATALOG, reader.now), reader, "24h");
+    expect(providers.find(({ id }) => id === "acme")).toMatchObject({
+      change: "Changed 3:00 AM today",
+      quartersLabel: "Last 24 hours in 15-minute steps: operational since 3:00 AM.",
+    });
   });
 });
 

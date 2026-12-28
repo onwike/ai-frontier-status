@@ -194,12 +194,24 @@ describe("incidents", () => {
     expect(await incidents()).toMatchObject([{ closed_at: at(10).toISOString() }]);
   });
 
-  test("one stays open while its feed is quiet or its page doesn't list the product", async () => {
+  test("one stays open while the state of its product is unknown", async () => {
     await run(0, respond(saying("major_outage")));
-    await run(5, respond(saying(null)));
     await run(20, respond("", 503));
+    expect(await rows("SELECT state FROM states ORDER BY scheduled_at DESC LIMIT 1")).toEqual([
+      { state: "Unknown" },
+    ]);
     await run(25, respond(saying("major_outage")));
     expect(await incidents()).toMatchObject([{ opened_at: at(0).toISOString(), closed_at: null }]);
+  });
+
+  test("one ends once its page no longer lists the product", async () => {
+    await run(0, respond(saying("major_outage")));
+    await run(5, respond(saying(null)));
+    await run(10, respond(saying(null)));
+    expect(await rows("SELECT reference, closed_at FROM incidents ORDER BY reference")).toEqual([
+      { reference: "acme", closed_at: at(5).toISOString() },
+      { reference: "acme/api", closed_at: at(5).toISOString() },
+    ]);
   });
 
   test("one ends once the catalog no longer has its product", async () => {
