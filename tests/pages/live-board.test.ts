@@ -723,11 +723,18 @@ describe("The probe beside a provider", () => {
     const data = sample({ answers: { "openai/api": challenge, "cohere/command": null } });
     expect(rowOf(data, "openai").probe).toEqual({ word: "Restricted" });
     expect(rowOf(data, "cohere")).toMatchObject({ state: "Operational", probe: { word: "Down" } });
+    expect(rowOf(data, "meta").probe).toEqual({ word: "Restricted" });
   });
 
-  test("is empty without a probed product or without a response", () => {
-    const { slots } = QUIET;
-    expect(rowOf(QUIET, "meta").probe).toBeNull();
+  test("is empty without a product to draw or without a response", () => {
+    const { slots, catalog } = QUIET;
+    const providers = catalog.providers.map(({ id, name, code, products }) => ({
+      id,
+      name,
+      code,
+      products,
+    }));
+    expect(rowOf({ ...QUIET, catalog: { ...catalog, providers } }, "openai").probe).toBeNull();
     const data = sample({ more: { slots: { ...slots, responses: {} } } });
     expect(rowOf(data, "openai").probe).toBeNull();
   });

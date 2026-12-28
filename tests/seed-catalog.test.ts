@@ -209,7 +209,7 @@ describe("Names", () => {
     expect(new Set(codes).size).toBe(codes.length);
   });
 
-  test("the product that stands for each provider has a probe", () => {
+  test("the product that stands for each provider has a probe, or limited public access", () => {
     const drawn = providers.map(({ drawn, products }) => products.find(({ id }) => id === drawn));
     expect(drawn.map((product) => product?.name)).toEqual([
       "API",
@@ -219,9 +219,12 @@ describe("Names", () => {
       "DeepSeek API",
       "Command",
       "Agent API",
-      undefined,
+      "Meta Model API",
     ]);
-    expect(drawn.filter((product) => product && product.probe === undefined)).toEqual([]);
+    const unprobed = products.filter(({ probe }) => probe === undefined);
+    expect(drawn.filter((product) => product && unprobed.includes(product))).toMatchObject([
+      { name: "Meta Model API", restricted: true },
+    ]);
   });
 
   test("15 products have a probe, each at an address of its own", () => {
