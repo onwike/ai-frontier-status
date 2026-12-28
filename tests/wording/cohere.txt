@@ -30,6 +30,7 @@ Products
 Command
 Operational
 Developer platform
+These models follow instructions to write or translate text and to answer from a company’s documents.
 Probe: reachable, 300 ms nominal
 Components
 All Endpoints | Operational
@@ -49,6 +50,7 @@ Google Cloud | Operational
 Embed
 Operational
 Developer platform
+The models turn text and images into vectors, so that developers can build search that works by meaning.
 Probe: reachable, 300 ms nominal
 Components
 All Endpoints | Operational
@@ -66,6 +68,7 @@ Google Cloud | Operational
 Rerank
 Operational
 Developer platform
+The model reads the question beside each search result and puts the relevant ones first.
 Probe: reachable, 300 ms nominal
 Components
 All Endpoints | Operational
@@ -172,19 +175,19 @@ Operational
   Command  [2 unchanged]
 - Operational
 + Down
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - All Endpoints | Operational
 + All Endpoints | Down
   Embed  [14 unchanged]
 - Operational
 + Down
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - All Endpoints | Operational
 + All Endpoints | Down
   Rerank  [12 unchanged]
 - Operational
 + Down
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - All Endpoints | Operational
 + All Endpoints | Down
   Primary  [13 unchanged]
@@ -210,6 +213,7 @@ Cohere
 Command
 Developer platform · last poll 41 s ago
 Command
+These models follow instructions to write or translate text and to answer from a company’s documents.
 All 11 components report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
@@ -295,6 +299,7 @@ Cohere
 Embed
 Developer platform · last poll 41 s ago
 Embed
+The models turn text and images into vectors, so that developers can build search that works by meaning.
 All nine components report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
@@ -378,6 +383,7 @@ Cohere
 Rerank
 Developer platform · last poll 41 s ago
 Rerank
+The model reads the question beside each search result and puts the relevant ones first.
 All eight components report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
