@@ -1,5 +1,8 @@
+import { matchesGlob } from "node:path";
 import type { TestModule } from "vitest/node";
-import type { BuildReport } from "../src/pages/engineering-data.ts";
+import targets from "../config/coverage.json" with { type: "json" };
+import { percentOf } from "../src/domain/reliability.ts";
+import type { BuildReport, Coverage } from "../src/pages/engineering-data.ts";
 
 declare module "vitest" {
   interface TaskMeta {
@@ -49,12 +52,34 @@ export function countTests(modules: readonly TestModule[]): TestCounts {
   return counts;
 }
 
+/** How much of these files the tests cover together. */
+function covered(files: readonly Counted[], target: number): Coverage {
+  const shareOf = (measure: keyof Counted): number => {
+    const sum = (count: "covered" | "total") =>
+      files.reduce((all, file) => all + file[measure][count], 0);
+    return percentOf(sum("covered"), sum("total"), 2) ?? 0;
+  };
+  return {
+    lines: shareOf("lines"),
+    functions: shareOf("functions"),
+    statements: shareOf("statements"),
+    target,
+  };
+}
+
+const isTrustCritical = (path: string): boolean =>
+  targets.trustCriticalPaths.some((pattern) => matchesGlob(path, `**/${pattern}`));
+
 /** Puts the results of a CI run into one report, which needs something from every check. */
 export function buildReport(
-  { tests, speed, checks }: Results,
+  { tests, coverage, speed, checks }: Results,
   { commit, run, now }: { commit: string; run: string; now: Date },
 ): BuildReport {
   const { node: unit = 0, workers = 0, browser = 0 } = tests.passed;
+  const files = Object.entries(coverage).flatMap(([path, file]) =>
+    isTrustCritical(path) ? file : [],
+  );
+  const trustCritical = covered(files, targets.trustCritical);
   const scores = Object.values(speed).flatMap((page) => Object.values(page));
   const passed = checks.check_runs.filter(({ conclusion }) => conclusion === "success");
   const counts = {
@@ -63,6 +88,7 @@ export function buildReport(
     "browser tests": browser,
     scans: tests.scans,
     scores: scores.length,
+    "trust-critical code": trustCritical.lines,
   };
   const missing = [
     ...CHECKS.filter((check) => !passed.some(({ name }) => name === check)),
@@ -75,7 +101,7 @@ export function buildReport(
     run,
     checks: CHECKS,
     tests: { unit, workers, browser },
-    coverage: {},
+    coverage: { overall: covered([coverage.total], targets.overall), trustCritical },
     accessibility: { standard: "WCAG 2.2 AA", scans: tests.scans, issues: tests.issues },
     lighthouse: {
       pages: Object.keys(speed).length,

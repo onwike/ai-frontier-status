@@ -161,7 +161,8 @@
 }
 .blocks {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   border-top: 1px solid var(--line);
 }
 .blocks .block {
@@ -667,7 +668,7 @@
     line-height: 24px;
   }
   .blocks {
-    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
   }
   .blocks .block + .block {
     border-top: 1px solid var(--line);
