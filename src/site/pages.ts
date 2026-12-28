@@ -51,7 +51,7 @@ export function pageAt(
     );
   }
   if (pathname === "/data" || pathname === "/privacy") {
-    const page = pathname === "/data" ? dataHandling(data.catalog) : privacyPolicy(owner);
+    const page = pathname === "/data" ? dataHandling(data, reader) : privacyPolicy(owner);
     return shown({ path: pathname, name: page.name, description: page.lead }, (look) =>
       look.textPage(page),
     );

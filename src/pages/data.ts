@@ -34,6 +34,11 @@ export interface PageData {
   catalog: Catalog;
   /** When the last poll finished, or null before the first one. */
   polledAt: string | null;
+  /**
+   * When the board's own polls began, and the providers and platforms whose figures begin with them.
+   * Null while the charts hold no figures from before that day.
+   */
+  began?: { at: string; first: readonly string[] } | null;
   /** The last good reading of each feed, with the components that the catalog names. */
   readings: Record<string, Reading>;
   /** The checked summary of the board and of each provider, with the posture it was written for. */

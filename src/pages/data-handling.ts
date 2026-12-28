@@ -1,14 +1,16 @@
 import type { Catalog, StatusPage, Tracked } from "../domain/catalog.ts";
 import { COPY } from "./copy.ts";
+import type { PageData } from "./data.ts";
 import { linksOf } from "./links.ts";
 import { listed } from "./sentences.ts";
 import type { Term, TextPage } from "./text-page.ts";
+import type { Reader } from "./time.ts";
 
 const { name, lead, sources, rules, probes, figures, contact, retention } = COPY.data;
 const PLATFORMS: Readonly<Record<string, string>> = sources.platforms;
 
 /** Where the data comes from and how the board reads it. */
-export const dataHandling = (catalog: Catalog): TextPage => ({
+export const dataHandling: (data: PageData, reader: Reader) => TextPage = ({ catalog }) => ({
   name,
   lead,
   sections: [
