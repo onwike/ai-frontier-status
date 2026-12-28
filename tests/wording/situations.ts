@@ -474,7 +474,10 @@ export const BUSY: ConsoleData = {
         at: now,
       },
     ],
-    realRequests: [],
+    realRequests: [
+      { subject: "Anthropic, claude-haiku-5-5", detail: diagnostics.answer(640, 2598), at: now },
+      { subject: "OpenAI, gpt-6-luna", detail: "No text", at: now },
+    ],
   },
 };
 

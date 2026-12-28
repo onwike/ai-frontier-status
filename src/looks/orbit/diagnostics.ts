@@ -1,12 +1,12 @@
 import type { ConsolePage } from "../../pages/console.ts";
 import { html, type Html } from "../html.ts";
 
-/** What went wrong lately, with a table for each kind of trouble. */
+/** A table for each kind of entry. */
 export const diagnostics = ({ note, tables }: ConsolePage["diagnostics"]): Html =>
   html`${note !== "" && html`<p>${note}</p>`}
   ${tables.map(
     ({ columns, rows }) =>
-      html`<table class="problems">
+      html`<table class="entries">
         <thead>
           <tr>
             ${columns.map((name) => html`<th scope="col">${name}</th>`)}

@@ -379,15 +379,15 @@
   fill: var(--accent);
 }
 
-/* Diagnostics */
-.problems {
+/* Entries */
+.entries {
   table-layout: fixed;
   overflow-wrap: anywhere;
 }
-.problems thead th:last-child {
+.entries thead th:last-child {
   width: 36%;
 }
-.problems .meta {
+.entries .meta {
   font-weight: 400;
 }
 
