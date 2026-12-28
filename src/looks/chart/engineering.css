@@ -572,7 +572,7 @@
 }
 .way-rules rect {
   fill: var(--panel-high);
-  stroke: var(--line2);
+  stroke: var(--edge);
 }
 .way-board rect {
   stroke: var(--text);

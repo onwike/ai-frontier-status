@@ -459,7 +459,7 @@ h3 {
   min-width: 0;
   min-height: 44px;
   padding: 0 8px;
-  border: 0;
+  border: 1px solid var(--muted);
   border-radius: 9px;
   background: transparent;
   color: var(--text);
@@ -892,12 +892,12 @@ h3 {
   overflow: visible;
 }
 .spread-line line {
-  stroke: var(--line2);
+  stroke: var(--edge);
 }
 .spread-line .spread-reach {
   stroke: var(--trouble);
   stroke-width: 3;
-  opacity: 0.55;
+  opacity: 0.75;
 }
 .spread-line circle {
   fill: var(--panel);
