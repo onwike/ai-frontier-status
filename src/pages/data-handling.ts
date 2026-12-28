@@ -18,7 +18,11 @@ export const dataHandling = (data: PageData, reader: Reader): TextPage => ({
       id: "sources",
       heading: sources.heading,
       text: sources.text,
-      lists: [feedsOf(data.catalog), pagesOf(data.catalog), needsOf(data.catalog)],
+      lists: [
+        { terms: feedsOf(data.catalog) },
+        { terms: pagesOf(data.catalog) },
+        { terms: needsOf(data.catalog) },
+      ],
     },
     { id: "status-rules", heading: rules.heading, rules: rules.list },
     { id: "probe-classes", heading: probes.heading, rules: probes.list },

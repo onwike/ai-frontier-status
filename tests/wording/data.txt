@@ -166,6 +166,73 @@ Source
 Meta / Muse | Depends on WhatsApp.
 screen reader: Source, Meta / Muse
 Source
+Addresses that the probes ask
+OpenAI / ChatGPT
+screen reader: chatgpt.com
+chatgpt.com
+OpenAI / API
+screen reader: api.openai.com/v1/models
+api.openai.com/v1/models
+Anthropic / Claude API
+screen reader: api.anthropic.com/v1/models
+api.anthropic.com/v1/models
+Anthropic / claude.ai
+screen reader: claude.ai
+claude.ai
+Google Gemini / Gemini API
+screen reader: generativelanguage.googleapis.com/v1beta/models
+generativelanguage.googleapis.com/v1beta/models
+Google Gemini / Gemini platform
+screen reader: aiplatform.googleapis.com/v1/projects/-/locations/global/endpoints
+aiplatform.googleapis.com/v1/projects/-/locations/global/endpoints
+SpaceXSI / Grok
+screen reader: grok.com
+grok.com
+SpaceXSI / SpaceXSI API
+screen reader: api.x.ai/v1/models
+api.x.ai/v1/models
+DeepSeek / DeepSeek Chat
+screen reader: chat.deepseek.com
+chat.deepseek.com
+DeepSeek / DeepSeek API
+screen reader: api.deepseek.com/models
+api.deepseek.com/models
+Cohere / Command
+screen reader: api.cohere.com/v2/chat
+api.cohere.com/v2/chat
+Cohere / Embed
+screen reader: api.cohere.com/v2/embed
+api.cohere.com/v2/embed
+Cohere / Rerank
+screen reader: api.cohere.com/v2/rerank
+api.cohere.com/v2/rerank
+Perplexity / Perplexity
+screen reader: www.perplexity.ai
+www.perplexity.ai
+Perplexity / Agent API
+screen reader: api.perplexity.ai/v1/responses
+api.perplexity.ai/v1/responses
+The board’s own data
+Live board
+screen reader: /api/status
+/api/status
+screen reader: /api/incidents
+/api/incidents
+screen reader: /api/snapshot
+/api/snapshot
+Engineering
+screen reader: /engineering/reliability.json
+/engineering/reliability.json
+screen reader: /engineering/accuracy.json
+/engineering/accuracy.json
+screen reader: /engineering/processor.json
+/engineering/processor.json
+screen reader: /engineering/runs.json
+/engineering/runs.json
+screen reader: /engineering/build.json
+/engineering/build.json
+screen reader: /engineering/spending.json
+/engineering/spending.json
 Status rules
 The provider’s official status page sets each state. Probes reach out to the provider’s servers to independently confirm the official status.
 Any reading older than 15 minutes shows as Unknown.
@@ -190,5 +257,5 @@ Each full snapshot expires after 30 days, leaving the daily figures and the stre
 
 # /data when some figures are older than the board’s own polls
 
-  Every chart and figure carries the time it covers, in the viewer’s time zone.  [182 unchanged]
+  Every chart and figure carries the time it covers, in the viewer’s time zone.  [249 unchanged]
 + The board’s own polls began on Dec 10, 2026. Earlier figures come from version one of the board, and those for Google Gemini, Meta, Cloudflare and WorkOS begin with the first poll.

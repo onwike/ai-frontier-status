@@ -27,7 +27,7 @@ interface File {
 }
 
 /** What stands beside the pages, for search engines and other sites. */
-const FILES: Readonly<Record<string, File>> = {
+export const FILES: Readonly<Record<string, File>> = {
   "/robots.txt": {
     type: "text/plain; charset=utf-8",
     headers: FILE_HEADERS,

@@ -22,7 +22,7 @@ const passage = ({ id, heading, text = [], lists = [], rules = [], closing }: Se
     <h2 id="${id}-heading">${heading}</h2>
     <div class="passage-in">
       ${text.map((paragraph) => html`<p>${paragraph}</p>`)}
-      ${lists.map((terms) => html`<dl>${terms.map(entry)}</dl>`)}
+      ${lists.map(({ terms }) => html`<dl>${terms.map(entry)}</dl>`)}
       ${
         rules.length > 0 &&
         html`<ul class="rules">

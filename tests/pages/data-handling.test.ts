@@ -9,7 +9,8 @@ import { READER, sample } from "./sample.ts";
 
 const sectionsOf = (more: Partial<PageData>) => dataHandling(sample({ more }), READER).sections;
 const SECTIONS = sectionsOf({});
-const [FEEDS = [], PAGES = [], NEEDS = []] = SECTIONS[0]?.lists ?? [];
+const listsOf = (sections: typeof SECTIONS) => (sections[0]?.lists ?? []).map(({ terms }) => terms);
+const [FEEDS = [], PAGES = [], NEEDS = [], PROBED = []] = listsOf(SECTIONS);
 const { pages, providers, platforms } = SEED_CATALOG;
 const linesOf = (id: string, sections = SECTIONS) => {
   const section = sections.find((one) => one.id === id);
@@ -31,7 +32,7 @@ test("every platform of the board stands there with what the board reads from it
   expect(FEEDS.map(({ name }) => name)).toEqual(platforms.map(({ name }) => name));
   const [first, ...others] = platforms;
   const catalog = { ...SEED_CATALOG, platforms: others };
-  const [without = []] = sectionsOf({ catalog })[0]?.lists ?? [];
+  const [without = []] = listsOf(sectionsOf({ catalog }));
   expect(without.map(({ name }) => name)).not.toContain(first?.name);
 });
 
@@ -88,6 +89,28 @@ test("every dependency of a product comes with its source", () => {
     "Depends on Azure, AWS, Google Cloud, Oracle Cloud, Cloudflare and WorkOS.",
   );
   expect(lines.get("Meta / Muse")).toBe("Depends on WhatsApp.");
+});
+
+test("every product with a probe stands there with the address that the probe asks", () => {
+  expect(PROBED.map(({ name, links = [] }) => [name, ...links.map(({ href }) => href)])).toEqual(
+    providers.flatMap((provider) =>
+      provider.products.flatMap(({ name, probe }) =>
+        probe ? [[`${provider.name} / ${name}`, probe]] : [],
+      ),
+    ),
+  );
+  expect(PROBED[0]?.links?.[0]?.name).toBe("chatgpt.com");
+});
+
+test("the board's own data leads to its last snapshot once there is a poll", () => {
+  const addressesOf = (more: Partial<PageData>) =>
+    listsOf(sectionsOf(more))[4]?.[0]?.links?.map(({ href }) => href);
+  const board = ["/api/status", "/api/incidents"];
+  expect(addressesOf({ polledAt: "2026-12-17T18:30:39.900Z" })).toEqual([
+    ...board,
+    "/api/snapshot?at=1797532239",
+  ]);
+  expect(addressesOf({ polledAt: null })).toEqual(board);
 });
 
 test("the rules give the numbers that the board works with", () => {
