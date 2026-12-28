@@ -233,7 +233,7 @@
 .timing + .behind {
   margin-left: 54px;
 }
-.block > h3 + .behind {
+.block > :is(h3, .block-head) + .behind {
   margin: 12px 0 0;
 }
 .block .behind td {
