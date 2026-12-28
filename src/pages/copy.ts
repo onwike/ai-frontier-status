@@ -618,8 +618,6 @@ export const COPY = {
       /** An answer without a count of its tokens shows its time alone. */
       answer: (ms: number, tokens: number | null) =>
         `${ms.toLocaleString("en-US")} ms${tokens === null ? "" : `, ${tokens.toLocaleString("en-US")} tokens`}`,
-      /** What the storage calls by an id, besides the jobs and the providers. */
-      names: { "workers-ai": "Workers AI" },
     },
   },
 } as const;

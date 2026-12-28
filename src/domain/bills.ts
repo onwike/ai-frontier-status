@@ -52,19 +52,6 @@ export function readSpaceXsiUsage(body: string): Bill {
   return { days: byDay(amounts.flat()) };
 }
 
-/** Reads what Workers AI costs from Cloudflare's `/billable-usage`, which has a row for each service and day. */
-export function readCloudflareUsage(body: string): Bill {
-  const { success, result } = answerIn(body);
-  if (success !== true) throw new ShapeError("The answer reports a failure.");
-  const amounts = each(result, "result", (row, place): Amount[] => {
-    const names = [row["ServiceName"], row["ServiceFamilyName"]];
-    if (!names.some((name) => typeof name === "string" && name.includes("Workers AI"))) return [];
-    const { ChargePeriodStart: start, ContractedCost: cost, BillingCurrency: currency } = row;
-    return [[dayOf(start, place), nanosOf(cost, currency, place)]];
-  });
-  return { days: byDay(amounts.flat()) };
-}
-
 const answerIn = (body: string): Fields => record(parseJson(body), "The answer");
 
 function refuseMorePages(more: unknown): void {

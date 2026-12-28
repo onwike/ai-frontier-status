@@ -1,6 +1,5 @@
 import {
   readAnthropicCosts,
-  readCloudflareUsage,
   readOpenAiCosts,
   readSpaceXsiUsage,
   type Bill,
@@ -13,9 +12,7 @@ type Secret =
   | "ANTHROPIC_ADMIN_KEY"
   | "ANTHROPIC_WORKSPACE_ID"
   | "XAI_MANAGEMENT_KEY"
-  | "XAI_TEAM_ID"
-  | "CLOUDFLARE_BILLING_TOKEN"
-  | "CLOUDFLARE_ACCOUNT_ID";
+  | "XAI_TEAM_ID";
 
 /** The keys that open the bills, each with the id of what the board's own calls run under. */
 export type BillSecrets = Partial<Record<Secret, string>>;
@@ -25,8 +22,6 @@ interface Source {
   /** Asks for every day from the first time up to the second one. */
   request: (key: string, id: string, from: Date, to: Date) => [url: string, KeyedRequest];
   read: (body: string) => Bill;
-  /** Whether others run under the same id. A day then costs the board what it counted itself, at most. */
-  shared?: boolean;
 }
 
 const DAY_MS = 86_400_000;
@@ -95,18 +90,6 @@ const SOURCES: Readonly<Record<string, Source>> = {
     ],
     read: readSpaceXsiUsage,
   },
-  "workers-ai": {
-    secrets: ["CLOUDFLARE_BILLING_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
-    request: (key, id, from, to) => [
-      withQuery(
-        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(id)}/billable-usage`,
-        { from: dayOf(from), to: dayOf(new Date(to.getTime() - DAY_MS)) },
-      ),
-      { headers: bearer(key) },
-    ],
-    read: readCloudflareUsage,
-    shared: true,
-  },
 };
 
 /**
@@ -158,16 +141,13 @@ async function saveBill(
        FROM json_each(?2) LEFT JOIN costs ON costs.source = ?1 AND costs.day = value ->> 0`,
     )
     .bind(source, JSON.stringify([...days]));
-  const cap = db
-    .prepare("UPDATE bill_days SET nanos = min(nanos, counted) WHERE source = ?")
-    .bind(source);
   const note = db
     .prepare(
       `INSERT INTO bills (source, watched_from, as_of) VALUES (?1, ?2, ?3)
        ON CONFLICT (source) DO UPDATE SET as_of = excluded.as_of, problem = NULL`,
     )
     .bind(source, readAt, asOf !== undefined && asOf < readAt ? asOf : readAt);
-  await db.batch([clear, fill, ...(SOURCES[source]?.shared === true ? [cap] : []), note]);
+  await db.batch([clear, fill, note]);
 }
 
 async function noteProblem(
