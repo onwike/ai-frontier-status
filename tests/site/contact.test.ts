@@ -114,6 +114,22 @@ describe("the page about contact", () => {
   });
 });
 
+test.each(["/contact", "/contact/rows"])(
+  "an answer from %s without a page has the headers of every answer below its own",
+  async (path) => {
+    const own = { "content-type": "application/json", "referrer-policy": "same-origin" };
+    answer = () => new Response("{}", { headers: own });
+    const { headers } = await send(path);
+    expect(Object.fromEntries(headers)).toEqual({
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-content-type-options": "nosniff",
+      "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+      "cross-origin-opener-policy": "same-origin",
+      ...own,
+    });
+  },
+);
+
 test("an address below it belongs to the contact Worker alone", async () => {
   answer = () => markup("<li>One row</li>", 201);
   const headers = { Look: "other" };
