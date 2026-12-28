@@ -1,6 +1,7 @@
 import type { Detail } from "../../pages/detail.ts";
 import { html, type Html } from "../html.ts";
-import { head, sections, siblings } from "../parts/detail.ts";
+import { stateClass } from "../marks.ts";
+import { head, sections, siblings, type Diagram } from "../parts/detail.ts";
 import { tape } from "./tape.ts";
 
 export const detail = (page: Detail): Html =>
@@ -14,10 +15,12 @@ export const detail = (page: Detail): Html =>
 const ROW = 56;
 
 /** Wires from what the page is about to the rows beside them. */
-function wires({ from, entries }: NonNullable<Detail["dependencies"]>): Html {
-  const height = entries.length * ROW;
-  return html`<span class="tile large mono ${from.platform && "round"}" aria-hidden="true"
-      >${from.code}</span
+const wires: Diagram = ({ code, platform, state }, ends) => {
+  const height = ends.length * ROW;
+  return html`<span
+      class="tile large mono ${stateClass(state)} ${platform && "round"}"
+      aria-hidden="true"
+      >${code}</span
     >
     <svg
       class="needs-wires"
@@ -25,13 +28,12 @@ function wires({ from, entries }: NonNullable<Detail["dependencies"]>): Html {
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      ${entries.map(({ state }, row) => {
+      ${ends.map(({ troubled }, row) => {
         const y = row * ROW + ROW / 2;
-        const troubled = state === "Degraded" || state === "Down";
         return html`<path
           class="wire ${troubled && "troubled"}"
           d="M0 ${height / 2} C34 ${height / 2} 32 ${y} 72 ${y}"
         />`;
       })}
     </svg>`;
-}
+};

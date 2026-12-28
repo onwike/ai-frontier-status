@@ -22,13 +22,13 @@ export function morph(from: Element, to: Element): void {
   while (place !== null) place = remove(place);
 }
 
+/** Copies every attribute but `open`, which is the reader's to change. */
 function copyAttributes(from: Element, to: Element): void {
   for (const { name } of [...from.attributes]) {
-    // The reader opens and closes these.
     if (name !== "open" && !to.hasAttribute(name)) from.removeAttribute(name);
   }
   for (const { name, value } of to.attributes) {
-    if (from.getAttribute(name) !== value) from.setAttribute(name, value);
+    if (name !== "open" && from.getAttribute(name) !== value) from.setAttribute(name, value);
   }
 }
 

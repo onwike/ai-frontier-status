@@ -1,4 +1,4 @@
-import type { State } from "../../domain/state.ts";
+import { isTrouble, type State } from "../../domain/state.ts";
 import { COPY } from "../../pages/copy.ts";
 import type { Detail } from "../../pages/detail.ts";
 import type { ProductEntry } from "../../pages/products.ts";
@@ -10,14 +10,20 @@ const { detail: LINES } = COPY;
 
 type Dependencies = NonNullable<Detail["dependencies"]>;
 
+/** Draws the wires from what the page is about to what it lists beside them. */
+export type Diagram = (
+  from: Dependencies["from"] & { state: State },
+  ends: readonly { code: string; state: State; troubled: boolean }[],
+) => Html;
+
 /** What the page about one provider, one product or one platform holds below its head. */
-export function sections(page: Detail, diagram: (dependencies: Dependencies) => Html): Html {
+export function sections(page: Detail, diagram: Diagram): Html {
   const { products, components, dependencies } = page;
   const listed = components.shown.length > 0;
   return html` ${products.length > 0 && productList(products)}
     ${(listed || page.probe !== null) && official(page)} ${page.probe && results(page.probe.result)}
     <div class="${dependencies && "pair"}">
-      ${incidentList(page)} ${dependencies && dependencyList(dependencies, diagram)}
+      ${incidentList(page)} ${dependencies && dependencyList(page.state, dependencies, diagram)}
     </div>`;
 }
 
@@ -185,14 +191,14 @@ const incidentList = ({ incidents: { shown, rest }, month }: Detail): Html =>
     </div>
     ${shown.length === 0 && html`<p class="nothing">${month.text}</p>`}
     <ol>
-      ${shown.map(incident)}
+      ${shown.map((entry, index) => incident(entry, index === 0))}
     </ol>
     ${
       rest.length > 0 &&
       html`<details class="rest">
         <summary><span>${LINES.more(rest.length)}</span></summary>
         <ol>
-          ${rest.map(incident)}
+          ${rest.map((entry) => incident(entry, false))}
         </ol>
       </details>`
     }
@@ -200,16 +206,19 @@ const incidentList = ({ incidents: { shown, rest }, month }: Detail): Html =>
 
 type Entry = Detail["incidents"]["shown"][number];
 
-const incident = (entry: Entry): Html => {
+const incident = (entry: Entry, isOpen: boolean): Html => {
   const { id, worst, title, who, when, length, notices } = entry;
-  const head = html`<span class="incident-title">${title}</span>
-    <span class="mono meta">${who !== "" && `${who} · `}${when} · ${length}</span>`;
+  const head = html`<span>
+    <span class="incident-title">${title}</span>
+    <span class="mono meta">${who !== "" && `${who} · `}${when} · ${length}</span>
+  </span>`;
   return html`<li class="incident ${stateClass(worst)}" id="${id}">
     ${
       notices.length === 0
         ? html`<p>${head}</p>`
-        : html`<details>
-            <summary><span>${head}</span></summary>
+        : html`<details ${isOpen && "open"}>
+            <summary>${head}</summary>
+            <div class="index">${LINES.official.heading}</div>
             ${notices.map((notice) => updates(notice, notices.length > 1))}
           </details>`
     }
@@ -224,10 +233,13 @@ const updates = ({ title, steps }: Entry["notices"][number], titled: boolean): H
     </ol>`;
 
 function dependencyList(
-  dependencies: Dependencies,
-  diagram: (dependencies: Dependencies) => Html,
+  own: State,
+  { kind, text, from, entries }: Dependencies,
+  diagram: Diagram,
 ): Html {
-  const { kind, text, entries } = dependencies;
+  // A platform's page lights the wires to the providers that its own trouble reaches.
+  const carries = !from.platform || isTrouble(own);
+  const ends = entries.map((entry) => ({ ...entry, troubled: carries && isTrouble(entry.state) }));
   return html` <section class="sheet dependencies" aria-labelledby="dependencies">
     <div class="sheet-head">
       <div>
@@ -238,7 +250,7 @@ function dependencyList(
     ${
       entries.length > 0 &&
       html`<div class="needs">
-        ${diagram(dependencies)}
+        ${diagram({ ...from, state: own }, ends)}
         <ul>
           ${entries.map(
             ({ name, href, note, state, atRisk: risk }) =>

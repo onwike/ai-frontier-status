@@ -56,31 +56,20 @@ a.name:hover {
   margin-top: auto;
 }
 .provider-products li {
-  display: grid;
-  grid-template-columns: minmax(min-content, 1fr) minmax(0, auto);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px 10px;
-  align-items: start;
   padding: 12px 0;
   border-top: 1px solid var(--line);
 }
 .provider-products .name {
+  margin-right: auto;
   font-weight: 600;
 }
-:is(.provider-products, .needs) .meta {
-  display: block;
-}
-.provider-needs {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  font-size: 13px;
-  color: var(--muted);
+.provider-products .meta {
+  flex-basis: 100%;
   text-wrap: pretty;
-}
-.provider-states {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
 }
 
 /* One provider, product or platform: its head with the ring of the last 30 days */
@@ -598,7 +587,7 @@ a.name:hover {
   border-color: var(--line2);
   background: var(--panel-high);
 }
-.incident h3 {
+.incident :is(h3, .index) {
   margin: 12px 0 0 16px;
 }
 .incidents .steps {
@@ -636,7 +625,7 @@ a.name:hover {
 }
 .diagram rect {
   fill: var(--panel);
-  stroke: var(--state, var(--edge));
+  stroke: var(--state);
   stroke-width: 1.5;
 }
 .diagram text {
@@ -660,6 +649,9 @@ a.name:hover {
 }
 .needs .name {
   font-weight: 500;
+}
+.needs .meta {
+  display: block;
 }
 .needs-states {
   display: flex;

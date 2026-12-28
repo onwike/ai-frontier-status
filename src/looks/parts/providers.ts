@@ -1,10 +1,11 @@
 import { COPY } from "../../pages/copy.ts";
 import type { ProvidersPage } from "../../pages/providers.ts";
 import { html, type Html } from "../html.ts";
-import { atRisk, stateClass, stateLine } from "../marks.ts";
+import { stateClass } from "../marks.ts";
 
 const { providers: LINES } = COPY;
 type Provider = ProvidersPage["providers"][number];
+export type Product = Provider["products"][number];
 
 /** The list of all providers. A look decides what an entry looks like. */
 export const providers = (
@@ -24,18 +25,3 @@ export const providers = (
         )}
       </ul>
     </section>`;
-
-export const productLines = (products: Provider["products"]): Html =>
-  html`<ul class="provider-products">
-    ${products.map(
-      (product) =>
-        html`<li>
-          <p>
-            <a class="name" href="${product.href}">${product.name}</a>
-            <span class="meta">${product.kind}</span>
-          </p>
-          <p class="provider-needs">${product.dependsOn}</p>
-          <p class="provider-states">${stateLine(product.state)} ${product.atRisk && atRisk}</p>
-        </li>`,
-    )}
-  </ul>`;

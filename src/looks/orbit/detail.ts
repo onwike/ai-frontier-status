@@ -3,7 +3,7 @@ import type { Month } from "../../pages/month.ts";
 import { COPY } from "../../pages/copy.ts";
 import { html, type Html } from "../html.ts";
 import { hatchOf, stateClass, tenth } from "../marks.ts";
-import { head, sections, siblings } from "../parts/detail.ts";
+import { head, sections, siblings, type Diagram } from "../parts/detail.ts";
 
 export const detail = (page: Detail): Html =>
   html` ${head(page, ring(page.month), siblings(page))}
@@ -63,26 +63,26 @@ function ring({ availability, days, dates, text }: Month): Html {
 }
 
 /** What the page is about, with what it depends on or what depends on it below. */
-function diagram({ from, entries }: NonNullable<Detail["dependencies"]>): Html {
-  const width = Math.max(420, entries.length * 52);
-  const step = width / entries.length;
+const diagram: Diagram = (from, ends) => {
+  const width = Math.max(420, ends.length * 52);
+  const step = width / ends.length;
   const middle = width / 2;
   const x = (index: number) => tenth((index + 0.5) * step);
   return html`<svg class="diagram" viewBox="0 0 ${width} 170" aria-hidden="true">
-    ${entries.map(({ state }, index) => {
-      const isTroubled = state === "Degraded" || state === "Down";
-      return html`<path
-        class="wire ${isTroubled && "troubled"}"
-        d="M${middle} 40C${middle} 95 ${x(index)} 80 ${x(index)} 130"
-      />`;
-    })}
-    ${mark(from.code, String(middle), 32, from.platform)}
-    ${entries.map(
+    ${ends.map(
+      ({ troubled }, index) =>
+        html`<path
+          class="wire ${troubled && "troubled"}"
+          d="M${middle} 40C${middle} 95 ${x(index)} 80 ${x(index)} 130"
+        />`,
+    )}
+    <g class="${stateClass(from.state)}">${mark(from.code, String(middle), 32, from.platform)}</g>
+    ${ends.map(
       ({ code, state }, index) =>
         html`<g class="${stateClass(state)}">${mark(code, x(index), 140, !from.platform)}</g>`,
     )}
   </svg>`;
-}
+};
 
 /** A platform is a square with round corners, and anything else is a circle. */
 const mark = (code: string, x: string, y: number, isPlatform: boolean): Html =>
