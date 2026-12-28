@@ -472,6 +472,9 @@ export const COPY = {
       cascadeColumns: ["Started", "Platform", "Providers", "Platform confirmed"],
       yes: "Yes",
       no: "No",
+      unknown: "Unknown states, last 30 days",
+      unknownShare: (share: string) => `[${share}] of all states`,
+      unknownColumns: ["Cause", "States", "Share"],
     },
     cost: {
       name: "Cost Center",
