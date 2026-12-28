@@ -73,7 +73,7 @@ function stateOf({ isRead, incidents }: Day): ReportedState | null {
   return incidents.length > 0 ? "Degraded" : "Operational";
 }
 
-/** Without an incident, the line speaks for the days since the last one without a reading. */
+/** Without an incident, the line gives the dates of the last days without a reading. */
 function textOf(days: readonly Day[]): string {
   const troubled = days.filter(({ incidents }) => incidents.length > 0);
   if (troubled.length > 0) {
@@ -81,10 +81,14 @@ function textOf(days: readonly Day[]): string {
     const dates = listed(troubled.map(({ date }) => date));
     return `${plural(count, ["Incident", "Incidents"])} on ${dates}.`;
   }
-  const first = days.findLastIndex(({ isRead }) => !isRead) + 1;
-  if (first === 0) return COPY.detail.noIncidents;
-  const since = days[first];
-  return since === undefined ? COPY.noData : `No incidents since ${since.date}.`;
+  const end = days.findLastIndex(({ isRead }) => !isRead);
+  if (end === -1) return COPY.detail.noIncidents;
+  const read = days.findLastIndex(({ isRead }, day) => isRead && day < end);
+  const [from = "", to = "", after] = [read + 1, end, end + 1].map((day) => days[day]?.date);
+  // The record began after the blank days.
+  if (read === -1) return after === undefined ? COPY.noData : `No incidents since ${after}.`;
+  if (after === undefined) return `No reading since ${from}.`;
+  return from === to ? `No reading on ${to}.` : `No reading from ${from} to ${to}.`;
 }
 
 /**

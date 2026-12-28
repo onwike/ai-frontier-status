@@ -104,6 +104,18 @@ function responses(others: Record<number, number | null>): Changes {
   return { more: { slots: { ...slots, responses: { ...slots.responses, "openai/api": all } } } };
 }
 
+/** The last 30 days of OpenAI's API with normal operation at these times and no reading at any other. */
+function readAt(...times: readonly (readonly [from: Date, to: Date])[]): Changes {
+  const read = times.map(([from, to]) => ({
+    from: from.toISOString(),
+    hours: (to.getTime() - from.getTime()) / 3_600_000,
+    normal: 3_600_000,
+    down: 0,
+    known: 3_600_000,
+  }));
+  return { more: { hours: { ...sample().hours, "openai/api": read } } };
+}
+
 const outage = (reference: string, from: Date, to: Date) => ({
   reference,
   openedAt: from.toISOString(),
@@ -257,6 +269,20 @@ export const SITUATIONS: readonly Situation[] = [
         outage("openai/api", at(9 - 24 * day), at(10 - 24 * day)),
       ),
     },
+  }),
+  on(
+    ["/openai/api"],
+    "three days in between had no reading",
+    readAt([at(-30 * 24), at(-5 * 24)], [at(-2 * 24), at(13)]),
+  ),
+  on(
+    ["/openai/api"],
+    "one day in between had no reading",
+    readAt([at(-30 * 24), at(-3 * 24)], [at(-2 * 24), at(13)]),
+  ),
+  on(["/openai/api"], "the last three days had no reading", {
+    silent: { openai: at(-2 * 24) },
+    ...readAt([at(-30 * 24), at(-2 * 24)]),
   }),
   {
     paths: ["/anthropic"],
