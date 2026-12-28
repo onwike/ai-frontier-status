@@ -32,6 +32,17 @@ test("the page has its sections in order", () => {
   ]);
 });
 
+test("the real requests have a section once there are any", () => {
+  const ids = (sections: typeof SECTIONS) => sections.map(({ id }) => id);
+  expect(ids(ASKED).filter((id) => !ids(SECTIONS).includes(id))).toEqual(["real-requests"]);
+  expect(ids(sectionsOf({ requests: {} }))).toEqual(ids(SECTIONS));
+  const section = ASKED.find(({ id }) => id === "real-requests");
+  expect(section?.heading).toBe("Real requests");
+  expect(section?.text).toEqual([
+    "Once an hour, the board sends each provider one short request through its API. The model, the response time, the tokens and the cost are kept for 30 days.",
+  ]);
+});
+
 test("every platform of the board stands there with what the board reads from it", () => {
   expect(FEEDS.map(({ name }) => name)).toEqual(platforms.map(({ name }) => name));
   const [first, ...others] = platforms;
