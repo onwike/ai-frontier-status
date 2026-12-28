@@ -3,7 +3,7 @@ import type { Catalog } from "./catalog.ts";
 import { officialStates, ratedComponents, trustedFeeds, type Polls } from "./official.ts";
 import { isTrouble, type State, type Trouble } from "./state.ts";
 
-export type Rated = "Operational" | "Unknown" | "Degraded" | "Down";
+export type Rated = State;
 
 export interface Named {
   name: string;

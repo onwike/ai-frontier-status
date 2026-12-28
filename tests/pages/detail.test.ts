@@ -3,7 +3,7 @@ import type { ReportedState } from "../../src/domain/state.ts";
 import type { PageData } from "../../src/pages/data.ts";
 import { platformPage, productPage, providerPage, type Detail } from "../../src/pages/detail.ts";
 import { componentList, folded } from "../../src/pages/products.ts";
-import { at, READER, sample } from "./sample.ts";
+import { at, listing, READER, sample } from "./sample.ts";
 
 const QUIET = sample();
 const CASCADE = sample({
@@ -13,17 +13,6 @@ const CASCADE = sample({
   },
 });
 
-/** The data once a status page has dropped all of its components apart from the given ones. */
-const listing = (page: string, ...ids: string[]): PageData => {
-  const { catalog, readings } = QUIET;
-  const urls = catalog.pages[page]?.feeds.map(({ url }) => url) ?? [];
-  const cut = Object.entries(readings).map(([url, reading]) => {
-    if (!urls.includes(url)) return [url, reading] as const;
-    const states = reading.states.filter(([id]) => ids.includes(id));
-    return [url, { ...reading, states, unnamed: "Not listed" as const }] as const;
-  });
-  return { ...QUIET, readings: Object.fromEntries(cut) };
-};
 const found = (page: Detail | null): Detail => {
   if (page === null) throw new Error("There is no such page.");
   return page;
@@ -127,10 +116,21 @@ describe("the page of a provider", () => {
       state: "Operational",
       status: "Claude API (api.anthropic.com) reports normal operation.",
     });
-    expect(provider("anthropic", listing("claude"))).toMatchObject({
-      state: "Unknown",
-      status: "Not listed",
-    });
+    const { state, status, change, index } = provider("anthropic", listing("claude"));
+    expect([state, status, change]).toEqual(["Not listed", "Not listed", ""]);
+    expect(index.entries[1]).toMatchObject({ name: "Anthropic", state: "Not listed" });
+  });
+
+  test("says the same as its only product when no feed speaks for it", () => {
+    const { catalog } = QUIET;
+    const providers = catalog.providers.map((one) => ({
+      ...one,
+      products: one.products.filter(({ id }) => id !== "agent-platform"),
+    }));
+    const data = { ...QUIET, catalog: { ...catalog, providers } };
+    for (const page of [provider("google", data), product("google/gemini-api", data)]) {
+      expect([page.state, page.status]).toEqual(["Unknown", "Unknown"]);
+    }
   });
 
   test("lists each product with its components, its dependencies and its probe", () => {

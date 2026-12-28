@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import type { Rated } from "../../src/domain/posture.ts";
+import type { State } from "../../src/domain/state.ts";
 import { badge } from "../../src/looks/badge.ts";
+import { stateClass } from "../../src/looks/marks.ts";
 import { BOTH } from "./drawn.ts";
 import { compact, expectWholeMarkup, wordsOf } from "./markup.ts";
 
-const STATES: Rated[] = ["Operational", "Degraded", "Down", "Unknown"];
+const STATES: State[] = ["Operational", "Degraded", "Down", "Unknown", "Not listed"];
 
 describe.each(STATES)("The badge of a board that is %s", (state) => {
   const drawing = compact(badge(state).text);
@@ -30,7 +31,7 @@ describe.each(STATES)("The badge of a board that is %s", (state) => {
       "utf8",
     );
     const [, colour] =
-      new RegExp(`\\.${state.toLowerCase()} \\{\\s*--state: light-dark\\((#\\w+),`).exec(styles) ??
+      new RegExp(`\\.${stateClass(state)} \\{\\s*--state: light-dark\\((#\\w+),`).exec(styles) ??
       [];
     expect(colour).toBeDefined();
     expect(drawing).toContain(`height="20" fill="${colour ?? ""}"`);

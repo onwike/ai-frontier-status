@@ -8,6 +8,7 @@ const STATES: Readonly<Record<Rated, { colour: string; width: number }>> = {
   Degraded: { colour: "#985600", width: 54 },
   Down: { colour: "#a3123f", width: 32 },
   Unknown: { colour: "#566174", width: 52 },
+  "Not listed": { colour: "#566174", width: 53 },
 };
 const NAME_WIDTH = 99;
 const PADDING = 7;
