@@ -33,11 +33,20 @@ document.addEventListener("change", ({ target }) => {
 });
 
 document.addEventListener("submit", (event) => {
-  if (!(event.target instanceof HTMLFormElement)) return;
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement)) return;
   event.preventDefault();
-  const body = new URLSearchParams([...new FormData(event.target)] as string[][]);
-  load(event.target.action, { method: "POST", body }).catch(() => {
-    // A fresh page shows what holds, or leads to the sign-in.
-    location.reload();
-  });
+  const section = form.closest("section");
+  const body = new URLSearchParams([...new FormData(form)] as string[][]);
+  load(form.action, { method: "POST", body })
+    .then(() => {
+      // The answer is the first page, also for a form among the older submissions.
+      history.replaceState(null, "", "/");
+      // A key that is gone leaves the focus to its section.
+      if (!form.isConnected) section?.focus();
+    })
+    .catch(() => {
+      // A fresh page shows what holds, or leads to the sign-in.
+      location.reload();
+    });
 });

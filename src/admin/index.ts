@@ -5,11 +5,11 @@ import type { Reader } from "../pages/time.ts";
 import { readAssets } from "../site/assets.ts";
 import { readerOf } from "../site/reader.ts";
 import { visitorOf } from "./access.ts";
+import type { Hand } from "./audit.ts";
 import { CHANGES } from "./changes.ts";
 import { readConsole } from "./content.ts";
 import type { Env } from "./env.ts";
 import { HEADERS } from "./headers.ts";
-import type { Hand } from "./settings.ts";
 
 export default {
   async fetch(request, env) {
@@ -21,21 +21,21 @@ export default {
       return change(request, url, { who, now: reader.now }, env);
     }
     if (url.pathname.startsWith("/assets/")) return asset(url, env);
-    return url.pathname === "/" ? page(reader, env) : answer(404);
+    return url.pathname === "/" ? page(url, reader, env) : answer(404);
   },
 } satisfies ExportedHandler<Env>;
 
 const answer = (status: number, headers: Record<string, string> = {}): Response =>
   new Response(null, { status, headers: { ...HEADERS, ...headers } });
 
-async function page(reader: Reader, { DB, ASSETS, SITE }: Env): Promise<Response> {
+async function page({ searchParams }: URL, reader: Reader, env: Env): Promise<Response> {
   const [data, { console: files }] = await Promise.all([
-    readConsole(DB, reader.now),
-    readAssets(ASSETS),
+    readConsole(env, searchParams.get("before"), reader.now),
+    readAssets(env.ASSETS),
   ]);
   if (files === undefined) throw new Error("The build has no files for the console.");
   const shown = consolePage(data, reader);
-  const text = document(shown, files, { origin: "", path: "" }, operationsConsole(shown, SITE));
+  const text = document(shown, files, { origin: "", path: "" }, operationsConsole(shown, env.SITE));
   return new Response(text, { headers: HEADERS });
 }
 
@@ -46,13 +46,14 @@ async function asset({ href }: URL, { ASSETS }: Env): Promise<Response> {
   return new Response(file.body, { headers: { ...HEADERS, "Content-Type": type } });
 }
 
-/** Carries out a form and leads back to its part of the page, which has the same name as its address. */
+/** Carries out a form and leads back to its part of the page, which its address begins with. */
 async function change(request: Request, url: URL, hand: Hand, env: Env): Promise<Response> {
   if (!isFromConsole(request, url)) return answer(403);
   const make = CHANGES[url.pathname];
   if (make === undefined) return answer(404);
   const isMade = await make(await request.formData(), hand, env);
-  return isMade ? answer(303, { Location: `/#${url.pathname.slice(1)}` }) : answer(400);
+  const [, part = ""] = url.pathname.split("/");
+  return isMade ? answer(303, { Location: `/#${part}` }) : answer(400);
 }
 
 /** Only a form on a page of the console itself may change something. */

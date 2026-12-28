@@ -1,0 +1,177 @@
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { rows } from "../collector/database.ts";
+import { compact, expectWholeMarkup, wordsOf } from "../looks/markup.ts";
+import { MESSAGE, PAYLOADS } from "../pages/messages.ts";
+import { makeKey, NOW, OWNER, publishKeys, tokenOf } from "./access.ts";
+import { makeSeal, seal } from "./envelope.ts";
+import { reading, store, submitted } from "./submissions.ts";
+import { ENV, send, visit } from "./visit.ts";
+
+let token: string;
+beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW * 1000 });
+  const key = await makeKey("submissions");
+  await publishKeys(key);
+  token = await tokenOf(key);
+});
+afterAll(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+/** The section about the submissions, as the console draws it. */
+async function section(env = { ...ENV, ...reading() }, path = "/"): Promise<string> {
+  const page = compact(await (await visit(token, path, {}, env)).text());
+  return /<section id="submissions".*?<\/section>/.exec(page)?.[0] ?? "";
+}
+const minutes = (count: number) => new Date(NOW * 1000 - count * 60_000).toISOString();
+
+test("the newest message comes first, with its stand-in and its stage as they're stored", async () => {
+  await store(
+    {
+      id: "old",
+      at: minutes(60),
+      standIn: "Bob",
+      stage: "Any stage",
+      content: { ...MESSAGE, subject: "First", company: "" },
+    },
+    { id: "new", at: minutes(30) },
+  );
+  expect(wordsOf(await section())).toBe(
+    "Contact submissions Platform engineering role Dec 17, 6:01 PM " +
+      "From Jordan Lee, jordan[@]example[.]com Company Example Labs Reason A role you’re hiring for " +
+      "Stand-in Dave Stage Delivered Hello, Is there a good time to talk this week? " +
+      "Reply Delete Delete the message from Jordan Lee " +
+      "First Dec 17, 5:31 PM From Jordan Lee, jordan[@]example[.]com Reason A role you’re hiring for " +
+      "Stand-in Bob Stage Any stage Hello, Is there a good time to talk this week? " +
+      "Reply Delete Delete the message from Jordan Lee",
+  );
+});
+
+test("an envelope that can't be opened leaves the others as they are, and the log quiet", async () => {
+  const logs = (["log", "info", "warn", "error"] as const).map((name) => vi.spyOn(console, name));
+  const whole = JSON.parse(await seal(MESSAGE, (await makeSeal()).publicKey)) as object;
+  const damaged = [
+    "",
+    "{}",
+    "null",
+    '{"key": 1, "iv": 2, "data": 3}',
+    JSON.stringify(whole),
+    JSON.stringify({ ...whole, key: "%" }),
+  ];
+  await store(
+    ...damaged.map((envelope, index) => ({
+      id: `damaged ${String(index)}`,
+      at: minutes(index),
+      envelope,
+    })),
+    { id: "a text", at: minutes(10), content: "x" },
+    { id: "a gap", at: minutes(11), content: { ...MESSAGE, email: undefined } },
+    { id: "whole", at: minutes(12) },
+  );
+  const words = wordsOf(await section());
+  expect(words.match(/No data Dec 17, \S+ PM Stand-in Dave Stage Delivered Delete/g)).toHaveLength(
+    8,
+  );
+  expect(words).toContain("Platform engineering role");
+  expect(logs.flatMap((log) => log.mock.calls)).toEqual([]);
+});
+
+test("without the key or the database the rest of the console still stands", async () => {
+  vi.spyOn(console, "error").mockReturnValue();
+  await store({ id: "a", at: minutes(1) });
+  expect(await section({ ...ENV, ...reading(), SUBMISSIONS_PRIVATE_KEY: "" })).toContain("No data");
+  const away = {
+    prepare: () => {
+      throw new Error("The database is away.");
+    },
+  };
+  const env = { ...ENV, ...reading(), SUBMISSIONS: away as unknown as D1Database };
+  expect(wordsOf(await section(env))).toBe("Contact submissions No data");
+  expect(await (await visit(token, "/", {}, env)).text()).toContain("Email and alerts");
+});
+
+test("the list says when it's empty", async () => {
+  expect(wordsOf(await section())).toBe("Contact submissions No submissions.");
+});
+
+test("older messages are on pages of their own", async () => {
+  const at = (index: number) => minutes(index + (index % 2));
+  const all = Array.from({ length: 101 }, (_, index) => ({
+    id: `id-${String(index).padStart(3, "0")}`,
+    at: at(index),
+    envelope: "",
+  }));
+  await store(...all);
+  const seen: string[] = [];
+  let path: string | undefined = "/";
+  for (let page = 0; path !== undefined && page < 5; page += 1) {
+    const list = await section(undefined, path);
+    seen.push(...[...list.matchAll(/id="submission-([\w-]+)"/g)].map(([, id = ""]) => id));
+    path = /<a[^>]* href="([^"]+)"[^>]*>Older submissions</.exec(list)?.[1]?.replace(/#.*/, "");
+  }
+  expect(seen).toHaveLength(101);
+  expect(new Set(seen).size).toBe(101);
+  const times = seen.map((id) => all.find((one) => one.id === id)?.at ?? "");
+  expect(times).toEqual(times.toSorted().toReversed());
+});
+
+describe("a message goes for good", () => {
+  const remove = (who: string | null, fields: Record<string, string>) =>
+    send(who, "/submissions/delete", fields, {}, { ...ENV, ...reading() });
+
+  test("and its line in the pipeline stays", async () => {
+    await store({ id: "a", at: minutes(2) }, { id: "b", at: minutes(1) });
+    const response = await remove(token, { id: "a" });
+    expect([response.status, response.headers.get("Location")]).toEqual([303, "/#submissions"]);
+    expect(await submitted("SELECT id FROM submissions")).toEqual([{ id: "b" }]);
+    expect(await submitted("SELECT id, stage FROM requests")).toEqual([
+      { id: "a", stage: "Delivered" },
+      { id: "b", stage: "Delivered" },
+    ]);
+    expect(await rows("SELECT who, name, old, new FROM audit")).toEqual([
+      { who: OWNER, name: "submission", old: '"a"', new: "null" },
+    ]);
+  });
+
+  test("only for somebody with a valid token, and only by its id", async () => {
+    await store({ id: "a", at: minutes(1) });
+    expect((await remove(null, { id: "a" })).status).toBe(403);
+    expect((await remove(token, {})).status).toBe(400);
+    expect((await remove(token, { id: "b" })).status).toBe(303);
+    expect(await submitted("SELECT id FROM submissions")).toEqual([{ id: "a" }]);
+    expect(await rows("SELECT name FROM audit")).toEqual([]);
+  });
+});
+
+describe("whatever a visitor writes stays text", () => {
+  /** The tags of the markup with the names of their attributes, but no words. */
+  const structure = (markup: string) =>
+    [...markup.matchAll(/<\/?[a-z][^>]*>/gi)]
+      .map(([tag]) => tag.replace(/="[^"]*"/g, "="))
+      .join("");
+
+  test.each(Object.keys(MESSAGE))("in the field %s", async (field) => {
+    await store({ id: "a", at: minutes(1) });
+    // A message without a plain address has no key for a reply.
+    const plain = structure(await section()).replace(/<a class= href= aria-label=><\/a>/, "");
+    await submitted("DELETE FROM submissions");
+    await submitted("DELETE FROM requests");
+    await store(
+      ...PAYLOADS.map((payload, index) => ({
+        id: `p${String(index)}`,
+        at: minutes(index),
+        content: { ...MESSAGE, [field]: payload },
+      })),
+    );
+    const list = await section();
+    expectWholeMarkup(list);
+    const items = list.match(/<li id=.*?<\/li>/g) ?? [];
+    expect(items).toHaveLength(PAYLOADS.length);
+    const [item] = plain.match(/<li id=.*?<\/li>/g) ?? [];
+    for (const one of items) {
+      expect(structure(one).replace(/<a class= href= aria-label=><\/a>/, "")).toBe(item);
+    }
+    expect(wordsOf(list)).not.toMatch(/[a-z]\.com|[a-z]@[a-z]|:\/\/|555-0100/);
+  });
+});

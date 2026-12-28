@@ -1,18 +1,26 @@
 import { currentSettings } from "../collector/settings.ts";
 import type { ConsoleData } from "../pages/console.ts";
+import type { Env } from "./env.ts";
 import { lastChange } from "./settings.ts";
+import { readSubmissions } from "./submissions.ts";
 import { lastTestAlarm } from "./test-alarm.ts";
 
-/** What the console shows. */
-export async function readConsole(db: D1Database, now: Date): Promise<ConsoleData> {
-  const [settings, lookChange, testAlarm, sent, pingedAt] = await Promise.all([
+/** What the console shows, with the submissions that came before the given one. */
+export async function readConsole(
+  env: Env,
+  before: string | null,
+  now: Date,
+): Promise<ConsoleData> {
+  const db = env.DB;
+  const [settings, lookChange, testAlarm, sent, pingedAt, submissions] = await Promise.all([
     currentSettings(db),
     lastChange(db, "look"),
     lastTestAlarm(db),
     sentOn(db, now),
     db.prepare("SELECT finished_at FROM jobs WHERE name = 'ping'").first<string>("finished_at"),
+    readSubmissions(env, before),
   ]);
-  return { settings, lookChange, testAlarm, sent, pingedAt };
+  return { settings, lookChange, testAlarm, sent, pingedAt, submissions };
 }
 
 /** How many emails of each class went out on a day of the mail service, which is one of UTC. */

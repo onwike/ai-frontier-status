@@ -400,6 +400,20 @@ export const COPY = {
       lastChange: (when: string, old: string, look: string) =>
         `Last changed ${when}, from ${old} to ${look}.`,
     },
+    submissions: {
+      heading: "Contact submissions",
+      none: "No submissions.",
+      from: "From",
+      company: "Company",
+      reason: "Reason",
+      standIn: "Stand-in",
+      stage: "Stage",
+      reply: "Reply",
+      replyTo: (name: string) => `Reply to ${name}`,
+      delete: "Delete",
+      remove: (name: string) => `Delete the message from ${name}`,
+      older: "Older submissions",
+    },
     spending: {
       heading: "Spending",
       switches: "Spending switches",

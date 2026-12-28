@@ -12,6 +12,7 @@ const ORBIT: ConsoleData = {
   testAlarm: null,
   sent: { alarm: 1, contact: 4, "test alarm": 2 },
   pingedAt: null,
+  submissions: { list: [], more: false },
 };
 const seenAfter = (seconds: number, data = ORBIT) =>
   consolePage(data, { now: new Date(CHANGED.getTime() + seconds * 1000), zone: ZONE });
@@ -115,5 +116,27 @@ describe("the emails", () => {
     ]);
     const { lastPing, testAlarm } = emails();
     expect([lastPing, testAlarm]).toEqual(["", ""]);
+  });
+});
+
+describe("the submissions", () => {
+  const submission = (id: string) => ({
+    ...{ id, receivedAt: CHANGED.toISOString(), standIn: "Dave", stage: "Held" },
+    message: null,
+  });
+  const shown = (submissions: ConsoleData["submissions"]) =>
+    seenAfter(0, { ...ORBIT, submissions }).submissions;
+
+  test("come in the order of the storage, and the last one leads to the older ones", () => {
+    const list = [submission("b"), submission("a")];
+    const { items, note, older } = shown({ list, more: true });
+    expect(items.map(({ id }) => id)).toEqual(["b", "a"]);
+    expect([note, older]).toEqual(["", "/?before=a#submissions"]);
+    expect(shown({ list, more: false }).older).toBeNull();
+  });
+
+  test("have a line when there are none, and another one when nobody can read them", () => {
+    expect(shown({ list: [], more: false }).note).toBe("No submissions.");
+    expect(shown(null).note).toBe("No data");
   });
 });

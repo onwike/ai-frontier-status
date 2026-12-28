@@ -1,6 +1,7 @@
 import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { OWNER } from "../admin/access.ts";
+import { MESSAGE, PAYLOADS } from "../pages/messages.ts";
 import { openConsole, type Console } from "./console.ts";
 import { scan, spacingFaults } from "./scan.ts";
 
@@ -11,6 +12,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await site.query("DELETE FROM settings");
   await site.query("DELETE FROM audit");
+  await site.receive({}, { name: "Sam Rivera", company: "", message: MESSAGE.message.repeat(20) });
 });
 afterEach(() => site.leave());
 afterAll(() => site.close());
@@ -66,6 +68,67 @@ describe("the look", () => {
     expect(new URL(page.url()).hash).toBe("#look");
     expect(await look(page, "Orbit").isChecked()).toBe(true);
     expect(await changes()).toEqual(TO_ORBIT);
+  });
+});
+
+describe("a message", () => {
+  const messages = (page: Page) => page.locator("#submissions li");
+  const first = (page: Page) => messages(page).filter({ hasText: "Jordan Lee" });
+  const REMOVE = "Delete the message from Jordan Lee";
+
+  test("goes with the second key, and the focus moves to the list", async () => {
+    const { page, problems } = await site.visit();
+    expect(await messages(page).count()).toBe(2);
+    await first(page).locator("summary").press("Enter");
+    expect(await messages(page).count()).toBe(2);
+    await first(page).getByRole("button", { name: REMOVE }).press("Enter");
+    await expect.poll(() => first(page).count()).toBe(0);
+    expect(await messages(page).count()).toBe(1);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe("submissions");
+    expect(problems).toEqual([]);
+  });
+
+  test("goes without a script too", async () => {
+    const { page } = await site.visit({ javaScriptEnabled: false });
+    expect(await first(page).getByRole("button", { name: REMOVE }).isVisible()).toBe(false);
+    await first(page).locator("summary").click();
+    await first(page).getByRole("button", { name: REMOVE }).click();
+    await expect.poll(() => first(page).count()).toBe(0);
+    expect(new URL(page.url()).hash).toBe("#submissions");
+  });
+
+  test("goes from the older ones too, and the link to these still works", async () => {
+    await site.receive(...Array.from({ length: 52 }, () => ({})));
+    const { page } = await site.visit();
+    const older = page.getByRole("link", { name: "Older submissions" });
+    await older.click();
+    await expect.poll(() => messages(page).count()).toBe(2);
+    await messages(page).last().locator("summary").click();
+    await messages(page).last().getByRole("button", { name: REMOVE }).click();
+    await expect.poll(() => messages(page).count()).toBe(50);
+    await older.click();
+    await expect.poll(() => messages(page).count()).toBe(1);
+  });
+
+  test("does nothing in the page, whatever its fields hold", async () => {
+    const hostile = PAYLOADS.map((text) =>
+      Object.fromEntries(Object.keys(MESSAGE).map((field) => [field, text])),
+    );
+    await site.receive(...hostile);
+    const { page, problems } = await site.visit();
+    expect(await messages(page).count()).toBe(PAYLOADS.length);
+    for (const summary of await page.locator("#submissions summary").all()) await summary.click();
+    const found = await page.evaluate(() => ({
+      hit: "hit" in window,
+      links: [...document.links].map(({ href }) => href),
+      others: document.querySelectorAll("#submissions :is(script, style, img, iframe, svg, math)")
+        .length,
+    }));
+    expect(found).toEqual({ hit: false, links: expect.any(Array) as string[], others: 0 });
+    const own = new URL(page.url()).origin;
+    const foreign = found.links.filter((link) => !link.startsWith(`${own}/`));
+    expect(foreign).toHaveLength(1);
+    expect(problems).toEqual([]);
   });
 });
 

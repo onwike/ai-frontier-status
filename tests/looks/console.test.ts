@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { DEFAULTS } from "../../src/domain/settings.ts";
 import { operationsConsole } from "../../src/looks/orbit/console.ts";
 import { consolePage, type ConsoleData } from "../../src/pages/console.ts";
+import { MESSAGE } from "../pages/messages.ts";
 import { READER } from "../pages/sample.ts";
 import { compact, expectWholeMarkup, wordsOf } from "./markup.ts";
 import { count } from "./drawn.ts";
@@ -12,6 +13,18 @@ const CHANGED: ConsoleData = {
   testAlarm: { at: READER.now.toISOString(), outcome: "Sent." },
   sent: { alarm: 1, contact: 4, "test alarm": 2 },
   pingedAt: READER.now.toISOString(),
+  submissions: {
+    list: [
+      {
+        id: "a",
+        receivedAt: "2026-12-17T17:58:00.000Z",
+        standIn: "Dave",
+        stage: "Delivered",
+        message: MESSAGE,
+      },
+    ],
+    more: true,
+  },
 };
 const drawn = (data = CHANGED) =>
   compact(operationsConsole(consolePage(data, READER), "https://status.example.com").text);
@@ -24,6 +37,7 @@ test("the console is whole markup with the approved lines", () => {
     "Operations console Behind Cloudflare Access Public site",
     "Site look Sets the look of every public page. Chart Orbit",
     "Orbit is on, and visitors will see it in about two minutes. Last changed Dec 17 at 1:31 PM, from Chart to Orbit.",
+    "Contact submissions Platform engineering role Dec 17, 12:58 PM From Jordan Lee, jordan[@]example[.]com Company Example Labs Reason A role you’re hiring for Stand-in Dave Stage Delivered",
     "Spending Spending switches AI summaries Workers AI writes the status summary for the board and for each provider.",
     "Real-request probes Sends one minimal real request to each provider. Off until the Cost Center kill-switches pass and the owner turns it on.",
     "Alarm emails Emails the site owner one daily digest when a source goes missing, the data goes stale or the poller misses a run.",
@@ -69,9 +83,11 @@ test("each look has a picture of its own, which a screen reader skips", () => {
 });
 
 test("nothing stands in for a line that has nothing to say", () => {
-  const page = drawn({ ...CHANGED, lookChange: null, testAlarm: null, pingedAt: null });
+  const nothing = { lookChange: null, testAlarm: null, pingedAt: null };
+  const page = drawn({ ...CHANGED, ...nothing, submissions: { list: [], more: false } });
   expect(count(page, /role="status"><\/p>/g)).toBe(2);
-  expect(page).not.toMatch(/Last changed|last ping/);
+  expect(page).not.toMatch(/Last changed|last ping|Older submissions/);
+  expect(page).toContain("No submissions.");
 });
 
 test("a switch says what it is, whether it's on, and what a click on it asks for", () => {
@@ -106,4 +122,14 @@ test("contact and test alarms share one cell with their budget", () => {
     '<tr><th scope="row">Contact</th><td>4</td><td rowspan="2">94</td></tr>' +
       '<tr><th scope="row">Test alarm</th><td>2</td></tr>',
   );
+});
+
+test("a message goes only with the key behind the first one", () => {
+  const [, closed = "", behind = ""] =
+    /<details([^>]*)><summary[^>]*>Delete<\/summary>(.*?)<\/details>/.exec(drawn()) ?? [];
+  expect(closed).not.toContain("open");
+  expect(behind).toMatch(
+    /^<form method="post" action="\/submissions\/delete"><input type="hidden" name="id" value="a"\/><button[^>]*>Delete the message from Jordan Lee<\/button><\/form>$/,
+  );
+  expect(drawn().split("<details")[0]).not.toContain("/submissions/delete");
 });

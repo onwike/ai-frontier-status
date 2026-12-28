@@ -23,7 +23,7 @@ export default defineConfig({
           cloudflareTest(async () => ({
             miniflare: {
               compatibilityDate: "2026-12-17",
-              d1Databases: ["DB"],
+              d1Databases: ["DB", "SUBMISSIONS"],
               r2Buckets: ["SNAPSHOTS"],
               kvNamespaces: ["PAGES"],
               bindings: { MIGRATIONS: await readD1Migrations("migrations") },

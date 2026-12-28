@@ -3,6 +3,7 @@ import { COPY } from "../../pages/copy.ts";
 import { html, type Html } from "../html.ts";
 import { themeKeys } from "../parts/frame.ts";
 import { LOOK_PICTURES } from "../parts/look-pictures.ts";
+import { submissions } from "./submissions.ts";
 
 const { console: WORDS } = COPY;
 
@@ -18,6 +19,11 @@ interface Section {
 export function operationsConsole(page: ConsolePage, site: string): Html {
   const sections: readonly Section[] = [
     { id: "look", heading: WORDS.look.heading, content: look(page.look) },
+    {
+      id: "submissions",
+      heading: WORDS.submissions.heading,
+      content: submissions(page.submissions),
+    },
     { id: "spending", heading: WORDS.spending.heading, content: switches(page.switches) },
     { id: "email", heading: WORDS.email.heading, key: testAlarmKey, content: email(page.email) },
   ];
@@ -53,7 +59,7 @@ const logo = html`<svg width="28" height="28" viewBox="0 0 28 28" fill="none" ar
 </svg>`;
 
 const section = ({ id, heading, key, content }: Section): Html =>
-  html`<section id="${id}" class="card console-section" aria-labelledby="${id}-name">
+  html`<section id="${id}" class="card console-section" aria-labelledby="${id}-name" tabindex="-1">
     <div class="console-head">
       <h2 id="${id}-name">${heading}</h2>
       ${key}
