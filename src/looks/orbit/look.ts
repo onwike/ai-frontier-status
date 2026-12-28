@@ -14,7 +14,7 @@ export const orbit: Look = {
   liveBoard,
   providers,
   detail,
-  engineering,
+  engineering: (page) => engineering(page, ["M210 122C300 122 300 70 370 64", ""]),
   about,
   dataHandling,
   contact,

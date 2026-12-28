@@ -146,3 +146,21 @@ test("the page stays where it is while a reader goes through the tabs below the 
   expect(places.length).toBeGreaterThan(6);
   expect(new Set(places)).toEqual(new Set([600]));
 });
+
+test("the figures of the engineering page stand three and one beside the title, or below it", async () => {
+  site.content.records = records();
+  const { page } = await site.visit({ path: "/engineering", reducedMotion: "reduce" });
+  const placesAt = async (width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    return page.evaluate(() => {
+      const boxOf = (one: Element | null) => one?.getBoundingClientRect() ?? new DOMRect();
+      const title = boxOf(document.querySelector(".tracking h1"));
+      const figures = [...document.querySelectorAll(".tracking .stats div")].map(boxOf);
+      const isBeside = figures.every(({ left }) => left >= title.right);
+      const rows = Map.groupBy(figures, ({ top }) => top);
+      return { isBeside, rows: [...rows.values()].map(({ length }) => length) };
+    });
+  };
+  expect(await placesAt(1280)).toEqual({ isBeside: true, rows: [3, 1] });
+  expect(await placesAt(1024)).toEqual({ isBeside: false, rows: [4] });
+});

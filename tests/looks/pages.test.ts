@@ -131,6 +131,13 @@ describe.each(BOTH)("in the look %s", (look) => {
     expect(without).toContain("Status rules Data handling document");
   });
 
+  test("the probe's way goes round a corner in one look, and in a curve in the other", () => {
+    const probe = /<g class="way-probe"><path class="dashed" d="([^"]+)"\s*\/>(<path)?/;
+    const [, line, arrow] = probe.exec(drawn(look, "/engineering")) ?? [];
+    const own = { chart: ["M210 122H400V82", "<path"], orbit: ["M210 122C300 122 300 70 370 64"] };
+    expect([line, arrow].filter(Boolean)).toEqual(own[look as keyof typeof own]);
+  });
+
   test("the page about the data has the approved lines", () => {
     const words = wordsAt("/data", "quiet");
     for (const line of [
