@@ -127,6 +127,30 @@ test("a poll brings the figures of the product and of its provider up to date", 
   }
 });
 
+test("a poll reads what the status pages wrote even while its snapshot can't be saved", async () => {
+  const history = {
+    format: "statuspage",
+    url: "https://status.example.com/incidents.json",
+  } as const;
+  const pages = Object.fromEntries(
+    Object.entries(CATALOG.pages).map(([key, page]) => [key, { ...page, history }]),
+  );
+  const snapshots = { put: () => Promise.reject(new Error("The bucket is away.")) };
+  const polled = poll(
+    { db: DB, snapshots: snapshots as unknown as R2Bucket },
+    { ...CATALOG, pages },
+    at(0),
+    {
+      fetch: (url) => respond(url === history.url ? '{"incidents":[]}' : workos)(),
+      now: () => at(0),
+    },
+  );
+  await expect(polled).rejects.toThrow("The bucket is away.");
+  expect(await rows("SELECT page, read_at FROM histories")).toEqual([
+    { page: "page", read_at: at(0).toISOString() },
+  ]);
+});
+
 describe("incidents", () => {
   test("one opens with trouble, keeps its worst state and closes once it's over", async () => {
     await run(0, respond(saying("degraded_performance")));
