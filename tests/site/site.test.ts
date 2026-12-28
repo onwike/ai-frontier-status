@@ -377,7 +377,9 @@ describe("when something can't be read", () => {
 
   test.each([
     ["missing", null],
+    ["empty", ""],
     ["broken", "{"],
+    ["without a name", "{}"],
     ["unknown", '{"look": "constructor"}'],
   ])(
     "a look that is %s gives way to the first one, and leaves its time and a line in the log",
@@ -393,6 +395,24 @@ describe("when something can't be read", () => {
       expect(await PAGES.get(FALLBACKS_KEY, "json")).toEqual([READER.now.toISOString()]);
     },
   );
+
+  test("an unknown look gives way to the first one at every address, and leaves one time", async () => {
+    vi.spyOn(console, "warn").mockReturnValue();
+    const pages = ["/nowhere", ...pathsOf(SEED_CATALOG), "/?range=7d", "/assets/gone.css"];
+    const files = ["/robots.txt", "/sitemap.xml", "/badge.svg", "/api/incidents"];
+    const answers = async () => {
+      const all: [path: string, status: number, text: string][] = [];
+      for (const path of [...pages, ...files, "/engineering/runs.json"]) {
+        const response = await visit(path);
+        all.push([path, response.status, await response.text()]);
+      }
+      return all;
+    };
+    const known = await answers();
+    await PAGES.put(SETTINGS_KEY, '{"look": "constructor"}');
+    expect(await answers()).toEqual(known);
+    expect(await PAGES.get(FALLBACKS_KEY, "json")).toEqual([READER.now.toISOString()]);
+  });
 
   test("a look that stays away leaves one time an hour, and the last ten stay", async () => {
     vi.spyOn(console, "warn").mockReturnValue();
