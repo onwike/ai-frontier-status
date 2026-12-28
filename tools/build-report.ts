@@ -74,7 +74,7 @@ const isTrustCritical = (path: string): boolean =>
 
 /** Puts the results of a CI run into one report, which needs something from every check. */
 export function buildReport(
-  { tests, coverage, speed, checks }: Results,
+  { tests, coverage, speed, rules, checks }: Results,
   { commit, run, now }: { commit: string; run: string; now: Date },
 ): BuildReport {
   const { node: unit = 0, workers = 0, browser = 0 } = tests.passed;
@@ -91,6 +91,7 @@ export function buildReport(
     scans: tests.scans,
     scores: scores.length,
     "trust-critical code": trustCritical.lines,
+    "status rules": rules.length,
   };
   const missing = [
     ...CHECKS.filter((check) => !passed.some(({ name }) => name === check)),
@@ -110,5 +111,6 @@ export function buildReport(
       lowest: Math.min(...scores),
       highest: Math.max(...scores),
     },
+    rules,
   };
 }
