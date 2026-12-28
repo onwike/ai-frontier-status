@@ -20,15 +20,15 @@ test("trouble keeps its pattern where the colours are gone", () => {
   expect([hatchOf("Operational"), hatchOf("Unknown"), hatchOf(null)]).toEqual([null, null, null]);
 });
 
-test("a strip joins neighbours in the same state", () => {
+test("a strip joins neighbours in the same state, and is only a line without a reading", () => {
   const text = compact(strip(["Operational", "Operational", "Down", null], "The day").text);
   expect(text).toContain('role="img" aria-label="The day" viewBox="0 0 4 10"');
   expect(text.match(/<rect class="[^>]+/g)).toEqual([
-    '<rect class="operational" x="0" width="2" height="10"/',
-    '<rect class="down" x="2" width="1" height="10"/',
-    '<rect class="unknown" x="3" width="1" height="10"/',
+    '<rect class="operational" x="0" y="0" width="2" height="10"/',
+    '<rect class="down" x="2" y="0" width="1" height="10"/',
+    '<rect class="unknown" x="3" y="4" width="1" height="2"/',
   ]);
-  expect(text).toContain('<rect x="2" width="1" height="10" fill="url(#hatch-down)"/>');
+  expect(text).toContain('<rect x="2" y="0" width="1" height="10" fill="url(#hatch-down)"/>');
 });
 
 test("a line breaks where a value is missing", () => {

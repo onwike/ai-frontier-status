@@ -34,8 +34,8 @@ function ring({ availability, days, dates, text }: Month): Html {
         ${days.map((state, index) => {
           const [from, to] = [index * day + GAP / 2, (index + 1) * day - GAP / 2];
           const arc = `M${at(RADIUS, from)}A${String(RADIUS)} ${String(RADIUS)} 0 0 1 ${at(RADIUS, to)}`;
-          // A day with trouble is wider, so that it also shows without its colour.
-          const width = state === "Degraded" || state === "Down" ? 18 : 12;
+          // A day with trouble is wider, and one without a reading only a line.
+          const width = state === null ? 3 : state === "Operational" ? 12 : 18;
           const pattern = hatchOf(state);
           return html`<path
               class="${stateClass(state)}"

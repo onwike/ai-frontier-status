@@ -54,13 +54,15 @@ describe("the map", () => {
   });
 });
 
-test("the ring of the last days shows a day with trouble without its colour too", () => {
+test("the ring of the last days shows the state of a day without its colour too", () => {
   const page = drawn("orbit", "/openai", "cascade");
-  const days = [...page.matchAll(/<path class="(\w+)" d="M[^"]+" stroke-width="(\d+)"/g)];
-  expect(days).toHaveLength(30);
+  const all = page + drawn("orbit", "/openai", "empty");
+  const days = [...all.matchAll(/<path class="(\w+)" d="M[^"]+" stroke-width="(\d+)"/g)];
+  expect(days).toHaveLength(60);
   expect(Object.fromEntries(days.map(([, state = "", width]) => [state, width]))).toEqual({
     operational: "12",
     degraded: "18",
+    unknown: "3",
   });
   expect(page).toContain('stroke="url(#hatch-degraded)"');
 });
