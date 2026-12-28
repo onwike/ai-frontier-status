@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
+import { pathsOf } from "../../src/pages/paths.ts";
+import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { records, spending } from "../pages/records.ts";
 import { scenarios } from "../pages/scenarios.ts";
-import { BOTH, count, drawn } from "./drawn.ts";
+import { BOTH, count, drawn, OWNER } from "./drawn.ts";
 import { expectWholeMarkup, wordsOf } from "./markup.ts";
 
 const PATHS = [
@@ -29,6 +31,26 @@ describe.each(BOTH)("in the look %s", (look) => {
       const tags = page.match(/<[^>]+>/g)?.join("");
       expect(tags).not.toMatch(/orbit|chart(?!-)(?!s?")/i);
     });
+  });
+
+  test("every page ends with the owner's name and links, and none holds an email address", () => {
+    for (const path of [...pathsOf(SEED_CATALOG), "/nowhere"]) {
+      const page = drawn(look, path);
+      const foot = page.slice(page.indexOf("<footer"));
+      expect(wordsOf(foot)).toContain("Jane Doe builds and runs this board.");
+      expect([path, ...Array.from(foot.matchAll(/ href="([^"]*)"/g), ([, to]) => to)]).toEqual([
+        path,
+        "/engineering",
+        "/about",
+        "/contact",
+        OWNER.linkedin,
+        "https://github.com/onwike",
+        OWNER.resume,
+        "https://github.com/onwike/ai-frontier-status",
+        "/data",
+      ]);
+      expect(page).not.toMatch(/mailto:|\S@\S/);
+    }
   });
 
   test("each result of a gate leads to the report of the build", () => {

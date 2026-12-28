@@ -9,7 +9,12 @@ import { dataFor } from "../pages/scenarios.ts";
 import { compact } from "./markup.ts";
 
 export const BOTH = ["chart", "orbit"];
-const OWNER = { name: "Jane Doe", about: "I’ve kept services running for ten years." };
+export const OWNER = {
+  name: "Jane Doe",
+  about: "I’ve kept services running for ten years.",
+  linkedin: "https://example.com/in",
+  resume: "https://example.com/cv",
+};
 
 /** The markup of a page in one of the looks. */
 export function drawn(
