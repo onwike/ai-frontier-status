@@ -7,8 +7,11 @@ import { listed, plural } from "./sentences.ts";
 import { dateOf, type Reader } from "./time.ts";
 
 const DAYS = 30;
-/** Fewer days than this between two dates, and they would touch. */
-const DAYS_BETWEEN_DATES = 5;
+/** So many days have room above a date on the narrowest screen. */
+const DATE_WIDTH = 5.8;
+/** Where the middle of a date stands, in days. The first and the last one end with the row. */
+const middleOf = (day: number): number =>
+  Math.min(Math.max(day + 0.5, DATE_WIDTH / 2), DAYS - DATE_WIDTH / 2);
 
 /** The last 30 days, each a day in the reader's time zone. */
 export interface Month {
@@ -53,7 +56,7 @@ export function monthOf(
   );
   const dates = troubled.reduce<(typeof troubled)[number][]>((kept, date) => {
     const last = kept.at(-1);
-    if (last && date.day - last.day < DAYS_BETWEEN_DATES) return kept;
+    if (last && middleOf(date.day) - middleOf(last.day) < DATE_WIDTH) return kept;
     return [...kept, date];
   }, []);
   return {
