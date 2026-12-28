@@ -103,17 +103,18 @@ describe("an open page", () => {
     expect(await isStale()).toBe(false);
   });
 
-  test("loads again once the site has a new version", async () => {
-    const { page } = await site.visit();
+  test.each([
+    ["script", "/", /\w+\.js/, "text/javascript"],
+    ["second stylesheet", "/engineering", /(?<=\.css[^]+)\w+\.css/, "text/css"],
+  ])("loads again once the site has a new %s", async (_, path, file, contentType) => {
+    const { page } = await site.visit({ path });
     await mark(page);
-    await page.route("**/", async (route) => {
+    await page.route(`**${path}`, async (route) => {
       const response = await route.fetch();
-      const body = (await response.text()).replace(/\/assets\/\w+\.js/, "/assets/new.js");
+      const body = (await response.text()).replace(file, "new-file");
       await route.fulfill({ response, body });
     });
-    await page.route("**/new.js", (route) =>
-      route.fulfill({ body: "", contentType: "text/javascript" }),
-    );
+    await page.route("**/new-file", (route) => route.fulfill({ body: "", contentType }));
     await pass(page, 61);
     await expect.poll(() => isMarked(page)).toBe(false);
   });

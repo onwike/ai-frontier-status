@@ -14,6 +14,7 @@ import { READER, sample } from "../pages/sample.ts";
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
 const filesOf = (look: string) => ({
   style: `/assets/${look}.css`,
+  engineering: `/assets/${look}-engineering.css`,
   font: `/assets/${look}.woff2`,
   icon: `/assets/${look}.svg`,
   script: `/assets/${look}.js`,
@@ -127,6 +128,12 @@ describe("the Live board", () => {
       /<link rel="preload" href="\/assets\/one.woff2" as="font"[^>]* crossorigin/,
     );
     expect(page).toContain("providers report normal operation.");
+  });
+
+  test("leaves the styles of the engineering page to that page", async () => {
+    const styles = '<link rel="stylesheet" href="/assets/one-engineering.css" />';
+    expect(await read("/engineering")).toContain(styles);
+    expect(await read()).not.toContain(styles);
   });
 
   test("shows the range that its address asks for", async () => {
