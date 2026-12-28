@@ -1,18 +1,10 @@
 import { STALE_AFTER_MINUTES } from "../domain/freshness.ts";
-import {
-  inWords,
-  MOST_NAMES,
-  type Named,
-  type Posture,
-  type Rated,
-  type Reach,
-} from "../domain/posture.ts";
+import { inWords, MOST_NAMES, type Named, type Posture, type Reach } from "../domain/posture.ts";
 import { isTrouble, type State, type Trouble } from "../domain/state.ts";
-import { ageText } from "./time.ts";
 
-/** A provider as the sentences speak of it. */
-export interface Subject extends Named {
-  /** The age of its latest reading. */
+/** A provider or a component as the sentences speak of it. */
+export interface Subject extends Component {
+  /** The age of its latest reading, once the reading is too old. */
   ageMinutes: number | null;
 }
 
@@ -62,28 +54,22 @@ export function headline(providers: readonly Subject[], spread: Reach | null): H
   return { lead: shareOf(normal, total), marked: `providers ${says}.` };
 }
 
-/**
- * What the headline leaves open: which providers it means, and the platforms in trouble that it doesn't
- * name. Nothing while everything is fine.
- */
-export function overview(providers: readonly Subject[], platforms: readonly Named[]): string {
-  const normal = providers.filter(({ state }) => state === "Operational");
-  if (normal.length === providers.length) return sentences(troubleOf(platforms)).join(" ");
-  const unknown = providers.filter(({ state }) => state === "Unknown");
-  const [first] = unknown;
-  const age = unknown.length === 1 ? (first?.ageMinutes ?? null) : null;
-  return sentences([
-    ...troubleOf(providers),
-    ...troubleOf(platforms),
-    first && age !== null
-      ? `${first.name}’s latest reading is ${minutes(age)} old`
-      : clause(namesOf(unknown), NO_READING),
-    clause(namesOf(normal), SAYS.Operational),
-  ]).join(" ");
+/** Every provider by name, with a sentence for each state. */
+export function overview(providers: readonly Subject[]): { state: State; text: string }[] {
+  const named = (state: keyof typeof SAYS): string[] => [
+    clause(namesOf(providers.filter((provider) => provider.state === state)), SAYS[state]),
+  ];
+  const told: [State, string[]][] = [
+    ["Down", named("Down")],
+    ["Degraded", named("Degraded")],
+    ["Unknown", agesOf(providers)],
+    ["Operational", named("Operational")],
+  ];
+  return told.flatMap(([state, clauses]) => sentences(clauses).map((text) => ({ state, text })));
 }
 
 /** "Three providers report issues." A provider without a reading comes in a sentence of its own. */
-export function issueCount(states: readonly Rated[]): string {
+export function issueCount(states: readonly State[]): string {
   const unread = states.filter((state) => state === "Unknown").length;
   const issues = states.filter(isTrouble).length;
   return sentences([
@@ -97,25 +83,25 @@ export function issueCount(states: readonly Rated[]): string {
 }
 
 /** The state of a provider, a product or a platform, by the components that its status page lists. */
-export function providerStatus(
-  { state, ageMinutes }: { state: State; ageMinutes: number | null },
-  components: readonly Component[],
-): string {
-  if (state === "Not listed") return state;
-  const shown = components.filter((item) => item.state !== "Not listed");
-  if (shown.every((item) => item.state === "Unknown")) {
-    return ageMinutes === null
-      ? `No reading from the last ${String(STALE_AFTER_MINUTES)} minutes.`
-      : `The latest reading is ${minutes(ageMinutes)} old.`;
+export function providerStatus(state: State, components: readonly Subject[]): string {
+  const listed = components.filter((item) => item.state !== "Not listed");
+  const all = (wanted: State) => namesOf(listed.filter((item) => item.state === wanted));
+  const [down, normal] = [all("Down"), listed.filter((item) => item.state === "Operational")];
+  if (listed.every((item) => item.state === "Unknown")) {
+    const ages = listed.flatMap(({ ageMinutes }) => ageMinutes ?? []);
+    return ages.length === 0 ? state : `The latest reading is ${minutesOld(Math.min(...ages))}.`;
   }
-  const normal = shown.filter((item) => item.state === "Operational").length;
   return sentences([
-    componentsIn("Down", shown, IS_DOWN),
-    componentsIn("Degraded", shown, SAYS.Degraded),
-    componentsIn("Unknown", shown, NO_READING),
-    shown.length === 1
-      ? componentsIn("Operational", shown, SAYS.Operational)
-      : counted(normal, shown.length, SAYS.Operational),
+    clause(down, IS_DOWN),
+    // Two components can share a name, and then the worse state of the two counts.
+    clause(
+      all("Degraded").filter((name) => !down.includes(name)),
+      SAYS.Degraded,
+    ),
+    ...agesOf(listed),
+    normal.length === listed.length && normal.length <= 2
+      ? clause(namesOf(normal), SAYS.Operational)
+      : counted(normal.length, listed.length, SAYS.Operational),
   ]).join(" ");
 }
 
@@ -165,6 +151,14 @@ const namesOf = (items: readonly { name: string }[]): string[] => [
 const clause = (names: readonly string[], says: Forms): string =>
   names.length === 0 ? "" : `${listed(names)} ${plural(names.length, says)}`;
 
+/** The age of the latest reading, for each of them that is Unknown and has had one. */
+const agesOf = (items: readonly Subject[]): string[] =>
+  items.flatMap(({ name, state, ageMinutes }) =>
+    state === "Unknown" && ageMinutes !== null
+      ? [`${name}’s latest reading is ${minutesOld(ageMinutes)}`]
+      : [],
+  );
+
 /** Providers or platforms in trouble, a clause for each state. */
 const troubleOf = (items: readonly Named[]): string[] =>
   (["Down", "Degraded"] as const).map((state) =>
@@ -195,7 +189,7 @@ function shareOf(part: number, total: number): string {
   return total === 2 ? "Both" : `All ${inWords(total)}`;
 }
 
-const minutes = (count: number): string => ageText(count, plural(count, ["minute", "minutes"]));
+const minutesOld = (count: number): string => `${count.toLocaleString("en-US")} minutes old`;
 
 export const plural = (count: number, [one, many]: Forms): string => (count === 1 ? one : many);
 
