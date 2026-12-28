@@ -90,7 +90,8 @@ test("what the public site reads is the same under every limit", async () => {
 });
 
 test("the console shows what the month has cost, unless a bill hasn't been read for a day", async () => {
-  const spent = async () => /Spent this month (.+) Monthly limit/.exec(wordsOf(await read()))?.[1];
+  const spent = async () =>
+    /Spent on AI calls this month (.+) Monthly limit/.exec(wordsOf(await read()))?.[1];
   expect(await spent()).toBe("$0.00");
   await spend(426.7);
   expect(await spent()).toBe("$4.27");
