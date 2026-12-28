@@ -1,0 +1,189 @@
+# /data
+
+AI Frontier Status: Data handling
+description: The sources and rules behind every state here.
+shared link, title: AI Frontier Status: Data handling
+shared link, description: The sources and rules behind every state here.
+shared link, picture: AI Frontier Status: Data handling. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+Document
+Data handling
+The sources and rules behind every state here.
+screen reader: On this page
+Sources
+Status rules
+Probe classes
+Figures
+Contact pipeline
+Retention
+Sources
+Each provider’s state comes from its official status page, and every 5 minutes a probe sends one lightweight request to a public endpoint to check that state.
+Public records show which cloud platforms each provider runs on. When one of those platforms reports degraded performance, the board lists that platform as a possible cause for every provider on it.
+Azure | One shared feed for all services.
+Cloudflare | Edge and network.
+AWS | Per-region feed.
+Google Cloud | Product feed.
+Oracle Cloud | Product feed.
+WorkOS | Single sign-on and directory sync for some providers.
+OpenAI
+screen reader: status.openai.com
+status.openai.com
+screen reader: Source, status.openai.com
+Source
+screen reader: Incident feed, status.openai.com
+Incident feed
+Anthropic
+screen reader: status.claude.com
+status.claude.com
+screen reader: Source, status.claude.com
+Source
+screen reader: Incident feed, status.claude.com
+Incident feed
+Google Gemini / Gemini API
+screen reader: aistudio.google.com/status
+aistudio.google.com/status
+screen reader: Source, aistudio.google.com/status
+Source
+Google Gemini / Gemini platform
+screen reader: status.cloud.google.com
+status.cloud.google.com
+screen reader: Source, status.cloud.google.com
+Source
+screen reader: Incident feed, status.cloud.google.com
+Incident feed
+SpaceXSI
+screen reader: status.x.ai
+status.x.ai
+screen reader: Source, status.x.ai
+Source
+screen reader: Incident feed, status.x.ai
+Incident feed
+DeepSeek
+screen reader: status.deepseek.com
+status.deepseek.com
+screen reader: Source, status.deepseek.com
+Source
+Cohere
+screen reader: status.cohere.com
+status.cohere.com
+screen reader: Source, status.cohere.com
+Source
+screen reader: Incident feed, status.cohere.com
+Incident feed
+Perplexity
+screen reader: status.perplexity.com
+status.perplexity.com
+screen reader: Source, status.perplexity.com
+Source
+screen reader: Incident feed, status.perplexity.com
+Incident feed
+Meta
+screen reader: dev.meta.ai/status
+dev.meta.ai/status
+screen reader: Source, dev.meta.ai/status
+Source
+Azure
+screen reader: azure.status.microsoft/en-us/status
+azure.status.microsoft/en-us/status
+screen reader: Source, azure.status.microsoft/en-us/status
+Source
+Cloudflare
+screen reader: www.cloudflarestatus.com
+www.cloudflarestatus.com
+screen reader: Source, www.cloudflarestatus.com
+Source
+screen reader: Incident feed, www.cloudflarestatus.com
+Incident feed
+AWS
+screen reader: health.aws.amazon.com/health/status
+health.aws.amazon.com/health/status
+screen reader: Source, health.aws.amazon.com/health/status
+Source
+Google Cloud
+screen reader: status.cloud.google.com
+status.cloud.google.com
+screen reader: Source, status.cloud.google.com
+Source
+screen reader: Incident feed, status.cloud.google.com
+Incident feed
+Oracle Cloud
+screen reader: ocistatus.oraclecloud.com
+ocistatus.oraclecloud.com
+screen reader: Source, ocistatus.oraclecloud.com
+Source
+WorkOS
+screen reader: status.workos.com
+status.workos.com
+screen reader: Source, status.workos.com
+Source
+screen reader: Incident feed, status.workos.com
+Incident feed
+OpenAI / ChatGPT | Depends on Azure, AWS, Google Cloud, Oracle Cloud, Cloudflare and WorkOS.
+screen reader: Source, OpenAI / ChatGPT
+Source
+OpenAI / API | Depends on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare.
+screen reader: Source, OpenAI / API
+Source
+OpenAI / dots | Depends on ChatGPT.
+screen reader: Source, OpenAI / dots
+Source
+Anthropic / Claude API | Depends on Cloudflare, AWS, Google Cloud, Azure and WorkOS.
+screen reader: Source, Anthropic / Claude API
+Source
+Anthropic / claude.ai | Depends on Cloudflare, AWS, Google Cloud, Azure and WorkOS.
+screen reader: Source, Anthropic / claude.ai
+Source
+Anthropic / Claude Code | Depends on Cloudflare, AWS, Google Cloud and Azure.
+screen reader: Source, Anthropic / Claude Code
+Source
+Google Gemini / Gemini API | Depends on Google Cloud.
+screen reader: Source, Google Gemini / Gemini API
+Source
+Google Gemini / Gemini platform | Depends on Google Cloud.
+screen reader: Source, Google Gemini / Gemini platform
+Source
+SpaceXSI / Grok | Depends on Cloudflare, AWS, Google Cloud and Oracle Cloud.
+screen reader: Source, SpaceXSI / Grok
+Source
+SpaceXSI / SpaceXSI API | Depends on Cloudflare, AWS, Google Cloud and Oracle Cloud.
+screen reader: Source, SpaceXSI / SpaceXSI API
+Source
+Cohere / Command | Depends on Google Cloud.
+screen reader: Source, Cohere / Command
+Source
+Cohere / Embed | Depends on Google Cloud.
+screen reader: Source, Cohere / Embed
+Source
+Cohere / Rerank | Depends on Google Cloud.
+screen reader: Source, Cohere / Rerank
+Source
+Perplexity / Perplexity | Depends on AWS and Cloudflare.
+screen reader: Source, Perplexity / Perplexity
+Source
+Perplexity / Agent API | Depends on AWS and Cloudflare.
+screen reader: Source, Perplexity / Agent API
+Source
+Meta / Muse | Depends on WhatsApp.
+screen reader: Source, Meta / Muse
+Source
+Status rules
+The provider’s official status page sets each state. Probes reach out to the provider’s servers to independently confirm the official status.
+Any reading older than 15 minutes shows as Unknown.
+When a status page doesn’t list a product, the board shows Not listed beside its probe results.
+Down requires no response or a server error on three consecutive probes.
+When probes report Down and the official page reports normal operation, the board shows both states side by side.
+A product is at risk when something it depends on reports degraded performance and its own status page reports normal operation.
+Probe classes
+An Authenticated endpoint counts as reachable when it answers with a sign-in challenge.
+For a Restricted endpoint, the board shows the official status alone.
+Figures
+Availability counts the minutes in which the official status page reports normal operation, over the window shown.
+Availability leaves out time without a reading.
+Probe checks answered counts the probe checks that received a response, over 30 days.
+Nominal response is the median probe response time over the window shown.
+Every chart and figure carries the time it covers, in the viewer’s time zone.
+Contact pipeline
+The public pipeline stays hidden until the first request reaches the server.
+The pipeline shows only the stages and their timings, so names, addresses and message content stay private.
+Retention
+Each full snapshot expires after 30 days, leaving the daily figures and the stretches with a problem.

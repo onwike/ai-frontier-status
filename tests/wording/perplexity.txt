@@ -1,0 +1,294 @@
+# /perplexity
+
+AI Frontier Status: Perplexity
+description: Live status for Perplexity: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Perplexity
+shared link, description: Live status for Perplexity: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Perplexity. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Perplexity
+Provider · last poll 41 s ago
+Perplexity
+All three components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Products
+Perplexity
+Operational
+Consumer app
+Probe: reachable, 300 ms nominal
+Components
+Website | Operational
+App | Operational
+Depends on
+AWS | Operational
+Cloudflare | Operational
+Agent API
+Operational
+Developer platform
+Probe: reachable, 300 ms nominal
+Components
+API | Operational
+Depends on
+AWS | Operational
+Cloudflare | Operational
+Official status and probe
+Official status page
+Primary
+Website | Operational
+App | Operational
+API | Operational
+Probe, every 5 minutes
+Secondary
+Agent API | UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on AWS and Cloudflare.
+[chart] PX
+[orbit] PX | AW | CF
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Cloudflare | CDN/Cache and Network
+Operational
+
+# /perplexity when Perplexity’s status page lists none of its products
+
+  Perplexity  [12 unchanged]
+- All three components report normal operation.
++ Not listed
+  CO | Cohere, operational  [9 unchanged]
+- PX | Perplexity, operational
++ PX | Perplexity, not listed
+  Perplexity  [5 unchanged]
+- Operational
++ Not listed
+  Components  [3 unchanged]
+- Website | Operational
+- App | Operational
++ Website | Not listed
++ App | Not listed
+  Agent API  [4 unchanged]
+- Operational
++ Not listed
+  Components  [3 unchanged]
+- API | Operational
++ API | Not listed
+  Primary  [6 unchanged]
+- Website | Operational
+- App | Operational
+- API | Operational
++ Perplexity | Not listed
+
+# /perplexity when its status page lists one component
+
+  Perplexity  [12 unchanged]
+- All three components report normal operation.
++ Website reports normal operation.
+  Website | Operational  [20 unchanged]
+- App | Operational
++ App | Not listed
+  Agent API  [4 unchanged]
+- Operational
++ Not listed
+  Components  [3 unchanged]
+- API | Operational
++ API | Not listed
+  Website | Operational  [7 unchanged]
+- App | Operational
+- API | Operational
+
+# /perplexity/perplexity
+
+AI Frontier Status: Perplexity / Perplexity
+description: Live status for Perplexity / Perplexity: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Perplexity / Perplexity
+shared link, description: Live status for Perplexity / Perplexity: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Perplexity / Perplexity. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Perplexity
+/
+Perplexity
+Consumer app · last poll 41 s ago
+Perplexity
+Website and App report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+Website | Operational
+App | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on AWS and Cloudflare.
+[chart] PX
+[orbit] PX | AW | CF
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Cloudflare | CDN/Cache and Network
+Operational
+
+# /perplexity/agent-api
+
+AI Frontier Status: Perplexity / Agent API
+description: Live status for Perplexity / Agent API: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Perplexity / Agent API
+shared link, description: Live status for Perplexity / Agent API: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Perplexity / Agent API. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Perplexity
+/
+Agent API
+Developer platform · last poll 41 s ago
+Agent API
+API reports normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+API | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on AWS and Cloudflare.
+[chart] PX
+[orbit] PX | AW | CF
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Cloudflare | CDN/Cache and Network
+Operational

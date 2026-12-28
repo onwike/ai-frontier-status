@@ -1,0 +1,294 @@
+# /deepseek
+
+AI Frontier Status: DeepSeek
+description: Live status for DeepSeek: components, dependencies and incidents.
+shared link, title: AI Frontier Status: DeepSeek
+shared link, description: Live status for DeepSeek: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: DeepSeek. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+DeepSeek
+Provider · last poll 41 s ago
+DeepSeek
+All seven components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Products
+DeepSeek Chat
+Operational
+Consumer app
+Probe: reachable, 300 ms nominal
+Components
+Chat Service | Operational
+File Upload Service | Operational
+Search Service | Operational
+Depends on
+Own infrastructure
+DeepSeek API
+Operational
+Developer platform
+Probe: reachable, 300 ms nominal
+Components
+DeepSeek V4 Pro API Service | Operational
+DeepSeek V4.1 Flash API Service | Operational
+Search API Service | Operational
+Fetch API Service | Operational
+Depends on
+Own infrastructure
+Official status and probe
+Official status page
+Primary
+Chat Service | Operational
+File Upload Service | Operational
+Search Service | Operational
+DeepSeek V4 Pro API Service | Operational
+DeepSeek V4.1 Flash API Service | Operational
+2 more | Operational
+Search API Service | Operational
+Fetch API Service | Operational
+Probe, every 5 minutes
+Secondary
+DeepSeek API | UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+The hosted API and chat app run on in-house infrastructure.
+
+# /deepseek when Cohere is down, Meta is degraded and DeepSeek has no fresh reading
+
+  DeepSeek  [12 unchanged]
+- All seven components report normal operation.
++ The latest reading is 23 minutes old.
+  SX | SpaceXSI, operational  [7 unchanged]
+- DS | DeepSeek, operational
+- CO | Cohere, operational
++ DS | DeepSeek, unknown
++ CO | Cohere, down
+  PX | Perplexity, operational  [1 unchanged]
+- ME | Meta, operational
++ ME | Meta, degraded
+  DeepSeek Chat  [4 unchanged]
+- Operational
++ Unknown
+  Components  [3 unchanged]
+- Chat Service | Operational
+- File Upload Service | Operational
+- Search Service | Operational
++ Chat Service | Unknown
++ File Upload Service | Unknown
++ Search Service | Unknown
+  DeepSeek API  [3 unchanged]
+- Operational
++ Unknown
+  Components  [3 unchanged]
+- DeepSeek V4 Pro API Service | Operational
+- DeepSeek V4.1 Flash API Service | Operational
+- Search API Service | Operational
+- Fetch API Service | Operational
++ DeepSeek V4 Pro API Service | Unknown
++ DeepSeek V4.1 Flash API Service | Unknown
++ Search API Service | Unknown
++ Fetch API Service | Unknown
+  Primary  [5 unchanged]
+- Chat Service | Operational
+- File Upload Service | Operational
+- Search Service | Operational
+- DeepSeek V4 Pro API Service | Operational
+- DeepSeek V4.1 Flash API Service | Operational
+- 2 more | Operational
+- Search API Service | Operational
+- Fetch API Service | Operational
++ Chat Service | Unknown
++ File Upload Service | Unknown
++ Search Service | Unknown
++ DeepSeek V4 Pro API Service | Unknown
++ DeepSeek V4.1 Flash API Service | Unknown
++ 2 more | Unknown
++ Search API Service | Unknown
++ Fetch API Service | Unknown
+
+# /deepseek/chat
+
+AI Frontier Status: DeepSeek / DeepSeek Chat
+description: Live status for DeepSeek / DeepSeek Chat: components, dependencies and incidents.
+shared link, title: AI Frontier Status: DeepSeek / DeepSeek Chat
+shared link, description: Live status for DeepSeek / DeepSeek Chat: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: DeepSeek / DeepSeek Chat. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+DeepSeek
+/
+DeepSeek Chat
+Consumer app · last poll 41 s ago
+DeepSeek Chat
+All three components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+Chat Service | Operational
+File Upload Service | Operational
+Search Service | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+The hosted API and chat app run on in-house infrastructure.
+
+# /deepseek/api
+
+AI Frontier Status: DeepSeek / DeepSeek API
+description: Live status for DeepSeek / DeepSeek API: components, dependencies and incidents.
+shared link, title: AI Frontier Status: DeepSeek / DeepSeek API
+shared link, description: Live status for DeepSeek / DeepSeek API: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: DeepSeek / DeepSeek API. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+DeepSeek
+/
+DeepSeek API
+Developer platform · last poll 41 s ago
+DeepSeek API
+All four components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+DeepSeek V4 Pro API Service | Operational
+DeepSeek V4.1 Flash API Service | Operational
+Search API Service | Operational
+Fetch API Service | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+The hosted API and chat app run on in-house infrastructure.

@@ -1,0 +1,321 @@
+# /google
+
+AI Frontier Status: Google Gemini
+description: Live status for Google Gemini: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Google Gemini
+shared link, description: Live status for Google Gemini: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Google Gemini. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Google Gemini
+Provider · last poll 41 s ago
+Google Gemini
+All 29 components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Products
+Gemini API
+Unknown
+Developer platform
+Probe: reachable, 300 ms nominal
+Depends on
+Google Cloud | Operational
+Gemini platform
+Operational
+Agent platform
+Probe: reachable, 300 ms nominal
+Components
+Gemini on Agent Platform (global) | Operational
+Gemini on Agent Platform | Operational
+Gemini Live Translate | Operational
+Gemini Transcribe | Operational
+Agent Platform Online Inference | Operational
+24 more | Operational
+Agent Platform Batch Inference | Operational
+Agent Platform Model Garden | Operational
+Provisioned Throughput | Operational
+Imagen on Agent Platform | Operational
+Veo on Agent Platform | Operational
+Agent Studio on Agent Platform | Operational
+Agents on Gemini platform | Operational
+RAG Engine on Agent Platform | Operational
+Agent Search on Agent Platform | Operational
+Agent Platform Managed Training | Operational
+Agent Platform Pipelines | Operational
+Agent Platform Feature Store | Operational
+Agent Platform ML Metadata | Operational
+Agent Platform Tensor Board | Operational
+Agent Platform Workbench Instances | Operational
+Model Monitoring on Agent Platform | Operational
+Model Registry on Agent Platform | Operational
+Agent Registry | Operational
+Agent Gateway | Operational
+Colab Enterprise | Operational
+Vertex AI Managed Datasets | Operational
+Vertex AI AutoML Image | Operational
+Vertex AI AutoML Tabular | Operational
+Vertex AI Matching Engine | Operational
+Depends on
+Google Cloud | Operational
+Official status and probe
+Official status page
+Primary
+Gemini on Agent Platform (global) | Operational
+Gemini on Agent Platform | Operational
+Gemini Live Translate | Operational
+Gemini Transcribe | Operational
+Agent Platform Online Inference | Operational
+24 more | Operational
+Agent Platform Batch Inference | Operational
+Agent Platform Model Garden | Operational
+Provisioned Throughput | Operational
+Imagen on Agent Platform | Operational
+Veo on Agent Platform | Operational
+Agent Studio on Agent Platform | Operational
+Agents on Gemini platform | Operational
+RAG Engine on Agent Platform | Operational
+Agent Search on Agent Platform | Operational
+Agent Platform Managed Training | Operational
+Agent Platform Pipelines | Operational
+Agent Platform Feature Store | Operational
+Agent Platform ML Metadata | Operational
+Agent Platform Tensor Board | Operational
+Agent Platform Workbench Instances | Operational
+Model Monitoring on Agent Platform | Operational
+Model Registry on Agent Platform | Operational
+Agent Registry | Operational
+Agent Gateway | Operational
+Colab Enterprise | Operational
+Vertex AI Managed Datasets | Operational
+Vertex AI AutoML Image | Operational
+Vertex AI AutoML Tabular | Operational
+Vertex AI Matching Engine | Operational
+Probe, every 5 minutes
+Secondary
+Gemini API | UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Google Cloud.
+[chart] GG
+[orbit] GG | GC
+Google Cloud | Iowa (us-central1)
+Operational
+
+# /google/gemini-api
+
+AI Frontier Status: Google Gemini / Gemini API
+description: Live status for Google Gemini / Gemini API: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Google Gemini / Gemini API
+shared link, description: Live status for Google Gemini / Gemini API: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Google Gemini / Gemini API. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Google Gemini
+/
+Gemini API
+Developer platform · last poll 41 s ago
+Gemini API
+Unknown
+[chart] No data | Official availability, 30 days
+[chart] No data
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] No data | Official availability, 30 days
+[orbit] No data
+Official status and probe
+Official status page
+Primary
+Gemini API | Unknown
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No data
+Platforms
+Runs on Google Cloud.
+[chart] GG
+[orbit] GG | GC
+Google Cloud | Iowa (us-central1)
+Operational
+
+# /google/agent-platform
+
+AI Frontier Status: Google Gemini / Gemini platform
+description: Live status for Google Gemini / Gemini platform: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Google Gemini / Gemini platform
+shared link, description: Live status for Google Gemini / Gemini platform: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Google Gemini / Gemini platform. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Google Gemini
+/
+Gemini platform
+Agent platform · last poll 41 s ago
+Gemini platform
+All 29 components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+Gemini on Agent Platform (global) | Operational
+Gemini on Agent Platform | Operational
+Gemini Live Translate | Operational
+Gemini Transcribe | Operational
+Agent Platform Online Inference | Operational
+24 more | Operational
+Agent Platform Batch Inference | Operational
+Agent Platform Model Garden | Operational
+Provisioned Throughput | Operational
+Imagen on Agent Platform | Operational
+Veo on Agent Platform | Operational
+Agent Studio on Agent Platform | Operational
+Agents on Gemini platform | Operational
+RAG Engine on Agent Platform | Operational
+Agent Search on Agent Platform | Operational
+Agent Platform Managed Training | Operational
+Agent Platform Pipelines | Operational
+Agent Platform Feature Store | Operational
+Agent Platform ML Metadata | Operational
+Agent Platform Tensor Board | Operational
+Agent Platform Workbench Instances | Operational
+Model Monitoring on Agent Platform | Operational
+Model Registry on Agent Platform | Operational
+Agent Registry | Operational
+Agent Gateway | Operational
+Colab Enterprise | Operational
+Vertex AI Managed Datasets | Operational
+Vertex AI AutoML Image | Operational
+Vertex AI AutoML Tabular | Operational
+Vertex AI Matching Engine | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Google Cloud.
+[chart] GG
+[orbit] GG | GC
+Google Cloud | Iowa (us-central1)
+Operational

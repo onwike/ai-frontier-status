@@ -1,0 +1,154 @@
+# /meta
+
+AI Frontier Status: Meta
+description: Live status for Meta: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Meta
+shared link, description: Live status for Meta: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Meta. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Meta
+Provider · last poll 41 s ago
+Meta
+Meta Model API and Models report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Products
+Meta Model API
+Operational
+Developer platform
+Components
+Meta Model API | Operational
+Models | Operational
+Muse
+Not listed
+Personal agent
+Depends on
+WhatsApp | Unknown
+Official status page
+Meta Model API | Operational
+Models | Operational
+Last 30 days
+Incidents
+No incidents in 30 days.
+
+# /meta when one of its two components is degraded
+
+  Meta  [12 unchanged]
+- Meta Model API and Models report normal operation.
+- [chart] 100.00% | Official availability, 30 days
+- [chart] No incidents in 30 days.
++ Meta Model API reports degraded performance. One of two components reports normal operation.
++ Changed 1:15 PM today
++ [chart] 99.96% | Official availability, 30 days
++ [chart] Dec 17
++ [chart] Incident on Dec 17.
+  PX | Perplexity, operational  [8 unchanged]
+- ME | Meta, operational
+- [orbit] 100.00% | Official availability, 30 days
+- [orbit] No incidents in 30 days.
++ ME | Meta, degraded
++ [orbit] Dec 17
++ [orbit] 99.96% | Official availability, 30 days
++ [orbit] Incident on Dec 17.
+  Meta Model API  [2 unchanged]
+- Operational
++ Degraded
+  Components  [2 unchanged]
+- Meta Model API | Operational
++ Meta Model API | Degraded
+  Official status page  [7 unchanged]
+- Meta Model API | Operational
++ Meta Model API | Degraded
+  Incidents  [3 unchanged]
+- No incidents in 30 days.
++ Degraded performance | Meta Model API · Dec 17, 1:15 PM · Ongoing, 16 min
+
+# /meta/model-api
+
+AI Frontier Status: Meta / Meta Model API
+description: Live status for Meta / Meta Model API: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Meta / Meta Model API
+shared link, description: Live status for Meta / Meta Model API: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Meta / Meta Model API. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Meta
+/
+Meta Model API
+Developer platform · last poll 41 s ago
+Meta Model API
+Meta Model API and Models report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status page
+Meta Model API | Operational
+Models | Operational
+Last 30 days
+Incidents
+No incidents in 30 days.
+
+# /meta/muse
+
+AI Frontier Status: Meta / Muse
+description: Live status for Meta / Muse: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Meta / Muse
+shared link, description: Live status for Meta / Muse: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Meta / Muse. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Meta
+/
+Muse
+Personal agent · last poll 41 s ago
+Muse
+Not listed
+[chart] No data | Official availability, 30 days
+[chart] No data
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] No data | Official availability, 30 days
+[orbit] No data
+Last 30 days
+Incidents
+No data
+Depends on WhatsApp.
+[chart] ME
+[orbit] ME | WH
+WhatsApp
+Unknown

@@ -1,0 +1,40 @@
+# /about
+
+AI Frontier Status: About
+description: One view of every frontier AI provider, and the platforms beneath them.
+shared link, title: AI Frontier Status: About
+shared link, description: One view of every frontier AI provider, and the platforms beneath them.
+shared link, picture: AI Frontier Status: About. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+About
+One view of every frontier AI provider, and the platforms beneath them.
+I’m Jane Doe, and I build and run this board.
+LinkedIn
+GitHub
+Resume
+Source
+Contact
+About me
+I’ve kept services running for ten years.
+The problem
+Each frontier AI provider publishes its own status page, and when a shared platform such as Cloudflare has an outage, the outage reaches several providers at once. I built this board to read every one of those official pages and check each provider with a probe every 5 minutes. It also maps which provider runs on which platform, so a single view shows whether the providers are up and, when one isn’t, which platform sits behind the problem.
+Stack
+Cloudflare Workers
+D1
+R2
+KV
+Workers AI
+Resend
+healthchecks.io
+GitHub Actions
+
+# /about when the site has no owner on file
+
+  One view of every frontier AI provider, and the platforms beneath them.  [8 unchanged]
+- I’m Jane Doe, and I build and run this board.
+- LinkedIn
+  GitHub  [1 unchanged]
+- Resume
+  Contact  [2 unchanged]
+- About me
+- I’ve kept services running for ten years.

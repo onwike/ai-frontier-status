@@ -1,0 +1,190 @@
+# /providers
+
+AI Frontier Status: Providers
+description: 8 providers and 19 products, each with its own status and dependencies.
+shared link, title: AI Frontier Status: Providers
+shared link, description: 8 providers and 19 products, each with its own status and dependencies.
+shared link, picture: AI Frontier Status: Providers. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+Catalog
+Providers
+8 providers and 19 products, each with its own status and dependencies.
+screen reader: Provider list
+OA
+OpenAI
+Operational
+3 products
+ChatGPT | Operational
+Consumer app · Depends on Azure, AWS, Google Cloud, Oracle Cloud, Cloudflare and WorkOS
+API | Operational
+Developer platform · Depends on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare
+dots | Operational
+Inside ChatGPT · Depends on ChatGPT
+screen reader: Details for OpenAI
+Details
+AN
+Anthropic
+Operational
+3 products
+Claude API | Operational
+Developer platform · Depends on Cloudflare, AWS, Google Cloud, Azure and WorkOS
+claude.ai | Operational
+Consumer app · Depends on Cloudflare, AWS, Google Cloud, Azure and WorkOS
+Claude Code | Operational
+CLI and SDK · Depends on Cloudflare, AWS, Google Cloud and Azure
+screen reader: Details for Anthropic
+Details
+GG
+Google Gemini
+Operational
+2 products
+Gemini API | Unknown
+Developer platform · Depends on Google Cloud
+Gemini platform | Operational
+Agent platform · Depends on Google Cloud
+screen reader: Details for Google Gemini
+Details
+SX
+SpaceXSI
+Operational
+2 products
+Grok | Operational
+Consumer app · Depends on Cloudflare, AWS, Google Cloud and Oracle Cloud
+SpaceXSI API | Operational
+Developer platform · Depends on Cloudflare, AWS, Google Cloud and Oracle Cloud
+screen reader: Details for SpaceXSI
+Details
+DS
+DeepSeek
+Operational
+2 products
+DeepSeek Chat | Operational
+Consumer app · Own infrastructure
+DeepSeek API | Operational
+Developer platform · Own infrastructure
+screen reader: Details for DeepSeek
+Details
+CO
+Cohere
+Operational
+3 products
+Command | Operational
+Developer platform · Depends on Google Cloud
+Embed | Operational
+Developer platform · Depends on Google Cloud
+Rerank | Operational
+Developer platform · Depends on Google Cloud
+screen reader: Details for Cohere
+Details
+PX
+Perplexity
+Operational
+2 products
+Perplexity | Operational
+Consumer app · Depends on AWS and Cloudflare
+Agent API | Operational
+Developer platform · Depends on AWS and Cloudflare
+screen reader: Details for Perplexity
+Details
+ME
+Meta
+Operational
+2 products
+Meta Model API | Operational
+Developer platform
+Muse | Not listed
+Personal agent · Depends on WhatsApp
+screen reader: Details for Meta
+Details
+
+# /providers when Cloudflare is degraded, and so are OpenAI, Perplexity and SpaceXSI after it
+
+  OpenAI  [12 unchanged]
+- Operational
++ Degraded
+  3 products  [1 unchanged]
+- ChatGPT | Operational
++ ChatGPT | Degraded
+  Consumer app · Depends on Azure, AWS, Google Cloud, Oracle Cloud, Cloudflare and WorkOS  [1 unchanged]
+- API | Operational
++ API | At risk | Operational
+  Developer platform · Depends on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare  [1 unchanged]
+- dots | Operational
++ dots | At risk | Operational
+  3 products  [7 unchanged]
+- Claude API | Operational
++ Claude API | At risk | Operational
+  Developer platform · Depends on Cloudflare, AWS, Google Cloud, Azure and WorkOS  [1 unchanged]
+- claude.ai | Operational
++ claude.ai | At risk | Operational
+  Consumer app · Depends on Cloudflare, AWS, Google Cloud, Azure and WorkOS  [1 unchanged]
+- Claude Code | Operational
++ Claude Code | At risk | Operational
+  SpaceXSI  [15 unchanged]
+- Operational
++ Degraded
+  2 products  [1 unchanged]
+- Grok | Operational
++ Grok | Degraded
+  Consumer app · Depends on Cloudflare, AWS, Google Cloud and Oracle Cloud  [1 unchanged]
+- SpaceXSI API | Operational
++ SpaceXSI API | At risk | Operational
+  Perplexity  [27 unchanged]
+- Operational
++ Degraded
+  2 products  [1 unchanged]
+- Perplexity | Operational
++ Perplexity | Degraded
+  Consumer app · Depends on AWS and Cloudflare  [1 unchanged]
+- Agent API | Operational
++ Agent API | At risk | Operational
+
+# /providers when the board has one provider and two platforms
+
+AI Frontier Status: Providers
+description: One provider and one product, each with its own status and dependencies.
+shared link, title: AI Frontier Status: Providers
+shared link, description: One provider and one product, each with its own status and dependencies.
+shared link, picture: AI Frontier Status: Providers. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+Catalog
+Providers
+One provider and one product, each with its own status and dependencies.
+screen reader: Provider list
+OA
+OpenAI
+Operational
+1 product
+ChatGPT | Operational
+Consumer app · Depends on AWS and WorkOS
+screen reader: Details for OpenAI
+Details
+
+# /providers when the board has two providers that use WorkOS alone
+
+AI Frontier Status: Providers
+description: Two providers and two products, each with its own status and dependencies.
+shared link, title: AI Frontier Status: Providers
+shared link, description: Two providers and two products, each with its own status and dependencies.
+shared link, picture: AI Frontier Status: Providers. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+Catalog
+Providers
+Two providers and two products, each with its own status and dependencies.
+screen reader: Provider list
+OA
+OpenAI
+Operational
+1 product
+ChatGPT | Operational
+Consumer app · Depends on WorkOS
+screen reader: Details for OpenAI
+Details
+AN
+Anthropic
+Operational
+1 product
+Claude API | Operational
+Developer platform · Depends on WorkOS
+screen reader: Details for Anthropic
+Details

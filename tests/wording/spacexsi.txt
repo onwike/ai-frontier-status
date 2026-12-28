@@ -1,0 +1,346 @@
+# /spacexsi
+
+AI Frontier Status: SpaceXSI
+description: Live status for SpaceXSI: components, dependencies and incidents.
+shared link, title: AI Frontier Status: SpaceXSI
+shared link, description: Live status for SpaceXSI: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: SpaceXSI. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+SpaceXSI
+Provider · last poll 41 s ago
+SpaceXSI
+All 12 components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Products
+Grok
+Operational
+Consumer app
+Probe: reachable, 300 ms nominal
+Components
+grok.com | Operational
+iOS | Operational
+Android | Operational
+Imagine | Operational
+Voice | Operational
+2 more | Operational
+Grok in X | Operational
+Office/Workspace Plugins | Operational
+Depends on
+Cloudflare | Operational
+AWS | Operational
+Google Cloud | Operational
+Oracle Cloud | Operational
+SpaceXSI API
+Operational
+Developer platform
+Probe: reachable, 300 ms nominal
+Components
+Chat | Operational
+Chat (Global, api.x.ai) | Operational
+Chat (US, us.api.x.ai) | Operational
+Imagine | Operational
+Voice | Operational
+Depends on
+Cloudflare | Operational
+AWS | Operational
+Google Cloud | Operational
+Oracle Cloud | Operational
+Official status and probe
+Official status page
+Primary
+grok.com | Operational
+iOS | Operational
+Android | Operational
+Imagine | Operational
+Voice | Operational
+7 more | Operational
+Grok in X | Operational
+Office/Workspace Plugins | Operational
+Chat | Operational
+Chat (Global, api.x.ai) | Operational
+Chat (US, us.api.x.ai) | Operational
+Imagine | Operational
+Voice | Operational
+Probe, every 5 minutes
+Secondary
+SpaceXSI API | UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Cloudflare, AWS, Google Cloud and Oracle Cloud.
+[chart] SX
+[orbit] SX | CF | AW | GC | OC
+Cloudflare | CDN/Cache and Network
+Operational
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Google Cloud | Iowa (us-central1)
+Operational
+Oracle Cloud | US East (Ashburn)
+Operational
+
+# /spacexsi when SpaceXSI was degraded before Cloudflare, and OpenAI and Perplexity after it
+
+  SpaceXSI  [12 unchanged]
+- All 12 components report normal operation.
+- [chart] 100.00% | Official availability, 30 days
+- [chart] No incidents in 30 days.
++ grok.com reports degraded performance. 11 of 12 components report normal operation.
++ SpaceXSI API is at risk while Cloudflare reports degraded performance.
++ Changed Dec 16, 11:05 PM
++ [chart] 97.96% | Official availability, 30 days
++ [chart] Dec 16
++ [chart] Incident on Dec 16 and Dec 17.
+  screen reader: Providers  [1 unchanged]
+- OA | OpenAI, operational
++ OA | OpenAI, degraded
+  GG | Google Gemini, operational  [2 unchanged]
+- SX | SpaceXSI, operational
++ SX | SpaceXSI, degraded
+  CO | Cohere, operational  [2 unchanged]
+- PX | Perplexity, operational
++ PX | Perplexity, degraded
+  ME | Meta, operational  [1 unchanged]
+- [orbit] 100.00% | Official availability, 30 days
+- [orbit] No incidents in 30 days.
++ [orbit] Dec 16
++ [orbit] 97.96% | Official availability, 30 days
++ [orbit] Incident on Dec 16 and Dec 17.
+  Grok  [2 unchanged]
+- Operational
++ Degraded
+  Components  [3 unchanged]
+- grok.com | Operational
++ grok.com | Degraded
+  Depends on  [8 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Degraded
+  SpaceXSI API  [4 unchanged]
+- Operational
++ Operational | At risk
+  Depends on  [9 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Degraded
+  Primary  [6 unchanged]
+- grok.com | Operational
++ grok.com | Degraded
+  Incidents  [44 unchanged]
+- No incidents in 30 days.
++ Degraded performance | Grok · Dec 16, 11:05 PM · Ongoing, 14 h 26 min
+  Cloudflare | CDN/Cache and Network  [5 unchanged]
+- Operational
++ Degraded
+
+# /spacexsi/grok
+
+AI Frontier Status: SpaceXSI / Grok
+description: Live status for SpaceXSI / Grok: components, dependencies and incidents.
+shared link, title: AI Frontier Status: SpaceXSI / Grok
+shared link, description: Live status for SpaceXSI / Grok: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: SpaceXSI / Grok. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+SpaceXSI
+/
+Grok
+Consumer app · last poll 41 s ago
+Grok
+All seven components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+grok.com | Operational
+iOS | Operational
+Android | Operational
+Imagine | Operational
+Voice | Operational
+2 more | Operational
+Grok in X | Operational
+Office/Workspace Plugins | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Cloudflare, AWS, Google Cloud and Oracle Cloud.
+[chart] SX
+[orbit] SX | CF | AW | GC | OC
+Cloudflare | CDN/Cache and Network
+Operational
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Google Cloud | Iowa (us-central1)
+Operational
+Oracle Cloud | US East (Ashburn)
+Operational
+
+# /spacexsi/api
+
+AI Frontier Status: SpaceXSI / SpaceXSI API
+description: Live status for SpaceXSI / SpaceXSI API: components, dependencies and incidents.
+shared link, title: AI Frontier Status: SpaceXSI / SpaceXSI API
+shared link, description: Live status for SpaceXSI / SpaceXSI API: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: SpaceXSI / SpaceXSI API. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+SpaceXSI
+/
+SpaceXSI API
+Developer platform · last poll 41 s ago
+SpaceXSI API
+All five components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+Chat | Operational
+Chat (Global, api.x.ai) | Operational
+Chat (US, us.api.x.ai) | Operational
+Imagine | Operational
+Voice | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Cloudflare, AWS, Google Cloud and Oracle Cloud.
+[chart] SX
+[orbit] SX | CF | AW | GC | OC
+Cloudflare | CDN/Cache and Network
+Operational
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Google Cloud | Iowa (us-central1)
+Operational
+Oracle Cloud | US East (Ashburn)
+Operational
