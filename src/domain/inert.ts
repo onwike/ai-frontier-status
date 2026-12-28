@@ -6,8 +6,12 @@ const LINK_SIGN = /(?<=[^\s.。])[.。](?=[\p{L}\p{N}])|@|(?<=\p{L}\p{N}*):(?=\S
 /** Five digits or more, or four behind a plus, with no more between them than phone numbers have. */
 const PHONE_NUMBER = /[\p{Nd}+](?:[ ()[\]./~⁓∼−ーx\p{Pd}]{0,9}\p{Nd}){4,}/gu;
 const BETWEEN_DIGITS = /(?<=\p{Nd})\P{Nd}+/gu;
-/** Three digits with more behind them, or the place before the letters of 800-FLOWERS. */
-const LONG_NUMBER = /\p{Nd}{3}(?=\p{Nd}{2})|(?<=\p{Nd}{3}[ ().-]{0,3})(?=(?:\p{Lu}[ -]?){7})/gu;
+/**
+ * Three digits with more behind them, two in front of the last three of five, as in $25·000, or the
+ * place before the letters of 800-FLOWERS.
+ */
+const LONG_NUMBER =
+  /(?<!\p{Nd})\p{Nd}{2}(?=\p{Nd}{3}(?!\p{Nd}))|\p{Nd}{3}(?=\p{Nd}{2})|(?<=\p{Nd}{3}[ ().-]{0,3})(?=(?:\p{Lu}[ -]?){7})/gu;
 /** The first digit of a short number behind a word that makes a phone number of it. */
 const SHORT_NUMBER = /(?<=\b(?:call|dial|ring|hotline|emergency)\W{0,3})\d(?=\d\d)/gi;
 
