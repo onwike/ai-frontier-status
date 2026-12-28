@@ -127,6 +127,7 @@ export const COPY = {
         workos: "Single sign-on and directory sync for some providers.",
       },
       evidence: "Source",
+      history: "Incident feed",
     },
     rules: {
       heading: "Status rules",

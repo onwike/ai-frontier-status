@@ -125,6 +125,40 @@ test("a link on the page about the data leads to its heading, below the bar", as
   expect(heading?.y).toBeLessThan(700);
 });
 
+describe("the lists on the page about the data", () => {
+  test("keep each word of an address on one line", async () => {
+    const { page } = await site.visit({ path: "/data" });
+    const address = { name: "health.aws.amazon.com/health/status", exact: true };
+    expect(await page.getByRole("link", address).count()).toBe(1);
+    for (const width of [320, 360, 375, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const broken = await page.evaluate(() =>
+        [...document.querySelectorAll(".passage dd a")]
+          .flatMap((link) => [...link.childNodes])
+          .flatMap((node) =>
+            [...(node.textContent ?? "").matchAll(/[^ /-]+/g)].flatMap(({ 0: word, index }) => {
+              const range = document.createRange();
+              range.setStart(node, index);
+              range.setEnd(node, index + word.length);
+              return range.getClientRects().length > 1 ? [word] : [];
+            }),
+          ),
+      );
+      expect([width, broken]).toEqual([width, []]);
+    }
+  });
+
+  test("have a line between them", async () => {
+    const { page } = await site.visit({ path: "/data" });
+    const lines = await page.evaluate(() =>
+      [...document.querySelectorAll(".passage dl + dl")].map(
+        (list) => getComputedStyle(list).borderTopStyle,
+      ),
+    );
+    expect(lines).toEqual(["solid", "solid"]);
+  });
+});
+
 describe("the page about contact", () => {
   const POLLED = at(13, 32).toISOString();
   beforeEach(() => {
