@@ -1,9 +1,10 @@
-import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { rows } from "../collector/database.ts";
 import { compact, expectWholeMarkup, wordsOf } from "../looks/markup.ts";
 import { MESSAGE, PAYLOADS } from "../pages/messages.ts";
 import { makeKey, NOW, OWNER, publishKeys, tokenOf } from "./access.ts";
 import { makeSeal, seal } from "./envelope.ts";
+import { listen } from "./log.ts";
 import { reading, store, submitted } from "./submissions.ts";
 import { ENV, send, visit } from "./visit.ts";
 
@@ -14,6 +15,7 @@ beforeAll(async () => {
   await publishKeys(key);
   token = await tokenOf(key);
 });
+afterEach(() => vi.restoreAllMocks());
 afterAll(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -49,7 +51,7 @@ test("the newest message comes first, with its stand-in and its stage as they're
 });
 
 test("an envelope that can't be opened leaves the others as they are, and the log quiet", async () => {
-  const logs = (["log", "info", "warn", "error"] as const).map((name) => vi.spyOn(console, name));
+  const log = listen();
   const whole = JSON.parse(await seal(MESSAGE, (await makeSeal()).publicKey)) as object;
   const damaged = [
     "",
@@ -74,13 +76,14 @@ test("an envelope that can't be opened leaves the others as they are, and the lo
     8,
   );
   expect(words).toContain("Platform engineering role");
-  expect(logs.flatMap((log) => log.mock.calls)).toEqual([]);
+  expect(log).toEqual([]);
 });
 
 test("without the key or the database the rest of the console still stands", async () => {
-  vi.spyOn(console, "error").mockReturnValue();
+  const log = listen();
   await store({ id: "a", at: minutes(1) });
   expect(await section({ ...ENV, ...reading(), SUBMISSIONS_PRIVATE_KEY: "" })).toContain("No data");
+  expect(log).toEqual(["SUBMISSIONS_PRIVATE_KEY opens no envelope."]);
   const away = {
     prepare: () => {
       throw new Error("The database is away.");
