@@ -264,7 +264,7 @@ Each full snapshot expires after 30 days, leaving the daily figures and the stre
 
   Probe classes  [13 unchanged]
 + Real requests
-  For a Restricted endpoint, the board shows the official status alone.  [231 unchanged]
+  For a Restricted endpoint, the board shows the official status alone.  [235 unchanged]
 + Real requests
 + Once an hour, the board sends each provider one short request through its API. The model, the response time, the tokens and the cost are kept for 30 days.
   Charts and availability figures carry the time they cover, in the viewer’s time zone.  [6 unchanged]
@@ -272,5 +272,5 @@ Each full snapshot expires after 30 days, leaving the daily figures and the stre
 
 # /data when some figures are older than the board’s own polls
 
-  Charts and availability figures carry the time they cover, in the viewer’s time zone.  [250 unchanged]
+  Charts and availability figures carry the time they cover, in the viewer’s time zone.  [254 unchanged]
 + The board’s own polls began on Dec 10, 2026. Earlier figures come from version one of the board, and those for Google Gemini, Meta, Cloudflare and WorkOS begin with the first poll.
