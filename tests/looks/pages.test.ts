@@ -39,8 +39,6 @@ describe.each(BOTH)("in the look %s", (look) => {
     for (const line of [
       "Catalog Providers 8 providers and 19 products, each with its own status and dependencies.",
       "OA OpenAI Degraded 3 products",
-      "API Developer platform Depends on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare Operational At risk",
-      "DeepSeek Chat Consumer app Own infrastructure Operational",
     ]) {
       expect(words).toContain(line);
     }
@@ -61,7 +59,7 @@ describe.each(BOTH)("in the look %s", (look) => {
       "Probe, every 5 minutes Secondary API UP Reachability",
       "Reachability: the public endpoint answers normally.",
       "Last 30 days Incidents Elevated errors on ChatGPT ChatGPT · Dec 17, 1:15 PM · Ongoing, 16 min",
-      "1:14 PM Investigating elevated error rates on ChatGPT.",
+      "Official status page 1:14 PM Investigating elevated error rates on ChatGPT.",
       "Platforms Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.",
     ]) {
       expect(words).toContain(line);
@@ -194,9 +192,21 @@ describe.each(BOTH)("in the look %s", (look) => {
     expect([first("quiet"), first("limited")]).toEqual(["Reachability", "Down"]);
   });
 
-  test("wires lead to what a page depends on, and stand out where there's trouble", () => {
-    const page = drawn(look, "/platforms/cloudflare", "cascade");
-    expect(count(page, /<path class="wire troubled"/g)).toBe(3);
-    expect(count(page, /<path class="wire ?"/g)).toBe(1);
+  test("wires stand out where a platform's trouble reaches a provider", () => {
+    const wires = (path: string) => {
+      const page = drawn(look, path, "cascade");
+      return [/<path class="wire troubled"/g, /<path class="wire ?"/g].map((kind) =>
+        count(page, kind),
+      );
+    };
+    expect(wires("/openai")).toEqual([1, 5]);
+    expect(wires("/platforms/cloudflare")).toEqual([3, 1]);
+    expect(wires("/platforms/workos")).toEqual([0, 2]);
+  });
+
+  test("only the latest incident is open", () => {
+    const page = drawn(look, "/anthropic/claude-api", "past");
+    const incidents = [...page.matchAll(/<li class="incident[^>]*><details( open)?>/g)];
+    expect(incidents.map(([, open]) => open)).toEqual([" open", undefined, undefined]);
   });
 });

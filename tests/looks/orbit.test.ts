@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { count, drawn } from "./drawn.ts";
+import { wordsOf } from "./markup.ts";
 
 describe("the map", () => {
   test("has a wire for each link, with a dot that runs along it", () => {
@@ -72,4 +73,14 @@ test("a platform is a square and a provider a circle, on either side of the wire
     [...drawn("orbit", path).matchAll(/height="40" rx="(\d+)"/g)].map(([, corner]) => corner);
   expect(corners("/cohere")).toEqual(["20", "12"]);
   expect(corners("/platforms/workos")).toEqual(["12", "20", "20"]);
+});
+
+test("a product's line says how it does, and below what it is and depends on", () => {
+  const words = wordsOf(drawn("orbit", "/providers", "cascade"));
+  for (const line of [
+    "API At risk Operational Developer platform · Depends on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare",
+    "DeepSeek Chat Operational Consumer app · Own infrastructure",
+  ]) {
+    expect(words).toContain(line);
+  }
 });

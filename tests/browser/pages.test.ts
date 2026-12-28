@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest";
+import type { PageData } from "../../src/pages/data.ts";
 import { at, READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
 import { scan, spacingFaults } from "./scan.ts";
@@ -87,23 +88,30 @@ describe("the page of a provider", () => {
     await expect.poll(() => page.locator("[data-status]").textContent()).toBe(before);
   });
 
-  test("opens an incident, and leaves it open when another one comes in", async () => {
-    site.content.data = dataFor("past");
+  test("opens the latest incident, and then leaves each one as the reader has it", async () => {
+    const data = dataFor("past");
+    site.content.data = data;
     const { page } = await site.visit({ path: "/anthropic" });
-    const incidents = page.locator(".incident");
+    const title = page.getByText("Elevated errors on the Claude API");
     const update = page.getByText("Cause found and a fix is rolling out.");
+    const refresh = async (minute: number, incidents: PageData["incidents"]) => {
+      site.content.now = new Date(READER.now.getTime() + minute * 61_000);
+      const polledAt = site.content.now.toISOString();
+      site.content.data = { ...data, polledAt, incidents };
+      await page.clock.runFor(61_000);
+      const shown = page.locator("[data-ago]");
+      await expect.poll(() => shown.getAttribute("data-ago")).toBe(polledAt);
+    };
+    expect(await update.isVisible()).toBe(true);
+    await title.click();
+    await refresh(1, data.incidents);
     expect(await update.isVisible()).toBe(false);
-    await page.getByText("Elevated errors on the Claude API").click();
-    expect(await update.isVisible()).toBe(true);
-    const { incidents: known, ...rest } = dataFor("past");
+    await title.click();
     const openedAt = new Date(READER.now.getTime() - 60_000).toISOString();
-    const newest = { reference: "anthropic/claude-ai", openedAt, closedAt: null };
-    site.content.data = { ...rest, incidents: [{ ...newest, worst: "Down" }, ...known] };
-    site.content.now = new Date(READER.now.getTime() + 61_000);
-    await page.clock.runFor(61_000);
-    await expect.poll(() => incidents.first().textContent()).toContain("Outage");
+    const newest = { reference: "anthropic/claude-ai", openedAt, closedAt: null } as const;
+    await refresh(2, [{ ...newest, worst: "Down" }, ...data.incidents]);
+    expect(await page.locator(".incident").first().textContent()).toContain("Outage");
     expect(await update.isVisible()).toBe(true);
-    expect(await page.locator(".incident [open]").count()).toBe(1);
   });
 
   test("shows everything without the script", async () => {
@@ -114,6 +122,27 @@ describe("the page of a provider", () => {
     }
     expect(await page.getByRole("tab").count()).toBe(0);
   });
+});
+
+test("the code beside the wires has the colour of the page's state", async () => {
+  const { page } = await site.visit({ path: "/openai" });
+  const code = page.locator(".needs :is(.tile, rect)").first();
+  const colour = await code.evaluate((one) => {
+    const { borderTopColor, stroke } = getComputedStyle(one);
+    return one.matches("rect") ? stroke : borderTopColor;
+  });
+  expect(colour).toBe("rgb(152, 86, 0)");
+});
+
+test("the mark of an incident keeps the colour of its state in forced colours", async () => {
+  const { page } = await site.visit({ path: "/openai", forcedColors: "active" });
+  const colours = await page
+    .locator(".incident")
+    .evaluate((incident) => [
+      getComputedStyle(incident, "::before").borderTopColor,
+      getComputedStyle(incident.querySelector("summary") ?? incident, "::before").backgroundColor,
+    ]);
+  expect(colours).toContain("rgb(152, 86, 0)");
 });
 
 test("a link on the page about the data leads to its heading, below the bar", async () => {
