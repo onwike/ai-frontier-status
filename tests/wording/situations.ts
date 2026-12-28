@@ -381,7 +381,11 @@ export const SITUATIONS: readonly Situation[] = [
           hours: [],
           alarms: [],
         },
-        accuracy: { ...accuracy, unknown: { states: 100, unknown: 0, percent: 0, causes: [] } },
+        accuracy: {
+          ...accuracy,
+          unknown: { states: 100, unknown: 0, percent: 0, causes: [] },
+          cascades: { flagged: 0, confirmed: 0, list: [] },
+        },
       },
     },
   },
