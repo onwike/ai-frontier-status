@@ -27,11 +27,11 @@ export const checks = ({ probe: card, requests }: Detail, area?: Area): Html =>
   </div>`;
 
 const probe = (
-  { product, result, figures, chart }: NonNullable<Detail["probe"]>,
+  { heading, product, result, figures, chart }: NonNullable<Detail["probe"]>,
   area?: Area,
 ): Html =>
   html`<div class="half-head">
-      <h3 id="probe">${LINES.heading}</h3>
+      <h3 id="probe">${heading}</h3>
       <span class="tag">${LINES.tag}</span>
     </div>
     ${

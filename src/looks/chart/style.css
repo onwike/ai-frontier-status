@@ -766,10 +766,10 @@ h2 {
 .selected {
   background: var(--panel-high);
 }
-:is(.trace-in, .arm, .tile, .wire, .end) {
+:is(.trace-in > *, .arm, .tile, .wire, .end) {
   transition: opacity 0.2s ease;
 }
-.dim :is(.trace-in, .arm, .tile) {
+.dim :is(.trace-in > :not(.no-trace), .arm, .tile) {
   opacity: 0.32;
 }
 .who {

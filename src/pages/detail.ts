@@ -45,7 +45,7 @@ export interface Detail {
   index: { name: string; entries: readonly IndexEntry[] };
   products: readonly ProductEntry[];
   components: Folded<Omit<Entry, "href">>;
-  probe: (ProbeCard & { product: { name: string; href: string } | null }) | null;
+  probe: (ProbeCard & { heading: string; product: { name: string; href: string } | null }) | null;
   /** How a provider answered real requests. Empty without any. */
   requests: ProbeCard["figures"];
   incidents: Folded<IncidentEntry>;
@@ -109,7 +109,7 @@ export function providerPage(data: PageData, reader: Reader, id: string): Detail
     components: componentList(components),
     probe: shown
       ? {
-          ...probeOf(data, board, `${id}/${shown.id}`, reader),
+          ...probeOf(data, board, `${id}/${shown.id}`, shown, reader),
           product: { name: shown.name, href: `/${id}/${shown.id}` },
         }
       : null,
@@ -148,9 +148,9 @@ export function productPage(
     products: [],
     components: componentList(components),
     probe:
-      product.probe === undefined
+      product.probe === undefined && !product.restricted
         ? null
-        : { ...probeOf(data, board, reference, reader), product: null },
+        : { ...probeOf(data, board, reference, product, reader), product: null },
     requests: [],
     incidents: folded(incidents, INCIDENTS_SHOWN),
     dependencies: dependenciesOf(data, board, provider, [product]),
@@ -274,8 +274,16 @@ const providerIndex = (
   })),
 });
 
-const probeOf = (data: PageData, board: Board, reference: string, reader: Reader): ProbeCard =>
-  probeCard(data, reference, board.products.get(reference)?.probe ?? null, reader);
+const probeOf = (
+  data: PageData,
+  board: Board,
+  reference: string,
+  { restricted }: Provider["products"][number],
+  reader: Reader,
+) => ({
+  heading: restricted ? COPY.liveBoard.columns.probe : LINES.probe.heading,
+  ...probeCard(data, reference, board.products.get(reference)?.probe ?? null, reader),
+});
 
 /** What the products run on. Each platform comes with the parts of it that the board reads. */
 function dependenciesOf(
