@@ -162,14 +162,14 @@ export const COPY = {
     figures: {
       heading: "Figures",
       list: [
-        "Availability counts the minutes in which the official status page reports normal operation, over the window shown.",
-        "Availability leaves out time without a reading.",
-        "Probe checks answered counts the probe checks that received a response, over 30 days.",
-        "Nominal response is the median probe response time over the window shown.",
+        "“Availability” counts the minutes in which the official status page reports normal operation, over the window shown.",
+        "“Availability” leaves out time without a reading.",
+        "“Probe checks answered” counts the probe checks that received a response, over 30 days.",
+        "“Nominal response” is the median probe response time over the window shown.",
         "Every chart and figure carries the time it covers, in the viewer’s time zone.",
       ],
       requests:
-        "Real requests answered is the share of valid requests that got an answer over 24 hours.",
+        "“Real requests answered” is the share of valid requests that got an answer over 24 hours.",
       origin: (date: string, others: string) =>
         `The board’s own polls began on ${date}. Earlier figures come from version one of the board${others && `, and those for ${others} begin with the first poll`}.`,
     },
