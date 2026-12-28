@@ -131,7 +131,7 @@
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
-.section-head p {
+:is(.section-head, .block-head) p {
   font-size: 14px;
   color: var(--text2);
 }
@@ -242,7 +242,8 @@
 .block:has(> .records) {
   padding: 0;
 }
-.block:has(> .records) > h3 {
+.block:has(> .records) > :is(h3, .block-head) {
+  margin: 0;
   padding: 20px 24px 14px;
 }
 .block > .records:not(:first-child) {
@@ -712,7 +713,7 @@
   .principles li + li {
     border-top: 1px solid var(--line);
   }
-  .block:has(> .records) > h3 {
+  .block:has(> .records) > :is(h3, .block-head) {
     padding: 18px 16px 12px;
   }
   .records thead {

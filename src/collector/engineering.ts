@@ -16,6 +16,7 @@ import {
 } from "../pages/engineering-data.ts";
 import { median } from "../pages/figures.ts";
 import { accuracyOf } from "./accuracy.ts";
+import { lastProcessorTime } from "./processor-time.ts";
 import { lastRuns } from "./runs.ts";
 
 const MINUTE_MS = 60_000;
@@ -38,9 +39,11 @@ export async function publishEngineering(
     reliability: await reliabilityOf(db, now),
     accuracy: await accuracyOf(db, catalog, now),
   };
+  const processor = await lastProcessorTime(db, now);
   const data: EngineeringData = {
     reliability: { ...reliability, alarms: await lastAlarms(db, now) },
     accuracy,
+    ...(processor && { processor }),
     runs: await lastRuns(db, catalog, now),
   };
   await pages.put(ENGINEERING_KEY, JSON.stringify(data));

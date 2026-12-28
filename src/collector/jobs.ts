@@ -5,6 +5,7 @@ export const JOBS = {
   summaries: 15,
   spending: 3 * 60,
   "real-requests": 3 * 60,
+  "processor-time": 3 * 60,
   "clean-up": 25 * 60,
   "log-scan": 25 * 60,
 } as const;
@@ -12,7 +13,7 @@ export const JOBS = {
 export type Job = keyof typeof JOBS;
 
 /** The jobs that read the logs. The board works without them, so an overdue one holds no ping back. */
-export const LOG_JOBS: readonly Job[] = ["log-scan"];
+export const LOG_JOBS: readonly Job[] = ["log-scan", "processor-time"];
 
 /** Notes when a job finished, the outside check took a ping, or every summary had its answer. */
 export async function finishJob(

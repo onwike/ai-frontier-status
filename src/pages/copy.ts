@@ -203,6 +203,11 @@ export const COPY = {
         `A [${share}] target allows [${allowed} late polls] a month. Past that limit, feature work stops until reliability recovers.`,
       freshness: "Freshness, last 30 days",
       fresh: (share: string) => `[${share}] of minutes with every source under 15 minutes old`,
+      processor: {
+        heading: "Processor time",
+        budget: (time: string) => `Budget: [${time}]`,
+        columns: ["Job", "99th percentile, 24 hours"],
+      },
       alarms: "Alarms, last 30 days",
       alarmColumns: ["Alarm", "Raised", "Cleared"],
       open: "Not yet",
@@ -215,6 +220,8 @@ export const COPY = {
         "real-requests": "Real-request probes",
         "clean-up": "Clean-up",
         "log-scan": "Log scan",
+        "processor-time": "Processor time",
+        watchdog: "Watchdog",
       },
     },
     gates: {
