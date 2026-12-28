@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { ESLint } from "eslint";
 import ts from "typescript";
 import { expect, test } from "vitest";
 
@@ -36,5 +37,23 @@ test("every package comes from the public registry", () => {
   };
   for (const [name, { resolved }] of Object.entries(packages)) {
     if (name !== "") expect(resolved, name).toMatch(/^https:\/\/registry\.npmjs\.org\//);
+  }
+});
+
+test("the linter refuses SQL that is put together from parts", async () => {
+  const linter = new ESLint({ ruleFilter: ({ ruleId }) => ruleId === "no-restricted-syntax" });
+  const accepts = async (code: string) => {
+    const [result] = await linter.lintText(code, { filePath: "src/collector/store.ts" });
+    return result?.errorCount === 0;
+  };
+  expect(await accepts("db.prepare(`DELETE FROM states`);")).toBe(true);
+  for (const joined of [
+    "db.prepare(`${start} states`);",
+    "db.prepare(start + table);",
+    "const query = `DELETE FROM ${table}`;",
+    'const query = "DELETE FROM " + table;',
+    "const query = `DELETE FROM ` + table;",
+  ]) {
+    expect(await accepts(joined), joined).toBe(false);
   }
 });

@@ -173,6 +173,17 @@ describe("incidents", () => {
     expect(found.map(({ closed_at }) => closed_at)).toEqual(closed);
   });
 
+  test("a slow run whose catalog lacks the product ends no incident of a later run", async () => {
+    const slowAnswer = Promise.withResolvers<Response>();
+    const options = { fetch: () => slowAnswer.promise, now: () => at(6) };
+    const without = { ...CATALOG, providers: [] };
+    const slow = poll({ db: DB, snapshots: SNAPSHOTS }, without, at(0), options);
+    await run(5, respond(saying("major_outage")));
+    slowAnswer.resolve(new Response(workos));
+    await slow;
+    expect(await incidents()).toMatchObject([{ closed_at: null }]);
+  });
+
   test("a slow run with an older answer changes nothing", async () => {
     await run(0, respond(saying("major_outage")));
     const slowAnswer = Promise.withResolvers<Response>();
