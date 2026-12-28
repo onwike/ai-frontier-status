@@ -159,6 +159,8 @@ export const COPY = {
         "Nominal response is the median probe response time over the window shown.",
         "Every chart and figure carries the time it covers, in the viewer’s time zone.",
       ],
+      origin: (date: string, others: string) =>
+        `The board’s own polls began on ${date}. Earlier figures come from version one of the board${others && `, and those for ${others} begin with the first poll`}.`,
     },
     contact: {
       heading: "Contact pipeline",

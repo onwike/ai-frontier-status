@@ -4,13 +4,13 @@ import type { PageData } from "./data.ts";
 import { linksOf } from "./links.ts";
 import { listed } from "./sentences.ts";
 import type { Term, TextPage } from "./text-page.ts";
-import type { Reader } from "./time.ts";
+import { fullDateOf, type Reader } from "./time.ts";
 
 const { name, lead, sources, rules, probes, figures, contact, retention } = COPY.data;
 const PLATFORMS: Readonly<Record<string, string>> = sources.platforms;
 
 /** Where the data comes from and how the board reads it. */
-export const dataHandling: (data: PageData, reader: Reader) => TextPage = ({ catalog }) => ({
+export const dataHandling = (data: PageData, reader: Reader): TextPage => ({
   name,
   lead,
   sections: [
@@ -18,15 +18,28 @@ export const dataHandling: (data: PageData, reader: Reader) => TextPage = ({ cat
       id: "sources",
       heading: sources.heading,
       text: sources.text,
-      lists: [feedsOf(catalog), pagesOf(catalog), needsOf(catalog)],
+      lists: [feedsOf(data.catalog), pagesOf(data.catalog), needsOf(data.catalog)],
     },
     { id: "status-rules", heading: rules.heading, rules: rules.list },
     { id: "probe-classes", heading: probes.heading, rules: probes.list },
-    { id: "figures", heading: figures.heading, rules: figures.list },
+    {
+      id: "figures",
+      heading: figures.heading,
+      rules: [...figures.list, ...originOf(data, reader)],
+    },
     { id: "contact-pipeline", heading: contact.heading, rules: contact.list },
     { id: "retention", heading: retention.heading, text: retention.text },
   ],
 });
+
+/** Where the figures from before the board's first poll come from, while the charts hold some. */
+function originOf({ catalog, began }: PageData, reader: Reader): string[] {
+  if (!began) return [];
+  const others = [...catalog.providers, ...catalog.platforms]
+    .filter(({ id }) => began.first.includes(id))
+    .map(({ name }) => name);
+  return [figures.origin(fullDateOf(new Date(began.at), reader), listed(others))];
+}
 
 /** What the board reads from each platform. */
 const feedsOf = ({ platforms }: Catalog): Term[] =>
