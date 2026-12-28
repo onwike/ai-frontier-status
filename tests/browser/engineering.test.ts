@@ -43,7 +43,7 @@ const figuresOn = (page: Page) =>
     const add = (text: string, place: Element) => {
       if (!/\d/.test(text) || place.closest('[aria-hidden="true"]') !== null) return;
       const own = place.closest(link);
-      const around = place.closest("tr") ?? place.closest(`:has(${link})`);
+      const around = place.closest("tbody tr") ?? place.closest(`:has(${link})`);
       const links = own ? [own] : [...(around?.querySelectorAll(link) ?? [])];
       const sources = links.map((one) => one.getAttribute("href") ?? "");
       figures.push({ text: text.trim(), sources: [...new Set(sources)] });

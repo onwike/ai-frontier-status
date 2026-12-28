@@ -194,7 +194,9 @@ describe("the alarms", () => {
   });
 
   test("have a name on the page, whatever the watchdog finds", () => {
-    expect(Object.keys(COPY.engineering.reliability.jobs)).toEqual(Object.keys(JOBS));
+    expect(new Set(Object.keys(COPY.engineering.reliability.jobs))).toEqual(
+      new Set([...Object.keys(JOBS), "watchdog"]),
+    );
     const feeds = [...feedsOf(SEED_CATALOG), ...historiesOf(SEED_CATALOG)];
     const names = [...SEED_CATALOG.providers, ...SEED_CATALOG.platforms].map(({ name }) => name);
     for (const { url: subject } of feeds) {
@@ -313,6 +315,37 @@ describe("the last runs", () => {
     expect(await among()).toEqual(["email"]);
     await set.bind("alarm-emails", "false").run();
     expect(await among()).toEqual([]);
+  });
+});
+
+describe("the processor time of the jobs", () => {
+  const measured = (minute: number) =>
+    DB.prepare(
+      "INSERT INTO processor_time VALUES ('spending', 24, 41, ?1), ('poll', 288, 325, ?1), ('watchdog', 288, 41, ?1)",
+    )
+      .bind(iso(minute))
+      .run();
+
+  test("has its window and its budget, and the slowest job comes first", async () => {
+    await measured(19);
+    expect((await published(at(80))).processor).toEqual({
+      window: { hours: 24, from: iso(-DAY), to: iso(0) },
+      computedAt: iso(19),
+      percentile: 99,
+      budgetMs: 1_000,
+      jobs: [
+        { name: "poll", runs: 288, ms: 325 },
+        { name: "spending", runs: 24, ms: 41 },
+        { name: "watchdog", runs: 288, ms: 41 },
+      ],
+    });
+  });
+
+  test("has no record before the first measurement, and none once the last is over three hours old", async () => {
+    expect(await published(at(18))).not.toHaveProperty("processor");
+    await measured(19);
+    expect(await published(at(19 + 3 * 60))).toHaveProperty("processor");
+    expect(await published(at(19 + 3 * 60, 1))).not.toHaveProperty("processor");
   });
 });
 

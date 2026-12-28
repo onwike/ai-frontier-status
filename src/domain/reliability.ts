@@ -4,6 +4,9 @@ export const TARGET_PERCENT = 99.5;
 /** The figures cover this many days. */
 export const WINDOW_DAYS = 30;
 
+/** The processor time that 99 of 100 runs of a job stay within, in milliseconds. */
+export const PROCESSOR_BUDGET_MS = 1_000;
+
 /** A poll that starts within this time after its scheduled one is on time once it finishes. */
 const ON_TIME_MS = 60_000;
 const HOUR_MS = 3_600_000;

@@ -8,12 +8,14 @@ import { finishJob, type Job } from "./jobs.ts";
 import { sendLogReports, writeLogReport } from "./log-report.ts";
 import { scanLogs, type Workers } from "./log-scan.ts";
 import { poll } from "./poll.ts";
+import { measureJobs } from "./processor-time.ts";
 import {
   BILLS_CRON,
   DAILY_CRON,
   LOG_SCAN_CRON,
   POLL_CRON,
   PROBE_CRON,
+  PROCESSOR_TIME_CRON,
   REAL_REQUEST_CRON,
   SUMMARY_CRON,
   WATCHDOG_CRON,
@@ -78,6 +80,11 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
     "real-requests",
     published((env, scheduledAt, options) => sendRealRequests(env.DB, env, scheduledAt, options)),
   ],
+  [PROCESSOR_TIME_CRON]: [
+    "processor-time",
+    ({ DB, SQL, WORKERS }, scheduledAt) =>
+      measureJobs(DB, SQL, WORKERS.collector, nameOf, scheduledAt),
+  ],
   [DAILY_CRON]: [
     "clean-up",
     async ({ DB, SNAPSHOTS }, _, { now }) => {
@@ -93,6 +100,9 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
     },
   ],
 };
+
+const nameOf = (cron: string): string | undefined =>
+  cron === WATCHDOG_CRON ? "watchdog" : JOB_OF_CRON[cron]?.[0];
 
 const options: GatherOptions = {
   fetch: (url, init) => fetch(url, init),

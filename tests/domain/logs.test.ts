@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { readFindings } from "../../src/domain/logs.ts";
+import { readFindings, readProcessorTimes } from "../../src/domain/logs.ts";
 import { ShapeError } from "../../src/domain/shape.ts";
 
 /** A row as the logs give it, with some of its fields changed. */
@@ -136,4 +136,23 @@ test.each([
   ["more than the storage holds", [row({ count: 1e300 })]],
 ])("an answer with %s is turned down", (_, rows) => {
   expect(() => readFindings(rows)).toThrow(ShapeError);
+});
+
+describe("the processor time of the runs", () => {
+  const runs = (changes: object = {}) => ({ cron: "*/5 * * * *", runs: 57, ms: 288, ...changes });
+
+  test("has a row for each schedule", () => {
+    const rows = [runs(), runs({ cron: "4 * * * *", runs: 5, ms: 0 })];
+    expect(readProcessorTimes(rows)).toEqual(rows);
+  });
+
+  test.each([
+    ["no list", { rows: [] }],
+    ["a row without a schedule", [runs({ cron: "" })]],
+    ["part of a run", [runs({ runs: 5.5 })]],
+    ["no time", [runs({ ms: null })]],
+    ["a time below zero", [runs({ ms: -1 })]],
+  ])("is turned down with %s", (_, rows) => {
+    expect(() => readProcessorTimes(rows)).toThrow(ShapeError);
+  });
 });

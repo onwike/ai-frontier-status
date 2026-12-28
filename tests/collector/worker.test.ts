@@ -8,6 +8,7 @@ import {
   LOG_SCAN_CRON,
   POLL_CRON,
   PROBE_CRON,
+  PROCESSOR_TIME_CRON,
   REAL_REQUEST_CRON,
   SUMMARY_CRON,
   WATCHDOG_CRON,
@@ -84,6 +85,7 @@ test("the configuration schedules every job, names the secrets and keeps the Wor
     SUMMARY_CRON,
     BILLS_CRON,
     REAL_REQUEST_CRON,
+    PROCESSOR_TIME_CRON,
     DAILY_CRON,
     LOG_SCAN_CRON,
   ]);
@@ -281,11 +283,42 @@ test("the log scan of a day gets through although its first run fails", async ()
   expect(await finished()).toEqual([{ name: "log-scan" }]);
 });
 
-test("the log scan isn't finished without its binding", async () => {
-  const unbound = { ...env, SQL: undefined as unknown as AnalyticsSQLBinding };
-  await expect(run(LOG_SCAN_CRON, NOW, unbound)).rejects.toThrow(TypeError);
-  expect(await finished()).toEqual([]);
+test("the processor time of every schedule is saved under the name of its job", async () => {
+  const names = {
+    [POLL_CRON]: "poll",
+    [PROBE_CRON]: "probes",
+    [WATCHDOG_CRON]: "watchdog",
+    [SUMMARY_CRON]: "summaries",
+    [BILLS_CRON]: "spending",
+    [REAL_REQUEST_CRON]: "real-requests",
+    [PROCESSOR_TIME_CRON]: "processor-time",
+    [DAILY_CRON]: "clean-up",
+    [LOG_SCAN_CRON]: "log-scan",
+  };
+  const { asked, logs } = logsWith(
+    ...Object.keys(names).map((cron, index) => ({ cron, runs: 24, ms: index })),
+  );
+  const at = new Date("2026-12-27T23:19:00.000Z");
+  await run(PROCESSOR_TIME_CRON, at, { ...env, SQL: logs });
+  expect(asked[0]?.params).toEqual({
+    from: "2026-12-26T23:00:00.000Z",
+    to: "2026-12-27T23:00:00.000Z",
+    collector: WORKERS.collector,
+  });
+  expect(await rows("SELECT job FROM processor_time ORDER BY ms")).toEqual(
+    Object.values(names).map((job) => ({ job })),
+  );
+  expect(await finished()).toEqual([{ name: "processor-time" }]);
 });
+
+test.each([LOG_SCAN_CRON, PROCESSOR_TIME_CRON])(
+  "the job on %s isn't finished without the binding to the logs",
+  async (cron) => {
+    const unbound = { ...env, SQL: undefined as unknown as AnalyticsSQLBinding };
+    await expect(run(cron, NOW, unbound)).rejects.toThrow(TypeError);
+    expect(await finished()).toEqual([]);
+  },
+);
 
 test("what the Workers logged reaches no page", async () => {
   await run(LOG_SCAN_CRON, NOW, { ...env, SQL: logsWith(logged()).logs });

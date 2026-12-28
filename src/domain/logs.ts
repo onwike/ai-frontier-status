@@ -46,6 +46,14 @@ const joined = (one: Finding, other: Finding): Finding => ({
   count: one.count + other.count,
 });
 
+/** Reads how many runs each schedule had, and the processor time that they needed. */
+export const readProcessorTimes = (rows: unknown) =>
+  each(rows, "data", (row, place) => ({
+    cron: text(row["cron"], `${place}.cron`),
+    runs: count(row["runs"], `${place}.runs`),
+    ms: count(row["ms"], `${place}.ms`),
+  }));
+
 /** UUIDs, long words with a digit in them, short names of days and months, AM and PM, and numbers. */
 const VARYING = [
   /\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi,

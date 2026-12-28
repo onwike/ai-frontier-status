@@ -43,7 +43,7 @@ export async function scanLogs(
 const HOUR_MS = 3_600_000;
 
 /** The 24 hours before the full hour, whose entries have all arrived by the time of the run. */
-function lastDay(scheduledAt: Date): { from: string; to: string } {
+export function lastDay(scheduledAt: Date): { from: string; to: string } {
   const to = Math.floor(scheduledAt.getTime() / HOUR_MS) * HOUR_MS;
   return { from: new Date(to - 24 * HOUR_MS).toISOString(), to: new Date(to).toISOString() };
 }

@@ -8,6 +8,7 @@ import {
   LOG_SCAN_CRON,
   POLL_CRON,
   PROBE_CRON,
+  PROCESSOR_TIME_CRON,
   REAL_REQUEST_CRON,
   SUMMARY_CRON,
   WATCHDOG_CRON,
@@ -16,7 +17,7 @@ import { TOKEN_PRICES } from "../../src/domain/prices.ts";
 import { DOLLAR } from "../../src/domain/spending.ts";
 import { savedAnswer } from "./answers.ts";
 import { DB, PAGES, rows, setting, SNAPSHOTS } from "./database.ts";
-import { logsWith, WORKERS } from "./logs.ts";
+import { entry, logsWith, WORKERS } from "./logs.ts";
 import { MODEL_KEYS, MODEL_URLS, sampleAnswer } from "./model-apis.ts";
 
 // Every test here runs the whole schedule.
@@ -31,6 +32,7 @@ const EVERY_JOB = [
   BILLS_CRON,
   SUMMARY_CRON,
   REAL_REQUEST_CRON,
+  PROCESSOR_TIME_CRON,
   DAILY_CRON,
   LOG_SCAN_CRON,
 ];
@@ -54,7 +56,7 @@ const env: Env = {
       return {};
     },
   },
-  SQL: logsWith().logs,
+  SQL: logsWith(entry({ cron: POLL_CRON, runs: 288, ms: 325 })).logs,
   WORKERS,
   RESEND_API_KEY: "test-key",
   CONTACT_TO: "owner@example.com",

@@ -4,10 +4,11 @@ import type { Polls } from "../domain/official.ts";
 import { feedsOf } from "./gather.ts";
 import { LOG_JOBS, overdueJobs } from "./jobs.ts";
 import { historiesOf, lastReads } from "./notices.ts";
+import { slowJobs } from "./processor-time.ts";
 import { lastReadings } from "./store.ts";
 
 export interface Alarm {
-  kind: "overdue job" | "missing source" | "stale source" | "missing component";
+  kind: "overdue job" | "slow job" | "missing source" | "stale source" | "missing component";
   /** The job's name, the feed's address, or the component's name with its page. */
   subject: string;
 }
@@ -90,6 +91,7 @@ export async function watch(db: D1Database, catalog: Catalog, now: Date): Promis
   const polling = lastPoll !== null && isFresh(lastPoll, now);
   const found = [
     ...overdue.map((subject): Alarm => ({ kind: "overdue job", subject })),
+    ...(await slowJobs(db)).map((subject): Alarm => ({ kind: "slow job", subject })),
     ...(polling
       ? [
           ...sourceAlarms(
@@ -110,7 +112,8 @@ export async function watch(db: D1Database, catalog: Catalog, now: Date): Promis
   // Without a recent poll, nothing new is known about the sources, and their alarms stay as they are.
   const over = open.filter(
     (alarm) =>
-      (polling || alarm.kind === "overdue job") && !found.some((other) => same(other, alarm)),
+      (polling || alarm.kind === "overdue job" || alarm.kind === "slow job") &&
+      !found.some((other) => same(other, alarm)),
   );
   const raise = db.prepare(
     "INSERT INTO alarms (kind, subject, raised_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",

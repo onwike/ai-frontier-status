@@ -29,14 +29,26 @@ test("jobs that stand still all night go into the next digest, once each", async
   expect(sent).toHaveLength(1);
   expect(sent[0]?.body).toMatchObject({
     to: ["owner@example.com"],
-    subject: "AI Frontier Status Alarm: five alarms, 2026-12-27",
+    subject: "AI Frontier Status Alarm: six alarms, 2026-12-27",
     text: [
       raised("poll", 2),
       raised("probes", 2),
       raised("summaries", 2),
+      raised("processor-time", 5),
       raised("real-requests", 5),
       raised("spending", 5),
     ].join("\n\n"),
+  });
+});
+
+test("a job above its budget goes into the next digest", async () => {
+  const { sent, mail } = mailbox();
+  await DB.prepare("INSERT INTO processor_time VALUES ('poll', 288, 1001, '')").run();
+  await watch(DB, SEED_CATALOG, newYork(27, 7, 57));
+  await sendDigest(DB, mail, newYork(27, 8));
+  expect(sent[0]?.body).toMatchObject({
+    subject: "AI Frontier Status Alarm: one alarm, 2026-12-27",
+    text: "slow job: poll\nRaised Dec 27, 7:57 AM EST, still open",
   });
 });
 

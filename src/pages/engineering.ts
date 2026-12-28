@@ -9,6 +9,7 @@ import {
   recordAt,
   type Accuracy,
   type BuildReport,
+  type Processor,
   type Records,
   type Reliability,
   type Run,
@@ -60,6 +61,7 @@ export interface ReliabilityPart {
   budget: Share | null;
   policy: Line;
   freshness: Share | null;
+  processor: { budget: Line; jobs: readonly { name: string; time: Figure }[] } | null;
   alarms: readonly Alarm[] | null;
 }
 
@@ -124,13 +126,14 @@ const statOf = (
 
 const counted = (count: number): string => count.toLocaleString("en-US");
 const inPercent = (value: number, decimals: number): string => `${value.toFixed(decimals)}%`;
+const inMs = (time: number): string => `${counted(time)} ms`;
 
 /** Figures of 30 days, or null once they're too old to count. */
 const upToDate = <T extends Reliability | Accuracy>(figures: T | undefined, { now }: Reader) =>
   figures && isUpToDate(figures.computedAt, now) ? figures : null;
 
 export function engineeringPage(
-  { runs, build, spending, ...figures }: Partial<Records>,
+  { runs, build, spending, processor, ...figures }: Partial<Records>,
   catalog: Catalog,
   reader: Reader,
 ): EngineeringPage {
@@ -138,7 +141,7 @@ export function engineeringPage(
   const accuracy = upToDate(figures.accuracy, reader);
   return {
     stats: reliability ? statsOf(reliability) : [],
-    reliability: reliability ? reliabilityOf(reliability, catalog, reader) : null,
+    reliability: reliability ? reliabilityOf(reliability, processor, catalog, reader) : null,
     gates: build ? gatesOf(build) : null,
     stages: stagesOf(runs?.parts ?? {}, catalog, reader),
     rules: LINES.handling.rules.map(({ title, text }) => ({
@@ -167,7 +170,12 @@ function statsOf({ polls, targetPercent }: Reliability): Stat[] {
   ];
 }
 
-function reliabilityOf(data: Reliability, catalog: Catalog, reader: Reader): ReliabilityPart {
+function reliabilityOf(
+  data: Reliability,
+  processor: Processor | undefined,
+  catalog: Catalog,
+  reader: Reader,
+): ReliabilityPart {
   const { errorBudget: budget, freshness, polls } = data;
   const target = `${String(data.targetPercent)}%`;
   const { reliability: lines } = LINES;
@@ -191,12 +199,23 @@ function reliabilityOf(data: Reliability, catalog: Catalog, reader: Reader): Rel
             state: "Operational",
             line: lineOf(lines.fresh(inPercent(freshness.percent, 2)), "reliability"),
           },
+    processor: processor ? processorOf(processor) : null,
     alarms:
       polls.expected === 0 && data.alarms.length === 0
         ? null
         : alarmsOf(data.alarms, catalog, reader),
   };
 }
+
+const JOB_NAMES: ReadonlyMap<string, string> = new Map(Object.entries(LINES.reliability.jobs));
+
+const processorOf = ({ budgetMs, jobs }: Processor) => ({
+  budget: lineOf(LINES.reliability.processor.budget(inMs(budgetMs)), "processor"),
+  jobs: jobs.map(({ name, ms }) => ({
+    name: JOB_NAMES.get(name) ?? name,
+    time: { text: inMs(ms), source: recordAt("processor") },
+  })),
+});
 
 function timingOf({ window, hours, polls }: Reliability, reader: Reader): Timing {
   const troubled = new Map(hours.map((hour) => [Date.parse(hour.from), hour]));
