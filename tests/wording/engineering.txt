@@ -5,7 +5,7 @@ description: This page tracks this site’s reliability, tests, architecture and
 shared link, title: AI Frontier Status: Engineering
 shared link, description: This page tracks this site’s reliability, tests, architecture and cost.
 shared link, picture: AI Frontier Status: Engineering. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Engineering
 This page tracks this site’s reliability, tests, architecture and cost.
 polls on time, 30 days | 99.6%
@@ -381,7 +381,7 @@ description: This page tracks this site’s reliability, tests, architecture and
 shared link, title: AI Frontier Status: Engineering
 shared link, description: This page tracks this site’s reliability, tests, architecture and cost.
 shared link, picture: AI Frontier Status: Engineering. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Engineering
 This page tracks this site’s reliability, tests, architecture and cost.
 screen reader: Engineering sections

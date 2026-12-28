@@ -5,7 +5,7 @@ description: 8 providers and 19 products, each with its own status and dependenc
 shared link, title: AI Frontier Status: Providers
 shared link, description: 8 providers and 19 products, each with its own status and dependencies.
 shared link, picture: AI Frontier Status: Providers. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Catalog
 Providers
 8 providers and 19 products, each with its own status and dependencies.
@@ -164,7 +164,7 @@ description: One provider and one product, each with its own status and dependen
 shared link, title: AI Frontier Status: Providers
 shared link, description: One provider and one product, each with its own status and dependencies.
 shared link, picture: AI Frontier Status: Providers. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Catalog
 Providers
 One provider and one product, each with its own status and dependencies.
@@ -186,7 +186,7 @@ description: Two providers and two products, each with its own status and depend
 shared link, title: AI Frontier Status: Providers
 shared link, description: Two providers and two products, each with its own status and dependencies.
 shared link, picture: AI Frontier Status: Providers. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Catalog
 Providers
 Two providers and two products, each with its own status and dependencies.

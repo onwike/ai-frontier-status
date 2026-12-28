@@ -5,7 +5,7 @@ description: Live status for Meta: components, dependencies and incidents.
 shared link, title: AI Frontier Status: Meta
 shared link, description: Live status for Meta: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Meta. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -96,7 +96,7 @@ description: Live status for Meta / Meta Model API: components, dependencies and
 shared link, title: AI Frontier Status: Meta / Meta Model API
 shared link, description: Live status for Meta / Meta Model API: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Meta / Meta Model API. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -133,7 +133,7 @@ description: Live status for Meta / Muse: components, dependencies and incidents
 shared link, title: AI Frontier Status: Meta / Muse
 shared link, description: Live status for Meta / Muse: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Meta / Muse. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
