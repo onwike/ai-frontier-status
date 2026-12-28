@@ -10,6 +10,7 @@ import { count } from "./drawn.ts";
 const CHANGED: ConsoleData = {
   settings: { ...DEFAULTS, look: "orbit" },
   lookChange: { at: READER.now.toISOString(), old: "chart", new: "orbit" },
+  spent: 4.2,
   testAlarm: { at: READER.now.toISOString(), outcome: "Sent." },
   sent: { alarm: 1, contact: 4, "test alarm": 2 },
   pingedAt: READER.now.toISOString(),
@@ -50,7 +51,7 @@ test("the console is whole markup with the approved lines", () => {
     "Site look Sets the look of every public page. Chart Orbit",
     "Orbit is on, and visitors will see it in about two minutes. Last changed Dec 17 at 1:31 PM, from Chart to Orbit.",
     "Contact submissions Platform engineering role Dec 17, 12:58 PM From Jordan Lee, jordan[@]example[.]com Company Example Labs Reason A role you’re hiring for Stand-in Dave Stage Delivered",
-    "Spending Spending switches AI summaries Workers AI writes the status summary for the board and for each provider.",
+    "Spending Spent this month $4.20 Monthly limit $ Save Spending switches AI summaries Workers AI writes the status summary for the board and for each provider.",
     "Real-request probes Sends one minimal real request to each provider. Off until the Cost Center kill-switches pass and the owner turns it on.",
     "Alarm emails Emails the site owner one daily digest when a source goes missing, the data goes stale or the poller misses a run.",
     "Email and alerts Send a test alarm Test alarm at 1:31 PM: Sent.",
@@ -103,6 +104,18 @@ test("nothing stands in for a line that has nothing to say", () => {
   expect(count(page, /role="status"><\/p>/g)).toBe(2);
   expect(page).not.toMatch(/Last changed|last ping|Older submissions/);
   expect(page).toContain("No submissions.");
+});
+
+test("the limit is a number in a field of its own, which is empty while none is set", () => {
+  const field = (limit: number | null) =>
+    /<label for="([\w-]+)">Monthly limit<\/label>.*?<input id="\1" ([^>]*)\/>/.exec(
+      drawn({ ...CHANGED, settings: { ...DEFAULTS, "monthly-limit": limit } }),
+    )?.[2];
+  const kind = 'type="number" name="dollars" min="1" max="1000"';
+  expect([field(25), field(null)]).toEqual([
+    `${kind} value="25" required`,
+    `${kind} value="" required`,
+  ]);
 });
 
 test("a switch says what it is, whether it's on, and what a click on it asks for", () => {

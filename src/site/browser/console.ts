@@ -28,7 +28,9 @@ document.addEventListener("click", ({ target }) => {
 
 // A choice counts as soon as somebody makes it.
 document.addEventListener("change", ({ target }) => {
-  const isChoice = target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
+  const isChoice =
+    target instanceof HTMLSelectElement ||
+    (target instanceof HTMLInputElement && target.type === "radio");
   if (isChoice) target.form?.requestSubmit();
 });
 
@@ -38,6 +40,8 @@ document.addEventListener("submit", (event) => {
   event.preventDefault();
   const section = form.closest("section");
   const body = new URLSearchParams([...new FormData(form)] as string[][]);
+  // A number that stands unsaved in another form gives way to the one that holds.
+  for (const other of document.forms) if (other !== form) other.reset();
   load(form.action, { method: "POST", body })
     .then(() => {
       // The answer is the first page, also for a form among the older submissions.

@@ -441,6 +441,8 @@ export const COPY = {
     },
     spending: {
       heading: "Spending",
+      spent: "Spent this month",
+      limit: "Monthly limit",
       switches: "Spending switches",
     },
     switches: {

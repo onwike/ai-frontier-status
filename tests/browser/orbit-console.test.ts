@@ -34,6 +34,7 @@ const changes = () => site.query("SELECT who, name, new FROM audit");
 const TO_ORBIT = [{ who: OWNER, name: "look", new: '"orbit"' }];
 
 test("a scan finds no fault at any width in either theme", async () => {
+  await site.query("INSERT INTO settings VALUES ('monthly-limit', '25', '2026-12-17')");
   const { page, problems } = await site.visit({ reducedMotion: "reduce" });
   await look(page, "Orbit").check();
   await page.getByText(CONFIRMED).waitFor();
@@ -176,6 +177,82 @@ describe("a switch", () => {
   });
 });
 
+describe("the monthly limit", () => {
+  const limit = (page: Page) => page.getByRole("spinbutton", { name: "Monthly limit" });
+  const save = (page: Page) => page.locator("#monthly-limit").getByRole("button", { name: "Save" });
+  const saved = (...limits: string[]) =>
+    limits.map((dollars) => ({ who: OWNER, name: "monthly-limit", new: dollars }));
+
+  test("goes in with its key or with Enter, and not before", async () => {
+    const { page, problems } = await site.visit();
+    await page.evaluate(() => void Object.assign(window, { marked: true }));
+    expect(await limit(page).inputValue()).toBe("");
+    await limit(page).fill("30");
+    await limit(page).blur();
+    await limit(page).fill("25");
+    await save(page).click();
+    await expect.poll(changes).toEqual(saved("25"));
+    await limit(page).fill("40");
+    await limit(page).press("Enter");
+    await expect.poll(changes).toEqual(saved("25", "40"));
+    expect(await page.evaluate(() => "marked" in window)).toBe(true);
+    await page.reload();
+    expect(await limit(page).inputValue()).toBe("40");
+    expect(problems).toEqual([]);
+  });
+
+  test("stays in the field while it's out of its range", async () => {
+    const { page } = await site.visit();
+    for (const dollars of ["", "0", "1001", "2.5"]) {
+      await limit(page).fill(dollars);
+      await save(page).click();
+      expect(await limit(page).evaluate((field) => field.matches(":invalid"))).toBe(true);
+    }
+    await limit(page).fill("1000");
+    await save(page).click();
+    await expect.poll(changes).toEqual(saved("1000"));
+  });
+
+  test("goes back to the one that is set when another one doesn't go through", async () => {
+    await site.query("INSERT INTO settings VALUES ('monthly-limit', '25', '2026-12-17')");
+    const { page } = await site.visit();
+    await page.route("**/monthly-limit", (route) => route.fulfill({ status: 500 }));
+    await limit(page).fill("30");
+    await save(page).click();
+    await expect.poll(() => limit(page).inputValue()).toBe("25");
+  });
+
+  test("gives way to the one that is set as soon as another setting changes", async () => {
+    await site.query("INSERT INTO settings VALUES ('monthly-limit', '25', '2026-12-17')");
+    const { page } = await site.visit();
+    await limit(page).fill("30");
+    await site.query("UPDATE settings SET value = '40' WHERE name = 'monthly-limit'");
+    await page.getByRole("switch", { name: "AI summaries" }).click();
+    await expect.poll(() => limit(page).inputValue()).toBe("40");
+  });
+
+  test("shows all of its digits at every width", async () => {
+    await site.query("INSERT INTO settings VALUES ('monthly-limit', '1000', '2026-12-17')");
+    const { page } = await site.visit();
+    const cut: number[] = [];
+    for (let width = 320; width <= 1280; width += 10) {
+      await page.setViewportSize({ width, height: 900 });
+      const isCut = await limit(page).evaluate((field) => field.scrollWidth > field.clientWidth);
+      if (isCut) cut.push(width);
+    }
+    expect(cut).toEqual([]);
+  });
+
+  test("goes in without a script", async () => {
+    const { page } = await site.visit({ javaScriptEnabled: false });
+    await limit(page).fill("25");
+    await save(page).click();
+    await page.waitForURL("**/#monthly-limit");
+    expect(await limit(page).inputValue()).toBe("25");
+    expect(await changes()).toEqual(saved("25"));
+  });
+});
+
 describe("the emails", () => {
   const hour = (page: Page) => page.getByRole("combobox", { name: "Daily digest" });
   const AT_SIX = [{ who: OWNER, name: "digest-hour", new: "18" }];
@@ -220,16 +297,17 @@ test("the console gives its times in the reader's own zone", async () => {
   await page.getByText("Last changed Dec 18 at 3:00 AM, from Orbit to Chart.").waitFor();
 });
 
-test("with a script the console needs no key, and without one it has no theme to choose", async () => {
+test("with a script a choice needs no key, and without one the console has no theme to choose", async () => {
   const keys = async (javaScriptEnabled: boolean) => {
     const { page } = await site.visit({ javaScriptEnabled, colorScheme: "light" });
     return { page, names: await page.getByRole("button").evaluateAll(namesOf) };
   };
   const namesOf = (all: Element[]) =>
     all.map((one) => one.getAttribute("aria-label") ?? one.textContent.trim());
-  expect((await keys(false)).names).toEqual(["Save", "Send a test alarm", "Save"]);
+  expect((await keys(false)).names).toEqual(["Save", "Save", "Send a test alarm", "Save"]);
   const { page, names } = await keys(true);
-  expect(names).toEqual(["Day theme", "Night theme", "System theme", "Send a test alarm"]);
+  const themes = ["Day theme", "Night theme", "System theme"];
+  expect(names).toEqual([...themes, "Save", "Send a test alarm"]);
   await page.getByRole("button", { name: "Night theme" }).click();
   await page.getByRole("button", { name: "Night theme", pressed: true }).waitFor();
   await page.reload();

@@ -1,4 +1,4 @@
-import { DIGEST_HOURS } from "../domain/settings.ts";
+import { DIGEST_HOURS, LIMIT_RANGE } from "../domain/settings.ts";
 import { COPY } from "../pages/copy.ts";
 import type { Hand } from "./audit.ts";
 import type { Env } from "./env.ts";
@@ -30,6 +30,13 @@ export const CHANGES: Readonly<Record<string, Change>> = {
   },
   "/summaries": turn("summaries"),
   "/alarm-emails": turn("alarm-emails"),
+  "/monthly-limit": async (form, hand, { DB }) => {
+    const dollars = Number(form.get("dollars"));
+    const isWhole = Number.isInteger(dollars) && String(dollars) === form.get("dollars");
+    if (!isWhole || dollars < LIMIT_RANGE.min || dollars > LIMIT_RANGE.max) return false;
+    await changeSetting(DB, "monthly-limit", dollars, hand);
+    return true;
+  },
   "/digest-hour": async (form, hand, { DB }) => {
     const hour = DIGEST_HOURS.find((one) => String(one) === form.get("hour"));
     if (hour === undefined) return false;

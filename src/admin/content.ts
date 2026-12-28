@@ -1,4 +1,6 @@
 import { currentSettings } from "../collector/settings.ts";
+import { budgetAt } from "../collector/spending.ts";
+import { inDollars } from "../domain/spending.ts";
 import type { ConsoleData } from "../pages/console.ts";
 import { readDiagnostics } from "./diagnostics.ts";
 import type { Env } from "./env.ts";
@@ -13,17 +15,27 @@ export async function readConsole(
   now: Date,
 ): Promise<ConsoleData> {
   const db = env.DB;
-  const [settings, lookChange, testAlarm, sent, pingedAt, submissions, diagnostics] =
+  const [settings, lookChange, { spent }, testAlarm, sent, pingedAt, submissions, diagnostics] =
     await Promise.all([
       currentSettings(db),
       lastChange(db, "look"),
+      budgetAt(db, now),
       lastTestAlarm(db),
       sentOn(db, now),
       db.prepare("SELECT finished_at FROM jobs WHERE name = 'ping'").first<string>("finished_at"),
       readSubmissions(env, before),
       readDiagnostics(env),
     ]);
-  return { settings, lookChange, testAlarm, sent, pingedAt, submissions, diagnostics };
+  return {
+    settings,
+    lookChange,
+    spent: spent === null ? null : inDollars(spent),
+    testAlarm,
+    sent,
+    pingedAt,
+    submissions,
+    diagnostics,
+  };
 }
 
 /** How many emails of each class went out on a day of the mail service, which is one of UTC. */
