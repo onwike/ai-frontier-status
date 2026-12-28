@@ -190,6 +190,9 @@ describe("how a status reaches the page", () => {
       ["Watchdog", ["Dead-man’s switch"]],
     ]);
     expect(partsOf()[0]?.note).toBe("8 providers, 6 platforms");
+    const platforms = SEED_CATALOG.platforms.slice(0, 1);
+    const small = engineeringPage(records(), { ...SEED_CATALOG, platforms }, READER);
+    expect(partsOf(small)[0]?.note).toBe("8 providers, 1 platform");
   });
 
   test("each part says when it last succeeded", () => {
