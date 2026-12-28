@@ -1,0 +1,86 @@
+@page {
+  size: Letter;
+  margin: 18mm 17mm 20mm;
+  @bottom-right {
+    content: counter(page);
+    font:
+      8.5pt "Chivo Mono",
+      monospace;
+    color: #555;
+  }
+}
+body {
+  margin: 0;
+  font:
+    10pt/1.5 Chivo,
+    sans-serif;
+  color: #16161d;
+}
+h1 {
+  margin: 0 0 10pt;
+  font-size: 24pt;
+  line-height: 1.15;
+}
+h2 {
+  margin: 20pt 0 6pt;
+  font-size: 14pt;
+  break-after: avoid;
+}
+p,
+ul,
+ol,
+table,
+pre {
+  margin: 0 0 7pt;
+}
+p {
+  orphans: 2;
+  widows: 2;
+}
+p:has(+ pre) {
+  break-after: avoid;
+}
+ul,
+ol {
+  padding-left: 20pt;
+}
+li {
+  margin-bottom: 4pt;
+}
+a {
+  color: #2b35af;
+}
+code {
+  font:
+    0.88em "Chivo Mono",
+    monospace;
+  overflow-wrap: anywhere;
+}
+pre {
+  padding: 6pt 8pt;
+  border: 0.5pt solid #c9c9d4;
+  border-radius: 3pt;
+  white-space: pre-wrap;
+  break-inside: avoid;
+}
+pre code {
+  font-size: 8.5pt;
+  line-height: 1.45;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8.5pt;
+}
+:is(th, td) {
+  padding: 4pt 6pt 4pt 0;
+  border-bottom: 0.5pt solid #c9c9d4;
+  text-align: left;
+  vertical-align: top;
+}
+table code {
+  overflow-wrap: break-word;
+}
+tr {
+  break-inside: avoid;
+}
