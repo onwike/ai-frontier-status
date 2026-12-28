@@ -45,6 +45,8 @@ async function load(show: () => void, isAsked = false): Promise<void> {
     lost = true;
     showAge();
     if (isNews) say(one("[data-lost]")?.textContent ?? "");
+  } finally {
+    if (turn === turns) root.classList.remove("loading");
   }
 }
 
@@ -68,11 +70,10 @@ export function keepFresh(show: () => void): void {
 }
 
 /** Follows a link to another view of the same page without leaving the page. */
-export async function follow(link: HTMLAnchorElement, show: () => void): Promise<void> {
+export function follow(link: HTMLAnchorElement, show: () => void): Promise<void> {
   history.replaceState(null, "", link.href);
   root.classList.add("loading");
-  await load(show, true);
-  root.classList.remove("loading");
+  return load(show, true);
 }
 
 /** Shows how old the last poll is, and since when the site has been out of reach. */
