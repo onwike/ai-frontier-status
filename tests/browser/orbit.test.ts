@@ -133,18 +133,27 @@ test("the page stays where it is while a reader goes through the tabs below the 
   await page.evaluate(() => {
     scrollTo(0, 600);
   });
-  const places: number[] = [];
+  const place = () =>
+    page.evaluate(() => ({ at: scrollY, end: document.body.scrollHeight - innerHeight }));
+  const jumps: number[] = [];
+  let before = 600;
+  /** A page may only move when it ends above the place where the reader was. */
+  const noteJump = async () => {
+    const { at, end } = await place();
+    if (Math.abs(at - Math.min(before, end)) > 1) jumps.push(at - before);
+    before = at;
+  };
   const tabs = page.getByRole("tab");
   for (const tab of await tabs.all()) {
     const box = await tab.boundingBox();
     await page.mouse.click((box?.x ?? 0) + 5, (box?.y ?? 0) + 5);
-    places.push(await page.evaluate(() => scrollY));
+    await noteJump();
     await page.keyboard.press("ArrowRight");
-    places.push(await page.evaluate(() => scrollY));
+    await noteJump();
   }
   expect(await tabs.first().getAttribute("aria-selected")).toBe("true");
-  expect(places.length).toBeGreaterThan(6);
-  expect(new Set(places)).toEqual(new Set([600]));
+  expect(await tabs.count()).toBeGreaterThan(3);
+  expect(jumps).toEqual([]);
 });
 
 test("the figures of the engineering page stand three and one beside the title, or below it", async () => {
