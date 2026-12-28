@@ -30,6 +30,7 @@ Products
 Claude API
 Operational
 Developer platform
+Developers send messages to the models from their own code or run agents in managed cloud sandboxes.
 Probe: reachable, 300 ms nominal
 Components
 Claude API (api.anthropic.com) | Operational
@@ -43,6 +44,7 @@ WorkOS | Operational
 claude.ai
 Operational
 Consumer app
+People ask quick questions or hand off longer tasks, on a computer or a phone.
 Probe: reachable, 300 ms nominal
 Components
 claude.ai | Operational
@@ -55,6 +57,7 @@ WorkOS | Operational
 Claude Code
 Operational
 CLI and SDK
+Developers describe a feature or a bug in plain language to an agent that writes and checks the code.
 Components
 Claude Code | Operational
 Depends on
@@ -133,19 +136,19 @@ Operational
   Claude API  [5 unchanged]
 - Operational
 + Operational | At risk
-  Depends on  [6 unchanged]
+  Depends on  [7 unchanged]
 - Cloudflare | Operational
 + Cloudflare | Degraded
   claude.ai  [5 unchanged]
 - Operational
 + Operational | At risk
-  Depends on  [5 unchanged]
+  Depends on  [6 unchanged]
 - Cloudflare | Operational
 + Cloudflare | Degraded
   Claude Code  [5 unchanged]
 - Operational
 + Operational | At risk
-  Depends on  [4 unchanged]
+  Depends on  [5 unchanged]
 - Cloudflare | Operational
 + Cloudflare | Degraded
   Cloudflare | CDN/Cache and Network  [48 unchanged]
@@ -165,19 +168,19 @@ Operational
   Claude API  [5 unchanged]
 - Operational
 + Operational | At risk
-  Depends on  [6 unchanged]
+  Depends on  [7 unchanged]
 - Cloudflare | Operational
 + Cloudflare | Down
   claude.ai  [5 unchanged]
 - Operational
 + Operational | At risk
-  Depends on  [5 unchanged]
+  Depends on  [6 unchanged]
 - Cloudflare | Operational
 + Cloudflare | Down
   Claude Code  [5 unchanged]
 - Operational
 + Operational | At risk
-  Depends on  [4 unchanged]
+  Depends on  [5 unchanged]
 - Cloudflare | Operational
 + Cloudflare | Down
   Cloudflare | CDN/Cache and Network  [48 unchanged]
@@ -219,10 +222,10 @@ Operational
   Claude API  [2 unchanged]
 - Operational
 + Degraded
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - Claude API (api.anthropic.com) | Operational
 + Claude API (api.anthropic.com) | Degraded
-  Primary  [32 unchanged]
+  Primary  [34 unchanged]
 - Claude API (api.anthropic.com) | Operational
 + Claude API (api.anthropic.com) | Degraded
   Incidents  [35 unchanged]
@@ -240,13 +243,13 @@ Operational
   [orbit] 100.00% | Official availability, 30 days  [1 unchanged]
 - [orbit] No incidents in 30 days.
 + [orbit] Incidents on Nov 21, Nov 25, Nov 27, Nov 28, Nov 29, Nov 30, Dec 1, Dec 5, Dec 9 and Dec 15.
-  Developer platform  [4 unchanged]
+  Developers send messages to the models from their own code or run agents in managed cloud sandboxes.  [5 unchanged]
 - Probe: reachable, 300 ms nominal
 + Probe: reachable, 201 ms nominal
-  Consumer app  [12 unchanged]
+  People ask quick questions or hand off longer tasks, on a computer or a phone.  [13 unchanged]
 - Probe: reachable, 300 ms nominal
 + Probe: reachable, 216 ms nominal
-  Claude API | UP | Reachability  [28 unchanged]
+  Claude API | UP | Reachability  [29 unchanged]
 - Nominal response | 300 ms
 - slowest check | 310 ms
 + Nominal response | 201 ms
@@ -307,6 +310,7 @@ Anthropic
 Claude API
 Developer platform · last poll 41 s ago
 Claude API
+Developers send messages to the models from their own code or run agents in managed cloud sandboxes.
 Claude API (api.anthropic.com) and Claude Console (platform.claude.com) report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
@@ -390,6 +394,7 @@ Anthropic
 claude.ai
 Consumer app · last poll 41 s ago
 claude.ai
+People ask quick questions or hand off longer tasks, on a computer or a phone.
 claude.ai reports normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
@@ -472,6 +477,7 @@ Anthropic
 Claude Code
 CLI and SDK · last poll 41 s ago
 Claude Code
+Developers describe a feature or a bug in plain language to an agent that writes and checks the code.
 Claude Code reports normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.

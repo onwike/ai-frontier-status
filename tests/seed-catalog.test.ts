@@ -91,6 +91,41 @@ describe("Evidence", () => {
     }
   });
 
+  // Where each provider writes about its products.
+  const DESCRIBED_ON = {
+    openai: ["chatgpt.com", "openai.com"],
+    anthropic: ["claude.com"],
+    google: ["google.com"],
+    spacexsi: ["grok.com"],
+    deepseek: ["deepseek.com"],
+    cohere: ["cohere.com"],
+    perplexity: ["perplexity.ai"],
+    meta: ["meta.ai", "fb.com"],
+  };
+
+  test.each(Object.entries(DESCRIBED_ON))(
+    "each product of %s has a sentence about it, with dated pages of its provider behind that",
+    (id, domains) => {
+      const isDated = (evidence: Evidence[]) => {
+        evidence.forEach(expectEvidence);
+        const hosts = evidence.map(({ url }) => `.${new URL(url).hostname}`);
+        const isOwn = (host: string) => domains.some((domain) => host.endsWith(`.${domain}`));
+        return hosts.length > 0 && hosts.every(isOwn);
+      };
+      const own = providers.find((provider) => provider.id === id)?.products ?? [];
+      expect(own).not.toEqual([]);
+      const text: unknown = expect.stringMatching(/^[A-Z][^.']+\.$/);
+      const evidence: unknown = expect.toSatisfy(isDated);
+      for (const product of own) {
+        expect(product).toMatchObject({ description: { text, evidence } });
+      }
+    },
+  );
+
+  test("the providers above are all there are", () => {
+    expect(providers.map(({ id }) => id)).toEqual(Object.keys(DESCRIBED_ON));
+  });
+
   test("every dependency has a dated source", () => {
     for (const { evidence } of dependencies) expectEvidence(evidence);
     const hosting = products.flatMap((product) => product.hosting ?? []);

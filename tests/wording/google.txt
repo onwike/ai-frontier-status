@@ -30,12 +30,14 @@ Products
 Gemini API
 Unknown
 Developer platform
+Software teams build apps and agents on models for text, images, video, music and live voice.
 Probe: reachable, 300 ms nominal
 Depends on
 Google Cloud | Operational
 Gemini platform
 Operational
 Agent platform
+Teams design agents with or without code, then deploy and manage them in the cloud.
 Probe: reachable, 300 ms nominal
 Components
 Gemini on Agent Platform (global) | Operational
@@ -159,6 +161,7 @@ Google Gemini
 Gemini API
 Developer platform · last poll 41 s ago
 Gemini API
+Software teams build apps and agents on models for text, images, video, music and live voice.
 Unknown
 [chart] No data | Official availability, 30 days
 [chart] No data
@@ -233,6 +236,7 @@ Google Gemini
 Gemini platform
 Agent platform · last poll 41 s ago
 Gemini platform
+Teams design agents with or without code, then deploy and manage them in the cloud.
 All 29 components report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.

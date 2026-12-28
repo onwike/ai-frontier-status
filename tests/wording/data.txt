@@ -19,6 +19,7 @@ Retention
 Sources
 Each provider’s state comes from its official status page, and every 5 minutes a probe sends one lightweight request to a public endpoint to check that state.
 Public records show which cloud platforms each provider runs on. When one of those platforms reports degraded performance, the board lists that platform as a possible cause for every provider on it.
+Each product description draws on the provider’s own documentation.
 Azure | One shared feed for all services.
 Cloudflare | Edge and network.
 AWS | Per-region feed.
@@ -261,10 +262,10 @@ Each full snapshot expires after 30 days, leaving the daily figures and the stre
 
 # /data when real requests have gone out
 
-  Every chart and figure carries the time it covers, in the viewer’s time zone.  [253 unchanged]
+  Every chart and figure carries the time it covers, in the viewer’s time zone.  [254 unchanged]
 + Real requests answered is the share of valid requests that got an answer over 24 hours.
 
 # /data when some figures are older than the board’s own polls
 
-  Every chart and figure carries the time it covers, in the viewer’s time zone.  [253 unchanged]
+  Every chart and figure carries the time it covers, in the viewer’s time zone.  [254 unchanged]
 + The board’s own polls began on Dec 10, 2026. Earlier figures come from version one of the board, and those for Google Gemini, Meta, Cloudflare and WorkOS begin with the first poll.
