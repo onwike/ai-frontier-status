@@ -177,14 +177,15 @@ function pen(probe: ProviderRow["probe"]): Html | null {
 }
 
 const platformRow = (platform: PlatformRow): Html => {
-  const { id, code, state, stateText, providers, panel } = platform;
+  const { id, code, state, stateText, lastReading, providers, panel } = platform;
+  const age = lastReading && html`<span class="meta">${lastReading}</span>`;
   return html` <li
     class="platform ${stateClass(state)}"
     data-node="${id}"
     data-links="${providers.map((provider) => provider.id).join(" ")}"
   >
     <span class="tile round mono" aria-hidden="true">${code}</span>
-    ${pick(platform, stateLine(state, stateText))}
+    ${pick(platform, html`${stateLine(state, stateText)} ${age}`)}
     <span class="chips mono" aria-hidden="true"
       >${providers.map((provider) => html`<span>${provider.code}</span>`)}</span
     >
