@@ -813,6 +813,219 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + 100% | 91% | 81% | 72%
 + screen reader: Availability across all providers, last 24 hours in 30-minute steps: lowest 75.00% at Dec 17, 2026, 1:31 PM, latest 75.00%.
 
+# / when Cloudflare is down, and so are OpenAI, Perplexity and SpaceXSI after it
+
+  Live status for frontier AI providers and the cloud platforms they run on.  [8 unchanged]
+- All eight providers report normal operation.
+- OpenAI, Anthropic, Google Gemini, SpaceXSI, DeepSeek, Cohere, Perplexity and Meta report normal operation.
+- 8 | Operational
++ Cloudflare and three providers that depend on it report outages.
++ OpenAI, SpaceXSI and Perplexity report outages. Anthropic, Google Gemini, DeepSeek, Cohere and Meta report normal operation.
++ 5 | Operational
+  0 | Degraded  [1 unchanged]
+- 0 | Down
++ 3 | Down
+  All 8  [6 unchanged]
+- screen reader, after a click: No provider reports an issue.
++ screen reader, after a click: Three providers report issues.
+  OpenAI  [3 unchanged]
+- Operational
+- 100.00% | 24 h availability
++ Down
++ 98.86% | 24 h availability
+  screen reader: Probe response time, last 24 hours: nominal 300 ms, highest 310 ms, latest 290 ms.  [2 unchanged]
+- screen reader: Last 24 hours in 15-minute steps: operational throughout.
++ screen reader: Last 24 hours in 15-minute steps: down since 1:15 PM.
+  24 h ago | now  [1 unchanged]
++ Changed 1:15 PM today
+  SpaceXSI  [24 unchanged]
+- Operational
+- 100.00% | 24 h availability
++ Down
++ 98.86% | 24 h availability
+  screen reader: Probe response time, last 24 hours: nominal 300 ms, highest 310 ms, latest 290 ms.  [2 unchanged]
+- screen reader: Last 24 hours in 15-minute steps: operational throughout.
++ screen reader: Last 24 hours in 15-minute steps: down since 1:15 PM.
+  24 h ago | now  [1 unchanged]
++ Changed 1:15 PM today
+  Perplexity  [24 unchanged]
+- Operational
+- 100.00% | 24 h availability
++ Down
++ 98.86% | 24 h availability
+  screen reader: Probe response time, last 24 hours: nominal 300 ms, highest 310 ms, latest 290 ms.  [2 unchanged]
+- screen reader: Last 24 hours in 15-minute steps: operational throughout.
++ screen reader: Last 24 hours in 15-minute steps: down since 1:15 PM.
+  24 h ago | now  [1 unchanged]
++ Changed 1:15 PM today
+  No provider reports an issue.  [11 unchanged]
++ How the outage spread
++ 1:10 PM to 1:20 PM
++ Cloudflare | 1:10 PM | OpenAI, SpaceXSI and Perplexity | 1:15 PM
++ 1:10 PM | Cloudflare
++ 1:15 PM | OpenAI, SpaceXSI and Perplexity
++ All three went down within five minutes of Cloudflare.
+  screen reader: Providers  [3 unchanged]
+- screen reader: OpenAI, operational. Shows what it runs on.
++ screen reader: OpenAI, down. Shows what it runs on.
+  Google Gemini | GG  [5 unchanged]
+- screen reader: SpaceXSI, operational. Shows what it runs on.
++ screen reader: SpaceXSI, down. Shows what it runs on.
+  Cohere | CO  [5 unchanged]
+- screen reader: Perplexity, operational. Shows what it runs on.
++ screen reader: Perplexity, down. Shows what it runs on.
+  Azure | AZ  [6 unchanged]
+- screen reader: Cloudflare, operational. Shows which providers run on it.
++ screen reader: Cloudflare, down since 1:10 PM. Shows which providers run on it.
+  Probe  [16 unchanged]
+- screen reader, after a click: OpenAI, operational. Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.
+- OpenAI | Operational
++ screen reader, after a click: OpenAI, down. Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.
++ OpenAI | Down
+  Details | Clear  [13 unchanged]
+- screen reader, after a click: SpaceXSI, operational. Runs on Cloudflare, AWS, Google Cloud and Oracle Cloud.
+- SpaceXSI | Operational
++ screen reader, after a click: SpaceXSI, down. Runs on Cloudflare, AWS, Google Cloud and Oracle Cloud.
++ SpaceXSI | Down
+  Details | Clear  [13 unchanged]
+- screen reader, after a click: Perplexity, operational. Runs on AWS and Cloudflare.
+- Perplexity | Operational
++ screen reader, after a click: Perplexity, down. Runs on AWS and Cloudflare.
++ Perplexity | Down
+  Details | Clear  [12 unchanged]
+- screen reader, after a click: Cloudflare, operational. OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
+- Cloudflare | Operational
+- OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
++ screen reader, after a click: Cloudflare, down. OpenAI, Anthropic, SpaceXSI and Perplexity run on it. Down since 1:10 PM.
++ Cloudflare | Down
++ OpenAI, Anthropic, SpaceXSI and Perplexity run on it. Down since 1:10 PM.
+  Cloudflare  [33 unchanged]
+- Operational
++ Down since 1:10 PM
+  OA | AN | SX | PX  [1 unchanged]
+- OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
++ OpenAI, Anthropic, SpaceXSI and Perplexity run on it. Down since 1:10 PM.
+  24 hours | 7 days | 30 days | 12 months  [34 unchanged]
+- 100.00% | Dec 17, 2026, 1:31 PM
++ 62.50% | Dec 17, 2026, 1:31 PM
+  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+- 100.00% | 99.83% | 99.67% | 99.50%
+- screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
++ 100% | 86% | 72% | 58%
++ screen reader: Availability across all providers, last 24 hours: lowest 62.50% at Dec 17, 2026, 1:30 PM, latest 62.50%.
+  2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM  [1 unchanged]
+- 100.00% | 99.83% | 99.67% | 99.50%
+- screen reader: Availability across all providers, last 24 hours in 30-minute steps: 100.00% throughout.
++ 100% | 86% | 72% | 58%
++ screen reader: Availability across all providers, last 24 hours in 30-minute steps: lowest 62.50% at Dec 17, 2026, 1:31 PM, latest 62.50%.
+
+# / when Cloudflare and Perplexity are degraded, and OpenAI and SpaceXSI are down
+
+  Live status for frontier AI providers and the cloud platforms they run on.  [8 unchanged]
+- All eight providers report normal operation.
+- OpenAI, Anthropic, Google Gemini, SpaceXSI, DeepSeek, Cohere, Perplexity and Meta report normal operation.
+- 8 | Operational
+- 0 | Degraded
+- 0 | Down
++ Cloudflare reports degraded performance, and three providers that depend on it report degraded performance or an outage.
++ OpenAI and SpaceXSI report outages. Perplexity reports degraded performance. Anthropic, Google Gemini, DeepSeek, Cohere and Meta report normal operation.
++ 5 | Operational
++ 1 | Degraded
++ 2 | Down
+  All 8  [6 unchanged]
+- screen reader, after a click: No provider reports an issue.
++ screen reader, after a click: Three providers report issues.
+  OpenAI  [3 unchanged]
+- Operational
+- 100.00% | 24 h availability
++ Down
++ 98.86% | 24 h availability
+  screen reader: Probe response time, last 24 hours: nominal 300 ms, highest 310 ms, latest 290 ms.  [2 unchanged]
+- screen reader: Last 24 hours in 15-minute steps: operational throughout.
++ screen reader: Last 24 hours in 15-minute steps: down since 1:15 PM.
+  24 h ago | now  [1 unchanged]
++ Changed 1:15 PM today
+  SpaceXSI  [24 unchanged]
+- Operational
+- 100.00% | 24 h availability
++ Down
++ 98.86% | 24 h availability
+  screen reader: Probe response time, last 24 hours: nominal 300 ms, highest 310 ms, latest 290 ms.  [2 unchanged]
+- screen reader: Last 24 hours in 15-minute steps: operational throughout.
++ screen reader: Last 24 hours in 15-minute steps: down since 1:15 PM.
+  24 h ago | now  [1 unchanged]
++ Changed 1:15 PM today
+  Perplexity  [24 unchanged]
+- Operational
+- 100.00% | 24 h availability
++ Degraded
++ 98.86% | 24 h availability
+  screen reader: Probe response time, last 24 hours: nominal 300 ms, highest 310 ms, latest 290 ms.  [2 unchanged]
+- screen reader: Last 24 hours in 15-minute steps: operational throughout.
++ screen reader: Last 24 hours in 15-minute steps: degraded since 1:15 PM.
+  24 h ago | now  [1 unchanged]
++ Changed 1:15 PM today
+  No provider reports an issue.  [11 unchanged]
++ How the degradation spread
++ 1:10 PM to 1:20 PM
++ Cloudflare | 1:10 PM | OpenAI, SpaceXSI and Perplexity | 1:15 PM
++ 1:10 PM | Cloudflare
++ 1:15 PM | OpenAI, SpaceXSI and Perplexity
++ All three went degraded or down within five minutes of Cloudflare.
+  screen reader: Providers  [3 unchanged]
+- screen reader: OpenAI, operational. Shows what it runs on.
++ screen reader: OpenAI, down. Shows what it runs on.
+  Google Gemini | GG  [5 unchanged]
+- screen reader: SpaceXSI, operational. Shows what it runs on.
++ screen reader: SpaceXSI, down. Shows what it runs on.
+  Cohere | CO  [5 unchanged]
+- screen reader: Perplexity, operational. Shows what it runs on.
++ screen reader: Perplexity, degraded. Shows what it runs on.
+  Azure | AZ  [6 unchanged]
+- screen reader: Cloudflare, operational. Shows which providers run on it.
++ screen reader: Cloudflare, degraded since 1:10 PM. Shows which providers run on it.
+  Probe  [16 unchanged]
+- screen reader, after a click: OpenAI, operational. Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.
+- OpenAI | Operational
++ screen reader, after a click: OpenAI, down. Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.
++ OpenAI | Down
+  Details | Clear  [13 unchanged]
+- screen reader, after a click: SpaceXSI, operational. Runs on Cloudflare, AWS, Google Cloud and Oracle Cloud.
+- SpaceXSI | Operational
++ screen reader, after a click: SpaceXSI, down. Runs on Cloudflare, AWS, Google Cloud and Oracle Cloud.
++ SpaceXSI | Down
+  Details | Clear  [13 unchanged]
+- screen reader, after a click: Perplexity, operational. Runs on AWS and Cloudflare.
+- Perplexity | Operational
++ screen reader, after a click: Perplexity, degraded. Runs on AWS and Cloudflare.
++ Perplexity | Degraded
+  Details | Clear  [12 unchanged]
+- screen reader, after a click: Cloudflare, operational. OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
+- Cloudflare | Operational
+- OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
++ screen reader, after a click: Cloudflare, degraded. OpenAI, Anthropic, SpaceXSI and Perplexity run on it. Degraded performance since 1:10 PM.
++ Cloudflare | Degraded
++ OpenAI, Anthropic, SpaceXSI and Perplexity run on it. Degraded performance since 1:10 PM.
+  Cloudflare  [33 unchanged]
+- Operational
++ Degraded since 1:10 PM
+  OA | AN | SX | PX  [1 unchanged]
+- OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
++ OpenAI, Anthropic, SpaceXSI and Perplexity run on it. Degraded performance since 1:10 PM.
+  24 hours | 7 days | 30 days | 12 months  [34 unchanged]
+- 100.00% | Dec 17, 2026, 1:31 PM
++ 62.50% | Dec 17, 2026, 1:31 PM
+  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+- 100.00% | 99.83% | 99.67% | 99.50%
+- screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
++ 100% | 86% | 72% | 58%
++ screen reader: Availability across all providers, last 24 hours: lowest 62.50% at Dec 17, 2026, 1:30 PM, latest 62.50%.
+  2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM  [1 unchanged]
+- 100.00% | 99.83% | 99.67% | 99.50%
+- screen reader: Availability across all providers, last 24 hours in 30-minute steps: 100.00% throughout.
++ 100% | 86% | 72% | 58%
++ screen reader: Availability across all providers, last 24 hours in 30-minute steps: lowest 62.50% at Dec 17, 2026, 1:31 PM, latest 62.50%.
+
 # / when Cloudflare and WorkOS are down and no provider is
 
   Azure | AZ  [122 unchanged]
