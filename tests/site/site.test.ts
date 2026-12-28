@@ -4,12 +4,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BOARD_KEY } from "../../src/pages/data.ts";
 import { ENGINEERING_KEY } from "../../src/pages/engineering-data.ts";
 import { pathsOf } from "../../src/pages/paths.ts";
+import { SPENDING_KEY } from "../../src/pages/spending-data.ts";
 import { FALLBACKS_KEY, SETTINGS_KEY } from "../../src/site/content.ts";
 import * as entry from "../../src/site/index.ts";
 import { readBuild } from "../../src/site/assets.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.site.jsonc?raw";
-import { build, records } from "../pages/records.ts";
+import { build, records, spending } from "../pages/records.ts";
 import { READER, sample } from "../pages/sample.ts";
 
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
@@ -235,9 +236,32 @@ describe("the board's records about itself", () => {
     }
   });
 
+  test("come from two entries, and each shows without the other", async () => {
+    vi.spyOn(console, "error").mockReturnValue();
+    const shows = async (figure: string) =>
+      (await read("/engineering")).includes(`json">${figure}</a>`);
+    await PAGES.put(ENGINEERING_KEY, "{");
+    await PAGES.put(SPENDING_KEY, JSON.stringify(spending()));
+    expect([await shows("6:30 PM · succeeded"), await shows("$4.27")]).toEqual([false, true]);
+    await PAGES.put(ENGINEERING_KEY, JSON.stringify(records()));
+    await PAGES.put(SPENDING_KEY, "{");
+    expect([await shows("6:30 PM · succeeded"), await shows("$4.27")]).toEqual([true, false]);
+  });
+
+  test("are missing without a store, and the page still answers", async () => {
+    vi.spyOn(console, "error").mockReturnValue();
+    const get = () => {
+      throw new Error("There is no store.");
+    };
+    const none = { get } as unknown as KVNamespace;
+    expect((await visit("/engineering", undefined, none)).status).toBe(200);
+    expect((await visit("/engineering/spending.json", undefined, none)).status).toBe(404);
+  });
+
   test("stand at an address each, as the collector wrote them", async () => {
     await PAGES.put(ENGINEERING_KEY, JSON.stringify(records()));
-    for (const [part, record] of Object.entries(records())) {
+    await PAGES.put(SPENDING_KEY, JSON.stringify(spending()));
+    for (const [part, record] of Object.entries({ ...records(), spending: spending() })) {
       const response = await visit(`/engineering/${part}.json`);
       expect(Object.fromEntries(response.headers)).toMatchObject({
         "content-type": "application/json",
@@ -252,7 +276,9 @@ describe("the board's records about itself", () => {
     vi.spyOn(console, "error").mockReturnValue();
     const statusOf = async (part: string) => (await visit(`/engineering/${part}.json`)).status;
     await PAGES.delete(ENGINEERING_KEY);
+    await PAGES.delete(SPENDING_KEY);
     expect(await statusOf("runs")).toBe(404);
+    expect(await statusOf("spending")).toBe(404);
     await PAGES.put(ENGINEERING_KEY, "{");
     expect(await statusOf("runs")).toBe(404);
     await PAGES.put(ENGINEERING_KEY, JSON.stringify(records()));

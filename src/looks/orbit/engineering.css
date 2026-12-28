@@ -179,6 +179,9 @@
   border: 0;
   background: none;
 }
+.cost .stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
 
 /* A cell for each hour */
 .keys {

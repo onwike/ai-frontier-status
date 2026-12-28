@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Records } from "../../src/pages/engineering-data.ts";
 import { engineeringPage, type Line } from "../../src/pages/engineering.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-import { build, noRecords, records } from "./records.ts";
+import { build, noRecords, records, spending } from "./records.ts";
 import { at, READER } from "./sample.ts";
 
 const MINUTE = 60_000;
@@ -245,6 +245,48 @@ test("the accuracy of the probes and the cascades", () => {
       [{ text: "Dec 9, 9:40 AM", source }, "AWS", "Anthropic", "No data"],
       [{ text: "Nov 28, 8:25 PM", source }, "Google Cloud", "Google Gemini and Cohere", "No"],
     ],
+  });
+});
+
+describe("the cost", () => {
+  const source = "/engineering/spending.json";
+  const valuesOf = (data: Partial<Records>) => page(data).cost.map(({ value }) => value);
+
+  test("is what the month has cost, and the tokens of the day", () => {
+    expect(page({ spending: spending() }).cost).toEqual([
+      { name: "Spent this month", value: { text: "$4.27", source }, state: null },
+      { name: "AI tokens used today.", value: { text: "48,210", source }, state: null },
+    ]);
+  });
+
+  test.each([
+    [0, "$0.00"],
+    [0.5, "$0.50"],
+    [1234, "$1,234.00"],
+  ])("has two decimals: %d dollars", (spentDollars, text) => {
+    expect(valuesOf({ spending: { ...spending(), spentDollars } })[0]).toEqual({ text, source });
+  });
+
+  test("has no figure while nobody can tell it or the record is missing", () => {
+    expect(valuesOf({ spending: { ...spending(), spentDollars: null } })).toEqual([
+      "No data",
+      { text: "48,210", source },
+    ]);
+    expect(valuesOf({})).toEqual(["No data", "No data"]);
+  });
+
+  test.each([
+    ["2026-12-30T23:59:59.999Z", ["$4.27", "48,210"]],
+    ["2026-12-31T00:00:00.000Z", ["$4.27", "No data"]],
+    ["2026-12-31T23:59:59.999Z", ["$4.27", "No data"]],
+    ["2027-01-01T00:00:00.000Z", ["No data", "No data"]],
+    ["2027-12-30T23:58:00.000Z", ["No data", "No data"]],
+  ])("comes from a record of the same month and day (UTC): %s", (time, texts) => {
+    const record = spending(new Date("2026-12-30T23:58:00Z"));
+    const { cost } = page({ spending: record }, { ...READER, now: new Date(time) });
+    expect(cost.map(({ value }) => (typeof value === "string" ? value : value.text))).toEqual(
+      texts,
+    );
   });
 });
 
