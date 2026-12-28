@@ -18,8 +18,8 @@ export interface TestAlarm {
   outcome: string;
 }
 
-/** Something that went wrong. */
-export interface Problem {
+/** An entry in a table of the console. */
+export interface Entry {
   subject: string;
   detail: string;
   /** Null when the storage has no time for it. */
@@ -45,7 +45,7 @@ export interface ConsoleData {
   pingedAt: string | null;
   /** A page of submissions with the newest one first, or null when nobody can read them. */
   submissions: { list: readonly Submission[]; more: boolean } | null;
-  diagnostics: Readonly<Record<keyof typeof WORDS.diagnostics.columns, readonly Problem[]>>;
+  diagnostics: Readonly<Record<keyof typeof WORDS.diagnostics.columns, readonly Entry[]>>;
 }
 
 /** Everything that the operations console shows. */
@@ -89,7 +89,7 @@ export interface ConsolePage {
     lastPing: string;
   };
   diagnostics: {
-    /** What stands in the place of the tables when nothing is wrong. */
+    /** What stands in the place of the tables when there are none. */
     note: string;
     tables: readonly {
       columns: readonly string[];
@@ -200,10 +200,10 @@ function emailOf(
   };
 }
 
-/** One table for each kind of trouble that there is. */
+/** One table for each kind of entry that there is. */
 function diagnosticsOf({ diagnostics }: ConsoleData, reader: Reader): ConsolePage["diagnostics"] {
   const { none, columns } = WORDS.diagnostics;
-  const tables = (["sources", "alarms", "summaries", "fallbacks", "logs"] as const)
+  const tables = (["sources", "alarms", "summaries", "fallbacks", "logs", "realRequests"] as const)
     .filter((kind) => diagnostics[kind].length > 0)
     .map((kind) => ({
       columns: columns[kind],
