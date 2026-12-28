@@ -5,6 +5,8 @@ import { MESSAGE, PAYLOADS } from "../pages/messages.ts";
 import { openConsole, type Console } from "./console.ts";
 import { scan, spacingFaults } from "./scan.ts";
 
+const SAM = { name: "Sam Rivera", company: "", message: MESSAGE.message.repeat(20) };
+
 let site: Console;
 beforeAll(async () => {
   site = await openConsole();
@@ -22,7 +24,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await site.query("DELETE FROM settings");
   await site.query("DELETE FROM audit");
-  await site.receive({}, { name: "Sam Rivera", company: "", message: MESSAGE.message.repeat(20) });
+  await site.receive({}, SAM);
 });
 afterEach(() => site.leave());
 afterAll(() => site.close());
@@ -35,6 +37,8 @@ const TO_ORBIT = [{ who: OWNER, name: "look", new: '"orbit"' }];
 
 test("a scan finds no fault at any width in either theme", async () => {
   await site.query("INSERT INTO settings VALUES ('monthly-limit', '25', '2026-12-17')");
+
+  await site.receive({}, SAM, ...Array.from({ length: 49 }, () => ({})));
   const { page, problems } = await site.visit({ reducedMotion: "reduce" });
   await look(page, "Orbit").check();
   await page.getByText(CONFIRMED).waitFor();
@@ -109,17 +113,33 @@ describe("a message", () => {
     expect(new URL(page.url()).hash).toBe("#submissions");
   });
 
-  test("goes from the older ones too, and the link to these still works", async () => {
+  test("goes from the older ones too, and the whole console comes back", async () => {
     await site.receive(...Array.from({ length: 52 }, () => ({})));
-    const { page } = await site.visit();
+    const { page, problems } = await site.visit();
     const older = page.getByRole("link", { name: "Older submissions" });
     await older.click();
     await expect.poll(() => messages(page).count()).toBe(2);
+    expect(await page.getByRole("switch").count()).toBe(0);
     await messages(page).last().locator("summary").click();
     await messages(page).last().getByRole("button", { name: REMOVE }).click();
     await expect.poll(() => messages(page).count()).toBe(50);
+    expect(await page.getByRole("switch").count()).toBe(3);
     await older.click();
     await expect.poll(() => messages(page).count()).toBe(1);
+    await page.getByRole("link", { name: "Contact submissions" }).click();
+    await expect.poll(() => messages(page).count()).toBe(50);
+    expect(problems).toEqual([]);
+  });
+
+  test("on a page that has none any more leads back to the newest", async () => {
+    await site.receive(...Array.from({ length: 51 }, () => ({})));
+    const { page } = await site.visit({ javaScriptEnabled: false });
+    await page.getByRole("link", { name: "Older submissions" }).click();
+    await messages(page).last().locator("summary").click();
+    await messages(page).last().getByRole("button", { name: REMOVE }).click();
+    await expect.poll(() => messages(page).count()).toBe(50);
+    await page.goBack();
+    await expect.poll(() => messages(page).count()).toBe(50);
   });
 
   test("does nothing in the page, whatever its fields hold", async () => {

@@ -14,7 +14,7 @@ export const submissions = ({ note, items, older }: ConsolePage["submissions"]):
       ${items.map(submission)}
     </ul>`
   }
-  ${older !== null && html`<p><a href="${older}">${WORDS.older}</a></p>`}`;
+  ${older !== null && html`<p><a class="key" href="${older}">${WORDS.older}</a></p>`}`;
 
 const submission = ({ id, subject, when, details, text, reply, remove }: ShownSubmission): Html =>
   html`<li id="submission-${id}">

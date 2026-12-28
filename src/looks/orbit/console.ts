@@ -53,12 +53,12 @@ export function operationsConsole(page: ConsolePage, site: string): Html {
       <div class="wrap console">
         <nav class="console-menu" aria-label="${WORDS.menu}">
           <ul>
-            ${sections.map(({ id, heading }) => html`<li><a href="#${id}">${heading}</a></li>`)}
+            ${sections.map(({ id, heading }) => html`<li><a href="/#${id}">${heading}</a></li>`)}
           </ul>
         </nav>
         <div class="console-in">
           <h1>${WORDS.name}</h1>
-          ${sections.map(section)}
+          ${sections.filter(({ id }) => !page.isOlder || id === "submissions").map(section)}
         </div>
       </div>
     </main>`;

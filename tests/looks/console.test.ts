@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { DEFAULTS } from "../../src/domain/settings.ts";
 import { operationsConsole } from "../../src/looks/orbit/console.ts";
 import { consolePage, type ConsoleData } from "../../src/pages/console.ts";
@@ -39,8 +39,8 @@ const CHANGED: ConsoleData = {
     fallbacks: [{ subject: "Chart", detail: "", at: null }],
   },
 };
-const drawn = (data = CHANGED) =>
-  compact(operationsConsole(consolePage(data, READER), "https://status.example.com").text);
+const drawn = (data = CHANGED, isOlder = false) =>
+  compact(operationsConsole(consolePage(data, READER, isOlder), "https://status.example.com").text);
 
 test("the console is whole markup with the approved lines", () => {
   const page = drawn();
@@ -68,15 +68,27 @@ test("the console is whole markup with the approved lines", () => {
   expect(page).not.toContain('<p class="meta"></p>');
 });
 
-test("the menu leads to every section, and to nothing else", () => {
-  const page = drawn();
-  const targets = [...page.matchAll(/<li><a href="#([\w-]+)">([^<]+)/g)].map(([, id, name]) => [
-    id,
-    name,
-  ]);
-  const sections = [...page.matchAll(/<section id="([\w-]+)"[^>]*>.*?<h2[^>]*>([^<]+)/g)];
-  expect(targets).toEqual(sections.map(([, id, name]) => [id, name]));
-  expect(targets).toContainEqual(["look", "Site look"]);
+describe("the menu", () => {
+  const targetsIn = (page: string) =>
+    [...page.matchAll(/<li><a href="\/#([\w-]+)">([^<]+)/g)].map(([, id, name]) => [id, name]);
+  const sectionsIn = (page: string) =>
+    [...page.matchAll(/<section id="([\w-]+)"[^>]*>.*?<h2[^>]*>([^<]+)/g)].map(([, id, name]) => [
+      id,
+      name,
+    ]);
+
+  test("leads to every section, and to nothing else", () => {
+    const targets = targetsIn(drawn());
+    expect(targets).toEqual(sectionsIn(drawn()));
+    expect(targets).toContainEqual(["look", "Site look"]);
+  });
+
+  test("leads back to all of them from the older submissions, which stand alone", () => {
+    const page = drawn(CHANGED, true);
+    expectWholeMarkup(page);
+    expect(sectionsIn(page)).toEqual([["submissions", "Contact submissions"]]);
+    expect(targetsIn(page)).toEqual(sectionsIn(drawn()));
+  });
 });
 
 test("the heading names the group of looks, and the line below describes it", () => {

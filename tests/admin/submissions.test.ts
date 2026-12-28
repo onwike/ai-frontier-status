@@ -98,25 +98,58 @@ test("the list says when it's empty", async () => {
   expect(wordsOf(await section())).toBe("Contact submissions No submissions.");
 });
 
-test("older messages are on pages of their own", async () => {
+describe("older messages", () => {
   const at = (index: number) => minutes(index + (index % 2));
-  const all = Array.from({ length: 101 }, (_, index) => ({
-    id: `id-${String(index).padStart(3, "0")}`,
-    at: at(index),
-    envelope: "",
-  }));
-  await store(...all);
-  const seen: string[] = [];
-  let path: string | undefined = "/";
-  for (let page = 0; path !== undefined && page < 5; page += 1) {
-    const list = await section(undefined, path);
-    seen.push(...[...list.matchAll(/id="submission-([\w-]+)"/g)].map(([, id = ""]) => id));
-    path = /<a[^>]* href="([^"]+)"[^>]*>Older submissions</.exec(list)?.[1]?.replace(/#.*/, "");
-  }
-  expect(seen).toHaveLength(101);
-  expect(new Set(seen).size).toBe(101);
-  const times = seen.map((id) => all.find((one) => one.id === id)?.at ?? "");
-  expect(times).toEqual(times.toSorted().toReversed());
+  const many = (length: number) =>
+    Array.from({ length }, (_, index) => ({
+      id: `id-${String(index).padStart(3, "0")}`,
+      at: at(index),
+      envelope: "",
+    }));
+
+  test("are on pages of their own", async () => {
+    const all = many(101);
+    await store(...all);
+    const seen: string[] = [];
+    let path: string | undefined = "/";
+    for (let page = 0; path !== undefined && page < 5; page += 1) {
+      const list = await section(undefined, path);
+      seen.push(...[...list.matchAll(/id="submission-([\w-]+)"/g)].map(([, id = ""]) => id));
+      path = /<a[^>]* href="([^"]+)"[^>]*>Older submissions</.exec(list)?.[1]?.replace(/#.*/, "");
+    }
+    expect(seen).toHaveLength(101);
+    expect(new Set(seen).size).toBe(101);
+    const times = seen.map((id) => all.find((one) => one.id === id)?.at ?? "");
+    expect(times).toEqual(times.toSorted().toReversed());
+  });
+
+  test("have no other part of the console beside them", async () => {
+    await store(...many(2));
+    const page = async (path: string) => {
+      const text = await (await visit(token, path, {}, { ...ENV, ...reading() })).text();
+      return [...text.matchAll(/<section id="([\w-]+)"/g)].map(([, id]) => id);
+    };
+    expect(await page("/")).toHaveLength(5);
+    expect(await page("/?before=id-000")).toEqual(["submissions"]);
+  });
+
+  test.each(["id-001", "nowhere", ""])(
+    "that aren't there lead to the first page, asked for with %j",
+    async (id) => {
+      await store(...many(2));
+      const response = await visit(token, `/?before=${id}`, {}, { ...ENV, ...reading() });
+      expect([response.status, response.headers.get("Location")]).toEqual([303, "/#submissions"]);
+    },
+  );
+
+  test("say so when nobody can read them", async () => {
+    vi.spyOn(console, "error").mockReturnValue();
+    const list = await section(
+      { ...ENV, SUBMISSIONS: null as unknown as D1Database },
+      "/?before=a",
+    );
+    expect(wordsOf(list)).toBe("Contact submissions No data");
+  });
 });
 
 describe("a message goes for good", () => {
