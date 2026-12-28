@@ -58,6 +58,7 @@ const CASCADE: Changes["trouble"] = {
   "perplexity/perplexity": degraded(),
   "spacexsi/grok": degraded(at(13, 20)),
 };
+const OVER = overcome(READER.now, { openai: 5, spacexsi: 10, perplexity: 5 });
 const MIXED: Changes = {
   trouble: { "cohere/command": down(), "meta/model-api": degraded() },
   silent: { deepseek: at(13, 9) },
@@ -217,8 +218,11 @@ export const SITUATIONS: readonly Situation[] = [
       "spacexsi/api": down(at(13, 15)),
     },
   }),
-  on(["/"], "a cascade that is over is on record", {
-    more: { cascade: overcome(READER.now, { openai: 5, spacexsi: 10, perplexity: 5 }) },
+  on(["/"], "a cascade that is over is on record", { more: { cascade: OVER } }),
+  on(["/"], "a cascade that is over and in which the providers were down is on record", {
+    more: {
+      cascade: { ...OVER, providers: OVER.providers.map((one) => ({ ...one, worst: "Down" })) },
+    },
   }),
   on(["/", "/openai", "/openai/chatgpt"], "Cloudflare and WorkOS are down and no provider is", {
     trouble: {

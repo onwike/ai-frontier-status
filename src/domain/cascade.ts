@@ -119,16 +119,15 @@ export function follows(platform: Date, provider: Date): boolean {
   return after >= 0 && after <= FOLLOWS_WITHIN_MS;
 }
 
-/** The last cascade that is over and in which a provider with degraded performance followed. */
+/** The last cascade that is over and in which a provider followed. */
 export function lastCascade(
   catalog: Catalog,
   incidents: readonly RatedIncident[],
 ): PastCascade | null {
   const inOrder = incidents.toSorted((a, b) => a.openedAt.localeCompare(b.openedAt));
   const past = flaggedCascades(catalog, inOrder).flatMap(({ cause: platform, ...flagged }) => {
-    const following = inOrder.filter(
-      (one) =>
-        one.worst === "Degraded" && follows(new Date(platform.openedAt), new Date(one.openedAt)),
+    const following = inOrder.filter((one) =>
+      follows(new Date(platform.openedAt), new Date(one.openedAt)),
     );
     const providers = flagged.providers.flatMap((id) => {
       const products = flagged.products.filter(({ reference }) => reference.startsWith(`${id}/`));
