@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { FEED_READERS, type FeedFormat } from "../../../src/domain/feeds/readers.ts";
 import { ShapeError } from "../../../src/domain/shape.ts";
-import { capture, edited, googleIncident } from "./captures.ts";
+import { capture, DEEPSEEK, deepseekIncidents, edited, googleIncident } from "./captures.ts";
 
 const troubleIn = (states: ReadonlyMap<string, string>): string[] =>
   [...states].filter(([, state]) => state !== "Operational").map(([id]) => id);
@@ -99,45 +99,95 @@ describe("incident.io", () => {
 
 describe("Flashduty", () => {
   const read = FEED_READERS.flashduty;
-  const withIncidents = (...incidents: object[][]): string =>
-    edited(
-      "flashduty/deepseek-all-clear.json",
-      '"ongoing_incidents":[]',
-      `"ongoing_incidents":${JSON.stringify(
-        incidents.map((components) => ({ affected_components: components })),
-      )}`,
-    );
+  const { chat, search } = DEEPSEEK;
+  const affecting = (status: unknown) => ({
+    affected_components: [{ component_id: chat, status }],
+  });
 
-  test("without an incident, every component works", () => {
-    const { states, unnamed } = read(capture("flashduty/deepseek-all-clear.json"));
-    expect(states.size).toBe(0);
-    expect(unnamed).toBe("Operational");
+  test("without an incident, every component that the page lists works", () => {
+    const { states, unnamed } = read(capture("flashduty/deepseek-components.json"));
+    expect(states.size).toBe(7);
+    expect(troubleIn(states)).toEqual([]);
+    expect(unnamed).toBe("Not listed");
+  });
+
+  test("an open incident counts for the component it names, and for no other", () => {
+    const { states } = read(deepseekIncidents({}));
+    expect(states.size).toBe(7);
+    expect(states.get(chat)).toBe("Degraded");
+    expect(troubleIn(states)).toEqual([chat]);
+  });
+
+  test("a component that the page drops isn't listed", () => {
+    const { states } = read(
+      edited(
+        "flashduty/deepseek-components.json",
+        `"component_id":"${search}"`,
+        '"component_id":"new"',
+      ),
+    );
+    expect(states.has(search)).toBe(false);
+  });
+
+  test("an incident adds no component that the page doesn't list", () => {
+    const { states } = read(
+      deepseekIncidents({ affected_components: [{ component_id: "gone", status: "full_outage" }] }),
+    );
+    expect(states.size).toBe(7);
+    expect(states.has("gone")).toBe(false);
   });
 
   test.each([
     ["operational", "Operational"],
-    ["maintenance", "Degraded"],
     ["degraded", "Degraded"],
+    ["maintenance", "Degraded"],
+    ["under_maintenance", "Degraded"],
     ["partial_outage", "Degraded"],
     ["full_outage", "Down"],
   ])("%s means %s", (word, state) => {
-    const { states } = read(withIncidents([{ id: "chat", status: word }]));
-    expect([...states]).toEqual([["chat", state]]);
+    expect(read(deepseekIncidents(affecting(word))).states.get(chat)).toBe(state);
+  });
+
+  test.each([
+    ["investigating", "Down"],
+    ["identified", "Down"],
+    ["monitoring", "Down"],
+    ["ongoing", "Down"],
+    ["in_progress", "Down"],
+    ["scheduled", "Operational"],
+    ["resolved", "Operational"],
+    ["completed", "Operational"],
+  ])("a full outage in a change that is %s reads as %s", (status, state) => {
+    const body = deepseekIncidents({ ...affecting("full_outage"), status });
+    expect(read(body).states.get(chat)).toBe(state);
   });
 
   test.each([
     ["operational", "degraded", "Degraded"],
     ["degraded", "full_outage", "Down"],
   ])("of two incidents that say %s and %s, the worse one counts", (milder, worse, state) => {
-    const incidents = [milder, worse].map((status) => [{ id: "chat", status }]);
-    expect(read(withIncidents(...incidents)).states.get("chat")).toBe(state);
-    expect(read(withIncidents(...incidents.toReversed())).states.get("chat")).toBe(state);
+    const incidents = [milder, worse].map(affecting);
+    expect(read(deepseekIncidents(...incidents)).states.get(chat)).toBe(state);
+    expect(read(deepseekIncidents(...incidents.toReversed())).states.get(chat)).toBe(state);
   });
 
-  test("an incident that names no component changes none", () => {
-    const { states, unnamed } = read(withIncidents([]));
-    expect(states.size).toBe(0);
-    expect(unnamed).toBe("Operational");
+  test("an incident without components changes none", () => {
+    const { states } = read(deepseekIncidents({ affected_components: undefined }));
+    expect(states.size).toBe(7);
+    expect(troubleIn(states)).toEqual([]);
+  });
+
+  test.each([
+    ["an unknown phase", { status: "on_fire" }, "active_changes[0].status"],
+    ["no phase", { status: undefined }, "active_changes[0].status"],
+    ["an unknown state", affecting("on_fire"), "affected_components[0].status"],
+    ["no state", affecting(undefined), "affected_components[0].status"],
+    ["a component without an id", { affected_components: [{}] }, "[0].component_id"],
+    ["no list of components", { affected_components: null }, "affected_components"],
+  ])("an incident with %s fails", (_, fields, place) => {
+    const body = deepseekIncidents(fields);
+    expect(() => read(body)).toThrow(ShapeError);
+    expect(() => read(body)).toThrow(place);
   });
 });
 
@@ -452,15 +502,14 @@ describe("A malformed answer", () => {
       ["current_status", "status", "affected_components[0].current_status"],
       ['"current_status":"', '"current_status":"very_', "affected_components[0].current_status"],
     ],
-    "flashduty/deepseek-all-clear.json": [
-      ["ongoing_incidents", "incidents", "ongoing_incidents"],
-      ["in_progress_maintenances", "maintenances", "in_progress_maintenances"],
-      ['"ongoing_incidents":[]', '"ongoing_incidents":[{}]', "[0].affected_components"],
-      [
-        '"ongoing_incidents":[]',
-        '"ongoing_incidents":[{"affected_components":[{"id":"chat","status":"on_fire"}]}]',
-        "affected_components[0].status",
-      ],
+    "flashduty/deepseek-components.json": [
+      ['"data"', '"result"', "data"],
+      ['"page"', '"site"', "data.page"],
+      ['"components"', '"parts"', "components"],
+      ['"component_id"', '"id"', "components[0].component_id"],
+      ['"active_changes"', '"changes"', "active_changes"],
+      ['"active_changes":[]', '"active_changes":null', "active_changes"],
+      ['"active_changes":[]', '"active_changes":[null]', "active_changes[0]"],
     ],
     "instatus/all-clear.json": [
       ['"children"', '"parts"', "components[0].children"],
