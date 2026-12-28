@@ -36,6 +36,12 @@ export const FILE_HEADERS = {
 /** The headers of a file that counts for this moment alone. */
 export const MOMENT_HEADERS = { ...FILE_HEADERS, "Cache-Control": "no-store" } as const;
 
+/** The headers of a file that stays as it is. */
+export const LASTING_HEADERS = {
+  ...FILE_HEADERS,
+  "Cache-Control": "public, max-age=31536000, immutable",
+} as const;
+
 /** The headers of the sitemap. Chrome shows an XML file with styles and pictures that it adds. */
 export const SITEMAP_HEADERS = {
   ...FILE_HEADERS,

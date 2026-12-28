@@ -15,6 +15,7 @@ import { FILE_HEADERS, HEADERS, pageHeaders } from "./headers.ts";
 import { ownerIn } from "./owner.ts";
 import { pageAt } from "./pages.ts";
 import { readerOf } from "./reader.ts";
+import { answerSnapshot } from "./snapshot.ts";
 
 export interface Env {
   /** Holds what the collector publishes, and the setting that chooses the look. */
@@ -51,6 +52,9 @@ export default {
       return answer ?? new Response(null, { status: 503, headers: HEADERS });
     }
     const reader = readerOf(request);
+    if (url.pathname === "/api/snapshot") {
+      return answerSnapshot(env.SNAPSHOTS, url.searchParams.get("at"), reader.now);
+    }
     const record = await readRecord(env.PAGES, env.ASSETS, url.pathname);
     if (record !== undefined) {
       const headers = { ...FILE_HEADERS, "Content-Type": "application/json" };
