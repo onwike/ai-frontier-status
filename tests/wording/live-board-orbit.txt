@@ -1182,7 +1182,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 - 0 | Down
 - 0 | Unknown
 + One of eight providers reports normal operation.
-+ OpenAI and Cohere report outages. Anthropic, SpaceXSI and Meta report degraded performance. DeepSeek’s latest reading is 203 minutes old. Perplexity’s latest reading is 23 minutes old. Google Gemini reports normal operation.
++ OpenAI and Cohere report outages. Anthropic, SpaceXSI and Meta report degraded performance. DeepSeek’s latest reading is 3 h 23 min old. Perplexity’s latest reading is 23 minutes old. Google Gemini reports normal operation.
 + 1 | Operational
 + 3 | Degraded
 + 2 | Down

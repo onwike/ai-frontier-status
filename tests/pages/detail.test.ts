@@ -117,7 +117,7 @@ describe("the page of a provider", () => {
       "",
     ]);
     const hours = sample({ silent: { deepseek: at(10) } });
-    expect(provider("deepseek", hours).status).toBe("The latest reading is 212 minutes old.");
+    expect(provider("deepseek", hours).status).toBe("The latest reading is 3 h 32 min old.");
   });
 
   test("leaves the components that the status page doesn't list out of its status", () => {
