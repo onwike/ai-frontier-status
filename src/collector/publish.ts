@@ -1,3 +1,4 @@
+import { lastCascade, type RatedIncident } from "../domain/cascade.ts";
 import type { Catalog } from "../domain/catalog.ts";
 import { componentsBehind, noticesOn } from "../domain/notices.ts";
 import type { State } from "../domain/state.ts";
@@ -45,6 +46,7 @@ export async function pageData(db: D1Database, catalog: Catalog, now: Date): Pro
     days: await finishedDays(db, catalog, now),
     ...(await lastIncidents(db, catalog, now)),
     ended: await lastEnds(db),
+    ...(await endedCascade(db, catalog)),
   };
 }
 
@@ -250,4 +252,12 @@ async function lastEnds(db: D1Database): Promise<PageData["ended"]> {
     )
     .all<{ reference: string; at: string }>();
   return Object.fromEntries(results.map(({ reference, at }) => [reference, at]));
+}
+
+async function endedCascade(db: D1Database, catalog: Catalog): Promise<Pick<PageData, "cascade">> {
+  const { results } = await db
+    .prepare("SELECT reference, opened_at AS openedAt, closed_at AS closedAt, worst FROM incidents")
+    .all<RatedIncident>();
+  const cascade = lastCascade(catalog, results);
+  return cascade === null ? {} : { cascade };
 }

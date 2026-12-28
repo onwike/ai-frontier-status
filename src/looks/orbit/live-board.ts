@@ -2,7 +2,7 @@ import { COPY } from "../../pages/copy.ts";
 import type { LiveBoard, PlatformRow, ProviderRow, Trace } from "../../pages/live-board.ts";
 import { html, type Html } from "../html.ts";
 import { areaPath, linePath, stateClass, stateLine, strip } from "../marks.ts";
-import { counts, filters, searchKey, title } from "../parts/board.ts";
+import { counts, filters, replayKey, searchKey, title } from "../parts/board.ts";
 import { history } from "../parts/history.ts";
 import { timeline } from "../parts/timeline.ts";
 import { map } from "./map.ts";
@@ -16,7 +16,7 @@ export const liveBoard = (board: LiveBoard): Html =>
       <p>${LINES.lead}</p>
       ${title(board)}
       <div class="tally">${counts(board)}</div>
-      ${searchKey}
+      ${searchKey} ${replayKey(board)}
     </section>
     <section class="part" aria-labelledby="providers">
       <div class="part-head">

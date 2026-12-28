@@ -1,3 +1,4 @@
+import { follows, type RatedIncident } from "../domain/cascade.ts";
 import type { Tracked } from "../domain/catalog.ts";
 import { isFresh, STALE_AFTER_MINUTES } from "../domain/freshness.ts";
 import { trustedFeeds } from "../domain/official.ts";
@@ -6,7 +7,7 @@ import { isTrouble, type State, type Trouble } from "../domain/state.ts";
 import { historyOf, type PageData } from "./data.ts";
 import { DAY_MS, MINUTE_MS } from "./figures.ts";
 import { listed } from "./sentences.ts";
-import { ageText, timeOf, whenOf, type Reader } from "./time.ts";
+import { ageText, dateAndTimeOf, timeOf, whenOf, type Reader } from "./time.ts";
 
 /** The first of the readings up to now that all report normal operation, without a gap between them. */
 export function calmSince(data: PageData, reference: string): Date | null {
@@ -73,7 +74,7 @@ export function changeText(
 /** How trouble went from a platform to the providers that depend on it. */
 export interface Timeline {
   title: string;
-  /** "1:10 PM to 1:20 PM" */
+  /** "1:10 PM to 1:20 PM", and "Dec 14, 1:10 PM to 1:20 PM" once it's over */
   range: string;
   line: string;
   minutes: number;
@@ -83,27 +84,57 @@ export interface Timeline {
   isPast: boolean;
 }
 
-/** The longest time after the platform's trouble in which a provider's still counts as following it. */
-const FOLLOWS_WITHIN_MINUTES = 60;
 /** Two changes are never known more exactly than this, because it's the time between two polls. */
 const POLL_MINUTES = 5;
 const STEP_MS = 10 * MINUTE_MS;
 
-export function timelineOf(
+/** How the present trouble spreads. */
+export function openTimeline(
   data: PageData,
   { platform, providers }: Reach,
   reader: Reader,
 ): Timeline | null {
-  const start = changeOf(data, platform.id, platform.state);
-  if (start === null || reader.now.getTime() - start.getTime() > DAY_MS) return null;
+  const at = changeOf(data, platform.id, platform.state);
+  if (at === null || reader.now.getTime() - at.getTime() > DAY_MS) return null;
+  const troubled = providers.map((provider) => {
+    const since = changeOf(data, provider.id, provider.state);
+    const state = since ? firstState(data, provider, since) : provider.state;
+    return { name: provider.name, state, at: since };
+  });
+  return timelineOf({ platform: { ...platform, at }, providers: troubled, isPast: false }, reader);
+}
+
+/** How the trouble of the last cascade on record spread. */
+export function pastTimeline({ catalog, cascade }: PageData, reader: Reader): Timeline | null {
+  if (cascade === undefined) return null;
+  const names = new Map(
+    [...catalog.platforms, ...catalog.providers].map(({ id, name }) => [id, name]),
+  );
+  // An imported time has seconds, and a timeline counts in minutes.
+  const since = ({ reference, openedAt, worst }: RatedIncident) => ({
+    name: names.get(reference) ?? reference,
+    state: worst,
+    at: new Date(Math.floor(Date.parse(openedAt) / MINUTE_MS) * MINUTE_MS),
+  });
+  const providers = cascade.providers.map(since);
+  return timelineOf({ platform: since(cascade.platform), providers, isPast: true }, reader);
+}
+
+interface Spread {
+  platform: { name: string; state: Trouble; at: Date };
+  /** Every provider that the platform's trouble reached, and how and when its own began. */
+  providers: readonly { name: string; state: Trouble; at: Date | null }[];
+  isPast: boolean;
+}
+
+/** The timeline of a cascade, open or past. */
+function timelineOf({ platform, providers, isPast }: Spread, reader: Reader): Timeline | null {
+  const start = platform.at;
   const followed = providers
-    .flatMap((provider) => {
-      const at = changeOf(data, provider.id, provider.state);
-      if (at === null) return [];
-      const state = firstState(data, provider, at);
-      return [{ ...provider, state, at, after: minutesBetween(start, at) }];
-    })
-    .filter(({ after }) => after >= 0 && after <= FOLLOWS_WITHIN_MINUTES)
+    .flatMap(({ name, state, at }) =>
+      at === null ? [] : [{ name, state, at, after: minutesBetween(start, at) }],
+    )
+    .filter(({ at }) => follows(start, at))
     .toSorted((a, b) => a.after - b.after);
   const last = followed.at(-1);
   if (last === undefined) return null;
@@ -122,7 +153,7 @@ export function timelineOf(
   const who = followedNames(followed, providers.length);
   return {
     title: platform.state === "Down" ? "How the outage spread" : "How the degradation spread",
-    range: `${timeOf(new Date(from), reader)} to ${timeOf(new Date(to), reader)}`,
+    range: `${(isPast ? dateAndTimeOf : timeOf)(new Date(from), reader)} to ${timeOf(new Date(to), reader)}`,
     line: `${who} went ${stateWords(followed)} ${within}.`,
     minutes: (to - from) / MINUTE_MS,
     points: points.map(({ names, at }) => ({
@@ -130,11 +161,11 @@ export function timelineOf(
       time: timeOf(at, reader),
       minute: minutesBetween(new Date(from), at),
     })),
-    isPast: false,
+    isPast,
   };
 }
 
-/** "All three" stands for everyone the headline counts. */
+/** "Both" and "All three" stand for everyone whom the platform's trouble reached. */
 function followedNames(followed: readonly { name: string }[], reached: number): string {
   if (followed.length === 1 || followed.length < reached) {
     return listed(followed.map(({ name }) => name));

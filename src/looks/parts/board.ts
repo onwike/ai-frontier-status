@@ -52,6 +52,10 @@ export const searchKey: Html = html`<button
   ${ICONS.search}${COPY.search.open}
 </button>`;
 
+/** Leads to the last cascade while nothing is in trouble. */
+export const replayKey = ({ timeline }: LiveBoard): Html | false =>
+  timeline?.isPast === true && html`<a class="key" href="#spread">${LINES.replay}</a>`;
+
 /** What the map says: the legend, or the provider or platform that the reader has selected. */
 export function panels(
   { providers, platforms }: Pick<LiveBoard, "providers" | "platforms">,

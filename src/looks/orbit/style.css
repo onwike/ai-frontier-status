@@ -603,11 +603,14 @@ h3 {
 .hero {
   grid-area: hero;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 22px;
+  flex-wrap: wrap;
+  gap: 22px 8px;
   min-width: 0;
   padding-top: 56px;
+}
+/* Each part has a line of its own, and the keys share one */
+.hero > :not(.key) {
+  flex: 1 1 100%;
 }
 .hero > p:not(.kicker, .lead) {
   color: var(--text2);
