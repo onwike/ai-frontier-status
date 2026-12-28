@@ -285,7 +285,7 @@ export const SITUATIONS: readonly Situation[] = [
     "four of its components are down and four are degraded",
     reports("Down", "Down", "Down", "Down", "Degraded", "Degraded", "Degraded", "Degraded"),
   ),
-  on(["/platforms/aws"], "the latest reading of one region is an hour old", {
+  on(["/", "/platforms/aws"], "the latest reading of one region is an hour old", {
     silent: { "aws-us-east-1": at(12, 30), "aws-us-east-1-ec2": at(12, 30) },
   }),
   on(["/openai"], "its endpoint asks for a sign-in", answers(401)),

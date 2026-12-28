@@ -433,6 +433,42 @@ describe("A status page goes quiet", () => {
     expect(rowOf(data, "deepseek").change).toBe("Last reading 3 d 1 h ago");
   });
 
+  test.each([
+    ["one feed, beside others that are fresh", { "aws-us-east-1": at(13, 9, 30) }],
+    [
+      "every feed, one of them last",
+      {
+        "aws-us-east-1": at(13),
+        "aws-us-east-1-ec2": at(13, 5),
+        "aws-us-west-2": at(11),
+        "aws-us-west-2-ec2": at(13, 9, 30),
+      },
+    ],
+  ])("its platform reads Unknown, with the age of the last reading: %s", (_, silent) => {
+    expect(platformOf(sample({ silent }), "aws")).toMatchObject({
+      stateText: "Unknown",
+      lastReading: "Last reading 22 min ago",
+      panel: { hint: "AWS, unknown. Last reading 22 min ago. Shows which providers run on it." },
+    });
+  });
+
+  test("a platform without any reading has no age, and neither has one that reports trouble", () => {
+    const fresh = Object.entries(QUIET.readings).filter(([url]) => !url.includes("aws.amazon.com"));
+    expect(platformOf({ ...QUIET, readings: Object.fromEntries(fresh) }, "aws")).toMatchObject({
+      stateText: "Unknown",
+      lastReading: "",
+      panel: { hint: "AWS, unknown. Shows which providers run on it." },
+    });
+    const data = sample({
+      trouble: { "aws/us-west-2": ["Degraded", at(13, 10)] },
+      silent: { "aws-us-east-1": at(13, 9, 30) },
+    });
+    expect(platformOf(data, "aws")).toMatchObject({
+      stateText: "Degraded since 1:10 PM",
+      lastReading: "",
+    });
+  });
+
   test("each provider has the age of its own reading", () => {
     const data = sample({ silent: { deepseek: at(13, 9, 30), meta: at(13) } });
     expect(overviewOf(data)).toMatch(
