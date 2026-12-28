@@ -25,7 +25,6 @@ export const workerOf = (part: string, env = ""): Config =>
 
 /** What a binding opens, in the words of the documents. */
 export const KINDS: Readonly<Record<string, string>> = {
-  ai: "Workers AI",
   analytics: "Workers Logs",
   d1: "D1",
   kv_namespace: "KV",
