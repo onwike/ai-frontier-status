@@ -19,8 +19,14 @@ export interface Tokens {
   out: number;
 }
 
+interface Price extends Tokens {
+  source: Evidence;
+  /** Dollars for a request that breaks the provider's rules, where it charges for one. */
+  fee?: number;
+}
+
 /** Dollars for a million tokens of each model, at the hours when it costs the most. */
-export const TOKEN_PRICES: Readonly<Record<string, Tokens & { source: Evidence }>> = {
+export const TOKEN_PRICES: Readonly<Record<string, Price>> = {
   "gpt-6-luna": {
     in: 0.1,
     out: 0.5,
@@ -39,6 +45,7 @@ export const TOKEN_PRICES: Readonly<Record<string, Tokens & { source: Evidence }
   "grok-4.3": {
     in: 1.25,
     out: 2.5,
+    fee: 0.05,
     source: priceList("https://docs.grok.com/developers/pricing"),
   },
   "deepseek-flash": {
@@ -69,3 +76,7 @@ export function costOfTokens(model: string, tokens: Tokens): number {
   if (price === undefined) return Infinity;
   return Math.round((tokens.in * price.in + tokens.out * price.out) * (DOLLAR / 1_000_000));
 }
+
+/** The most that a request can cost which takes no more than the given tokens. */
+export const highestCost = (model: string, most: Tokens): number =>
+  Math.max(costOfTokens(model, most), (TOKEN_PRICES[model]?.fee ?? 0) * DOLLAR);

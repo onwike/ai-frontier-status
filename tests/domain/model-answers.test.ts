@@ -66,6 +66,8 @@ describe("The tokens of an answer", () => {
     { input_tokens: -5, total_tokens: 4 },
     { input_tokens: 0.5, total_tokens: 4.5 },
     { input_tokens: "5", total_tokens: 9 },
+    { input_tokens: 5, total_tokens: 1e300 },
+    { input_tokens: 1e300, total_tokens: 2e300 },
   ])("are unknown without a plain count: %j", (usage) => {
     expect(readResponse(answer(openai, { usage })).tokens).toBeNull();
   });
@@ -73,6 +75,29 @@ describe("The tokens of an answer", () => {
   test("are the ones that Cohere bills", () => {
     const usage = { tokens: { input_tokens: 71, output_tokens: 418 } };
     expect(readChat(answer(cohere, { usage })).tokens).toBeNull();
+  });
+});
+
+describe("The cost of an answer", () => {
+  test("is what SpaceXSI says in ticks, and Perplexity in dollars", () => {
+    const usage = { input_tokens: 199, output_tokens: 1, total_tokens: 200 };
+    const ticks = { ...usage, cost_in_usd_ticks: 158_507 };
+    expect(readResponse(answer(spacexsi, { usage: ticks })).nanos).toBe(15_851);
+    expect(readResponse(answer(perplexity)).nanos).toBe(4_520_000);
+  });
+
+  test.each([
+    null,
+    {},
+    { cost_in_usd_ticks: null },
+    { cost_in_usd_ticks: "158500" },
+    { cost_in_usd_ticks: -10 },
+    { cost_in_usd_ticks: 1e300 },
+    { cost: { currency: "USD" } },
+    { cost: { currency: "USD", total_cost: "0.01" } },
+    { cost: { currency: "EUR", total_cost: 0.01 } },
+  ])("is unknown when it names no plain amount: %j", (usage) => {
+    expect(readResponse(answer(openai, { usage })).nanos).toBeNull();
   });
 });
 

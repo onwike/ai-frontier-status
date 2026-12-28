@@ -161,6 +161,14 @@ test("a real request that gets no answer leaves the board as it is", async () =>
   expect(await finished()).toEqual([{ name: "poll" }, { name: "real-requests" }]);
 });
 
+test("a real request has 30 seconds to answer", async () => {
+  await setting("real-requests", true);
+  await setting("monthly-limit", 5);
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  await run(REAL_REQUEST_CRON, NOW, { ...env, OPENAI_API_KEY: "openai-key" });
+  expect(timeout.mock.calls).toEqual([[30_000]]);
+});
+
 test("the clean-up clears out what is past its time", async () => {
   const state = DB.prepare("INSERT INTO states VALUES ('openai/api', ?, 'Operational')");
   await DB.batch([31, 1].map((days) => state.bind(daysBefore(days))));

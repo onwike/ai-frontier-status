@@ -97,7 +97,7 @@ test("every provider gets one short request in the form of its own API", async (
   ]);
 });
 
-test("the sample answers cost what their tokens cost, to the billionth of a dollar", async () => {
+test("the sample answers cost what they say, or else what their tokens cost, to the billionth of a dollar", async () => {
   await send(MODEL_KEYS);
   const expected = [
     ["anthropic", 461_000, 2_598],
@@ -106,7 +106,7 @@ test("the sample answers cost what their tokens cost, to the billionth of a doll
     ["google", 107_100, 49],
     ["meta", 61_880, 232],
     ["openai", 11_600, 52],
-    ["perplexity", 114_000, 242],
+    ["perplexity", 4_520_000, 242],
     ["spacexsi", 337_500, 151],
   ].map(([source, nanos, tokens]) => ({ source, nanos, tokens }));
   expect(await costs()).toEqual(expected);
@@ -163,19 +163,26 @@ test("a provider gets one request an hour, however many runs there are", async (
 });
 
 test("a request costs the day (UTC) on which it goes out, and belongs to the hour of its run", async () => {
-  const scheduledAt = new Date("2026-12-31T23:59:59.900Z");
-  await send(OPENAI, { scheduledAt });
-  await send(
-    { DEEPSEEK_API_KEY: "deepseek-key" },
-    { scheduledAt, start: new Date("2027-01-01T00:00:01Z") },
-  );
-  expect(await rows("SELECT day, source, nanos FROM costs")).toEqual([
-    { day: "2026-12-31", source: "openai", nanos: 11_600 },
-    { day: "2027-01-01", source: "deepseek", nanos: 15_300 },
+  // Six requests go out at once, and the other two after the first answer, which comes past midnight.
+  await send(MODEL_KEYS, { scheduledAt: new Date("2026-12-31T23:59:59.500Z") });
+  expect(await rows("SELECT day, count(*) AS requests FROM costs GROUP BY day")).toEqual([
+    { day: "2026-12-31", requests: 6 },
+    { day: "2027-01-01", requests: 2 },
   ]);
   expect(await rows("SELECT DISTINCT hour FROM real_requests")).toEqual([
     { hour: "2026-12-31T23:00:00.000Z" },
   ]);
+});
+
+test("the fee for a request that breaks the rules of SpaceXSI stays within the limit", async () => {
+  await setting("monthly-limit", 0.12);
+  const refuse = () => new Response("{}", { status: 403 });
+  for (const sent of [1, 1, 0, 0]) {
+    const scheduledAt = new Date(NOON.getTime() + (await requests()).length * 3_600_000);
+    const asked = await send({ XAI_API_KEY: "key" }, { answer: refuse, scheduledAt });
+    expect(asked).toHaveLength(sent);
+  }
+  expect(await costs()).toEqual([{ source: "spacexsi", nanos: 100_000_000, tokens: 0 }]);
 });
 
 describe("What comes back", () => {
@@ -184,9 +191,19 @@ describe("What comes back", () => {
 
   test.each<[string, Answer, object]>([
     [
-      "an answer without text is none",
-      answered({ output: [] }),
-      { answered: 0, answered_ms: 640, tokens: 52, nanos: 11_600, problem: "no text" },
+      "an answer for which the model wrote nothing is none",
+      answered({ output: [], usage: { input_tokens: 36, total_tokens: 36 } }),
+      { answered: 0, answered_ms: 640, tokens: 36, nanos: 3_600, problem: "no text" },
+    ],
+    [
+      "an answer that ends before its text says nothing on the model",
+      answered({
+        status: "incomplete",
+        incomplete_details: { reason: "max_output_tokens" },
+        output: [{ type: "reasoning", summary: [] }],
+        usage: { input_tokens: 36, output_tokens: 256, total_tokens: 292 },
+      }),
+      { answered: null, answered_ms: 640, tokens: 292, nanos: 131_600, problem: "no text" },
     ],
     [
       "an answer without a count costs all that was set aside",
@@ -194,9 +211,9 @@ describe("What comes back", () => {
       { answered: 1, answered_ms: 640, tokens: null, nanos: SET_ASIDE, problem: null },
     ],
     [
-      "a request that the provider turns down costs nothing and says nothing on its model",
+      "a request that the provider turns down says nothing on its model",
       () => new Response("{}", { status: 401 }),
-      { answered: null, answered_ms: null, tokens: null, nanos: 0, problem: "refused: HTTP 401" },
+      { answered: null, answered_ms: null, nanos: SET_ASIDE, problem: "refused: HTTP 401" },
     ],
     [
       "an error of the provider is no answer",
