@@ -1,4 +1,4 @@
-import { isTrouble, type State } from "../../domain/state.ts";
+import type { State } from "../../domain/state.ts";
 import { COPY } from "../../pages/copy.ts";
 import type { Detail } from "../../pages/detail.ts";
 import type { ProductEntry } from "../../pages/products.ts";
@@ -238,9 +238,6 @@ function dependencyList(
   { kind, text, from, entries }: Dependencies,
   diagram: Diagram,
 ): Html {
-  // A platform's page lights the wires to the providers that its own trouble reaches.
-  const carries = !from.platform || isTrouble(own);
-  const ends = entries.map((entry) => ({ ...entry, troubled: carries && isTrouble(entry.state) }));
   return html` <section class="sheet dependencies" aria-labelledby="dependencies">
     <div class="sheet-head">
       <div>
@@ -251,7 +248,7 @@ function dependencyList(
     ${
       entries.length > 0 &&
       html`<div class="needs">
-        ${diagram({ ...from, state: own }, ends)}
+        ${diagram({ ...from, state: own }, entries)}
         <ul>
           ${entries.map(
             ({ name, href, note, state, atRisk: risk }) =>

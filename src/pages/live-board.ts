@@ -1,5 +1,5 @@
 import type { Board } from "../domain/board.ts";
-import { spreadOf, worst } from "../domain/posture.ts";
+import { isReached, spreadOf, worst } from "../domain/posture.ts";
 import { isTrouble, type ReportedState, type State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import { boardAt, type PageData } from "./data.ts";
@@ -163,10 +163,7 @@ function providerRow(
       id: platform.id,
       code: platform.code,
       troubled: isTrouble(board.platforms.get(platform.id)),
-      reached: board.reaches.some(
-        (reach) =>
-          reach.platform.id === platform.id && reach.providers.some((reached) => reached.id === id),
-      ),
+      reached: isReached(board.reaches, platform.id, id),
     })),
     panel: { hint: line === "" ? said : `${said} Shows what it runs on.`, text: line },
   };

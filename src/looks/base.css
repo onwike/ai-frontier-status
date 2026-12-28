@@ -196,7 +196,8 @@ main {
   .mark,
   .dot,
   .incident::before,
-  .incident ::before {
+  .incident ::before,
+  .needs li::before {
     forced-color-adjust: none;
   }
   :is(.nav, .bar-key, .siblings a, .choices > *):is(
