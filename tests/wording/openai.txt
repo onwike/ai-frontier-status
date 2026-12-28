@@ -1004,6 +1004,79 @@ Operational
 + Outage | Dec 10, 9:00 AM to 10:00 AM · 1 h
 + Outage | Dec 9, 9:00 AM to 10:00 AM · 1 h
 
+# /openai/api when three days in between had no reading
+
+  [chart] 100.00% | Official availability, 30 days  [16 unchanged]
+- [chart] No incidents in 30 days.
++ [chart] No reading from Dec 12 to Dec 14.
+  [orbit] 100.00% | Official availability, 30 days  [10 unchanged]
+- [orbit] No incidents in 30 days.
++ [orbit] No reading from Dec 12 to Dec 14.
+  Incidents  [50 unchanged]
+- No incidents in 30 days.
++ No reading from Dec 12 to Dec 14.
+
+# /openai/api when one day in between had no reading
+
+  [chart] 100.00% | Official availability, 30 days  [16 unchanged]
+- [chart] No incidents in 30 days.
++ [chart] No reading on Dec 14.
+  [orbit] 100.00% | Official availability, 30 days  [10 unchanged]
+- [orbit] No incidents in 30 days.
++ [orbit] No reading on Dec 14.
+  Incidents  [50 unchanged]
+- No incidents in 30 days.
++ No reading on Dec 14.
+
+# /openai/api when the last three days had no reading
+
+  API  [14 unchanged]
+- All 14 components report normal operation.
++ The latest reading is 3,692 minutes old.
+  [chart] 100.00% | Official availability, 30 days  [1 unchanged]
+- [chart] No incidents in 30 days.
++ [chart] No reading since Dec 15.
+  screen reader: Providers  [1 unchanged]
+- OA | OpenAI, operational
++ OA | OpenAI, unknown
+  [orbit] 100.00% | Official availability, 30 days  [8 unchanged]
+- [orbit] No incidents in 30 days.
++ [orbit] No reading since Dec 15.
+  Primary  [3 unchanged]
+- Responses | Operational
+- Chat Completions | Operational
+- Agents | Operational
+- Decisions | Operational
+- Fine-tuning | Operational
+- 9 more | Operational
+- Embeddings | Operational
+- Images | Operational
+- Batch | Operational
+- Audio | Operational
+- Moderations | Operational
+- Realtime | Operational
+- Files | Operational
+- Login | Operational
+- Live | Operational
++ Responses | Unknown
++ Chat Completions | Unknown
++ Agents | Unknown
++ Decisions | Unknown
++ Fine-tuning | Unknown
++ 9 more | Unknown
++ Embeddings | Unknown
++ Images | Unknown
++ Batch | Unknown
++ Audio | Unknown
++ Moderations | Unknown
++ Realtime | Unknown
++ Files | Unknown
++ Login | Unknown
++ Live | Unknown
+  Incidents  [32 unchanged]
+- No incidents in 30 days.
++ No reading since Dec 15.
+
 # /openai/api when no response time is on record
 
   UP | Reachability  [49 unchanged]

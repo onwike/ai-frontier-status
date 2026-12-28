@@ -85,18 +85,26 @@ test("a day without a reading is blank, also inside an incident", () => {
   const gap = month([open], READER, { hours });
   expect(letters(gap)).toBe(`${"O".repeat(23)}D---DOO`);
   expect(gap.text).toBe("Incident on Dec 11 and Dec 15.");
-  expect(month([], READER, { hours }).text).toBe("No incidents since Dec 15.");
 });
 
-test("a record that began today or ended yesterday speaks for no other day", () => {
+test("blank days between others have their dates in the line, the last ones alone", () => {
+  // From December 12 to December 14, then also on December 16.
+  const before = [calm(at(-30 * 24), at(-5 * 24)), calm(at(-2 * 24), at(-24))];
+  const textFrom = (from: Date) =>
+    month([], READER, { hours: { openai: [...before, calm(from, at(13))] } }).text;
+  expect(textFrom(at(-24))).toBe("No reading from Dec 12 to Dec 14.");
+  expect(textFrom(at(0))).toBe("No reading on Dec 16.");
+});
+
+test("a record that began today or ended three days ago speaks for no other day", () => {
   const young = month([], READER, { hours: { openai: [calm(at(11), at(13))] } });
   expect([letters(young), young.text]).toEqual([
     `${"-".repeat(29)}O`,
     "No incidents since Dec 17.",
   ]);
-  const later = { ...READER, now: at(24 + 9) };
+  const later = { ...READER, now: at(3 * 24 + 9) };
   const old = monthOf(sample(), "openai", [], later);
-  expect([letters(old), old.text]).toEqual([`${"O".repeat(29)}-`, "No data"]);
+  expect([letters(old), old.text]).toEqual([`${"O".repeat(27)}---`, "No reading since Dec 18."]);
   const none = monthOf(noData(SEED_CATALOG, READER.now), "openai", [], READER);
   expect([letters(none), none.availability, none.text]).toEqual([
     "-".repeat(30),
