@@ -144,6 +144,16 @@ export interface Coverage {
   target: number;
 }
 
+/** A pull request that changes the status rules, by the addresses of it and of its two commits. */
+export interface RuleChange {
+  /** The first line of the commit with the code. */
+  title: string;
+  pullRequest: string;
+  /** The commit with the failing test. */
+  tests: string;
+  code: string;
+}
+
 /** What CI found out about the code of a build. */
 export interface BuildReport {
   computedAt: string;
@@ -159,4 +169,6 @@ export interface BuildReport {
   accessibility: { standard: string; scans: number; issues: number };
   /** The scores of the measured pages, out of 100. */
   lighthouse: { pages: number; lowest: number; highest: number };
+  /** The newest first. */
+  rules?: RuleChange[];
 }

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
+import type { BuildReport } from "../../src/pages/engineering-data.ts";
 import { pathsOf } from "../../src/pages/paths.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-import { records, spending } from "../pages/records.ts";
+import { build, olderBuild, records, spending } from "../pages/records.ts";
 import { at } from "../pages/sample.ts";
 import { scenarios } from "../pages/scenarios.ts";
 import { BOTH, count, drawn, OWNER } from "./drawn.ts";
@@ -63,6 +64,17 @@ describe.each(BOTH)("in the look %s", (look) => {
     const times =
       /<span class="mono"><a class="figure" href="\/engineering\/processor\.json">\d+ ms</g;
     expect(count(drawn(look, "/engineering"), times)).toBe(9);
+  });
+
+  test("the block about the status rules needs at least one, and a fold needs more", () => {
+    const [newest] = build().rules ?? [];
+    const partsWith = (report: BuildReport) => {
+      const page = drawn(look, "/engineering", "quiet", { build: report });
+      return [/>Test-driven development</, /<details class="rest">/].map((part) => part.test(page));
+    };
+    expect(partsWith(build())).toEqual([true, true]);
+    expect(partsWith({ ...build(), rules: newest ? [newest] : [] })).toEqual([true, false]);
+    expect(partsWith(olderBuild())).toEqual([false, false]);
   });
 
   test("the timing of the polls is one picture", () => {
