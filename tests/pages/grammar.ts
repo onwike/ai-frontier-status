@@ -16,7 +16,8 @@ const SUBJECTS: readonly (readonly [words: RegExp, isOne: boolean])[] = (
     [`(?:both|which|(?:all |${COUNT} of )?${COUNT}) ${THING}s`, false],
   ] as const
 ).map(([words, isOne]) => [new RegExp(`(?:^|\\W)(?:${words}) $`, "i"), isOne]);
-const VERBS = /\b(?:is|are|has|have|reports?|runs?|uses?)\b/g;
+/** A word right after a slash belongs to an address. */
+const VERBS = /(?<!\/)\b(?:is|are|has|have|reports?|runs?|uses?)\b/g;
 const FOR_ONE = /^(?:is|has|reports|runs|uses)$/;
 
 const RULES: Readonly<Record<string, (sentence: string) => boolean>> = {

@@ -1,17 +1,19 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { saveSnapshot } from "../../src/collector/snapshots.ts";
 import { BOARD_KEY } from "../../src/pages/data.ts";
 import { ENGINEERING_KEY } from "../../src/pages/engineering-data.ts";
 import { pathsOf } from "../../src/pages/paths.ts";
 import { SPENDING_KEY } from "../../src/pages/spending-data.ts";
 import { FALLBACKS_KEY, SETTINGS_KEY } from "../../src/site/content.ts";
+import { FILES } from "../../src/site/files.ts";
 import * as entry from "../../src/site/index.ts";
 import { readBuild } from "../../src/site/assets.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.site.jsonc?raw";
 import { build, records, spending } from "../pages/records.ts";
-import { READER, sample } from "../pages/sample.ts";
+import { at, READER, sample } from "../pages/sample.ts";
 
 const { PAGES, SNAPSHOTS } = env as unknown as { PAGES: KVNamespace; SNAPSHOTS: R2Bucket };
 const filesOf = (look: string) => ({
@@ -312,6 +314,35 @@ describe("the report of the build", () => {
     expect(await readBuild({ fetch } as unknown as Fetcher)).toBeNull();
     expect(log).toHaveBeenCalledOnce();
   });
+});
+
+test("the data page names every address that gives data as JSON, and each one answers", async () => {
+  await PAGES.put(ENGINEERING_KEY, JSON.stringify(records()));
+  await PAGES.put(SPENDING_KEY, JSON.stringify(spending()));
+  await saveSnapshot(SNAPSHOTS, at(13, 30), [], new Map());
+  built.set("/build.json", build());
+  const addresses = Array.from(
+    (await read("/data")).matchAll(/href="(\/(?:api|engineering)\/[^"]+)"/g),
+    ([, address = ""]) => address,
+  );
+  for (const address of addresses) {
+    const { status, headers } = await visit(address);
+    expect([address, status, headers.get("Content-Type")]).toEqual([
+      address,
+      200,
+      "application/json",
+    ]);
+  }
+  built.delete("/build.json");
+  const files = Object.entries(FILES).filter(([, { type }]) => type === "application/json");
+  const parts = Object.keys({ ...records(), spending: spending(), build: build() });
+  expect(addresses.map((address) => address.replace(/\?.*/, "")).toSorted()).toEqual(
+    [
+      ...files.map(([path]) => path),
+      "/api/snapshot",
+      ...parts.map((part) => `/engineering/${part}.json`),
+    ].toSorted(),
+  );
 });
 
 describe("another look", () => {

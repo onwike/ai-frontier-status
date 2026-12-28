@@ -132,7 +132,9 @@ test("every page that another page links to is on the sitemap", async () => {
       ),
     ),
   );
-  const paths = new Set(linked.flat().filter((path) => !path.startsWith("/assets/")));
+  // Styles, scripts and data are no pages.
+  const isPage = (path: string) => !/^\/(?:assets|api)\/|\.json$/.test(path);
+  const paths = new Set(linked.flat().filter(isPage));
   expect([...paths].map((path) => `${ORIGIN}${path}`).sort()).toEqual([...pages].sort());
 });
 

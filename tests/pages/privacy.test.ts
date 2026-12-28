@@ -24,7 +24,7 @@ test("the policy names the operator and the way to reach them", () => {
 
 test("the policy names every company that receives data", () => {
   const companies = sections.find(({ id }) => id === "companies");
-  expect(companies?.lists?.flat().map(({ name }) => name)).toEqual([
+  expect(companies?.lists?.flatMap(({ terms }) => terms.map(({ name }) => name))).toEqual([
     "Cloudflare",
     "Resend",
     "Google",
