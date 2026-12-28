@@ -133,7 +133,7 @@ async function runWatchdog(
   const { fetch, now } = options;
   const onTime = await watch(DB, SEED_CATALOG, now());
   try {
-    await sendDigest(DB, { fetch, apiKey, recipient }, now());
+    await sendDigest(DB, { fetch, apiKey, recipient }, SEED_CATALOG, now());
     if (onTime) await ping(DB, PING_URL, options);
   } finally {
     await publishEngineering(DB, PAGES, SEED_CATALOG, now());

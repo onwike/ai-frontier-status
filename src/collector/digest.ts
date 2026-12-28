@@ -1,3 +1,4 @@
+import type { Catalog } from "../domain/catalog.ts";
 import { inWords } from "../domain/posture.ts";
 import { ALARM_PREFIX, send, type Email, type Mail } from "./mail.ts";
 import { slot } from "./sends.ts";
@@ -12,7 +13,12 @@ type Row = Alarm & { raised_at: string; cleared_at: string | null };
  * Closes the day's digest once its hour has come and sends it, if it holds an alarm. A failed send is
  * tried again until the mail service's day ends, which is midnight UTC.
  */
-export async function sendDigest(db: D1Database, mail: Mail, now: Date): Promise<void> {
+export async function sendDigest(
+  db: D1Database,
+  mail: Mail,
+  catalog: Catalog,
+  now: Date,
+): Promise<void> {
   const settings = await currentSettings(db);
   const { day, hour } = newYork(now);
   if (!settings["alarm-emails"] || hour < settings["digest-hour"]) return;
