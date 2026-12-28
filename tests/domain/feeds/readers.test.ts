@@ -546,7 +546,7 @@ describe("A malformed answer", () => {
       ["_1760946669<", "_1760946669_2<", "item[0].guid"],
       ["_1760946669<", "_<", "item[0].guid"],
       ["Service degradation", "Something new", "item[0].title"],
-      ["<title><![CDATA[Service", "<name><![CDATA[Service", "one title"],
+      ["<title><![CDATA[Service", "<name><![CDATA[Service", "tags of title"],
     ],
     "aws/resolved-beside-open.xml": [
       ["Service is operating normally: [", "Something new: [", "item[0].title"],
