@@ -79,6 +79,8 @@ export interface Timeline {
   minutes: number;
   /** Who changed in which minute of the range, the platform first. */
   points: readonly { names: string; time: string; minute: number }[];
+  /** Whether it's the last cascade on record, which a reader can replay. */
+  isPast: boolean;
 }
 
 /** The longest time after the platform's trouble in which a provider's still counts as following it. */
@@ -128,6 +130,7 @@ export function timelineOf(
       time: timeOf(at, reader),
       minute: minutesBetween(new Date(from), at),
     })),
+    isPast: false,
   };
 }
 
