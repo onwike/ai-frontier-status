@@ -48,7 +48,7 @@ The collector works on schedules. It polls the official pages, probes the provid
 
 `node tests/browser/preview.ts` builds the site, serves it with sample data and prints its address.
 
-The [deployment guide](docs/deployment.md) leads from a Cloudflare account to a running board. With deploys from GitHub, a push to `dev` goes to preview and a push to `main` to production.
+The [deployment guide](docs/deployment.md), also as a [PDF](docs/deployment.pdf), leads from a Cloudflare account to a running board. With deploys from GitHub, a push to `dev` goes to preview and a push to `main` to production.
 
 ## Use the running board
 
