@@ -5,6 +5,7 @@ describe("A text from a status page", () => {
   test.each([
     ["🔎 We are investigating.\n\n🛠️ A fix is out.", "We are investigating. A fix is out."],
     ['See the [status page](https://example.com/a "a") now.', "See the status page now."],
+    ["See [the docs](https://example.com/?a[]=1) (new)", "See the docs (new)"],
     ["Details: <https://example.com/a> ", "Details: https://example.com/a"],
     ["`logprobs` is **off** for now.", "logprobs is off for now."],
     ["Do this:\n- Add it\n* Remove it\n• Try it", "Do this: Add it Remove it Try it"],
