@@ -42,7 +42,7 @@ test("jobs that stand still all night go into the next digest, once each", async
   expect(sent).toHaveLength(1);
   expect(sent[0]?.body).toMatchObject({
     to: ["owner@example.com"],
-    subject: "AI Frontier Status Alarm: 5 alarms, 2026-12-27",
+    subject: "AI Frontier Status Alarm: five alarms, 2026-12-27",
     text: [
       raised("poll", 2),
       raised("probes", 2),
@@ -81,7 +81,9 @@ test("a day without an alarm sends nothing, and a later alarm waits for the next
   await sendDigest(DB, mail, newYork(27, 10));
   expect(sent).toHaveLength(0);
   await sendDigest(DB, mail, newYork(28, 8));
-  expect(sent).toHaveLength(1);
+  expect(sent.map(({ body }) => body.subject)).toEqual([
+    "AI Frontier Status Alarm: one alarm, 2026-12-28",
+  ]);
 });
 
 test("a send that fails is tried again with the same words and the same key", async () => {
