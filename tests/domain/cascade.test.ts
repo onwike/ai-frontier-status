@@ -429,13 +429,9 @@ describe("Flagged cascades", () => {
       ]);
     });
 
-    test("leaves out a provider that was down", () => {
+    test("names a provider that was down too", () => {
       const down = openai(5, 40).map((one) => ({ ...one, worst: "Down" as const }));
-      expect(last(...cloudflare(0, 30), ...down)).toBeNull();
-      expect(last(...cloudflare(0, 30), ...down, ...spacexsi(10, 20))).toEqual([
-        ["cloudflare", at(0)],
-        ["spacexsi", at(10)],
-      ]);
+      expect(last(...cloudflare(0, 30), ...down)).toEqual(FIRST);
     });
 
     test("isn't there while none is on record", () => {
