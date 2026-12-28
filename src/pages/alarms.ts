@@ -42,7 +42,7 @@ export function subjectsIn({ pages, providers, platforms }: Catalog): ReadonlyMa
     items
       .flatMap(({ page, components }) => [page, ...components.flatMap((one) => one.page ?? [])])
       .flatMap((key) => pages[key] ?? [])
-      .flatMap(({ feeds, history }) => [...feeds, ...(history ? [history] : [])])
+      .flatMap((page) => [page, ...page.feeds, ...(page.history ? [page.history] : [])])
       .map(({ url }) => [url, name] as const),
   );
   return new Map([...Object.entries(LINES.jobs), ...addresses]);

@@ -67,7 +67,7 @@ export interface Reliability extends Computed {
   sources?: {
     page: string;
     lastReadAt: string | null;
-    /** The first try, while no reading has come. */
+    /** The first try in the window, while no reading has come. */
     unreadSince: string | null;
     longestGapMinutes: number;
   }[];

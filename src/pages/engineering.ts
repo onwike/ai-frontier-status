@@ -3,7 +3,7 @@ import { inWords } from "../domain/posture.ts";
 import { isUpToDate, WINDOW_DAYS } from "../domain/reliability.ts";
 import { monthOf } from "../domain/spending.ts";
 import type { ReportedState } from "../domain/state.ts";
-import { alarmsOf, type Alarm } from "./alarms.ts";
+import { alarmsOf, subjectsIn, type Alarm } from "./alarms.ts";
 import { COPY } from "./copy.ts";
 import {
   recordAt,
@@ -18,7 +18,7 @@ import { DAY_MS, dollars, HOUR_MS, MINUTE_MS } from "./figures.ts";
 import { folded, type Folded } from "./products.ts";
 import { listed } from "./sentences.ts";
 import type { SpendingData } from "./spending-data.ts";
-import { dateAndTimeOf, sinceOf, type Reader } from "./time.ts";
+import { dateAndTimeOf, lengthOf, sinceOf, type Reader } from "./time.ts";
 
 const LINES = COPY.engineering;
 
@@ -186,7 +186,7 @@ function reliabilityOf(
   catalog: Catalog,
   reader: Reader,
 ): ReliabilityPart {
-  const { errorBudget: budget, freshness, readings, polls } = data;
+  const { errorBudget: budget, freshness, readings, sources = [], polls } = data;
   const target = `${String(data.targetPercent)}%`;
   const { reliability: lines } = LINES;
   return {
@@ -203,7 +203,7 @@ function reliabilityOf(
     policy: lineOf(lines.policy(target, counted(budget.allowedInFullWindow)), "reliability"),
     freshness: shareOf(freshness.percent, lines.fresh),
     readings: shareOf(readings?.percent ?? null, lines.read),
-    sources: [],
+    sources: sourcesOf(sources, catalog, reader),
     processor: processor ? processorOf(processor) : null,
     alarms:
       polls.expected === 0 && data.alarms.length === 0
@@ -239,6 +239,19 @@ const shareOf = (percent: number | null, words: (share: string) => string): Shar
         state: "Operational",
         line: lineOf(words(inPercent(percent, 2)), "reliability"),
       };
+
+function sourcesOf(
+  sources: Required<Reliability>["sources"],
+  catalog: Catalog,
+  reader: Reader,
+): Source[] {
+  const names = subjectsIn(catalog);
+  return sources.map(({ page, lastReadAt, longestGapMinutes }) => ({
+    name: names.get(page) ?? page,
+    lastRead: lastReadAt === null ? COPY.noData : sinceOf(new Date(lastReadAt), reader),
+    longestGap: { text: lengthOf(longestGapMinutes * MINUTE_MS), source: recordAt("reliability") },
+  }));
+}
 
 function timingOf({ window, hours, polls }: Reliability, reader: Reader): Timing {
   const troubled = new Map(hours.map((hour) => [Date.parse(hour.from), hour]));
