@@ -13,10 +13,11 @@ import {
   type Records,
   type Reliability,
   type Run,
+  type UnknownStates,
 } from "./engineering-data.ts";
 import { DAY_MS, dollars, HOUR_MS, MINUTE_MS } from "./figures.ts";
 import { folded, type Folded } from "./products.ts";
-import { listed } from "./sentences.ts";
+import { capitalized, listed } from "./sentences.ts";
 import type { SpendingData } from "./spending-data.ts";
 import { dateAndTimeOf, lengthOf, sinceOf, type Reader } from "./time.ts";
 
@@ -361,7 +362,7 @@ function runOf({ succeededAt, limitMinutes }: Run, reader: Reader) {
   return { state, text: { text: `${sinceOf(at, reader)} · ${word}`, source: recordAt("runs") } };
 }
 
-function accuracyOf({ probes, cascades }: Accuracy, reader: Reader): AccuracyPart {
+function accuracyOf({ probes, cascades, unknown }: Accuracy, reader: Reader): AccuracyPart {
   const { accuracy: lines } = LINES;
   const { agreementPercent: agreement, disagreements } = probes;
   const said = (confirmed: boolean | null) =>
@@ -379,7 +380,20 @@ function accuracyOf({ probes, cascades }: Accuracy, reader: Reader): AccuracyPar
       listed(providers),
       said(confirmed),
     ]),
-    unknown: null,
+    unknown: unknown ? unknownOf(unknown) : null,
+  };
+}
+
+function unknownOf({ percent, causes }: UnknownStates): AccuracyPart["unknown"] {
+  if (percent === null) return null;
+  const source = recordAt("accuracy");
+  return {
+    share: lineOf(LINES.accuracy.unknownShare(inPercent(percent, 2)), "accuracy"),
+    causes: causes.map((one) => [
+      capitalized(one.cause),
+      { text: counted(one.states), source },
+      { text: inPercent(one.percent, 2), source },
+    ]),
   };
 }
 

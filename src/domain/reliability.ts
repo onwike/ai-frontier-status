@@ -1,3 +1,5 @@
+import { STALE_AFTER_MINUTES } from "./freshness.ts";
+
 /** The share of polls that should be on time, in percent. */
 export const TARGET_PERCENT = 99.5;
 
@@ -50,11 +52,17 @@ export interface Silence {
 }
 
 /** The silences between two times, given when the finished polls were due, the earliest first. */
-export const silencesIn: (
+export function silencesIn(
   polls: readonly number[],
-  window: { from: number; to: number },
+  { from, to }: { from: number; to: number },
   every: number,
-) => Silence[] = () => [];
+): Silence[] {
+  return polls.flatMap((after, index) => {
+    const next = polls[index + 1] ?? to;
+    const stale = Math.max(from, after + STALE_AFTER_MINUTES * 60_000 + every);
+    return stale < next ? [{ after, slots: (next - stale) / every }] : [];
+  });
+}
 
 /** Holds the polls against the schedule, which has one for every step between the two times. */
 export function pollTiming(

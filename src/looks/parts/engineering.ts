@@ -1,6 +1,12 @@
 import type { Alarm } from "../../pages/alarms.ts";
 import { COPY } from "../../pages/copy.ts";
-import type { EngineeringPage, ReliabilityPart, Stat, Timing } from "../../pages/engineering.ts";
+import type {
+  AccuracyPart,
+  EngineeringPage,
+  ReliabilityPart,
+  Stat,
+  Timing,
+} from "../../pages/engineering.ts";
 import type { Folded } from "../../pages/products.ts";
 import { html, type Html } from "../html.ts";
 import { halves, hatchOf, stateClass } from "../marks.ts";
@@ -203,7 +209,7 @@ const timingMap = ({ days, cells, dates, summary, rows }: Timing): Html =>
       )
     }`;
 
-function scores({ stats: all, cascades }: NonNullable<EngineeringPage["accuracy"]>): Html {
+function scores({ stats: all, cascades, unknown }: AccuracyPart): Html {
   const { accuracy: lines } = LINES;
   return html`<div class="section-head">
       <h2>${halves(lines.heading)}</h2>
@@ -218,7 +224,23 @@ function scores({ stats: all, cascades }: NonNullable<EngineeringPage["accuracy"
           cascades.map((cells) => cells.map(figure)),
         )}
       </div>`
-    }`;
+    }
+    <div class="block">
+      <div class="block-head">
+        <h3 id="unknown">${lines.unknown}</h3>
+        ${unknown && html`<p class="mono">${line(unknown.share)}</p>`}
+      </div>
+      ${
+        unknown
+          ? unknown.causes.length > 0 &&
+            behind(
+              "unknown",
+              lines.unknownColumns,
+              unknown.causes.map((cells) => cells.map(figure)),
+            )
+          : html`<p>${noData}</p>`
+      }
+    </div>`;
 }
 
 const spend = (all: readonly Stat[]): Html =>

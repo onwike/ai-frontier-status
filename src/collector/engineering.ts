@@ -57,28 +57,26 @@ export async function publishEngineering(
   await pages.put(ENGINEERING_KEY, JSON.stringify(data));
 }
 
+/** An entry that has every figure. One from before a deploy can lack some. */
+type Whole = EngineeringData & { reliability: Required<Reliability>; accuracy: Required<Accuracy> };
+
+const isWhole = (entry: EngineeringData): entry is Whole =>
+  entry.reliability.sources !== undefined && entry.accuracy.unknown !== undefined;
+
 /** The figures of the last entry, or null once the hour is over or while there are none to read. */
-async function figuresOfThisHour(
-  pages: KVNamespace,
-  now: Date,
-): Promise<{ reliability: Required<Reliability>; accuracy: Accuracy } | null> {
+async function figuresOfThisHour(pages: KVNamespace, now: Date): Promise<Whole | null> {
   try {
     const last = await pages.get<EngineeringData>(ENGINEERING_KEY, "json");
     if (last === null) return null;
-    const { reliability, accuracy } = last;
-    const isOfThisHour = [reliability, accuracy].every(
+    const isOfThisHour = [last.reliability, last.accuracy].every(
       ({ computedAt }) => hourOf(computedAt) === hourOf(now.toISOString()),
     );
-    return isOfThisHour && isWhole(reliability) ? { reliability, accuracy } : null;
+    return isOfThisHour && isWhole(last) ? last : null;
   } catch (error) {
     console.error("The last records can't be read.", error);
     return null;
   }
 }
-
-/** Whether an entry has every figure. One from before a deploy can lack the sources. */
-const isWhole = (reliability: Reliability): reliability is Required<Reliability> =>
-  reliability.sources !== undefined;
 
 const hourOf = (time: string): string => time.slice(0, 13);
 const textOf = (ms: number): string => new Date(ms).toISOString();
