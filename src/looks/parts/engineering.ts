@@ -48,13 +48,7 @@ export function engineering(page: EngineeringPage): Html {
     </div>
     ${sections.map(
       ({ id, content }) =>
-        html`<div
-          id="${id}"
-          class="section"
-          role="tabpanel"
-          aria-labelledby="tab-${id}"
-          tabindex="0"
-        >
+        html`<div id="${id}" class="section" role="tabpanel" aria-labelledby="tab-${id}">
           ${content}
         </div>`,
     )}`;

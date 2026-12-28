@@ -115,7 +115,7 @@
   background: var(--panel);
   box-shadow: 0 4px 0 var(--field2);
 }
-.section :focus-visible {
+:is(.section, .stats) :focus-visible {
   outline-color: var(--accent);
 }
 .section-head {
@@ -389,7 +389,7 @@
   line-height: 1.35;
   color: var(--text2);
 }
-.box:hover {
+:where(.js) .box:hover {
   background: var(--panel-high);
 }
 .run {
@@ -426,9 +426,11 @@
 .box:has([aria-expanded="true"]) :is(button span, .run, .glyph, .picked) {
   color: inherit;
 }
+.box:has([aria-expanded="true"]) :focus-visible {
+  outline-color: var(--on-accent);
+}
 .box [aria-expanded="true"]:focus-visible {
   outline-offset: -4px;
-  outline-color: var(--on-accent);
 }
 @media (min-width: 1241px) {
   .flow {

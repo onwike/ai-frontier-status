@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import type { PageData } from "../../src/pages/data.ts";
+import { records } from "../pages/records.ts";
 import { READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
 import { layoutFaults } from "./layout.ts";
@@ -123,4 +124,25 @@ test("what a product depends on ends at the edge of its card, alone or beside th
     }),
   );
   expect(alone).toBe(beside);
+});
+
+test("the page stays where it is while a reader goes through the tabs below the bar", async () => {
+  site.content.records = records();
+  const viewport = { width: 1280, height: 500 };
+  const { page } = await site.visit({ path: "/engineering", viewport, reducedMotion: "reduce" });
+  await page.evaluate(() => {
+    scrollTo(0, 600);
+  });
+  const places: number[] = [];
+  const tabs = page.getByRole("tab");
+  for (const tab of await tabs.all()) {
+    const box = await tab.boundingBox();
+    await page.mouse.click((box?.x ?? 0) + 5, (box?.y ?? 0) + 5);
+    places.push(await page.evaluate(() => scrollY));
+    await page.keyboard.press("ArrowRight");
+    places.push(await page.evaluate(() => scrollY));
+  }
+  expect(await tabs.first().getAttribute("aria-selected")).toBe("true");
+  expect(places.length).toBeGreaterThan(6);
+  expect(new Set(places)).toEqual(new Set([600]));
 });

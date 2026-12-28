@@ -22,10 +22,11 @@ export function morph(from: Element, to: Element): void {
   while (place !== null) place = remove(place);
 }
 
-/** Copies every attribute but `open`, which is the reader's to change. */
+/** Copies the attributes. `open` stays as the reader left it, and a `tabindex` of the script stays. */
 function copyAttributes(from: Element, to: Element): void {
   for (const { name } of [...from.attributes]) {
-    if (name !== "open" && !to.hasAttribute(name)) from.removeAttribute(name);
+    if (name === "open" || name === "tabindex") continue;
+    if (!to.hasAttribute(name)) from.removeAttribute(name);
   }
   for (const { name, value } of to.attributes) {
     if (name !== "open" && from.getAttribute(name) !== value) from.setAttribute(name, value);

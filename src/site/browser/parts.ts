@@ -7,6 +7,9 @@ export function choosePart(button: HTMLElement): void {
   chosen = button.id;
 }
 
+/** Shows the text of one part, and makes a button of every part. */
 export function showParts(): void {
-  openOne(all("[data-part]"), chosen, "aria-expanded");
+  const parts = all<HTMLButtonElement>("[data-part]");
+  openOne(parts, chosen, "aria-expanded");
+  for (const part of parts) part.disabled = false;
 }
