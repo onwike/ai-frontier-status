@@ -40,8 +40,5 @@ export function useLines(users: readonly { name: string; links: readonly Link[] 
       ? `${listed(names)} ${plural(names.length, ["runs", "run"])} on it.`
       : `${listed(names)} ${plural(names.length, ["uses", "use"])} it for ${purpose}.`;
   });
-  return {
-    purposes,
-    text: text.length === 0 ? "No provider on this board runs on it." : text.join(" "),
-  };
+  return { purposes, text: text.join(" ") };
 }

@@ -1,9 +1,8 @@
-import { inWords, NUMBER_WORDS } from "../domain/posture.ts";
 import type { State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import { boardAt, type PageData } from "./data.ts";
 import { productsOf, type ProductEntry } from "./products.ts";
-import { capitalized, listed, plural } from "./sentences.ts";
+import { listed, plural } from "./sentences.ts";
 import type { Reader } from "./time.ts";
 
 /** The list of all providers with their products. */
@@ -48,12 +47,5 @@ function dependsOn({ dependsOn: entries, ownInfrastructure }: ProductEntry): str
   return ownInfrastructure ? COPY.ownInfrastructure : "";
 }
 
-/** Both counts are words, or both are numerals once one of them has no word. */
-function introOf(providers: number, total: number): string {
-  const write = Math.max(providers, total) < NUMBER_WORDS.length ? inWords : String;
-  const counts = [
-    `${write(providers)} ${plural(providers, ["provider", "providers"])}`,
-    `${write(total)} ${plural(total, ["product", "products"])}`,
-  ];
-  return `${capitalized(listed(counts))}, each with its own status and dependencies.`;
-}
+const introOf = (providers: number, total: number): string =>
+  `${String(providers)} providers and ${String(total)} products, each with its own status and dependencies.`;

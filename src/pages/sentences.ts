@@ -45,7 +45,6 @@ export function headline(providers: readonly Subject[], spread: Reach | null): H
   const normal = providers.filter(({ state }) => state === "Operational").length;
   const says = plural(normal, SAYS.Operational);
   if (normal === 0) return { lead: "No provider", marked: `${SAYS.Operational[0]}.` };
-  if (total === 1) return { lead: "One provider", marked: `${says}.` };
   return { lead: shareOf(normal, total), marked: `providers ${says}.` };
 }
 
@@ -177,11 +176,9 @@ const counted = (count: number, total: number, says: Forms): string =>
 const sentences = (clauses: readonly string[]): string[] =>
   clauses.filter((text) => text !== "").map((text) => `${text}.`);
 
-/** "Three of four", or "Both" or "All four" once it's all of them. */
-function shareOf(part: number, total: number): string {
-  if (part < total) return `${capitalized(inWords(part))} of ${inWords(total)}`;
-  return total === 2 ? "Both" : `All ${inWords(total)}`;
-}
+/** "Three of four", or "All four" once it's all of them. */
+const shareOf = (part: number, total: number): string =>
+  part < total ? `${capitalized(inWords(part))} of ${inWords(total)}` : `All ${inWords(total)}`;
 
 const minutesOld = (count: number): string => `${count.toLocaleString("en-US")} minutes old`;
 
