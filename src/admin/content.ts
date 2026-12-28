@@ -24,7 +24,7 @@ export async function readConsole(
       sentOn(db, now),
       db.prepare("SELECT finished_at FROM jobs WHERE name = 'ping'").first<string>("finished_at"),
       readSubmissions(env, before),
-      readDiagnostics(env),
+      readDiagnostics(env, now),
     ]);
   return {
     settings,

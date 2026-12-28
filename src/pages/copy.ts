@@ -484,9 +484,13 @@ export const COPY = {
       columns: {
         sources: ["Failed source", "Last reading"],
         alarms: ["Open alarm", "Raised"],
-        summaries: ["Rejected summary", "Written"],
+        summaries: ["Missing summary", "Last try"],
         fallbacks: ["Look fallback", "Time"],
       },
+      /** What the storage calls by an id, besides the jobs and the providers. */
+      names: { board: "Live board", "workers-ai": "Workers AI" },
+      /** What was wrong with a summary, for the words that the storage has for it. */
+      objections: { "not its facts": "Wrong or missing facts", unsafe: "Failed safety check" },
     },
   },
 } as const;
