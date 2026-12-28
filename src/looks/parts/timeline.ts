@@ -16,7 +16,14 @@ export function timeline({ title, range, line, minutes, points }: Timeline): Htm
       <svg class="spread-line" width="100%" height="88" aria-hidden="true">
         <line class="spread-base" x1="0" x2="100%" y1="43.5" y2="43.5" />
         ${Array.from({ length: minutes + 1 }, (_, minute) => html`<line class="spread-tick" x1="${x(minute)}" x2="${x(minute)}" y1="44" y2="${minute % 5 === 0 ? 53 : 49}" />`)}
-        <line class="spread-reach" x1="${x(first)}" x2="${x(last)}" y1="43.5" y2="43.5" />
+        <line
+          class="spread-reach"
+          pathLength="1"
+          x1="${x(first)}"
+          x2="${x(last)}"
+          y1="43.5"
+          y2="43.5"
+        />
         ${points.map(({ names, time, minute }, index) => {
           const share = minute / minutes;
           const anchor = share < 0.2 ? "start" : share > 0.8 ? "end" : "middle";
