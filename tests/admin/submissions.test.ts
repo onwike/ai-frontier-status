@@ -120,8 +120,8 @@ test("older messages are on pages of their own", async () => {
 });
 
 describe("a message goes for good", () => {
-  const remove = (who: string | null, fields: Record<string, string>) =>
-    send(who, "/submissions/delete", fields, {}, { ...ENV, ...reading() });
+  const remove = (who: string | null, fields: Record<string, string>, env = ENV) =>
+    send(who, "/submissions/delete", fields, {}, { ...env, ...reading() });
 
   test("and its line in the pipeline stays", async () => {
     await store({ id: "a", at: minutes(2) }, { id: "b", at: minutes(1) });
@@ -135,6 +135,19 @@ describe("a message goes for good", () => {
     expect(await rows("SELECT who, name, old, new FROM audit")).toEqual([
       { who: OWNER, name: "submission", old: '"a"', new: "null" },
     ]);
+  });
+
+  test("only once the audit has it", async () => {
+    await store({ id: "a", at: minutes(1) });
+    const prepare = () => {
+      throw new Error("The database is away.");
+    };
+    const away = { ...ENV, DB: { prepare } as unknown as D1Database };
+    await expect(remove(token, { id: "a" }, away)).rejects.toThrow("is away");
+    expect(await submitted("SELECT id FROM submissions")).toEqual([{ id: "a" }]);
+    await remove(token, { id: "a" });
+    expect(await submitted("SELECT id FROM submissions")).toEqual([]);
+    expect(await rows("SELECT name, old FROM audit")).toEqual([{ name: "submission", old: '"a"' }]);
   });
 
   test("only for somebody with a valid token, and only by its id", async () => {
