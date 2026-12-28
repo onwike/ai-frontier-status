@@ -186,7 +186,7 @@ describe("how a status reaches the page", () => {
       ["Sources", ["Official status pages", "Probes"]],
       ["Scheduled Workers", ["Poller", "Summarizer"]],
       ["Storage", ["D1", "R2", "KV"]],
-      ["Out", ["Public Worker", "Email"]],
+      ["Out", ["Public Worker", "Admin Worker", "Email"]],
       ["Watchdog", ["Dead-man’s switch"]],
     ]);
     expect(partsOf()[0]?.note).toBe("8 providers, 6 platforms");
@@ -199,7 +199,7 @@ describe("how a status reaches the page", () => {
       text: { text: "1:30 PM · succeeded", source },
     });
     expect(runOf("email")).toMatchObject({ text: { text: "8:02 AM · succeeded" } });
-    expect(runOf("site")).toBeNull();
+    expect([runOf("site"), runOf("admin")]).toEqual([null, null]);
   });
 
   test("a part is overdue past its own limit", () => {
