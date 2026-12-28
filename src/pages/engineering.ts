@@ -255,7 +255,7 @@ const STAGES: readonly [keyof typeof LINES.flow.stages, readonly PartName[]][] =
   ["sources", ["sources", "probes"]],
   ["workers", ["poller", "summarizer"]],
   ["storage", ["database", "snapshots", "cache"]],
-  ["out", ["site", "email"]],
+  ["out", ["site", "admin", "email"]],
   ["watchdog", ["switch"]],
 ];
 

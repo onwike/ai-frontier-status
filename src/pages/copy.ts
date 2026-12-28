@@ -307,6 +307,11 @@ export const COPY = {
           note: "Server rendering",
           text: "Renders every page and chart on the server, with charts as SVG.",
         },
+        admin: {
+          name: "Admin Worker",
+          note: "Private operations console",
+          text: "Runs the private operations console.",
+        },
         email: {
           name: "Email",
           note: "Alarms and contact, via Resend",
