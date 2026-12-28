@@ -1552,3 +1552,17 @@ h2 {
     flex-basis: 40%;
   }
 }
+
+/* On paper the field is white, and what stands on it is dark */
+@media print {
+  :root {
+    --field: #fff;
+    --field2: var(--line2);
+    --field-line: var(--line);
+    --on-field: var(--text);
+    --on-field2: var(--text2);
+  }
+  .risk .glyph {
+    color: inherit;
+  }
+}

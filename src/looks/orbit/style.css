@@ -1181,3 +1181,15 @@ h3 {
     flex-basis: 40%;
   }
 }
+
+/* On paper the ground is white, and the rings of the map end with it */
+@media print {
+  :root {
+    --back: #fff;
+    --glass: #fff;
+    --grid: transparent;
+  }
+  .map {
+    overflow: clip;
+  }
+}

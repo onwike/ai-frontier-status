@@ -220,19 +220,33 @@ main {
   }
 }
 
-/* On paper: the day's colours, and no keys */
+/* On paper: the day's colours, each part in one piece below its heading, and no keys */
 @media print {
   :root {
     color-scheme: light !important;
     print-color-adjust: exact;
   }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
   :root .bar {
     position: static;
   }
-  .scripted {
+  :is(.scripted, .key, .choices, .packet) {
     display: none !important;
   }
-  :is(.row, .platform, .spread, .history, .provider, .product, .half, .incident, .passage) {
+  :is(h2, h3, .sheet-head, .part-head, .section-head, .recorder-head, .columns) {
     break-inside: avoid;
+    break-after: avoid;
+  }
+  :is(li, tr, dl > div, .passage, .sheet, .half, .block, .platforms, .map, .foot) {
+    break-inside: avoid;
+  }
+  /* These hold several parts */
+  :is(.long, .products, .official, .incidents, .about, .passage:has(dl)) {
+    break-inside: auto;
   }
 }

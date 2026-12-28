@@ -57,3 +57,34 @@ export const layoutFaults = (page: Page): Promise<string[]> =>
     }
     return [...new Set(faults)];
   });
+
+/** What a printer keeps in one piece. */
+const PIECES = `li, tr, dl > div, .sheet-head, .part-head, .passage:not(:has(dl)), .half, .block,
+  .platforms, .map, .spread, .history, .dependencies, .foot`;
+
+/** What a page on paper cuts in two, and the headings that it parts from what follows them. */
+export async function paperFaults(page: Page): Promise<string[]> {
+  await page.emulateMedia({ media: "print" });
+  return page.evaluate((pieces) => {
+    // Columns as large as the window end where a printer starts the next sheet.
+    const sheets = { columns: "100vw", columnGap: "0", columnFill: "auto", height: "100vh" };
+    Object.assign(document.body.style, sheets);
+    const isShown = (element: Element) =>
+      element.checkVisibility() && getComputedStyle(element).clipPath === "none";
+    const sheetOf = (element: Element) =>
+      Math.floor((element.getClientRects()[0]?.left ?? 0) / innerWidth);
+    const shown = [...document.querySelectorAll("body *")].filter(isShown);
+    const texts = shown.filter(({ childNodes }) =>
+      [...childNodes].some((node) => node instanceof Text && node.data.trim() !== ""),
+    );
+    const faults = shown.filter((element) => {
+      if (element.matches(pieces)) return element.getClientRects().length > 1;
+      if (!element.matches("h2, h3")) return false;
+      const next = texts.find(
+        (text) => element.compareDocumentPosition(text) === Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      return next !== undefined && sheetOf(next) !== sheetOf(element);
+    });
+    return faults.map(({ textContent }) => textContent.replace(/\s+/g, " ").trim().slice(0, 60));
+  }, PIECES);
+}
