@@ -289,7 +289,7 @@ a.name:hover {
   padding: 5px 0;
 }
 .lines li,
-.rest summary {
+.rest > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -312,16 +312,16 @@ a.name:hover {
 .rest .state {
   flex: none;
 }
-.rest summary {
+.rest > summary {
   cursor: pointer;
   color: var(--accent);
   font-weight: 500;
 }
-.rest summary span:first-child::before {
+.rest > summary span:first-child::before {
   content: "+ ";
   font-family: var(--mono);
 }
-.rest[open] summary span:first-child::before {
+.rest[open] > summary span:first-child::before {
   content: "− ";
 }
 
@@ -512,6 +512,9 @@ a.name:hover {
   padding: 20px 24px;
   color: var(--text2);
 }
+.incidents {
+  overflow: clip;
+}
 .incident {
   border-top: 1px solid var(--line);
 }
@@ -544,10 +547,13 @@ li.incident:first-child {
   font-size: 15px;
   color: var(--text2);
 }
-section > .rest summary {
+section > .rest > summary {
   min-height: 48px;
   padding: 0 24px;
   border-top: 1px solid var(--line);
+}
+section > .rest > summary:focus-visible {
+  outline-offset: -4px;
 }
 .needs {
   display: grid;
@@ -823,7 +829,7 @@ section > .rest summary {
   .steps {
     padding: 6px 16px 18px;
   }
-  section > .rest summary {
+  section > .rest > summary {
     padding: 0 16px;
   }
   .figures-row {

@@ -57,6 +57,8 @@ const DESIGN: Record<string, [path: string, part: string, property: string, valu
   chart: [
     ["/", ".platforms-columns .column", "text-transform", "none"],
     ["/openai", "[role=tab]", "justify-content", "center"],
+    ["/openai", ".product-lists", "display", "contents"],
+    ["/openai", ".incidents", "overflow-x", "clip"],
     ["/deepseek", ".dependencies .sheet-head", "border-bottom-width", "0px"],
     ["/data", ".passage-in", "font-size", "16px"],
     ["/about", "h1", "font-size", "50px"],
@@ -64,6 +66,9 @@ const DESIGN: Record<string, [path: string, part: string, property: string, valu
   ],
   orbit: [
     ["/", ".plot svg", "background-position-y", "33.33%, 66.67%, 100%"],
+    ["/providers", ".card-head", "row-gap", "10px"],
+    ["/providers", ".provider-products .meta", "flex-basis", "100%"],
+    ["/openai", ".product-lists", "border-top-width", "1px"],
     ["/openai", ".status", "font-size", "22px"],
     ["/openai", ".status .marked", "display", "flex"],
     ["/openai", ".official h2 span", "color", "rgb(10, 14, 22)"],
@@ -93,6 +98,39 @@ test.each(["/robots.txt", "/sitemap.xml", "/badge.svg", "/api/incidents"])(
 );
 
 describe("the page of a provider", () => {
+  test("keeps the dates of the last 30 days apart on a phone", async () => {
+    const { page } = await site.visit({ path: "/openai", viewport: { width: 320, height: 800 } });
+    const dates = page.locator(":is(.tape-dates, .month-dates) text");
+    const touching = () =>
+      dates.evaluateAll((texts) => {
+        const places = texts.map((text) => text.getBoundingClientRect());
+        return places.flatMap((one, index) =>
+          places
+            .slice(index + 1)
+            .filter(
+              (other) =>
+                one.left < other.right &&
+                other.left < one.right &&
+                one.top < other.bottom &&
+                other.top < one.bottom,
+            ),
+        ).length;
+      });
+    for (let calm = 0; calm < 8; calm += 1) {
+      // Every day has an incident from then on, so the dates stand as close as they ever get.
+      const incidents = Array.from({ length: 30 - calm }, (_, day) => ({
+        reference: "openai/chatgpt",
+        worst: "Degraded" as const,
+        openedAt: new Date(at(9).getTime() - day * 86_400_000).toISOString(),
+        closedAt: new Date(at(10).getTime() - day * 86_400_000).toISOString(),
+      }));
+      site.content.data = { ...dataFor("quiet"), incidents };
+      await page.reload();
+      expect(await dates.count()).toBeGreaterThan(2);
+      expect(await touching(), `after ${String(calm)} calm days`).toBe(0);
+    }
+  });
+
   test("goes round the probe results with the arrow keys, and keeps the open one", async () => {
     const { page } = await site.visit({ path: "/openai" });
     const tab = (name: string) => page.getByRole("tab", { name });
@@ -154,6 +192,29 @@ describe("the page of a provider", () => {
     expect(await update.isVisible()).toBe(true);
   });
 
+  test("gives the incidents behind the last line the same look as the ones above it", async () => {
+    const data = dataFor("past");
+    const recent = [13, 14].map((day) => ({
+      reference: "anthropic/claude-ai",
+      openedAt: `2026-12-${String(day)}T12:00:00.000Z`,
+      closedAt: `2026-12-${String(day)}T13:00:00.000Z`,
+      worst: "Degraded" as const,
+    }));
+    site.content.data = { ...data, incidents: [...recent, ...data.incidents] };
+    const { page } = await site.visit({ path: "/anthropic" });
+    await page.getByText("3 more").click();
+    const styles = await page.locator(".incident summary").evaluateAll((heads) =>
+      heads.map((head) => {
+        const title = head.querySelector(".incident-title") ?? head;
+        const { minHeight, padding, borderTopWidth } = getComputedStyle(head);
+        const { content } = getComputedStyle(title, "::before");
+        return [minHeight, padding, borderTopWidth, getComputedStyle(title).color, content].join();
+      }),
+    );
+    expect(styles.length).toBeGreaterThan(3);
+    expect(new Set(styles).size).toBe(1);
+  });
+
   test("shows everything without the script", async () => {
     const { page } = await site.visit({ path: "/openai", javaScriptEnabled: false });
     const words = await page.locator("main").innerText();
@@ -183,6 +244,18 @@ test("the mark of an incident keeps the colour of its state in forced colours", 
       getComputedStyle(incident.querySelector("summary") ?? incident, "::before").backgroundColor,
     ]);
   expect(colours).toContain("rgb(152, 86, 0)");
+});
+
+test("the end of a wire keeps the colour of its state in forced colours", async () => {
+  const { page } = await site.visit({ path: "/openai", forcedColors: "active" });
+  const colour = await page.locator(".needs").evaluate((needs) => {
+    // One look draws the ends with their codes, and the other one as dots beside the rows.
+    const drawn = [...needs.querySelectorAll(".diagram .degraded rect")].at(-1);
+    if (drawn) return getComputedStyle(drawn).stroke;
+    const row = needs.querySelector("li.degraded") ?? needs;
+    return getComputedStyle(row, "::before").backgroundColor;
+  });
+  expect(colour).toBe("rgb(152, 86, 0)");
 });
 
 test("a link on the page about the data leads to its heading, below the bar", async () => {

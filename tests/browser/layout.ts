@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core";
 
-/** Texts without enough room, and boxes that stick out of the window, in words. */
+/** Texts without enough room, and what is wider than the window, in words. */
 export const layoutFaults = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     // What is clipped away is there for screen readers alone.
@@ -13,6 +13,8 @@ export const layoutFaults = (page: Page): Promise<string[]> =>
     // What scrolls or closes on its own may be larger than the window.
     const isFree = (element: Element) => element.closest("dialog, .behind-in, .tabs, svg") === null;
     const faults: string[] = [];
+    const { scrollWidth } = document.documentElement;
+    if (scrollWidth > innerWidth) faults.push(`the page is ${String(scrollWidth)} px wide`);
     const texts: { text: string; owner: Element; box: DOMRect }[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
@@ -57,3 +59,34 @@ export const layoutFaults = (page: Page): Promise<string[]> =>
     }
     return [...new Set(faults)];
   });
+
+/** What a printer keeps in one piece. */
+const PIECES = `li, tr, dl > div, .sheet-head, .part-head, .passage:not(:has(dl)), .half, .block,
+  .platforms, .map, .spread, .history, .dependencies, .foot`;
+
+/** What a page on paper cuts in two, and the headings that it parts from what follows them. */
+export async function paperFaults(page: Page): Promise<string[]> {
+  await page.emulateMedia({ media: "print" });
+  return page.evaluate((pieces) => {
+    // Columns as large as the window end where a printer starts the next sheet.
+    const sheets = { columns: "100vw", columnGap: "0", columnFill: "auto", height: "100vh" };
+    Object.assign(document.body.style, sheets);
+    const isShown = (element: Element) =>
+      element.checkVisibility() && getComputedStyle(element).clipPath === "none";
+    const sheetOf = (element: Element) =>
+      Math.floor((element.getClientRects()[0]?.left ?? 0) / innerWidth);
+    const shown = [...document.querySelectorAll("body *")].filter(isShown);
+    const texts = shown.filter(({ childNodes }) =>
+      [...childNodes].some((node) => node instanceof Text && node.data.trim() !== ""),
+    );
+    const faults = shown.filter((element) => {
+      if (element.matches(pieces)) return element.getClientRects().length > 1;
+      if (!element.matches("h2, h3")) return false;
+      const next = texts.find(
+        (text) => element.compareDocumentPosition(text) === Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      return next !== undefined && sheetOf(next) !== sheetOf(element);
+    });
+    return faults.map(({ textContent }) => textContent.replace(/\s+/g, " ").trim().slice(0, 60));
+  }, PIECES);
+}

@@ -154,6 +154,14 @@ test("a deploy waits for the checks of its commit and for its environment", () =
   });
 });
 
+test("a deploy names its commit, which the footer shows", () => {
+  const deploy = files.find(({ name }) => name === "deploy.yml")?.workflow;
+  const commands = deploy?.jobs["deploy"]?.steps.map(({ run = "" }) => run).join("\n");
+  expect(commands?.match(/wrangler deploy .*/g)).toEqual([
+    'wrangler deploy --config "wrangler.$worker.jsonc" --env "$TARGET" --tag "${GITHUB_SHA::7}"',
+  ]);
+});
+
 test("a deploy ends with a look at the deployed site", () => {
   const deploy = files.find(({ name }) => name === "deploy.yml")?.workflow;
   expect(deploy?.jobs["deploy"]?.steps.at(-1)?.run).toContain("node tools/bin/smoke-test.ts");

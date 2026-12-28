@@ -35,6 +35,28 @@ test("the wires lead to the rows wherever they are", async () => {
   expect(misses).toEqual([]);
 });
 
+test("the time of a provider's last change stands in one line, apart from the strip", async () => {
+  const { page } = await site.visit({ viewport: { width: 1280, height: 900 } });
+  // No date is wider than one in May.
+  const ended = { openai: "2026-05-28T16:00:00Z" };
+  site.content.data = { ...dataFor("quiet"), ended };
+  await page.reload();
+  const line = await page
+    .locator(".change", { hasText: "Changed May 28, 12:00 PM" })
+    .evaluate((change) => {
+      const text = document.createRange();
+      text.selectNodeContents(change);
+      const strip = change.closest(".row")?.querySelector(".trace")?.getBoundingClientRect();
+      return {
+        lines: text.getClientRects().length,
+        room: (strip?.left ?? 0) - text.getBoundingClientRect().right,
+      };
+    });
+  site.content.data = dataFor("cascade");
+  expect(line.lines).toBe(1);
+  expect(line.room).toBeGreaterThan(0);
+});
+
 test("Clear goes to the filter when the filter has taken the provider away", async () => {
   const { page } = await site.visit();
   const issuesOnly = page.getByRole("button", { name: "Issues only" });

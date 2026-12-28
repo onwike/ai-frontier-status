@@ -1,10 +1,10 @@
-import { isTrouble, type State } from "../../domain/state.ts";
+import type { State } from "../../domain/state.ts";
 import { COPY } from "../../pages/copy.ts";
 import type { Detail } from "../../pages/detail.ts";
 import type { ProductEntry } from "../../pages/products.ts";
 import { html, type Html } from "../html.ts";
 import { atRisk, glyph, halves, riskGlyph, runsOf, stateClass, stateLine } from "../marks.ts";
-import { probe, results } from "./probe-chart.ts";
+import { probe, results, type Area } from "./probe-chart.ts";
 
 const { detail: LINES } = COPY;
 
@@ -17,11 +17,12 @@ export type Diagram = (
 ) => Html;
 
 /** What the page about one provider, one product or one platform holds below its head. */
-export function sections(page: Detail, diagram: Diagram): Html {
+export function sections(page: Detail, diagram: Diagram, area?: Area): Html {
   const { products, components, dependencies } = page;
   const listed = components.shown.length > 0;
   return html` ${products.length > 0 && productList(products)}
-    ${(listed || page.probe !== null) && official(page)} ${page.probe && results(page.probe.result)}
+    ${(listed || page.probe !== null) && official(page, area)}
+    ${page.probe && results(page.probe.result)}
     <div class="${dependencies && "pair"}">
       ${incidentList(page)} ${dependencies && dependencyList(page.state, dependencies, diagram)}
     </div>`;
@@ -159,7 +160,7 @@ function componentLines({ shown, rest }: Detail["components"]): Html {
 }
 
 /** What the status page says, beside what the probe found. */
-function official({ name, state, components, probe: card }: Detail): Html {
+function official({ name, state, components, probe: card }: Detail, area?: Area): Html {
   const listed = components.shown.length > 0 ? components : { shown: [{ name, state }], rest: [] };
   if (card === null) {
     return html` <section class="sheet official" aria-labelledby="official">
@@ -177,7 +178,7 @@ function official({ name, state, components, probe: card }: Detail): Html {
         </div>
         ${componentLines(listed)}
       </div>
-      ${probe(card)}
+      ${probe(card, area)}
     </div>
   </section>`;
 }
@@ -238,9 +239,6 @@ function dependencyList(
   { kind, text, from, entries }: Dependencies,
   diagram: Diagram,
 ): Html {
-  // A platform's page lights the wires to the providers that its own trouble reaches.
-  const carries = !from.platform || isTrouble(own);
-  const ends = entries.map((entry) => ({ ...entry, troubled: carries && isTrouble(entry.state) }));
   return html` <section class="sheet dependencies" aria-labelledby="dependencies">
     <div class="sheet-head">
       <div>
@@ -251,7 +249,7 @@ function dependencyList(
     ${
       entries.length > 0 &&
       html`<div class="needs">
-        ${diagram({ ...from, state: own }, ends)}
+        ${diagram({ ...from, state: own }, entries)}
         <ul>
           ${entries.map(
             ({ name, href, note, state, atRisk: risk }) =>

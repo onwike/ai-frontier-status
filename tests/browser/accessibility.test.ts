@@ -1,14 +1,16 @@
 import { afterAll, afterEach, beforeAll, expect, inject, test } from "vitest";
+import { records } from "../pages/records.ts";
 import { READER } from "../pages/sample.ts";
 import { dataFor, scenarios } from "../pages/scenarios.ts";
-import { layoutFaults } from "./layout.ts";
+import { layoutFaults, paperFaults } from "./layout.ts";
 import { scan, spacingFaults } from "./scan.ts";
 import { openSite, type Site } from "./visit.ts";
 
 let site: Site;
 beforeAll(async () => {
   const settings = { look: inject("look") };
-  site = await openSite({ data: dataFor("cascade"), settings, now: READER.now });
+  const data = dataFor("cascade");
+  site = await openSite({ data, settings, now: READER.now, records: records() });
 });
 afterEach(() => site.leave());
 afterAll(() => site.close());
@@ -26,6 +28,23 @@ test("the page still fits when a reader spaces the text out", async () => {
   site.content.data = dataFor("cascade");
   const { page } = await site.visit({ reducedMotion: "reduce" });
   expect(await spacingFaults(page)).toEqual([]);
+});
+
+test("the font that the page preloads draws its title", async () => {
+  const { page } = await site.visit();
+  const isOfTitle = await page.evaluate(async () => {
+    const link = document.querySelector<HTMLLinkElement>("link[as=font]");
+    const file = link?.href.split("/").at(-1) ?? "no font";
+    const title = document.querySelector("h1") ?? document.body;
+    const [drawn] = await document.fonts.load(getComputedStyle(title).font, title.textContent);
+    const rules = [...document.styleSheets]
+      .flatMap(({ cssRules }) => [...cssRules])
+      .filter((rule) => rule instanceof CSSFontFaceRule);
+    // The page holds its fonts in the order of their rules.
+    const rule = rules[[...document.fonts].findIndex((font) => font === drawn)];
+    return rule?.cssText.includes(file);
+  });
+  expect(isOfTitle).toBe(true);
 });
 
 test.each([320, 768])("a page of %i px hardly moves when its fonts come in late", async (width) => {
@@ -139,6 +158,16 @@ test.each(["/", "/openai"])("forced colours set apart what is chosen on %s", asy
   expect(plain).toEqual([]);
 });
 
+test("the code and the sign of the chosen provider have the colour of its name in forced colours", async () => {
+  const { page } = await site.visit({ path: "/openai", forcedColors: "active" });
+  const colours = await page.locator(".siblings [aria-current]").evaluate((chosen) => {
+    const parts = [chosen, ...chosen.querySelectorAll(".tile, .glyph")];
+    return parts.map((part) => getComputedStyle(part).color);
+  });
+  expect(colours).toHaveLength(3);
+  expect(new Set(colours).size).toBe(1);
+});
+
 test("the dot beside the last poll is filled in forced colours until the connection is lost", async () => {
   const { page } = await site.visit({ forcedColors: "active", reducedMotion: "reduce" });
   const fill = () =>
@@ -150,14 +179,33 @@ test("the dot beside the last poll is filled in forced colours until the connect
   expect(await fill()).toMatch(/, 0\)$/);
 });
 
-test("on paper the page has the day's colours and no keys, whatever theme the reader chose", async () => {
-  const { page } = await site.visit({ reducedMotion: "reduce" });
+test("on paper the page is dark on white without keys, whatever theme the reader chose", async () => {
+  const { page } = await site.visit();
   await page.getByRole("button", { name: "Night theme" }).click();
+  await page.evaluate("scrollTo(0, 900)");
   await page.emulateMedia({ media: "print" });
-  const colours = await page.evaluate(() => {
-    const { colorScheme, printColorAdjust } = getComputedStyle(document.documentElement);
-    return [colorScheme, printColorAdjust];
+  const paper = await page.evaluate(() => {
+    const { colorScheme, printColorAdjust, backgroundColor } = getComputedStyle(
+      document.documentElement,
+    );
+    const bar = document.querySelector(".bar")?.getBoundingClientRect().top ?? NaN;
+    const moving = document.getAnimations().length;
+    return [colorScheme, printColorAdjust, backgroundColor, bar + scrollY, moving];
   });
-  expect(colours).toEqual(["light", "exact"]);
-  expect(await page.locator(".scripted:visible").count()).toBe(0);
+  expect(paper).toEqual(["light", "exact", "rgb(255, 255, 255)", 0, 0]);
+  expect(await page.locator(":is(.scripted, .key, .choices):visible").count()).toBe(0);
+  expect(await scan(page)).toEqual([]);
+});
+
+test.each([
+  ["/", "cascade"],
+  ["/openai", "cascade"],
+  ["/anthropic", "past"],
+  ["/data", "quiet"],
+  ["/engineering", "quiet"],
+])("on paper %s, %s, keeps each part in one piece below its heading", async (path, scenario) => {
+  site.content.data = dataFor(scenario);
+  const viewport = { width: 740, height: 980 };
+  const { page } = await site.visit({ path, viewport, reducedMotion: "reduce" });
+  expect(await paperFaults(page)).toEqual([]);
 });
