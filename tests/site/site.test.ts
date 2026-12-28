@@ -37,12 +37,13 @@ const visit = async (
   path = "/",
   init?: RequestInit<RequestInitCfProperties>,
   pages = PAGES,
+  settings: { OWNER?: string } = {},
 ): Promise<Response> => {
   const ORIGIN = "https://status.example.com";
   const ctx = createExecutionContext();
   const response = await entry.default.fetch(
     new Request(`${ORIGIN}${path}`, init) as never,
-    { PAGES: pages, ASSETS, ORIGIN, ROBOTS: "all" },
+    { PAGES: pages, ASSETS, ORIGIN, ROBOTS: "all", ...settings },
     ctx,
   );
   await waitOnExecutionContext(ctx);
@@ -59,6 +60,47 @@ beforeEach(async () => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+describe("the owner's details, from a setting that holds JSON", () => {
+  const owner = {
+    name: "Jane Doe",
+    about: "I’ve kept services running for ten years.",
+    linkedin: "https://linkedin.example.com/jane",
+    resume: "https://example.com/resume.pdf",
+  };
+  const about = (OWNER: string) => read("/about", undefined, PAGES, { OWNER });
+
+  test("the name, the paragraph and the links show on the pages", async () => {
+    const page = await about(JSON.stringify(owner));
+    for (const text of ["Jane Doe builds and runs this board.", owner.about]) {
+      expect(page).toContain(text);
+    }
+    for (const address of [owner.linkedin, owner.resume]) {
+      expect(page.split(`href="${address}"`)).toHaveLength(3);
+    }
+  });
+
+  test.each([
+    ["no JSON", '{"name": "Jane'],
+    ["a list", "[]"],
+    ["an empty text", ""],
+  ])("%s leaves the page without them, and the log says so", async (_, text) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await about(text)).toBe(await read("/about"));
+    expect(log.mock.calls).toEqual([["The setting OWNER holds no JSON object."]]);
+  });
+
+  test("a value of the wrong kind stays out, and the log names it without its text", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const damaged = { ...owner, about: 5, linkedin: "javascript:alert(1)", resume: "example.com" };
+    const page = await about(JSON.stringify(damaged));
+    expect(page).toContain("Jane Doe builds and runs this board.");
+    expect(page).not.toMatch(/LinkedIn|Resume/);
+    expect(log.mock.calls).toEqual(
+      ["about", "linkedin", "resume"].map((name) => [`The setting OWNER has no fitting ${name}.`]),
+    );
+  });
 });
 
 test("the entry file exports the handler alone", () => {
