@@ -40,6 +40,41 @@ The build fails when the tests cover less than 75% of the code, or less than 95%
 
 <!-- /generated:tests -->
 
+## What each part does
+
+The collector works on schedules. It polls the official pages, probes the providers' endpoints, and keeps readings in D1, raw answers in R2 and the data for the pages in KV. The public Worker renders the pages from KV, and the operations console changes the board's settings. [Architecture](docs/architecture.md) has a drawing of each part.
+
+## Run and deploy it
+
+`node tests/browser/preview.ts` builds the site, serves it with sample data and prints its address.
+
+The [deployment guide](docs/deployment.md) leads from a Cloudflare account to a running board. With deploys from GitHub, a push to `dev` goes to preview and a push to `main` to production.
+
+## Use the running board
+
+| Address                         | What it gives                                                |
+| ------------------------------- | ------------------------------------------------------------ |
+| `/badge.svg`                    | The board's state as a picture for other pages               |
+| `/api/status`                   | The board's state and the time of the last poll as JSON      |
+| `/api/incidents`                | Open and recent incidents as JSON                            |
+| `/api/snapshot?at=1798470000`   | The states at a past time as JSON, with `at` in Unix seconds |
+| `/engineering/reliability.json` | Poll timing, freshness and alarms of 30 days as JSON         |
+
+You'll find the settings, a test alarm and the messages from the contact page in the operations console.
+
+## When something looks wrong
+
+You'll find the alarms on `/engineering`, under **Reliability**, and a `missing component` in the operations console, under **Diagnostics**.
+
+| What you see                  | Where to look                                                         | What to do                                              |
+| ----------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------- |
+| The alarm `stale source`      | The status page of the provider or platform in the alarm's email      | [Stale source](docs/runbooks/stale-source.md)           |
+| The alarm `missing source`    | The collector's logs in the Cloudflare dashboard                      | [Missing source](docs/runbooks/missing-source.md)       |
+| The alarm `overdue job`       | The same logs                                                         | [Overdue job](docs/runbooks/overdue-job.md)             |
+| The alarm `slow job`          | **Processor time** on the tab **Reliability**                         | [Slow job](docs/runbooks/slow-job.md)                   |
+| The alarm `missing component` | The provider's status page                                            | [Missing component](docs/runbooks/missing-component.md) |
+| A page fails after a deploy   | What `node tools/bin/smoke-test.ts https://status.example.com` prints | [Rolling back](docs/deployment.md#rolling-back)         |
+
 ## License
 
 [MIT](LICENSE)
