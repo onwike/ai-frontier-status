@@ -21,5 +21,15 @@ export function openAddresses(admin: Deploy, collector: Deploy): string[] {
 }
 
 /** Where the Workers of an environment don't share their storage. Wrangler makes a new store for a binding without an id. */
-export const unsharedStorage = (workers: Readonly<Record<string, Deploy>>): string[] =>
-  Object.values(workers).flatMap(() => []);
+export function unsharedStorage(workers: Readonly<Record<string, Deploy>>): string[] {
+  const ids = new Map<string, Set<string>>();
+  const lines = Object.entries(workers).flatMap(([name, { kv_namespaces = [] }]) =>
+    kv_namespaces.flatMap(({ binding, id }) => {
+      if (!id) return [`The ${name} has no id for ${binding}.`];
+      ids.set(binding, (ids.get(binding) ?? new Set()).add(id));
+      return [];
+    }),
+  );
+  const split = [...ids].filter(([, { size }]) => size > 1);
+  return [...lines, ...split.map(([binding]) => `The Workers have different ids for ${binding}.`)];
+}

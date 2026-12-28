@@ -65,6 +65,7 @@ jobs:
           # Production is the top level of each Wrangler file, which has no name.
           TARGET: ${{ github.ref_name == 'dev' && 'preview' || '' }}
         run: |
+          node tools/bin/deploy-check.ts "$TARGET"
           npx wrangler d1 migrations apply DB --remote --config wrangler.collector.jsonc --env "$TARGET"
           # A new site reads what an older collector wrote, and the console calls the collector.
           for worker in site collector admin; do
