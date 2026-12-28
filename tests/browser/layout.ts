@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core";
 
-/** Texts without enough room, and boxes that stick out of the window, in words. */
+/** Texts without enough room, and what is wider than the window, in words. */
 export const layoutFaults = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     // What is clipped away is there for screen readers alone.
@@ -13,6 +13,8 @@ export const layoutFaults = (page: Page): Promise<string[]> =>
     // What scrolls or closes on its own may be larger than the window.
     const isFree = (element: Element) => element.closest("dialog, .behind-in, .tabs, svg") === null;
     const faults: string[] = [];
+    const { scrollWidth } = document.documentElement;
+    if (scrollWidth > innerWidth) faults.push(`the page is ${String(scrollWidth)} px wide`);
     const texts: { text: string; owner: Element; box: DOMRect }[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {

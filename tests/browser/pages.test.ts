@@ -57,6 +57,7 @@ const DESIGN: Record<string, [path: string, part: string, property: string, valu
   chart: [
     ["/", ".platforms-columns .column", "text-transform", "none"],
     ["/openai", "[role=tab]", "justify-content", "center"],
+    ["/openai", ".product-lists", "display", "contents"],
     ["/openai", ".incidents", "overflow-x", "clip"],
     ["/deepseek", ".dependencies .sheet-head", "border-bottom-width", "0px"],
     ["/data", ".passage-in", "font-size", "16px"],
@@ -65,6 +66,9 @@ const DESIGN: Record<string, [path: string, part: string, property: string, valu
   ],
   orbit: [
     ["/", ".plot svg", "background-position-y", "33.33%, 66.67%, 100%"],
+    ["/providers", ".card-head", "row-gap", "10px"],
+    ["/providers", ".provider-products .meta", "flex-basis", "100%"],
+    ["/openai", ".product-lists", "border-top-width", "1px"],
     ["/openai", ".status", "font-size", "22px"],
     ["/openai", ".status .marked", "display", "flex"],
     ["/openai", ".official h2 span", "color", "rgb(10, 14, 22)"],

@@ -30,6 +30,23 @@ test("the page still fits when a reader spaces the text out", async () => {
   expect(await spacingFaults(page)).toEqual([]);
 });
 
+test("the font that the page preloads draws its title", async () => {
+  const { page } = await site.visit();
+  const isOfTitle = await page.evaluate(async () => {
+    const link = document.querySelector<HTMLLinkElement>("link[as=font]");
+    const file = link?.href.split("/").at(-1) ?? "no font";
+    const title = document.querySelector("h1") ?? document.body;
+    const [drawn] = await document.fonts.load(getComputedStyle(title).font, title.textContent);
+    const rules = [...document.styleSheets]
+      .flatMap(({ cssRules }) => [...cssRules])
+      .filter((rule) => rule instanceof CSSFontFaceRule);
+    // The page holds its fonts in the order of their rules.
+    const rule = rules[[...document.fonts].findIndex((font) => font === drawn)];
+    return rule?.cssText.includes(file);
+  });
+  expect(isOfTitle).toBe(true);
+});
+
 test.each([320, 768])("a page of %i px hardly moves when its fonts come in late", async (width) => {
   const viewport = { width, height: 900 };
   const { page } = await site.visit({ path: "/robots.txt", viewport, reducedMotion: "reduce" });
