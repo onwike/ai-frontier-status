@@ -159,6 +159,12 @@ export const COPY = {
         "For a Restricted endpoint, the board shows the official status alone.",
       ],
     },
+    requests: {
+      heading: "Real requests",
+      text: [
+        "Once an hour, the board sends each provider one short request through its API. The model, the response time, the tokens and the cost are kept for 30 days.",
+      ],
+    },
     figures: {
       heading: "Figures",
       list: [

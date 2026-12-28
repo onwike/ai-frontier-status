@@ -262,7 +262,12 @@ Each full snapshot expires after 30 days, leaving the daily figures and the stre
 
 # /data when real requests have gone out
 
-  Charts and availability figures carry the time they cover, in the viewer’s time zone.  [254 unchanged]
+  Probe classes  [13 unchanged]
++ Real requests
+  For a Restricted endpoint, the board shows the official status alone.  [235 unchanged]
++ Real requests
++ Once an hour, the board sends each provider one short request through its API. The model, the response time, the tokens and the cost are kept for 30 days.
+  Charts and availability figures carry the time they cover, in the viewer’s time zone.  [6 unchanged]
 + “Real requests answered” is the share of valid requests that got an answer over 24 hours.
 
 # /data when some figures are older than the board’s own polls
