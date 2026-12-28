@@ -24,8 +24,9 @@ const ASSETS = { style: "/a.css", font: "/a.woff2", icon: "/a.svg", script: "/a.
 
 /** What an address says, in one look or in both. */
 function linesAt(looks: readonly Look[], at: string, given: Partial<Given> = {}): string[] {
-  const { data, recorded, owner, version, contact } = { ...USUAL, ...given };
-  const { address, draw } = pageAt(new URL(at, SITE), data, READER, owner, recorded, contact);
+  const { data, recorded, owner, version, contact, hasPipeline } = { ...USUAL, ...given };
+  const url = new URL(at, SITE);
+  const { address, draw } = pageAt(url, data, READER, owner, recorded, contact, hasPipeline);
   const frame = frameOf(data, READER, { owner, version }, address);
   const place = { origin: SITE, path: address.path };
   const [first = [], second] = looks.map((look) => {

@@ -20,6 +20,8 @@ export interface Given {
   version: Version | undefined;
   /** What the contact Worker puts on the page. */
   contact: Html | null;
+  /** Whether the public view of the requests has one to show. */
+  hasPipeline: boolean;
 }
 
 /** What isn't as usual, and the addresses that then say something else. */
@@ -40,6 +42,7 @@ export const USUAL: Given = {
   },
   version: { tag: "1a2b3c4", timestamp: at(13, 14).toISOString() },
   contact: null,
+  hasPipeline: false,
 };
 
 type Changes = NonNullable<Parameters<typeof sample>[0]>;
@@ -446,6 +449,11 @@ export const SITUATIONS: readonly Situation[] = [
       },
     },
   }),
+  {
+    paths: ["/engineering"],
+    when: "the contact pipeline has a request to show",
+    given: { hasPipeline: true },
+  },
   { paths: ["/about"], when: "the site has no owner on file", given: { owner: {} } },
   { paths: ["/contact"], when: "the form loads", given: { contact: html`<p>The form</p>` } },
 ];

@@ -138,6 +138,7 @@ test("no other address reaches the contact Worker", async () => {
 
 test.each([
   ["the page", "GET", "/contact", 5_000, 200],
+  ["the Engineering page", "GET", "/engineering", 1_000, 200],
   ["a message", "POST", "/contact", 25_000, 503],
   ["an address below it", "GET", "/contact/rows", 5_000, 503],
 ])("%s waits only so long for an answer", async (_, method, path, limit, status) => {
@@ -152,6 +153,37 @@ test.each([
     });
   expect((await visit(path, { method })).status).toBe(status);
   expect(limits).toEqual([[limit]]);
+});
+
+describe("the Engineering page", () => {
+  const LINK = '<a href="/contact#pipeline">Contact pipeline</a>';
+  const visited = async () => {
+    const response = await visit("/engineering");
+    return [response.status, (await response.text()).includes(LINK)];
+  };
+
+  test("leads to the requests as soon as the contact Worker has one to show", async () => {
+    answer = () => markup("<section>One request</section>");
+    expect(await visited()).toEqual([200, true]);
+    expect(received.map(({ method, url }) => [method, url])).toEqual([
+      ["GET", "https://status.example.com/contact/pipeline"],
+    ]);
+  });
+
+  test.each<[string, Answer | null, number]>([
+    ["no request to show", () => markup(""), 0],
+    ["no words in the answer", () => markup("\n"), 0],
+    ["no such view", () => markup("Not found", 404), 0],
+    ["no markup", () => new Response(broken()), 0],
+    ["a fault", () => markup("", 500), 1],
+    ["no binding", null, 0],
+  ])("has no link while there's %s", async (_, given, lines) => {
+    const log = vi.spyOn(console, "error").mockReturnValue().mock.calls;
+    answer = given;
+    expect(await visited()).toEqual([200, false]);
+    const said = log.filter(([line]) => line === "The contact Worker has no answer.");
+    expect(said).toHaveLength(lines);
+  });
 });
 
 /** Markup that breaks off after its first words. */

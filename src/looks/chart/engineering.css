@@ -431,6 +431,15 @@
 .run .figure {
   padding: 3px 0;
 }
+.way-on {
+  padding: 0 14px 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.way-on a {
+  display: inline-block;
+  padding: 3px 0;
+}
 .run .glyph {
   width: 12px;
   height: 12px;
@@ -450,7 +459,7 @@
   color: var(--on-accent);
   box-shadow: 0 1px 0 var(--lip);
 }
-.box:has([aria-expanded="true"]) :is(button span, .run, .glyph, .picked) {
+.box:has([aria-expanded="true"]) :is(button span, .run, .glyph, .way-on a, .picked) {
   color: inherit;
 }
 .box:has([aria-expanded="true"]) :focus-visible {

@@ -436,6 +436,15 @@
 .run .figure {
   padding: 3px 0;
 }
+.way-on {
+  padding: 0 16px 11px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.way-on a {
+  display: inline-block;
+  padding: 3px 0;
+}
 .run .glyph {
   width: 11px;
   height: 11px;
