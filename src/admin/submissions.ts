@@ -42,14 +42,18 @@ export async function readSubmissions(
   }
 }
 
-/** Deletes a message. Its line in the pipeline stays. */
+/** Notes a deletion in the audit, then deletes the message. Its line in the pipeline stays. */
 export async function deleteSubmission(
   id: string,
   hand: Hand,
   { DB, SUBMISSIONS }: Env,
 ): Promise<void> {
-  const { meta } = await SUBMISSIONS.prepare("DELETE FROM submissions WHERE id = ?").bind(id).run();
-  if (meta.changes > 0) await note(DB, hand, "submission", id, null).run();
+  const found = await SUBMISSIONS.prepare("SELECT 1 FROM submissions WHERE id = ?")
+    .bind(id)
+    .first();
+  if (found === null) return;
+  await note(DB, hand, "submission", id, null).run();
+  await SUBMISSIONS.prepare("DELETE FROM submissions WHERE id = ?").bind(id).run();
 }
 
 /** Adds to each envelope the message in it, or null when it doesn't open or holds no message. */
