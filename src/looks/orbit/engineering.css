@@ -472,7 +472,7 @@
     right: -22px;
     width: 16px;
     height: 16px;
-    border: solid var(--line2);
+    border: solid var(--edge);
     border-width: 1.5px 1.5px 0 0;
     transform: rotate(45deg);
   }
@@ -489,7 +489,7 @@
 }
 .way path {
   fill: none;
-  stroke: var(--state, var(--line2));
+  stroke: var(--state, var(--edge));
   stroke-width: 2;
 }
 .way :is(.way-probe, .unknown) path {
@@ -503,7 +503,7 @@
 }
 .way rect {
   fill: var(--panel-high);
-  stroke: var(--state, var(--line2));
+  stroke: var(--state, var(--edge));
   stroke-width: 1.5;
   rx: 14px;
 }

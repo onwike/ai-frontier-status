@@ -1086,7 +1086,7 @@ h2 {
   overflow: visible;
 }
 .spread-line line {
-  stroke: var(--line2);
+  stroke: var(--edge);
 }
 .spread-line .spread-reach {
   stroke: light-dark(#985600, #f5b74e);

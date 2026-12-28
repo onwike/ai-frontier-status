@@ -2,6 +2,7 @@ import axe from "axe-core";
 import type { Page } from "playwright-core";
 import { TestRunner, type RunnerTestCase } from "vitest";
 import type { Scanned } from "../../tools/build-report.ts";
+import { faintParts } from "./contrast.ts";
 import { layoutFaults } from "./layout.ts";
 
 export const WIDTHS = [320, 390, 768, 1024, 1280];
@@ -32,7 +33,7 @@ export async function scan(page: Page, widths: readonly number[] = WIDTHS): Prom
     });
     for (const colorScheme of THEMES) {
       await page.emulateMedia({ colorScheme });
-      const found = await violations(page);
+      const found = [...(await violations(page)), ...(await faintParts(page))];
       if (colorScheme === "light") found.push(...(await layoutFaults(page)));
       faults.push(...found.map((fault) => `${String(width)} ${colorScheme}: ${fault}`));
     }
