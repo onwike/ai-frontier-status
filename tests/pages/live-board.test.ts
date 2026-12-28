@@ -377,6 +377,17 @@ test.each([
   expect(rowOf(data, "openai").quartersLabel).toBe(`Last 24 hours in 15-minute steps: ${said}`);
 });
 
+test("only an open incident dates trouble", () => {
+  const data = sample({ trouble: { "openai/api": ["Degraded", at(13, 5)] } });
+  const closedAt = at(13, 10).toISOString();
+  const incidents = data.incidents.map((incident) => ({ ...incident, closedAt }));
+  expect(rowOf({ ...data, incidents }, "openai")).toMatchObject({
+    state: "Degraded",
+    change: "",
+    quartersLabel: "Last 24 hours in 15-minute steps: degraded.",
+  });
+});
+
 test("trouble that has ended shows in the day, with the time it ended", () => {
   const { slots } = QUIET;
   const openai = `${"o".repeat(200)}${"d".repeat(60)}${"o".repeat(32)}`;

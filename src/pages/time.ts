@@ -22,9 +22,13 @@ export const dateOf = inWords(DATE);
 /** "Dec 17, 2026, 1:14 PM" */
 export const fullTimeOf = inWords({ ...DATE, year: "numeric", ...TIME });
 /** "Dec 17, 1:14 PM", and with its year when that isn't the present one */
-export const dateAndTimeOf = (at: Date, reader: Reader): string =>
-  fullTimeOf(at, reader).replace(`, ${yearOf(reader.now, reader)},`, ",");
+export function dateAndTimeOf(at: Date, reader: Reader): string {
+  const isThisYear = yearOf(at, reader) === yearOf(reader.now, reader);
+  // Browsers differ in how they join a date and its time.
+  return `${(isThisYear ? dateOf : fullDateOf)(at, reader)}, ${timeOf(at, reader)}`;
+}
 const yearOf = inWords({ year: "numeric" });
+const fullDateOf = inWords({ ...DATE, year: "numeric" });
 /** "Thu 1 PM" */
 export const hourOf = inWords({ weekday: "short", hour: "numeric" });
 /** "Dec 2026" */
@@ -50,8 +54,7 @@ export const atOf = (at: Date, reader: Reader): string =>
   `${isToday(at, reader) ? "" : `${dateOf(at, reader)} `}at ${timeOf(at, reader)}`;
 
 const isToday = (at: Date, reader: Reader): boolean =>
-  fullDate(at, reader) === fullDate(reader.now, reader);
-const fullDate = inWords({ year: "numeric", month: "numeric", day: "numeric" });
+  fullDateOf(at, reader) === fullDateOf(reader.now, reader);
 
 /** "26 min", "3 h 20 min" or "6 d 20 h" */
 export function lengthOf(ms: number): string {
