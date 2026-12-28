@@ -166,3 +166,10 @@ test("a deploy ends with a look at the deployed site", () => {
   const deploy = files.find(({ name }) => name === "deploy.yml")?.workflow;
   expect(deploy?.jobs["deploy"]?.steps.at(-1)?.run).toContain("node tools/bin/smoke-test.ts");
 });
+
+test("a pull request meets the error budget at each push and each change of its labels", () => {
+  const { on, jobs } = files.find(({ name }) => name === "error-budget.yml")?.workflow ?? {};
+  const types = ["opened", "synchronize", "reopened", "labeled", "unlabeled"];
+  expect(on).toEqual({ pull_request: { types } });
+  expect(jobs?.["error-budget"]?.if).toBe("vars.SITE_ORIGIN != ''");
+});
