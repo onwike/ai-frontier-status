@@ -69,6 +69,12 @@ export function reachesOf(catalog: Catalog, states: ReadonlyMap<string, State>):
   });
 }
 
+/** Whether a platform's trouble reaches a provider. */
+export const isReached = (reaches: readonly Reach[], platform: string, provider: string): boolean =>
+  reaches.some(
+    (reach) => reach.platform.id === platform && reach.providers.some(({ id }) => id === provider),
+  );
+
 /**
  * What the headline says about a platform: the one that the most providers with degraded performance
  * depend on, and these providers. Null while a platform in trouble has none of them.

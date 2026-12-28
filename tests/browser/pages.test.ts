@@ -218,6 +218,18 @@ test("the mark of an incident keeps the colour of its state in forced colours", 
   expect(colours).toContain("rgb(152, 86, 0)");
 });
 
+test("the end of a wire keeps the colour of its state in forced colours", async () => {
+  const { page } = await site.visit({ path: "/openai", forcedColors: "active" });
+  const colour = await page.locator(".needs").evaluate((needs) => {
+    // One look draws the ends with their codes, and the other one as dots beside the rows.
+    const drawn = [...needs.querySelectorAll(".diagram .degraded rect")].at(-1);
+    if (drawn) return getComputedStyle(drawn).stroke;
+    const row = needs.querySelector("li.degraded") ?? needs;
+    return getComputedStyle(row, "::before").backgroundColor;
+  });
+  expect(colour).toBe("rgb(152, 86, 0)");
+});
+
 test("a link on the page about the data leads to its heading, below the bar", async () => {
   const { page } = await site.visit({ path: "/data", viewport: { width: 1280, height: 700 } });
   await page.getByRole("link", { name: "Figures" }).click();

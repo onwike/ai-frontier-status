@@ -141,6 +141,16 @@ test.each(["/", "/openai"])("forced colours set apart what is chosen on %s", asy
   expect(plain).toEqual([]);
 });
 
+test("the code and the sign of the chosen provider have the colour of its name in forced colours", async () => {
+  const { page } = await site.visit({ path: "/openai", forcedColors: "active" });
+  const colours = await page.locator(".siblings [aria-current]").evaluate((chosen) => {
+    const parts = [chosen, ...chosen.querySelectorAll(".tile, .glyph")];
+    return parts.map((part) => getComputedStyle(part).color);
+  });
+  expect(colours).toHaveLength(3);
+  expect(new Set(colours).size).toBe(1);
+});
+
 test("the dot beside the last poll is filled in forced colours until the connection is lost", async () => {
   const { page } = await site.visit({ forcedColors: "active", reducedMotion: "reduce" });
   const fill = () =>

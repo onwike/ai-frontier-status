@@ -1,6 +1,7 @@
 import type { Board } from "../domain/board.ts";
 import type { Tracked } from "../domain/catalog.ts";
-import type { State } from "../domain/state.ts";
+import { isReached } from "../domain/posture.ts";
+import { isTrouble, type State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import { boardAt, componentsAt, type PageData } from "./data.ts";
 import { isOf, useLines, usersOf, whereItRuns } from "./dependencies.ts";
@@ -50,7 +51,13 @@ export interface Detail {
     text: string;
     /** The one that the page is about, in the middle of the others. */
     from: { code: string; platform: boolean };
-    entries: readonly (Entry & { code: string; note: string; atRisk: boolean })[];
+    entries: readonly (Entry & {
+      code: string;
+      note: string;
+      atRisk: boolean;
+      /** Whether trouble runs along the wire between the two. */
+      troubled: boolean;
+    })[];
   } | null;
 }
 
@@ -207,6 +214,7 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
           state: own,
           note: listed(using.map((product) => product.name)),
           atRisk: isExposed && own === "Operational",
+          troubled: isReached(board.reaches, id, provider.id),
         };
       }),
     },
@@ -275,14 +283,18 @@ function dependenciesOf(
     kind: text === "" ? "" : LINES.platforms,
     text: text === "" ? `${COPY.dependsOn} ${listed(shown.map(({ name }) => name))}.` : text,
     from: { code, platform: false },
-    entries: entriesOf(board, shown).map((entry, index) => ({
-      ...entry,
+    entries: entriesOf(board, shown).map((entry, index) => {
       // The note names a part, and the state is that of the part.
-      state: board.platforms.get(shown[index]?.reference ?? "") ?? entry.state,
-      code: codeOf(data, entry.name, shown[index]),
-      note: partsOf(data, shown[index]),
-      atRisk: false,
-    })),
+      const state = board.platforms.get(shown[index]?.reference ?? "") ?? entry.state;
+      return {
+        ...entry,
+        state,
+        code: codeOf(data, entry.name, shown[index]),
+        note: partsOf(data, shown[index]),
+        atRisk: false,
+        troubled: isTrouble(state),
+      };
+    }),
   };
 }
 
