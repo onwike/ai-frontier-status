@@ -17,17 +17,18 @@ const alarm = (subject: string, given: Partial<Alarm> = {}): Alarm => ({
 const shown = (...alarms: Alarm[]) => alarmsOf(alarms, SEED_CATALOG, READER);
 
 test("each alarm has the site's name for its subject, and says when it was raised and cleared", () => {
+  const source = "/engineering/reliability.json";
   expect(alarmsOf(records().reliability.alarms, SEED_CATALOG, READER)).toEqual([
     {
       kind: "Stale source",
       subject: "Google Cloud",
-      raised: "Dec 17, 12:52 PM",
+      raised: { text: "Dec 17, 12:52 PM", source },
       cleared: "Not yet",
     },
     {
       kind: "Overdue job",
       subject: "Summarizer",
-      raised: "Dec 4, 4:17 AM",
+      raised: { text: "Dec 4, 4:17 AM", source },
       cleared: "Dec 4, 4:27 AM",
     },
   ]);

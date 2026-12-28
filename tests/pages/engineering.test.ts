@@ -147,7 +147,10 @@ describe("the timing of the polls", () => {
 
   test("lists the hours with trouble", () => {
     expect(timing().rows).toHaveLength(12);
-    expect(timing().rows[5]).toEqual({ time: "Dec 4, 4:00 AM", value: "0 late, 2 missed" });
+    expect(timing().rows[5]).toEqual({
+      time: "Dec 4, 4:00 AM",
+      value: { text: "0 late, 2 missed", source: "/engineering/reliability.json" },
+    });
   });
 });
 
@@ -238,9 +241,9 @@ test("the accuracy of the probes and the cascades", () => {
       { name: "Probe disagreements raised", value: { text: "3", source }, state: null },
     ],
     cascades: [
-      ["Dec 17, 1:10 PM", "Cloudflare", "OpenAI, SpaceXSI and Perplexity", "Yes"],
-      ["Dec 9, 9:40 AM", "AWS", "Anthropic", "No data"],
-      ["Nov 28, 8:25 PM", "Google Cloud", "Google Gemini and Cohere", "No"],
+      [{ text: "Dec 17, 1:10 PM", source }, "Cloudflare", "OpenAI, SpaceXSI and Perplexity", "Yes"],
+      [{ text: "Dec 9, 9:40 AM", source }, "AWS", "Anthropic", "No data"],
+      [{ text: "Nov 28, 8:25 PM", source }, "Google Cloud", "Google Gemini and Cohere", "No"],
     ],
   });
 });

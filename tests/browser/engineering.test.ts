@@ -34,16 +34,17 @@ async function refresh(page: Page): Promise<void> {
   await expect.poll(() => polled.textContent()).toMatch(/ 1\d\d s ago$/);
 }
 
-/** Every text with a number, and the records that it leads to: its own link or the nearest ones. */
+/** Every text with a number, and the records that it leads to: its own link, or those of its row or near it. */
 const figuresOn = (page: Page) =>
   page.evaluate(() => {
     const link = 'a[href^="/engineering/"]';
     const figures: { text: string; sources: string[] }[] = [];
     const add = (text: string, place: Element) => {
       if (!/\d/.test(text) || place.closest('[aria-hidden="true"]') !== null) return;
-      const around = place.closest(`${link}, :has(${link})`);
-      const links = around?.matches(link) ? [around] : around?.querySelectorAll(link);
-      const sources = [...(links ?? [])].map((one) => one.getAttribute("href") ?? "");
+      const own = place.closest(link);
+      const around = place.closest("tr") ?? place.closest(`:has(${link})`);
+      const links = own ? [own] : [...(around?.querySelectorAll(link) ?? [])];
+      const sources = links.map((one) => one.getAttribute("href") ?? "");
       figures.push({ text: text.trim(), sources: [...new Set(sources)] });
     };
     const main = document.querySelector("main") ?? document.body;
@@ -115,6 +116,28 @@ test("every tab still fits when a reader spaces the text out", async () => {
   for (const tab of TABS) {
     await open(page, tab);
     expect(await spacingFaults(page)).toEqual([]);
+  }
+});
+
+test("a time in a table stays on one line, at any width", async () => {
+  const { page } = await visit();
+  for (const tab of [reliability.name, accuracy.name]) {
+    await open(page, tab);
+    for (const width of [1280, 720, 660, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const broken = await page.locator(".records :is(th, td, a)").evaluateAll((cells) => {
+        const range = document.createRange();
+        return cells
+          .flatMap(({ childNodes }) => [...childNodes])
+          .filter((node) => node instanceof Text && / [AP]M$/.test(node.data))
+          .filter((time) => {
+            range.selectNodeContents(time);
+            return range.getClientRects().length > 1;
+          })
+          .map(({ textContent }) => textContent);
+      });
+      expect(broken, `at ${String(width)} px`).toEqual([]);
+    }
   }
 });
 
