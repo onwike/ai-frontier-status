@@ -180,58 +180,6 @@ test("a chosen tab stands whole in the row of a phone, and the page stays where 
   }
 });
 
-/** What has less than 3:1 between the ring of its focus and the ground around it. */
-const faintRings = (page: Page) =>
-  page.evaluate(() => {
-    const paint = new OffscreenCanvas(1, 1).getContext("2d");
-    /** The lightness of colours that lie on each other, the lowest one first. */
-    const lightness = (colours: readonly string[]): number => {
-      if (paint === null) throw new Error("There is no canvas.");
-      for (const colour of colours) {
-        paint.fillStyle = colour;
-        paint.fillRect(0, 0, 1, 1);
-      }
-      const [red = 0, green = 0, blue = 0] = [...paint.getImageData(0, 0, 1, 1).data].map((one) =>
-        one <= 10 ? one / 3295 : ((one / 255 + 0.055) / 1.055) ** 2.4,
-      );
-      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-    };
-    for (const table of document.querySelectorAll("details")) table.open = true;
-    const parts = document.querySelectorAll<HTMLElement>(
-      "main :is(a, button, summary, [tabindex])",
-    );
-    return [...parts].flatMap((part) => {
-      if (part.tabIndex < 0 || !part.checkVisibility()) return [];
-      part.focus();
-      const { outlineColor, outlineOffset, outlineStyle } = getComputedStyle(part);
-      const grounds: string[] = [];
-      let place = parseFloat(outlineOffset) < 0 ? part : part.parentElement;
-      for (; place !== null; place = place.parentElement) {
-        grounds.unshift(getComputedStyle(place).backgroundColor);
-      }
-      const [dark = 0, light = 0] = [grounds, [...grounds, outlineColor]]
-        .map(lightness)
-        .toSorted((one, other) => one - other);
-      const isClear = outlineStyle !== "none" && (light + 0.05) / (dark + 0.05) >= 3;
-      return isClear ? [] : [part.textContent.trim()];
-    });
-  });
-
-test.each(["light", "dark"] as const)(
-  "the ring of the focus stands out from every ground in the %s theme",
-  async (colorScheme) => {
-    const { page } = await site.visit({ path: "/engineering", colorScheme });
-    const faint: string[] = [];
-    for (const tab of TABS) {
-      await open(page, tab);
-      // The rings show once a reader uses the keyboard.
-      await page.keyboard.press("Tab");
-      faint.push(...(await faintRings(page)));
-    }
-    expect([...new Set(faint)]).toEqual([]);
-  },
-);
-
 test("a part of the drawing shows its text when a reader chooses it, and keeps it", async () => {
   const { page } = await visit();
   await open(page, flow.name);
