@@ -97,16 +97,16 @@ describe.each(BOTH)("in the look %s", (look) => {
     expect([inView, older].map((part) => count(part, />Overdue job</g))).toEqual([3, 57]);
   });
 
-  test.each([["sources", "Google Cloud"]])(
-    "the table below the heading of the %s stands behind a line",
-    (id, first) => {
-      const [, block = ""] = drawn(look, "/engineering").split(`<h3 id="${id}">`);
-      const [above, table] = (block.split("<h3")[0] ?? "").split('<details class="behind">');
-      expect(above).not.toContain(first);
-      expect(table).toContain(` aria-labelledby="${id}"`);
-      expect(table).toContain(`>${first}<`);
-    },
-  );
+  test.each([
+    ["sources", "Google Cloud"],
+    ["unknown", "No feed"],
+  ])("the table below the heading of the %s stands behind a line", (id, first) => {
+    const [, block = ""] = drawn(look, "/engineering").split(`<h3 id="${id}">`);
+    const [above, table] = (block.split("<h3")[0] ?? "").split('<details class="behind">');
+    expect(above).not.toContain(first);
+    expect(table).toContain(` aria-labelledby="${id}"`);
+    expect(table).toContain(`>${first}<`);
+  });
 
   test("the cost has the last tab", () => {
     const tabs = drawn(look, "/engineering").matchAll(

@@ -6,6 +6,7 @@ import {
   pollTiming,
   pollWindow,
   readingsOf,
+  silencesIn,
   TARGET_PERCENT,
 } from "../../src/domain/reliability.ts";
 
@@ -84,6 +85,34 @@ describe("the window", () => {
       expected: 0,
       missed: 0,
     });
+  });
+});
+
+describe("the silences", () => {
+  const silences = (window: { from: number; to: number }, ...ran: number[]) =>
+    silencesIn(
+      ran.map((index) => START + index * EVERY),
+      window,
+      EVERY,
+    ).map(({ after, slots }) => [(after - START) / EVERY, slots]);
+
+  test("begin with the first poll that finds the last readings more than 15 minutes old", () => {
+    expect(silences(during(20), 0, 4, 9, 15)).toEqual([
+      [4, 1],
+      [9, 2],
+      [15, 1],
+    ]);
+    expect(silences(during(19), 0, 4, 9, 15)).toEqual([
+      [4, 1],
+      [9, 2],
+    ]);
+  });
+
+  test("count within the window alone", () => {
+    const window = { from: START + 10 * EVERY, to: START + 20 * EVERY };
+    expect(silences(window, 0)).toEqual([[0, 10]]);
+    expect(silences(window, 0, 10, 19)).toEqual([[10, 5]]);
+    expect(silences(window)).toEqual([]);
   });
 });
 
