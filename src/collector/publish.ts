@@ -227,7 +227,7 @@ async function lastIncidents(
     )
     .bind(daysBefore(now, 31))
     .all<PageData["incidents"][number]>();
-  const all = await lastNotices(db);
+  const all = await lastNotices(db, results.at(-1)?.openedAt ?? now.toISOString());
   const components = componentsBehind(catalog);
   const notices: PageData["notices"] = {};
   const incidents = results.map((incident) => {
