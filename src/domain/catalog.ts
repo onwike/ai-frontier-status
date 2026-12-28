@@ -64,6 +64,8 @@ interface Product extends Tracked {
   description?: { text: string; evidence: readonly Evidence[] };
   /** The public address that the board's own probes ask, without a key. */
   probe?: string;
+  /** The provider limits public access to its endpoint, so it counts as Restricted without a probe. */
+  restricted?: true;
   dependsOn: readonly Dependency[];
   /** A line on where the product runs, for a provider that hosts it itself. */
   hosting?: { text: string; evidence: Evidence | null };
