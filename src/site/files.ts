@@ -6,6 +6,7 @@ import { boardState } from "../pages/live-board.ts";
 import { pathsOf } from "../pages/paths.ts";
 import { statusData } from "../pages/status-data.ts";
 import { FILE_HEADERS, MOMENT_HEADERS, SITEMAP_HEADERS } from "./headers.ts";
+import { robots } from "./robots.ts";
 
 /** What a file is written from. */
 interface Source {
@@ -30,7 +31,7 @@ const FILES: Readonly<Record<string, File>> = {
   "/robots.txt": {
     type: "text/plain; charset=utf-8",
     headers: FILE_HEADERS,
-    write: ({ origin }) => `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`,
+    write: ({ origin }) => robots(origin),
   },
   "/sitemap.xml": {
     type: "application/xml; charset=utf-8",
