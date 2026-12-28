@@ -515,7 +515,7 @@ export const SEED_CATALOG: Catalog = {
           ],
           dependsOn: [
             {
-              on: ["aws", "cloudflare", "azure", "google-cloud"],
+              on: ["aws", "cloudflare"],
               evidence: source("https://trust.perplexity.ai/subprocessors"),
             },
           ],
@@ -529,7 +529,7 @@ export const SEED_CATALOG: Catalog = {
           components: [{ id: "01M2R6E5FPASTEW3A3V8TSYHJ0", name: "API", carries: "whole" }],
           dependsOn: [
             {
-              on: ["aws", "cloudflare", "azure", "google-cloud"],
+              on: ["aws", "cloudflare"],
               evidence: source("https://trust.perplexity.ai/subprocessors"),
             },
           ],
