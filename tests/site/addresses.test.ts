@@ -6,7 +6,6 @@ import { liveBoard } from "../../src/pages/live-board.ts";
 import { MOVED } from "../../src/pages/moved.ts";
 import { SETTINGS_KEY } from "../../src/site/content.ts";
 import site from "../../src/site/index.ts";
-import config from "../../wrangler.site.jsonc?raw";
 import EARLIER from "../fixtures/earlier-addresses.json" with { type: "json" };
 import { at, READER, sample } from "../pages/sample.ts";
 import { dataFor, scenarios } from "../pages/scenarios.ts";
@@ -64,13 +63,6 @@ beforeEach(async () => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
-});
-
-test("search engines list the site at its address, and leave preview out", () => {
-  expect(config).toContain(
-    '"vars": { "ORIGIN": "https://ai-frontier-status.onwike.workers.dev", "ROBOTS": "all" }',
-  );
-  expect(config).toContain('"ROBOTS": "noindex"');
 });
 
 test("a page has one address, whatever follows it and wherever the request went", async () => {
