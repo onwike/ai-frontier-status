@@ -3,6 +3,8 @@ import { missingProtection, type Protection } from "../tools/protection/compare.
 import { expectedProtection, githubApi, reportedProtection } from "../tools/protection/github.ts";
 
 const expected = expectedProtection();
+const reviewers = expected.environments.flatMap((environment) => environment.reviewers);
+const noReview = `Environment "production" doesn't wait for ${reviewers.join(", ")}.`;
 const change = (edit: (protection: Protection) => void): string[] => {
   const actual = structuredClone(expected);
   edit(actual);
@@ -117,7 +119,7 @@ describe("the comparison", () => {
     expect(gaps).toEqual([
       'Environment "preview" takes deploys from more than dev.',
       'Environment "production" takes deploys from more than main.',
-      'Environment "production" doesn\'t wait for onwike.',
+      noReview,
       'Environment "production" lets an administrator deploy without the review.',
     ]);
   });
@@ -128,9 +130,7 @@ test("a second reviewer is a gap on production and none on preview, which has no
     change((actual) => {
       actual.environments.find((found) => found.name === name)?.reviewers.push("someone");
     });
-  expect(withReviewer("production")).toEqual([
-    'Environment "production" doesn\'t wait for onwike.',
-  ]);
+  expect(withReviewer("production")).toEqual([noReview]);
   expect(withReviewer("preview")).toEqual([]);
 });
 
@@ -148,7 +148,10 @@ test("GitHub's answers read as the protection they describe", async () => {
         {
           name: "production",
           protection_rules: [
-            { type: "required_reviewers", reviewers: [{ reviewer: { login: "onwike" } }] },
+            {
+              type: "required_reviewers",
+              reviewers: reviewers.map((login) => ({ reviewer: { login } })),
+            },
             { type: "branch_policy" },
           ],
           deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },

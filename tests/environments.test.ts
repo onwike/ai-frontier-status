@@ -39,3 +39,13 @@ test("the Workers of one environment use the same storage", () => {
     }
   }
 });
+
+test.each([
+  { name: "production", env: undefined, robots: "all" },
+  { name: "preview", env: "preview", robots: "noindex" },
+])("the console leads to the site of $name, and search engines read $robots", ({ env, robots }) => {
+  const { ORIGIN, ROBOTS } = bindingsOf("wrangler.site.jsonc", env);
+  expect(ROBOTS).toBe(robots);
+  expect(new URL(String(ORIGIN)).origin).toBe(ORIGIN);
+  expect(bindingsOf("wrangler.admin.jsonc", env)["SITE"]).toBe(ORIGIN);
+});
