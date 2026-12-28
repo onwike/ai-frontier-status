@@ -46,7 +46,7 @@ export function readBoard(catalog: Catalog, { polls, probes }: Readings, now: Da
           name,
           state,
         })),
-        probe: currentClass(probes.get(reference), now),
+        probe: product.restricted ? "Restricted" : currentClass(probes.get(reference), now),
         atRiskFrom: spreading
           .filter(({ atRisk }) => atRisk.includes(reference))
           .map(({ cause }) => cause),
