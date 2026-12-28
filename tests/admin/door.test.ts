@@ -13,6 +13,7 @@ import {
   tokenOf,
   type Key,
 } from "./access.ts";
+import { listen } from "./log.ts";
 import { ENV, visit } from "./visit.ts";
 
 let key: Key;
@@ -37,8 +38,9 @@ test("the entry file exports the handler alone", () => {
   expect(Object.keys(entry)).toEqual(["default"]);
 });
 
-test("the configuration names the secrets of the door and keeps no log of single requests", () => {
-  expect(config).toMatch(/"required": \[\s*"TEAM_DOMAIN",\s*"POLICY_AUD"/);
+test("the configuration names the secrets of the console and keeps no log of single requests", () => {
+  const secrets = /"required": \[\s*"TEAM_DOMAIN",\s*"POLICY_AUD",\s*"SUBMISSIONS_PRIVATE_KEY"/;
+  expect(config).toMatch(secrets);
   expect(config).toContain('"logs": { "enabled": true, "invocation_logs": false }');
 });
 
@@ -116,6 +118,17 @@ describe("the door stays closed for", () => {
     }
   });
 
+  test("a token that nobody can check, and the log names no part of it", async () => {
+    const token = await tokenOf(await makeKey("unread"));
+    const [head = "", body = "", signature = ""] = token.split(".");
+    const unreadable = [token, `${head}.${body}`, `${body}.${head}.${signature}`, `!.${body}.a`];
+    const log = listen();
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("The connection failed.")));
+    for (const one of unreadable) expect(await statusOf(one)).toBe(403);
+    expect(log.join("\n")).toContain("The connection failed.");
+    for (const part of [head, body, signature, OWNER]) expect(log.join("\n")).not.toContain(part);
+  });
+
   test.each(["", undefined])("everyone while the audience is %j", async (aud) => {
     const env = { ...ENV, POLICY_AUD: aud } as typeof ENV;
     expect(await statusOf(await tokenOf(key, { aud }), "/", {}, env)).toBe(403);
@@ -123,6 +136,16 @@ describe("the door stays closed for", () => {
 });
 
 describe("the team's keys", () => {
+  test("have ten seconds to arrive", async () => {
+    const limit = vi.spyOn(AbortSignal, "timeout");
+    const fetched = vi.fn(() => Promise.reject(new Error("The connection failed.")));
+    vi.stubGlobal("fetch", fetched);
+    expect(await statusOf(await tokenOf(await makeKey("slow")))).toBe(403);
+    expect(limit).toHaveBeenCalledExactlyOnceWith(10_000);
+    const signal = limit.mock.results[0]?.value as AbortSignal;
+    expect(fetched).toHaveBeenCalledExactlyOnceWith(expect.anything(), { signal });
+  });
+
   test("are read once, and again for an id that nobody knows", async () => {
     const [first, second] = [await makeKey("second"), await makeKey("third")];
     asked = await publishKeys(first);
