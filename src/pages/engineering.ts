@@ -12,6 +12,7 @@ import {
   type Processor,
   type Records,
   type Reliability,
+  type RuleChange,
   type Run,
   type UnknownStates,
 } from "./engineering-data.ts";
@@ -323,7 +324,7 @@ function timingOf({ window, hours, polls }: Reliability, reader: Reader): Timing
   };
 }
 
-function gatesOf({ tests, coverage, accessibility, lighthouse }: BuildReport) {
+function gatesOf({ tests, coverage, accessibility, lighthouse, rules = [] }: BuildReport) {
   const { gates: lines } = LINES;
   const { lowest, highest } = lighthouse;
   const found = (text: string): Figure => ({ text, source: recordAt("build") });
@@ -341,9 +342,21 @@ function gatesOf({ tests, coverage, accessibility, lighthouse }: BuildReport) {
     heading: lines.heading(inWords(all.length)),
     all,
     coverage: coverageOf(coverage),
-    rules: { shown: [], rest: [] },
+    rules: folded(rules.flatMap(changeOf), MOST_CHANGES),
   };
 }
+
+/** This many changes of the status rules stand in view, and the older ones behind a line. */
+const MOST_CHANGES = 6;
+
+/** A change stands on the page under a line of its own, and stays out without one. */
+const changeOf = ({ title: commitTitle, tests, code }: RuleChange): Change[] => {
+  const { rules: lines } = LINES.gates;
+  const title = lines.titles[commitTitle];
+  if (title === undefined) return [];
+  const commit = (name: string, href: string) => ({ name, label: `${name}, ${title}`, href });
+  return [{ title, commits: [commit(lines.tests, tests), commit(lines.code, code)] }];
+};
 
 const coverageOf = (coverage: BuildReport["coverage"]): Covered[] =>
   (["trustCritical", "overall"] as const).flatMap((part) => {

@@ -361,6 +361,23 @@
   color: var(--muted);
 }
 
+/* The commits behind the status rules */
+.commits + .rest {
+  margin-top: -14px;
+}
+:is(.commits li, .commits + .rest > summary) {
+  min-height: 44px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.commits li > span:first-child {
+  flex-basis: 260px;
+}
+.commits li > :last-child {
+  display: flex;
+  gap: 18px;
+}
+
 /* The way from the sources to the page */
 .flow {
   display: grid;
