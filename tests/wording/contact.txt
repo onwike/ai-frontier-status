@@ -5,7 +5,7 @@ description: Send a message and watch it arrive.
 shared link, title: AI Frontier Status: Contact
 shared link, description: Send a message and watch it arrive.
 shared link, picture: AI Frontier Status: Contact. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Contact
 Send a message and watch it arrive.
 Messages run on the same pipeline as the site’s alarms.

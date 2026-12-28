@@ -5,7 +5,7 @@ description: Live status for frontier AI providers and the cloud platforms they 
 shared link, title: AI Frontier Status: Live board
 shared link, description: Live status for frontier AI providers and the cloud platforms they run on.
 shared link, picture: AI Frontier Status: Live board. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Thursday, December 17 · 1:31 PM EST
 All eight providers report normal operation.
 OpenAI, Anthropic, Google Gemini, SpaceXSI, DeepSeek, Cohere, Perplexity and Meta report normal operation.
@@ -216,7 +216,7 @@ Earlier
 screen reader: Later point
 Later
 Hover over, tap, or use Earlier and Later to read a bar’s capture time in your time zone.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 100.00% | 99.83% | 99.67% | 99.50%
 screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
@@ -319,7 +319,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   24 hours | 7 days | 30 days | 12 months  [4 unchanged]
 - 100.00% | Dec 17, 2026, 1:31 PM
 + 62.50% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 86% | 72% | 58%
@@ -420,7 +420,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   24 hours | 7 days | 30 days | 12 months  [4 unchanged]
 - 100.00% | Dec 17, 2026, 1:31 PM
 + 62.50% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 86% | 72% | 58%
@@ -474,7 +474,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   24 hours | 7 days | 30 days | 12 months  [17 unchanged]
 - 100.00% | Dec 17, 2026, 1:31 PM
 + 87.50% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 95% | 91% | 86%
@@ -569,7 +569,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   24 hours | 7 days | 30 days | 12 months  [4 unchanged]
 - 100.00% | Dec 17, 2026, 1:31 PM
 + 87.50% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 95% | 91% | 86%
@@ -650,7 +650,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   24 hours | 7 days | 30 days | 12 months  [4 unchanged]
 - 100.00% | Dec 17, 2026, 1:31 PM
 + 87.50% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 95% | 91% | 86%
@@ -734,7 +734,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   24 hours | 7 days | 30 days | 12 months  [4 unchanged]
 - 100.00% | Dec 17, 2026, 1:31 PM
 + 75.00% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 91% | 81% | 72%
@@ -836,7 +836,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   24 hours | 7 days | 30 days | 12 months  [4 unchanged]
 - 100.00% | Dec 17, 2026, 1:31 PM
 + 62.50% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 86% | 72% | 58%
@@ -939,7 +939,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   24 hours | 7 days | 30 days | 12 months  [4 unchanged]
 - 100.00% | Dec 17, 2026, 1:31 PM
 + 62.50% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 86% | 72% | 58%
@@ -1075,7 +1075,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   24 hours | 7 days | 30 days | 12 months  [36 unchanged]
 - 100.00% | Dec 17, 2026, 1:31 PM
 + 71.42% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 89% | 79% | 68%
@@ -1220,7 +1220,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   24 hours | 7 days | 30 days | 12 months  [36 unchanged]
 - 100.00% | Dec 17, 2026, 1:31 PM
 + 16.66% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 69% | 38% | 7%
@@ -1276,7 +1276,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 - 100.00% | 24 h availability
 + screen reader: Last 24 hours in 15-minute steps: operational since 9:40 AM.
 + 87.15% | 24 h availability
-  without a connection: This page lost its connection at {time} and shows the states from then.  [186 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [186 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 95% | 91% | 86%
@@ -1354,7 +1354,7 @@ description: Live status for frontier AI providers and the cloud platforms they 
 shared link, title: AI Frontier Status: Live board
 shared link, description: Live status for frontier AI providers and the cloud platforms they run on.
 shared link, picture: AI Frontier Status: Live board. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Thursday, December 17 · 1:31 PM EST
 One provider reports normal operation.
 OpenAI reports normal operation.
@@ -1429,7 +1429,7 @@ Earlier
 screen reader: Later point
 Later
 Hover over, tap, or use Earlier and Later to read a bar’s capture time in your time zone.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 100.00% | 99.83% | 99.67% | 99.50%
 screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
@@ -1448,7 +1448,7 @@ description: Live status for frontier AI providers and the cloud platforms they 
 shared link, title: AI Frontier Status: Live board
 shared link, description: Live status for frontier AI providers and the cloud platforms they run on.
 shared link, picture: AI Frontier Status: Live board. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Thursday, December 17 · 1:31 PM EST
 Both providers report normal operation.
 OpenAI and Anthropic report normal operation.
@@ -1538,7 +1538,7 @@ Earlier
 screen reader: Later point
 Later
 Hover over, tap, or use Earlier and Later to read a bar’s capture time in your time zone.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 100.00% | 99.83% | 99.67% | 99.50%
 screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
@@ -1557,7 +1557,7 @@ description: Live status for frontier AI providers and the cloud platforms they 
 shared link, title: AI Frontier Status: Live board
 shared link, description: Live status for frontier AI providers and the cloud platforms they run on.
 shared link, picture: AI Frontier Status: Live board. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Thursday, December 17 · 1:31 PM EST
 No provider reports normal operation.
 Live status for frontier AI providers and the cloud platforms they run on.
@@ -1753,7 +1753,7 @@ Earlier
 screen reader: Later point
 Later
 Hover over, tap, or use Earlier and Later to read a bar’s capture time in your time zone.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 100.00% | 99.83% | 99.67% | 99.50%
 screen reader: Availability across all providers, last 24 hours: no data.
 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
@@ -1788,7 +1788,7 @@ Dec 16, 2026, 2:00 PM | No data
   24 hours | 7 days | 30 days | 12 months  [220 unchanged]
 - 62.50% | Dec 17, 2026, 1:31 PM
 + 82.44% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100% | 86% | 72% | 58%
 - screen reader: Availability across all providers, last 24 hours: lowest 62.50% at Dec 17, 2026, 1:31 PM, latest 62.50%.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
@@ -1848,7 +1848,7 @@ Dec 16, 2026, 2:00 PM | No data
   24 hours | 7 days | 30 days | 12 months  [220 unchanged]
 - 62.50% | Dec 17, 2026, 1:31 PM
 + 98.59% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100% | 86% | 72% | 58%
 - screen reader: Availability across all providers, last 24 hours: lowest 62.50% at Dec 17, 2026, 1:31 PM, latest 62.50%.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
@@ -1928,7 +1928,7 @@ Dec 16, 2026, 2:00 PM | No data
   24 hours | 7 days | 30 days | 12 months  [220 unchanged]
 - 62.50% | Dec 17, 2026, 1:31 PM
 + 99.50% | Dec 17, 2026, 1:31 PM
-  without a connection: This page lost its connection at {time} and shows the states from then.  [6 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
 - 100% | 86% | 72% | 58%
 - screen reader: Availability across all providers, last 24 hours: lowest 62.50% at Dec 17, 2026, 1:31 PM, latest 62.50%.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM

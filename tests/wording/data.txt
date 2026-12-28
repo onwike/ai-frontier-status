@@ -5,7 +5,7 @@ description: The sources and rules behind every state here.
 shared link, title: AI Frontier Status: Data handling
 shared link, description: The sources and rules behind every state here.
 shared link, picture: AI Frontier Status: Data handling. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Document
 Data handling
 The sources and rules behind every state here.

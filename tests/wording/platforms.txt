@@ -5,7 +5,7 @@ description: Live status for Azure: components, dependencies and incidents.
 shared link, title: AI Frontier Status: Azure
 shared link, description: Live status for Azure: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Azure. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Live board
 /
@@ -48,7 +48,7 @@ description: Live status for Cloudflare: components, dependencies and incidents.
 shared link, title: AI Frontier Status: Cloudflare
 shared link, description: Live status for Cloudflare: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Cloudflare. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Live board
 /
@@ -133,7 +133,7 @@ description: Live status for AWS: components, dependencies and incidents.
 shared link, title: AI Frontier Status: AWS
 shared link, description: Live status for AWS: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: AWS. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Live board
 /
@@ -236,7 +236,7 @@ description: Live status for AWS: components, dependencies and incidents.
 shared link, title: AI Frontier Status: AWS
 shared link, description: Live status for AWS: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: AWS. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Live board
 /
@@ -281,7 +281,7 @@ description: Live status for Google Cloud: components, dependencies and incident
 shared link, title: AI Frontier Status: Google Cloud
 shared link, description: Live status for Google Cloud: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Google Cloud. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Live board
 /
@@ -327,7 +327,7 @@ description: Live status for Oracle Cloud: components, dependencies and incident
 shared link, title: AI Frontier Status: Oracle Cloud
 shared link, description: Live status for Oracle Cloud: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Oracle Cloud. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Live board
 /
@@ -367,7 +367,7 @@ description: Live status for WorkOS: components, dependencies and incidents.
 shared link, title: AI Frontier Status: WorkOS
 shared link, description: Live status for WorkOS: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: WorkOS. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Live board
 /
