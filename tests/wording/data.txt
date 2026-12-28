@@ -87,6 +87,8 @@ screen reader: azure.status.microsoft/en-us/status
 azure.status.microsoft/en-us/status
 screen reader: Source, azure.status.microsoft/en-us/status
 Source
+screen reader: Incident feed, azure.status.microsoft/en-us/status
+Incident feed
 Cloudflare
 screen reader: www.cloudflarestatus.com
 www.cloudflarestatus.com
@@ -99,6 +101,8 @@ screen reader: health.aws.amazon.com/health/status
 health.aws.amazon.com/health/status
 screen reader: Source, health.aws.amazon.com/health/status
 Source
+screen reader: Incident feed, health.aws.amazon.com/health/status
+Incident feed
 Google Cloud
 screen reader: status.cloud.google.com
 status.cloud.google.com

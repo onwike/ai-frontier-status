@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { HISTORY_READERS } from "../../src/domain/feeds/notices.ts";
 import {
   componentsBehind,
   isConfirmed,
@@ -6,6 +7,7 @@ import {
   type PageNotice,
 } from "../../src/domain/notices.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
+import { capture } from "./feeds/captures.ts";
 
 const at = (time: string) => `2026-12-17T${time}:00.000Z`;
 const notice = (
@@ -114,18 +116,43 @@ describe("The components behind a reference", () => {
 });
 
 test("an incident is confirmed when its status page wrote about it", () => {
-  const confirmed = (notices: PageNotice[], readAt: string | null, page = "acme") =>
+  const incident = { openedAt: at("10:00"), closedAt: at("11:00") };
+  const confirmed = (
+    notices: PageNotice[],
+    readAt: string | null,
+    { page = "acme", watchedFrom = "08:00" } = {},
+  ) =>
     isConfirmed(
-      { openedAt: at("10:00"), closedAt: at("11:00") },
+      incident,
       COMPONENTS,
       notices,
-      new Map([[page, { readAt: readAt === null ? null : at(readAt) }]]),
+      new Map([
+        [page, { readAt: readAt === null ? null : at(readAt), watchedFrom: at(watchedFrom) }],
+      ]),
     );
   const during = notice("during", "10:05", "10:40", ["chat"]);
   expect(confirmed([during], "10:10")).toBe(true);
   expect(confirmed([notice("before", "08:00", "09:00")], "10:10")).toBe(false);
   expect(confirmed([notice("other product", "10:05", null, ["search"])], "10:10")).toBe(false);
-  expect(confirmed([during], "09:55")).toBeNull();
-  expect(confirmed([during], null)).toBeNull();
-  expect(confirmed([during], "10:10", "other")).toBeNull();
+  expect(confirmed([], "09:55")).toBeNull();
+  expect(confirmed([], null)).toBeNull();
+  expect(confirmed([], "10:10", { page: "other" })).toBeNull();
+  expect(confirmed([], "11:10", { watchedFrom: "11:00" })).toBe(false);
+  expect(confirmed([], "11:10", { watchedFrom: "11:01" })).toBeNull();
+  expect(confirmed([during], "11:10", { watchedFrom: "11:01" })).toBe(true);
+  expect(confirmed([during], "09:55")).toBe(true);
+});
+
+test.each([
+  ["aws", "aws-us-east-1", "aws/virginia-outage.xml", "2025-10-20T07:15:00.000Z"],
+  ["aws", "aws-us-west-2-ec2", "aws/ec2-oregon-resolved.xml", "2026-11-06T22:55:00.000Z"],
+  ["azure", "azure", "azure/dns-outage.xml", "2026-12-14T15:50:00.000Z"],
+] as const)("the feed of %s confirms its trouble on %s", (platform, page, path, openedAt) => {
+  const notices = HISTORY_READERS[platform](capture(path)).map((one) => ({ ...one, page }));
+  const components = componentsBehind(SEED_CATALOG).get(platform) ?? [];
+  const during = { openedAt, closedAt: null };
+  const before = { openedAt: "2025-01-01T00:00:00.000Z", closedAt: "2025-01-01T01:00:00.000Z" };
+  const reads = new Map([[page, { readAt: openedAt, watchedFrom: before.openedAt }]]);
+  const confirmed = [during, before].map((one) => isConfirmed(one, components, notices, reads));
+  expect(confirmed).toEqual([true, false]);
 });
