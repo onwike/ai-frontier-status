@@ -87,6 +87,78 @@ Target: 95%
 Coverage, all code
 Target: 75%
 97.41% of lines
+Test-driven development
+After a missed poll, a state counts as Unknown once its last reading is more than 15 minutes old.
+screen reader: Failing test, After a missed poll, a state counts as Unknown once its last reading is more than 15 minutes old.
+Failing test
+screen reader: Code, After a missed poll, a state counts as Unknown once its last reading is more than 15 minutes old.
+Code
+Each scheduled poll has one expected reading per source.
+screen reader: Failing test, Each scheduled poll has one expected reading per source.
+Failing test
+screen reader: Code, Each scheduled poll has one expected reading per source.
+Code
+An incident at a platform counts as a cascade when a provider that runs on it has an incident at the same time.
+screen reader: Failing test, An incident at a platform counts as a cascade when a provider that runs on it has an incident at the same time.
+Failing test
+screen reader: Code, An incident at a platform counts as a cascade when a provider that runs on it has an incident at the same time.
+Code
+Every 30-day figure on this page expires two hours after its last update.
+screen reader: Failing test, Every 30-day figure on this page expires two hours after its last update.
+Failing test
+screen reader: Code, Every 30-day figure on this page expires two hours after its last update.
+Code
+The freshness figure covers every minute of the last 30 days.
+screen reader: Failing test, The freshness figure covers every minute of the last 30 days.
+Failing test
+screen reader: Code, The freshness figure covers every minute of the last 30 days.
+Code
+Each platform and provider in the headline has its own state.
+screen reader: Failing test, Each platform and provider in the headline has its own state.
+Failing test
+screen reader: Code, Each platform and provider in the headline has its own state.
+Code
+8 more
+Several probe results in a row that disagree with the official status count as one disagreement.
+screen reader: Failing test, Several probe results in a row that disagree with the official status count as one disagreement.
+Failing test
+screen reader: Code, Several probe results in a row that disagree with the official status count as one disagreement.
+Code
+A finished poll is on time when it started within 60 seconds of its scheduled time.
+screen reader: Failing test, A finished poll is on time when it started within 60 seconds of its scheduled time.
+Failing test
+screen reader: Code, A finished poll is on time when it started within 60 seconds of its scheduled time.
+Code
+A probe result expires after 15 minutes.
+screen reader: Failing test, A probe result expires after 15 minutes.
+Failing test
+screen reader: Code, A probe result expires after 15 minutes.
+Code
+Each hour of history has separate totals for normal operation and outages.
+screen reader: Failing test, Each hour of history has separate totals for normal operation and outages.
+Failing test
+screen reader: Code, Each hour of history has separate totals for normal operation and outages.
+Code
+Availability is the share of recorded time in normal operation.
+screen reader: Failing test, Availability is the share of recorded time in normal operation.
+Failing test
+screen reader: Code, Availability is the share of recorded time in normal operation.
+Code
+An operational product is at risk while a service it depends on is down or has degraded performance.
+screen reader: Failing test, An operational product is at risk while a service it depends on is down or has degraded performance.
+Failing test
+screen reader: Code, An operational product is at risk while a service it depends on is down or has degraded performance.
+Code
+A probe result is Down after three consecutive failed probes.
+screen reader: Failing test, A probe result is Down after three consecutive failed probes.
+Failing test
+screen reader: Code, A probe result is Down after three consecutive failed probes.
+Code
+Set each state from the official status page
+screen reader: Failing test, Set each state from the official status page
+Failing test
+screen reader: Code, Set each state from the official status page
+Code
 How a status reaches this page.
 01 | Sources
 Official status pages | 8 providers, 6 platforms
@@ -237,7 +309,7 @@ AI tokens used today. | 48,210
 - Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
 - Overdue job | Probes | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
 + No data
-  Official status pages | 8 providers, 6 platforms  [23 unchanged]
+  Official status pages | 8 providers, 6 platforms  [95 unchanged]
 - 1:30 PM · succeeded
 + No data
   Probes | Every 5 minutes  [3 unchanged]
@@ -310,7 +382,7 @@ AI tokens used today. | 48,210
 - Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
 - Overdue job | Probes | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
 + No alarms.
-  Probe agreement with official status | 99.96%  [82 unchanged]
+  Probe agreement with official status | 99.96%  [154 unchanged]
 - Cascades flagged | 3
 - Cascades the platform confirmed | 1
 + Cascades flagged | 0
@@ -347,7 +419,7 @@ AI tokens used today. | 48,210
   Accessibility scan | Result: 0 issues | What it proves: axe finds no WCAG 2.2 AA violations on any page.  [7 unchanged]
 - Lighthouse | Result: 97 to 100 | What it proves: Scores below the set budgets fail the build.
 + Lighthouse | Result: 100 | What it proves: Scores below the set budgets fail the build.
-  Poller | Every 5 minutes  [18 unchanged]
+  Poller | Every 5 minutes  [90 unchanged]
 - 1:30 PM · succeeded
 + 1:30 PM · overdue
   Email | Alarms and contact, via Resend  [27 unchanged]
@@ -432,5 +504,5 @@ AI tokens used today. | No data
 
 # /engineering when the contact pipeline has a request to show
 
-  8:02 AM · succeeded  [128 unchanged]
+  8:02 AM · succeeded  [200 unchanged]
 + Contact pipeline
