@@ -1,4 +1,6 @@
 import { historiesOf } from "../collector/notices.ts";
+import { inert } from "../domain/inert.ts";
+import type { Finding } from "../domain/logs.ts";
 import { DEFAULTS } from "../domain/settings.ts";
 import { nameOfLook, type ConsoleData, type Problem } from "../pages/console.ts";
 import { COPY } from "../pages/copy.ts";
@@ -36,6 +38,11 @@ const NAMES: ReadonlyMap<string, string> = new Map([
 ]);
 const OBJECTIONS: ReadonlyMap<string, string> = new Map(Object.entries(objections));
 
+/** What the log scan has found since the given time, the newest first. */
+const FINDINGS = `
+  SELECT worker, level, message, count, last_at AS lastAt
+  FROM findings WHERE last_at >= ? ORDER BY lastAt DESC, id LIMIT 50`;
+
 /** What went wrong lately. */
 export async function readDiagnostics(
   { DB, PAGES }: Env,
@@ -43,13 +50,14 @@ export async function readDiagnostics(
 ): Promise<ConsoleData["diagnostics"]> {
   const read = async (statement: D1PreparedStatement) =>
     (await statement.all<Problem>()).results.map(shown);
-  const [sources, alarms, summaries, fallbacks] = await Promise.all([
+  const [sources, alarms, summaries, fallbacks, logs] = await Promise.all([
     read(DB.prepare(SOURCES).bind(JSON.stringify(historiesOf(SEED_CATALOG)))),
     read(DB.prepare(ALARMS)),
     read(DB.prepare(SUMMARIES).bind(daysBefore(now, 1))),
     readFallbacks(PAGES, daysBefore(now, 7)),
+    readFindings(DB, daysBefore(now, 7)),
   ]);
-  return { sources, alarms, summaries, fallbacks, logs: [] };
+  return { sources, alarms, summaries, fallbacks, logs };
 }
 
 const daysBefore = (now: Date, days: number) =>
@@ -73,4 +81,17 @@ async function readFallbacks(pages: KVNamespace, after: string): Promise<Problem
     console.error("The fallbacks can't be read.", error);
     return [fallback(null)];
   }
+}
+
+/** What the log scan has found since the given time. */
+async function readFindings(db: D1Database, since: string): Promise<Problem[]> {
+  const { results } = await db
+    .prepare(FINDINGS)
+    .bind(since)
+    .all<Pick<Finding, "worker" | "level" | "message" | "count" | "lastAt">>();
+  return results.map(({ worker, level, message, count, lastAt }) => ({
+    subject: inert(message),
+    detail: COPY.console.logs.entry(level, worker, count),
+    at: lastAt,
+  }));
 }

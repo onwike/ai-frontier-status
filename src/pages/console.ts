@@ -203,7 +203,7 @@ function emailOf(
 /** One table for each kind of trouble that there is. */
 function diagnosticsOf({ diagnostics }: ConsoleData, reader: Reader): ConsolePage["diagnostics"] {
   const { none, columns } = WORDS.diagnostics;
-  const tables = (["sources", "alarms", "summaries", "fallbacks"] as const)
+  const tables = (["sources", "alarms", "summaries", "fallbacks", "logs"] as const)
     .filter((kind) => diagnostics[kind].length > 0)
     .map((kind) => ({
       columns: columns[kind],
