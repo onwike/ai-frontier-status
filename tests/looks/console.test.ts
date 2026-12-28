@@ -138,6 +138,17 @@ test("a switch says what it is, whether it's on, and what a click on it asks for
   ]);
 });
 
+test("a switch shows a lock while it's locked", () => {
+  const locks = (limit: number | null) => {
+    const page = drawn({ ...CHANGED, settings: { ...DEFAULTS, "monthly-limit": limit } });
+    return Array.from(page.matchAll(/role="switch"[^>]*>(.*?)<\/button>/g), ([, content = ""]) =>
+      content.includes("<svg"),
+    );
+  };
+  expect(locks(null)).toEqual([false, true, false]);
+  expect(locks(25)).toEqual([false, false, false]);
+});
+
 test("the bar shows the part of the day's emails that has gone out", () => {
   const [, all, sent] =
     /<svg class="[^"]*meter[^"]*" viewBox="0 0 (\d+) \d+"[^>]*><rect width="(\d+)"/.exec(drawn()) ??

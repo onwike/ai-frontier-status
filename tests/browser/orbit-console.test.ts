@@ -171,9 +171,19 @@ describe("a switch", () => {
     expect(await changes()).toEqual(OFF);
   });
 
-  test("that is locked can't be turned", async () => {
-    const { page } = await site.visit();
-    expect(await page.getByRole("switch", { name: "Real-request probes" }).isDisabled()).toBe(true);
+  test("that is locked opens in place as soon as there's a limit", async () => {
+    const { page, problems } = await site.visit();
+    await page.evaluate(() => void Object.assign(window, { marked: true }));
+    const locked = page.getByRole("switch", { name: "Real-request probes" });
+    expect(await locked.isDisabled()).toBe(true);
+    await page.getByRole("spinbutton", { name: "Monthly limit" }).fill("25");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => locked.isEnabled()).toBe(true);
+    expect(await locked.getAttribute("aria-checked")).toBe("false");
+    await locked.press("Space");
+    await expect.poll(() => locked.getAttribute("aria-checked")).toBe("true");
+    expect(await page.evaluate(() => "marked" in window)).toBe(true);
+    expect(problems).toEqual([]);
   });
 });
 

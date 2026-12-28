@@ -70,7 +70,7 @@ describe("the spending", () => {
   });
 });
 
-test("each switch shows its setting, and the one for real requests is locked", () => {
+test("each switch shows its setting, and the one for real requests is locked without a limit", () => {
   const switches = (settings: Partial<ConsoleData["settings"]>) =>
     seenAfter(0, { ...ORBIT, settings: { ...DEFAULTS, ...settings } }).switches.map(
       ({ id, name, on, locked }) => ({ id, name, on, locked }),
@@ -82,6 +82,8 @@ test("each switch shows its setting, and the one for real requests is locked", (
   ]);
   const ons = switches({ summaries: false, "alarm-emails": false }).map(({ on }) => on);
   expect(ons).toEqual([false, false, false]);
+  const [, open] = switches({ "monthly-limit": 25, "real-requests": true });
+  expect(open).toMatchObject({ id: "real-requests", on: true, locked: false });
 });
 
 describe("the emails", () => {
