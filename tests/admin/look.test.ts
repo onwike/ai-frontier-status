@@ -74,6 +74,23 @@ test("the console confirms a change for two minutes, and names the last one from
   ]);
 });
 
+test("the console confirms a look once the public site's store has it", async () => {
+  const line = "Orbit is on, and visitors will see it in about two minutes.";
+  const put = vi.spyOn(PAGES, "put").mockRejectedValue(new Error("KV PUT failed: 500"));
+  await expect(choose("orbit")).rejects.toThrow("KV PUT failed: 500");
+  expect(await read()).toContain("Last changed Dec 17 at 6:31 PM, from Chart to Orbit.");
+  expect(await read()).not.toContain(line);
+  put.mockRestore();
+  await choose("orbit");
+  expect(await read()).toContain(line);
+});
+
+test("the public site's store gets the look alone", async () => {
+  await send(token, "/summaries", { on: "false" });
+  await choose("orbit");
+  expect(await PAGES.get("settings")).toBe('{"look":"orbit"}');
+});
+
 test("the look that is on already leaves no row, and reaches the visitors all the same", async () => {
   await choose("chart");
   expect(await audit()).toEqual([]);
@@ -111,6 +128,14 @@ describe("nothing changes", () => {
     expect(await audit()).toEqual([]);
     expect(await rows("SELECT * FROM settings")).toEqual([]);
     expect(await PAGES.get("settings")).toBeNull();
+  });
+
+  test("while the database takes only a part of it", async () => {
+    await rows(
+      `CREATE TRIGGER stuck BEFORE INSERT ON settings
+       BEGIN SELECT RAISE(ABORT, 'The database is stuck.'); END`,
+    );
+    await expect(choose("orbit")).rejects.toThrow("stuck");
   });
 
   test("without a valid token", async () => {

@@ -56,3 +56,9 @@ export async function publishSettings({ DB, PAGES }: Env): Promise<void> {
     await publish();
   }
 }
+
+/** The look in the public Worker's store, or null when the store has none or is away. */
+export async function readPublicLook({ PAGES }: Env): Promise<string | null> {
+  const settings = await PAGES.get<{ look: string }>(SETTINGS_KEY, "json").catch(() => null);
+  return settings?.look ?? null;
+}

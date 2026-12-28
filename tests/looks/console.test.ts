@@ -10,6 +10,7 @@ import { count } from "./drawn.ts";
 const CHANGED: ConsoleData = {
   settings: { ...DEFAULTS, look: "orbit" },
   lookChange: { at: READER.now.toISOString(), old: "chart", new: "orbit" },
+  publicLook: "orbit",
   spent: 4.2,
   testAlarm: { at: READER.now.toISOString(), outcome: "Sent." },
   sent: { alarm: 1, contact: 4, "test alarm": 2 },
