@@ -1,4 +1,6 @@
+import { createExecutionContext } from "cloudflare:test";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import * as entry from "../../src/admin/index.ts";
 import { rows } from "../collector/database.ts";
 import { compact, expectWholeMarkup, wordsOf } from "../looks/markup.ts";
 import { MESSAGE, PAYLOADS } from "../pages/messages.ts";
@@ -48,6 +50,16 @@ test("the newest message comes first, with its stand-in and its stage as they're
       "Stand-in Bob Stage Any stage Hello, Is there a good time to talk this week? " +
       "Reply Delete Delete the message from Jordan Lee",
   );
+});
+
+test("another Worker of the account hands in envelopes and gets their messages, in the same order", async () => {
+  const { publicKey, privateKey } = await makeSeal();
+  const second = { ...MESSAGE, subject: "Second" };
+  const [one, two] = [await seal(MESSAGE, publicKey), await seal(second, publicKey)];
+  const own = { ...ENV, SUBMISSIONS_PRIVATE_KEY: privateKey };
+  const messages = new entry.Messages(createExecutionContext(), own);
+  expect(await messages.open([two, "{}", one])).toEqual([second, null, MESSAGE]);
+  expect(await messages.open([])).toEqual([]);
 });
 
 test("an envelope that can't be opened leaves the others as they are, and the log quiet", async () => {

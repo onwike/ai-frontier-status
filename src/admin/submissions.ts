@@ -57,7 +57,7 @@ export async function deleteSubmission(
 }
 
 /** Adds to each envelope the message in it, or null when it doesn't open or holds no message. */
-async function openAll<Sealed extends { envelope: string }>(
+export async function openAll<Sealed extends { envelope: string }>(
   all: readonly Sealed[],
   privateKey: string,
 ): Promise<(Sealed & { message: Message | null })[]> {
