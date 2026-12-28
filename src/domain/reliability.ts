@@ -71,10 +71,19 @@ function outcomeOf(poll: PollTimes | undefined): "on time" | "late" | "missed" {
   return poll.startedAt - poll.scheduledAt <= ON_TIME_MS ? "on time" : "late";
 }
 
-/** When a poll was due, and the feeds that it has no good reading of. */
-export interface PollReadings extends Pick<PollTimes, "scheduledAt"> {
+/** When a poll was due and when it began, and the feeds that it has no good reading of. */
+export interface PollReadings extends Pick<PollTimes, "scheduledAt" | "startedAt"> {
   /** The outcome for each of these feeds, or null without an entry. */
   unread: Readonly<Record<string, string | null>>;
+}
+
+export interface FeedReadings {
+  /** The feed counts from this time on. */
+  since: number;
+  expected: number;
+  read: number;
+  /** The longest time without a good reading, in milliseconds. */
+  longestGap: number;
 }
 
 /**
@@ -86,16 +95,17 @@ export function readingsOf(
   polls: readonly PollReadings[],
   { from, to }: { from: number; to: number },
   every: number,
-): Map<string, { expected: number; read: number }> {
+): Map<string, FeedReadings> {
   const isAsked = ({ unread }: PollReadings, feed: string) => unread[feed] !== null;
   // A poll without any entry is like one that never ran.
   const ran = polls.filter((poll) => feeds.some((feed) => isAsked(poll, feed)));
   return new Map(
     feeds.map((feed) => {
       const first = ran.findIndex((poll) => isAsked(poll, feed));
-      const start = first === 0 ? from : (ran[first]?.scheduledAt ?? to);
+      const since = first === 0 ? from : (ran[first]?.scheduledAt ?? to);
       const read = ran.filter(({ unread }) => unread[feed] === undefined);
-      return [feed, { expected: (to - start) / every, read: read.length }];
+      const expected = (to - since) / every;
+      return [feed, { since, expected, read: read.length, longestGap: 0 }];
     }),
   );
 }

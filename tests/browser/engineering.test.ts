@@ -1,9 +1,9 @@
 import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject, test } from "vitest";
 import { COPY } from "../../src/pages/copy.ts";
-import { dateAndTimeOf, timeOf } from "../../src/pages/time.ts";
+import { dateAndTimeOf, lengthOf, timeOf } from "../../src/pages/time.ts";
 import { build, noRecords, records, spending } from "../pages/records.ts";
-import { READER } from "../pages/sample.ts";
+import { at, READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
 import { scan, spacingFaults } from "./scan.ts";
 import { openSite, type Site } from "./visit.ts";
@@ -35,13 +35,19 @@ async function refresh(page: Page): Promise<void> {
   await expect.poll(() => polled.textContent()).toMatch(/ 1\d\d s ago$/);
 }
 
-/** Every text with a number, and the records that it leads to: its own link, or those of its row or near it. */
+/**
+ * Every text with a number, and the records that it leads to: its own link, or those of its row or near
+ * it. A line that opens a list and counts its entries stands for itself.
+ */
 const figuresOn = (page: Page) =>
   page.evaluate(() => {
     const link = 'a[href^="/engineering/"]';
     const figures: { text: string; sources: string[] }[] = [];
     const add = (text: string, place: Element) => {
       if (!/\d/.test(text) || place.closest('[aria-hidden="true"]') !== null) return;
+      const list = place.closest("summary")?.nextElementSibling;
+      const entries = list?.querySelectorAll(":scope > li, tbody > tr");
+      if (text.trim() === `${String(entries?.length)} more`) return;
       const own = place.closest(link);
       const around = place.closest("tbody tr") ?? place.closest(`:has(${link})`);
       const links = own ? [own] : [...(around?.querySelectorAll(link) ?? [])];
@@ -58,12 +64,15 @@ const figuresOn = (page: Page) =>
     return figures;
   });
 
-/** The numbers of a text that a record doesn't hold, neither as a number nor in a time or a name. */
+/** The numbers of a text that its record doesn't hold, alone or in a time, a length or a name. */
 function missingFrom(record: string, text: string): string[] {
   const numbers = new Set<number>();
   const words: string[] = [];
-  JSON.parse(record, (_, value: unknown) => {
-    if (typeof value === "number") numbers.add(value);
+  JSON.parse(record, (key, value: unknown) => {
+    if (typeof value === "number") {
+      numbers.add(value);
+      if (key.endsWith("Minutes")) words.push(lengthOf(value * 60_000));
+    }
     if (typeof value !== "string") return value;
     const time = new Date(value);
     const isTime = /^\d{4}-.*Z$/.test(value);
@@ -77,8 +86,25 @@ function missingFrom(record: string, text: string): string[] {
   return found.filter((number) => !numbers.has(Number(number.replaceAll(",", ""))));
 }
 
+/** The records of a board that got no reading of a source since the day before, and raised five alarms. */
+function silent() {
+  const { reliability: known, ...others } = records();
+  const [source, ...sources] = known.sources ?? [];
+  if (source === undefined) throw new Error("There is no source.");
+  const longest = { ...source, lastReadAt: at(-2, 52).toISOString(), longestGapMinutes: 878 };
+  const [alarm] = known.alarms;
+  if (alarm === undefined) throw new Error("There is no alarm.");
+  const alarms = [1, 2, 3, 4, 5].map((hour) => ({
+    ...alarm,
+    raisedAt: at(hour).toISOString(),
+    clearedAt: at(hour, 30).toISOString(),
+  }));
+  return { ...others, reliability: { ...known, sources: [longest, ...sources], alarms } };
+}
+
 test.each([
   ["with every part at work", records(), spending()],
+  ["after a source was silent for hours", silent(), spending()],
   ["before the first poll", noRecords(), { ...spending(), spentDollars: 0, tokensToday: 0 }],
 ])("every number stands in a record that it links to, %s", async (_, recorded, spent) => {
   site.content.records = recorded;
@@ -101,6 +127,7 @@ test.each([
 test.each(TABS)(
   "a scan finds no fault on the tab %s, at any width in either theme",
   async (tab) => {
+    site.content.records = silent();
     const { page, problems } = await visit();
     await open(page, tab);
     expect([...(await scan(page)), ...problems]).toEqual([]);
@@ -114,6 +141,7 @@ test("a scan finds no fault before the first poll", async () => {
 });
 
 test("every tab still fits when a reader spaces the text out", async () => {
+  site.content.records = silent();
   const { page } = await visit();
   for (const tab of TABS) {
     await open(page, tab);
@@ -121,23 +149,41 @@ test("every tab still fits when a reader spaces the text out", async () => {
   }
 });
 
-test("a time in a table stays on one line, at any width", async () => {
+test("the older alarms go on in the columns of the newest", async () => {
+  site.content.records = silent();
   const { page } = await visit();
+  await page.locator("#reliability .rest > summary").click();
+  const columns = await page
+    .locator("#reliability .block:has(> .rest) .records tbody tr")
+    .evaluateAll((rows) =>
+      rows.map(({ children }) => [...children].map((cell) => cell.getBoundingClientRect().left)),
+    );
+  expect(columns).toEqual(Array.from({ length: 5 }, () => columns[0]));
+});
+
+test("a time in a table stays on one line, at any width", async () => {
+  site.content.records = silent();
+  const { page } = await visit();
+  await page.evaluate(() => {
+    for (const table of document.querySelectorAll("details")) table.open = true;
+  });
   for (const tab of [reliability.name, accuracy.name]) {
     await open(page, tab);
     for (const width of [1280, 720, 660, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      const broken = await page.locator(".records :is(th, td, a)").evaluateAll((cells) => {
-        const range = document.createRange();
-        return cells
-          .flatMap(({ childNodes }) => [...childNodes])
-          .filter((node) => node instanceof Text && / [AP]M$/.test(node.data))
-          .filter((time) => {
-            range.selectNodeContents(time);
-            return range.getClientRects().length > 1;
-          })
-          .map(({ textContent }) => textContent);
-      });
+      const broken = await page
+        .locator(".records :is(th, td, a), .behind-in :is(td, a)")
+        .evaluateAll((cells) => {
+          const range = document.createRange();
+          return cells
+            .flatMap(({ childNodes }) => [...childNodes])
+            .filter((node) => node instanceof Text && / [AP]M$/.test(node.data))
+            .filter((time) => {
+              range.selectNodeContents(time);
+              return range.getClientRects().length > 1;
+            })
+            .map(({ textContent }) => textContent);
+        });
       expect(broken, `at ${String(width)} px`).toEqual([]);
     }
   }

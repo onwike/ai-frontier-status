@@ -114,7 +114,7 @@ describe("the readings of the feeds", () => {
    * The readings expected of two feeds, and those that came. Each mark stands for a poll: "r" for a
    * reading, "x" for an answer that was none, "-" for no entry and " " for a poll that never ran.
    */
-  const counts = (...marks: [one: string, other: string]) => {
+  const readings = (...marks: [one: string, other: string]) => {
     const [{ length }] = marks;
     const ran = polls(length).flatMap(({ scheduledAt }, index) => {
       const entries = marks.map((all, feed) => [`feed ${String(feed)}`, all[index]] as const);
@@ -122,14 +122,19 @@ describe("the readings of the feeds", () => {
       const unread = entries.filter(([, mark]) => mark !== "r");
       return {
         scheduledAt,
+        startedAt: scheduledAt,
         unread: Object.fromEntries(
           unread.map(([feed, mark]) => [feed, mark === "x" ? "timeout" : null]),
         ),
       };
     });
-    const found = readingsOf(["feed 0", "feed 1"], ran, during(length), EVERY);
-    return [...found.values()].map(({ expected, read }) => [expected, read]);
+    return [...readingsOf(["feed 0", "feed 1"], ran, during(length), EVERY).values()];
   };
+  const counts = (...marks: Parameters<typeof readings>) =>
+    readings(...marks).map(({ expected, read }) => [expected, read]);
+  /** The longest time without a reading, in polls. */
+  const gaps = (...marks: Parameters<typeof readings>) =>
+    readings(...marks).map(({ longestGap }) => longestGap / EVERY);
 
   test("each poll expects one of every feed, and only a good one counts", () => {
     expect(counts("rrrr", "rx-r")).toEqual([
@@ -164,6 +169,32 @@ describe("the readings of the feeds", () => {
     ]);
   });
 
+  test("the longest time without one can lie at the start, in the middle or at the end", () => {
+    expect(gaps("rrrrrr", "xxxrrr")).toEqual([1, 3]);
+    expect(gaps("rxxxrr", "rr-xxr")).toEqual([4, 4]);
+    expect(gaps("rrxxxx", "rrr-xx")).toEqual([5, 4]);
+    expect(gaps("  r  r", "  x  r")).toEqual([3, 5]);
+  });
+
+  test("a feed that was never read has gone without one since its first entry", () => {
+    expect(gaps("xxxx", "--xx")).toEqual([4, 2]);
+    expect(gaps("rrrr", "----")).toEqual([1, 0]);
+  });
+
+  test("a reading counts from the time at which its poll began", () => {
+    const unread = {};
+    const ran = [poll(0, 0), poll(1, 3 * 60 * SECOND)].map((one) => ({ ...one, unread }));
+    const found = readingsOf(["feed"], ran, during(2), EVERY).get("feed");
+    expect(found?.longestGap).toBe(8 * 60 * SECOND);
+  });
+
+  test("a poll that began after the next ones leaves their times in order", () => {
+    const starts = [0, 22 * 60 * SECOND, 0, 0, 0];
+    const ran = starts.map((after, index) => ({ ...poll(index, after), unread: {} }));
+    const found = readingsOf(["feed"], ran, during(5), EVERY).get("feed");
+    expect(found?.longestGap).toBe(2 * EVERY);
+  });
+
   test("the same holds for whatever happens to a feed over five polls", () => {
     const patterns = (length: number): string[] =>
       length === 0
@@ -171,8 +202,14 @@ describe("the readings of the feeds", () => {
         : patterns(length - 1).flatMap((rest) => ["r", "x", "-", " "].map((mark) => rest + mark));
     for (const marks of patterns(5).filter((all) => all.trim() !== "")) {
       const own = marks.replace(/^[ -]*-[ -]*/, "");
-      const [, found] = counts(marks.replace(/[x-]/g, "r"), marks);
-      expect(found, `"${marks}"`).toEqual([own.length, own.split("r").length - 1]);
+      const [before = "", ...after] = own.split("r");
+      const [, found] = readings(marks.replace(/[x-]/g, "r"), marks);
+      expect(found, `"${marks}"`).toEqual({
+        since: (5 - own.length) * EVERY + START,
+        expected: own.length,
+        read: after.length,
+        longestGap: Math.max(before.length, ...after.map(({ length }) => length + 1)) * EVERY,
+      });
     }
   });
 });

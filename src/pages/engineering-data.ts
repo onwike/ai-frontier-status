@@ -54,6 +54,14 @@ export interface Reliability extends Computed {
   };
   /** The readings that the polls should have brought, one of each feed, and those that came. */
   readings?: { expected: number; read: number; percent: number | null };
+  /** Each status page with its last good reading and its longest time without one, the longest first. */
+  sources?: {
+    page: string;
+    lastReadAt: string | null;
+    /** The first try, while no reading has come. */
+    unreadSince: string | null;
+    longestGapMinutes: number;
+  }[];
   /** The board's own alarms up to the last run, the open ones first and then the newest. */
   alarms: { kind: string; subject: string; raisedAt: string; clearedAt: string | null }[];
 }
