@@ -1,10 +1,28 @@
 import { expect, test } from "vitest";
+import { dataFor } from "../pages/scenarios.ts";
 import { count, drawn } from "./drawn.ts";
 import { wordsOf } from "./markup.ts";
 
 test("only a wire that carries trouble has a dot", () => {
   expect(count(drawn("chart", "/", "cascade"), /<circle class="packet"/g)).toBe(3);
   expect(drawn("chart")).not.toContain("packet");
+});
+
+test("the platforms keep their order, whatever the catalog's is", () => {
+  const data = dataFor("quiet");
+  const another = { id: "new", name: "New", code: "NW", parts: [] };
+  const platforms = [another, ...data.catalog.platforms.toReversed()];
+  const page = drawn("chart", "/", { ...data, catalog: { ...data.catalog, platforms } });
+  const rows = [...page.matchAll(/<li class="platform [^>]*data-node="([\w-]+)"/g)];
+  expect(rows.map(([, id]) => id)).toEqual([
+    "azure",
+    "workos",
+    "oracle-cloud",
+    "cloudflare",
+    "google-cloud",
+    "aws",
+    "new",
+  ]);
 });
 
 test("an endpoint that is down keeps the arm of the probe, and a limited one has none", () => {
