@@ -229,7 +229,7 @@ test("the key for the messages has the form that the console reads, in a file fo
 }, 30_000);
 
 test("the quoted names and words are those that the code prints", () => {
-  const [rows = ""] = matches(GUIDE, /The rows (.+) hold a time/g);
+  const [rows = ""] = matches(GUIDE, /In the rows (.+), you'll see a time/g);
   const jobs = matches(rows, /`(\w+)`/g);
   expect(jobs.length).toBeGreaterThan(0);
   for (const job of jobs)
