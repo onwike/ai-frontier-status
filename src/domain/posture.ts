@@ -82,7 +82,7 @@ export function spreadOf(reaches: readonly Reach[]): Reach | null {
 }
 
 /** The platforms in trouble that the headline doesn't name. */
-export function othersOf(reaches: readonly Reach[]): Named[] {
+function othersOf(reaches: readonly Reach[]): Named[] {
   const named = spreadOf(reaches)?.platform;
   return reaches
     .filter(({ platform }) => platform !== named)

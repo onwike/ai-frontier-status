@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { postures } from "../../src/domain/posture.ts";
+import type { ReportedState } from "../../src/domain/state.ts";
 import type { PageData } from "../../src/pages/data.ts";
 import { platformPage, productPage, providerPage, type Detail } from "../../src/pages/detail.ts";
 import { componentList, folded } from "../../src/pages/products.ts";
@@ -93,17 +93,18 @@ describe("the page of a provider", () => {
     expect([states.get("AWS"), states.get("WorkOS")]).toEqual(["Degraded", "Degraded"]);
   });
 
-  test("shows a checked summary in place of the generated status", () => {
-    const polls = new Map(
-      Object.entries(QUIET.readings).map(([url, { readAt, states, unnamed }]) => [
-        url,
-        { readAt: new Date(readAt), reading: { states: new Map(states), unnamed } },
-      ]),
+  test("names every component in trouble, and both where it has two", () => {
+    const readings = Object.entries(QUIET.readings).map(([url, { states, ...reading }]) => {
+      const five = states.map(
+        ([id], index) => [id, index < 5 ? "Degraded" : "Operational"] as [string, ReportedState],
+      );
+      return [url, { ...reading, states: five }] as const;
+    });
+    const data = { ...QUIET, readings: Object.fromEntries(readings) };
+    expect(provider("openai", data).status).toBe(
+      "Conversations, Login, ChatGPT Work, Codex in ChatGPT Desktop and Compliance API report degraded performance. 24 of 29 components report normal operation.",
     );
-    const posture = postures(QUIET.catalog, polls, READER.now).get("anthropic");
-    const summary = { posture: JSON.stringify(posture), text: "Everything at Anthropic works." };
-    const data = { ...QUIET, summaries: { anthropic: summary } };
-    expect(provider("anthropic", data).status).toBe("Everything at Anthropic works.");
+    expect(provider("meta").status).toBe("Meta Model API and Models report normal operation.");
   });
 
   test("gives the age of a stale reading once", () => {
@@ -116,6 +117,8 @@ describe("the page of a provider", () => {
       "The latest reading is 23 minutes old.",
       "",
     ]);
+    const hours = sample({ silent: { deepseek: at(10) } });
+    expect(provider("deepseek", hours).status).toBe("The latest reading is 212 minutes old.");
   });
 
   test("leaves the components that the status page doesn't list out of its status", () => {
@@ -232,6 +235,10 @@ describe("the page of a product", () => {
     expect(product("openai/api", data)).toMatchObject({ state: "Operational", risk: "" });
   });
 
+  test("says Unknown when no feed speaks for it", () => {
+    expect(product("google/gemini-api")).toMatchObject({ state: "Unknown", status: "Unknown" });
+  });
+
   test("says when the status page doesn't list it", () => {
     expect(product("meta/muse")).toMatchObject({
       state: "Not listed",
@@ -296,18 +303,20 @@ describe("the page of a platform", () => {
     expect(bare.index.entries.at(-1)).toMatchObject({ name: "WorkOS", state: "Not listed" });
   });
 
-  test("names the region without a reading, and counts the others", () => {
+  test("gives the age of one region's reading, or of the newest one when every region is Unknown", () => {
     const silent = { "aws-us-east-1": at(12, 30), "aws-us-east-1-ec2": at(12, 30) };
     expect(platform("aws", sample({ silent }))).toMatchObject({
       state: "Unknown",
       status:
-        "US East (N. Virginia) has no reading from the last 15 minutes. One of two components reports normal operation.",
+        "US East (N. Virginia)’s latest reading is 62 minutes old. One of two components reports normal operation.",
     });
+    const every = sample({ silent: { ...silent, "aws-us-west-2": at(13) } });
+    expect(platform("aws", every).status).toBe("The latest reading is 32 minutes old.");
   });
 
   test("says what it's used for when nobody runs on it", () => {
     expect(platform("workos")).toMatchObject({
-      status: "Both components report normal operation.",
+      status: "Single sign-on and Directory Sync report normal operation.",
       dependencies: {
         text: "OpenAI uses it for directory sync. Anthropic uses it for single sign-on.",
       },

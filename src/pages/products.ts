@@ -90,7 +90,9 @@ export function componentList(
 ): ProductEntry["components"] {
   const place = ({ state }: { state: State }) =>
     state === "Down" ? 0 : state === "Degraded" ? 1 : 2;
-  const ordered = components.toSorted((a, b) => place(a) - place(b));
+  const ordered = components
+    .map(({ name, state }) => ({ name, state }))
+    .toSorted((a, b) => place(a) - place(b));
   const troubled = ordered.filter((component) => place(component) < 2).length;
   return folded(ordered, Math.max(SHOWN, troubled));
 }

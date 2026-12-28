@@ -1,8 +1,8 @@
 import type { Board } from "../domain/board.ts";
-import { othersOf, spreadOf, type Rated } from "../domain/posture.ts";
+import { spreadOf, type Rated } from "../domain/posture.ts";
 import { isTrouble, type ReportedState, type State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
-import { boardAt, summariesAt, type PageData } from "./data.ts";
+import { boardAt, type PageData } from "./data.ts";
 import { useLines, usersOf, whereItRuns } from "./dependencies.ts";
 import { DAY_MS, dayShare, percent, quartersOf, responsesOf, worstIn } from "./figures.ts";
 import { historyChart, type HistoryChart, type Range } from "./history-chart.ts";
@@ -97,20 +97,15 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
     };
   });
   const spread = spreadOf(board.reaches);
-  const text =
-    summariesAt(data, reader.now).get("board") ?? overview(subjects, othersOf(board.reaches));
   const states = subjects.map(({ state }) => state);
   const tone = boardState(board);
-  const inTone = subjects.filter(({ state }) => state === tone).map(({ name }) => name);
-  const told = text === "" ? [] : text.split(/(?<=\.) /);
+  const told = overview(subjects);
   const marked =
-    spread !== null || tone === "Operational"
-      ? null
-      : told.findIndex((sentence) => inTone.some((name) => sentence.includes(name)));
+    spread !== null || tone === "Operational" ? -1 : told.findIndex(({ state }) => state === tone);
   return {
     time: momentOf(reader),
-    headline: { ...headline(subjects, spread), mark: marked === null },
-    overview: told.map((sentence, index) => ({ text: sentence, mark: index === marked })),
+    headline: { ...headline(subjects, spread), mark: marked === -1 },
+    overview: told.map(({ text }, index) => ({ text, mark: index === marked })),
     tone,
     counts: ORDER.map((state) => ({ state, count: states.filter((one) => one === state).length })),
     issues: issueCount(states),

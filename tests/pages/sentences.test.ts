@@ -30,7 +30,7 @@ const providers = (...states: Rated[]): Subject[] =>
   states.map((state, index) => ({
     name: NAMES[index] ?? "",
     state,
-    ageMinutes: state === "Unknown" ? null : 1,
+    ageMinutes: state === "Unknown" ? 22 : null,
   }));
 const repeated = (count: number, state: Rated): Rated[] =>
   Array.from({ length: count }, () => state);
@@ -86,8 +86,13 @@ describe("the headline", () => {
 });
 
 describe("the overview", () => {
+  const told = (items: readonly Subject[]) =>
+    overview(items)
+      .map(({ text }) => text)
+      .join(" ");
+
   test.each<[string, Rated[]]>([
-    ["", repeated(8, "Operational")],
+    ["OpenAI and Anthropic report normal operation.", repeated(2, "Operational")],
     [
       "OpenAI reports degraded performance. Anthropic and Google Gemini report normal operation.",
       ["Degraded", "Operational", "Operational"],
@@ -98,38 +103,26 @@ describe("the overview", () => {
     ],
     ["OpenAI reports an outage.", ["Down"]],
     [
-      "OpenAI and Anthropic have no reading from the last 15 minutes. Google Gemini reports normal operation.",
-      ["Unknown", "Unknown", "Operational"],
+      "OpenAI’s latest reading is 22 minutes old. Google Gemini’s latest reading is 22 minutes old. Anthropic reports normal operation.",
+      ["Unknown", "Operational", "Unknown"],
     ],
-    ["OpenAI has no reading from the last 15 minutes.", ["Unknown"]],
   ])("%s", (expected, states) => {
-    expect(overview(providers(...states), [])).toBe(expected);
+    expect(told(providers(...states))).toBe(expected);
   });
 
-  test("gives the age of the one reading that is too old", () => {
-    const [openai, deepseek] = [
-      { name: "OpenAI", state: "Operational" as const, ageMinutes: 1 },
-      { name: "DeepSeek", state: "Unknown" as const, ageMinutes: 22 },
-    ];
-    expect(overview([openai, deepseek], [])).toBe(
-      "DeepSeek’s latest reading is 22 minutes old. OpenAI reports normal operation.",
-    );
-    expect(overview([openai, { ...deepseek, ageMinutes: 200 }], [])).toBe(
-      "DeepSeek’s latest reading is 3 h 20 min old. OpenAI reports normal operation.",
-    );
+  test("says which state each sentence is about, the worst one first", () => {
+    const states = overview(providers("Operational", "Unknown", "Degraded", "Down"));
+    expect(states.map(({ state }) => state)).toEqual([
+      "Down",
+      "Degraded",
+      "Unknown",
+      "Operational",
+    ]);
   });
 
-  test("names the platforms that the headline leaves out", () => {
-    const [azure, aws] = [
-      { name: "Azure", state: "Degraded" as const },
-      { name: "AWS", state: "Down" as const },
-    ];
-    expect(overview(providers("Operational", "Operational"), [azure])).toBe(
-      "Azure reports degraded performance.",
-    );
-    expect(overview(providers("Degraded", "Operational"), [azure, aws])).toBe(
-      "OpenAI reports degraded performance. AWS reports an outage. Azure reports degraded performance. Anthropic reports normal operation.",
-    );
+  test("has nothing to say about a provider that nobody has read yet", () => {
+    const unread = providers("Unknown").map((provider) => ({ ...provider, ageMinutes: null }));
+    expect(overview(unread)).toEqual([]);
   });
 
   test("names every provider once, whatever the mix", () => {
@@ -140,10 +133,9 @@ describe("the overview", () => {
           { length: count },
           (_, index) => states[(seed >> ((index % 3) * 2)) & 3] ?? "Down",
         );
-        const text = overview(providers(...mix), []);
+        const text = told(providers(...mix));
         const named = NAMES.slice(0, count).map((name) => text.split(name).length - 1);
-        const quiet = mix.every((state) => state === "Operational");
-        expect(named).toEqual(named.map(() => (quiet ? 0 : 1)));
+        expect(named).toEqual(named.map(() => 1));
         expect(text).not.toMatch(/\.\.|, \.|^ | $| {2}/);
       }
     }
@@ -169,100 +161,72 @@ describe("the number of issues", () => {
 });
 
 describe("the status by components", () => {
-  const components = (...states: State[]) =>
+  const components = (...states: State[]): Subject[] =>
     states.map((state, index) => ({
       name: ["ChatGPT", "API", "dots", "Login"][index] ?? `Component ${String(index)}`,
       state,
+      ageMinutes: state === "Unknown" ? 22 : null,
     }));
-  const reading = (state: State, ageMinutes: number | null = 1) => ({ state, ageMinutes });
 
-  test.each<[string, State, State[]]>([
+  test.each<[string, State[]]>([
     [
       "ChatGPT reports degraded performance. Three of four components report normal operation.",
-      "Degraded",
       ["Degraded", "Operational", "Operational", "Operational"],
     ],
-    ["ChatGPT is down.", "Down", ["Down"]],
-    ["ChatGPT reports normal operation.", "Operational", ["Operational"]],
-    ["All four components report normal operation.", "Operational", repeated(4, "Operational")],
-    ["All 29 components report normal operation.", "Operational", repeated(29, "Operational")],
+    ["ChatGPT is down.", ["Down"]],
+    ["ChatGPT reports normal operation.", ["Operational"]],
+    ["ChatGPT and API report normal operation.", ["Operational", "Operational"]],
+    ["All four components report normal operation.", repeated(4, "Operational")],
+    ["All 29 components report normal operation.", repeated(29, "Operational")],
     [
       "ChatGPT and API are down. dots reports degraded performance. One of four components reports normal operation.",
-      "Down",
       ["Down", "Down", "Degraded", "Operational"],
     ],
     [
-      "14 of 29 components report degraded performance. 15 of 29 components report normal operation.",
-      "Degraded",
-      [...repeated(14, "Degraded"), ...repeated(15, "Operational")],
+      "ChatGPT, API, dots, Login and Component 4 are down. One of six components reports normal operation.",
+      [...repeated(5, "Down"), "Operational"],
     ],
     [
-      "Four of five components are down. One of five components reports normal operation.",
-      "Down",
-      [...repeated(4, "Down"), "Operational"],
-    ],
-    [
-      "API reports degraded performance. dots has no reading from the last 15 minutes. One of three components reports normal operation.",
-      "Degraded",
+      "API reports degraded performance. dots’s latest reading is 22 minutes old. One of three components reports normal operation.",
       ["Operational", "Degraded", "Unknown"],
     ],
-    [
-      "ChatGPT has no reading from the last 15 minutes. One of two components reports normal operation.",
-      "Unknown",
-      ["Unknown", "Operational"],
-    ],
-    ["All 14 components report degraded performance.", "Degraded", repeated(14, "Degraded")],
-    ["All 29 components are down.", "Down", repeated(29, "Down")],
-    ["Both components report normal operation.", "Operational", repeated(2, "Operational")],
+    ["The latest reading is 22 minutes old.", ["Unknown", "Unknown"]],
     [
       "API reports degraded performance. One of two components reports normal operation.",
-      "Degraded",
       ["Not listed", "Degraded", "Operational"],
     ],
-    ["API reports normal operation.", "Operational", ["Not listed", "Operational"]],
-    ["Not listed", "Not listed", ["Not listed"]],
-    ["Not listed", "Not listed", []],
-  ])("%s", (expected, state, states) => {
-    expect(providerStatus(reading(state), components(...states))).toBe(expected);
+    ["API reports normal operation.", ["Not listed", "Operational"]],
+  ])("%s", (expected, states) => {
+    expect(providerStatus("Unknown", components(...states))).toBe(expected);
   });
 
   test.each<[string, State, State]>([
-    [
-      "Two of three components are down. One of three components reports normal operation.",
-      "Down",
-      "Down",
-    ],
-    [
-      "One of three components is down. One of three components reports degraded performance. One of three components reports normal operation.",
-      "Down",
-      "Degraded",
-    ],
-    [
-      "One of three components reports degraded performance. One of three components has no reading from the last 15 minutes. One of three components reports normal operation.",
-      "Degraded",
-      "Unknown",
-    ],
+    ["Login is down. One of three components reports normal operation.", "Down", "Down"],
+    ["Login is down. One of three components reports normal operation.", "Degraded", "Down"],
     ["Login is down. Two of three components report normal operation.", "Down", "Operational"],
   ])("two components called Login: %s", (expected, first, second) => {
-    const both = [first, second].map((state) => ({ name: "Login", state }));
-    expect(providerStatus(reading(first), [...components("Operational"), ...both])).toBe(expected);
+    const both = components(first, second).map((component) => ({ ...component, name: "Login" }));
+    expect(providerStatus("Down", [...components("Operational"), ...both])).toBe(expected);
   });
 
-  test("gives the age of a reading that is too old", () => {
-    const unknown = components("Unknown", "Unknown");
-    const aged = (minutes: number) => providerStatus(reading("Unknown", minutes), unknown);
-    expect(aged(22)).toBe("The latest reading is 22 minutes old.");
-    expect(aged(119)).toBe("The latest reading is 119 minutes old.");
-    expect(aged(120)).toBe("The latest reading is 2 h old.");
-    expect(providerStatus(reading("Unknown", null), unknown)).toBe(
-      "No reading from the last 15 minutes.",
-    );
+  test("counts the newest of several old readings", () => {
+    const [first, second] = components("Unknown", "Unknown").map((component, index) => ({
+      ...component,
+      ageMinutes: index === 0 ? 1_500 : 1_440,
+    }));
+    expect(
+      providerStatus(
+        "Unknown",
+        [first, second].flatMap((component) => component ?? []),
+      ),
+    ).toBe("The latest reading is 1,440 minutes old.");
   });
 
-  test("has no reading where no status page has any component", () => {
-    expect(providerStatus(reading("Unknown", null), [])).toBe(
-      "No reading from the last 15 minutes.",
-    );
+  test("is the state alone without a listed component or a reading", () => {
+    const unread = components("Unknown").map((component) => ({ ...component, ageMinutes: null }));
+    expect(providerStatus("Unknown", unread)).toBe("Unknown");
+    expect(providerStatus("Unknown", [])).toBe("Unknown");
+    expect(providerStatus("Not listed", components("Not listed"))).toBe("Not listed");
   });
 });
 

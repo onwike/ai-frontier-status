@@ -2,7 +2,7 @@ import type { Board } from "../domain/board.ts";
 import type { Tracked } from "../domain/catalog.ts";
 import type { State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
-import { boardAt, componentsAt, summariesAt, type PageData } from "./data.ts";
+import { boardAt, componentsAt, type PageData } from "./data.ts";
 import { isOf, useLines, usersOf, whereItRuns } from "./dependencies.ts";
 import { incidentsOf, type IncidentEntry } from "./incidents.ts";
 import { linksOf, type Link } from "./links.ts";
@@ -18,7 +18,7 @@ import {
   type Folded,
   type ProductEntry,
 } from "./products.ts";
-import { listed, providerStatus, riskLine } from "./sentences.ts";
+import { listed, providerStatus, riskLine, type Subject } from "./sentences.ts";
 import { agoOf, type Reader } from "./time.ts";
 import { ageOf, changeOf, changeText } from "./trouble.ts";
 
@@ -87,16 +87,11 @@ export function providerPage(data: PageData, reader: Reader, id: string): Detail
     ...headOf(data, reader, { reference: id, name, state, tracked: products, incidents }),
     trail: [PROVIDERS],
     kind: LINES.provider,
-    status:
-      summariesAt(data, reader.now).get(id) ??
-      providerStatus(
-        {
-          // A provider reads Unknown while its status page lists none of its components.
-          state: components.length === 0 ? "Not listed" : state,
-          ageMinutes: ageOf(data, products, reader),
-        },
-        components,
-      ),
+    status: providerStatus(
+      // A provider reads Unknown while its status page lists none of its components.
+      components.length === 0 ? "Not listed" : state,
+      withAge(components, ageOf(data, products, reader)),
+    ),
     risk: riskLine(
       entries.filter(({ atRisk }) => atRisk).map((entry) => entry.name),
       causesOf(data, board, references),
@@ -137,7 +132,7 @@ export function productPage(
     ...headOf(data, reader, { reference, name, state, tracked: [product], incidents }),
     trail: [PROVIDERS, { href: `/${providerId}`, name: provider.name }],
     kind: product.kind,
-    status: providerStatus({ state, ageMinutes: ageOf(data, [product], reader) }, components),
+    status: providerStatus(state, withAge(components, ageOf(data, [product], reader))),
     risk: riskLine(atRiskFrom.length > 0 ? [name] : [], causesOf(data, board, [reference])),
     index: providerIndex(data, board, providerId, "true"),
     products: [],
@@ -151,6 +146,12 @@ export function productPage(
   };
 }
 
+/** Components of one status page, with the age of its latest reading. */
+const withAge = (
+  components: readonly Omit<Subject, "ageMinutes">[],
+  ageMinutes: number | null,
+): Subject[] => components.map((component) => ({ ...component, ageMinutes }));
+
 export function platformPage(data: PageData, reader: Reader, id: string): Detail | null {
   const platform = data.catalog.platforms.find((one) => one.id === id);
   if (platform === undefined) return null;
@@ -158,7 +159,11 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
   const { name, code, parts } = platform;
   const stateOf = (reference: string): State => board.platforms.get(reference) ?? "Unknown";
   const state = stateOf(id);
-  const components = parts.map((part) => ({ name: part.name, state: stateOf(`${id}/${part.id}`) }));
+  const components = parts.map((part) => ({
+    name: part.name,
+    state: stateOf(`${id}/${part.id}`),
+    ageMinutes: ageOf(data, [part], reader),
+  }));
   const users = usersOf(data.catalog, id);
   const incidents = incidentsOf(
     data,
@@ -169,7 +174,7 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
     ...headOf(data, reader, { reference: id, name, state, tracked: parts, incidents }),
     trail: [{ href: "/", name: COPY.liveBoard.name }],
     kind: LINES.platform,
-    status: providerStatus({ state, ageMinutes: ageOf(data, parts, reader) }, components),
+    status: providerStatus(state, components),
     risk: "",
     index: {
       name: LINES.platforms,
