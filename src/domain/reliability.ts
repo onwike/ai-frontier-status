@@ -71,6 +71,20 @@ function outcomeOf(poll: PollTimes | undefined): "on time" | "late" | "missed" {
   return poll.startedAt - poll.scheduledAt <= ON_TIME_MS ? "on time" : "late";
 }
 
+/** When a poll was due, and the feeds that it has no good reading of. */
+export interface PollReadings extends Pick<PollTimes, "scheduledAt"> {
+  /** The outcome for each of these feeds, or null without an entry. */
+  unread: Readonly<Record<string, string | null>>;
+}
+
+/** The readings expected of each feed within the window, and those that came. */
+export const readingsOf: (
+  feeds: readonly string[],
+  polls: readonly PollReadings[],
+  window: { from: number; to: number },
+  every: number,
+) => Map<string, { expected: number; read: number }> = () => new Map();
+
 /**
  * How many late and missed polls the target allows, and whether there were more. The budget starts
  * once the polls are enough to allow one.
