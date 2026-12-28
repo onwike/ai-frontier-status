@@ -62,22 +62,21 @@ function drawing({ providers, platforms }: LiveBoard): Html {
     // Wires that carry trouble lie over the others.
     .toSorted((a, b) => Number(a.reached) - Number(b.reached));
   const probes = providers.flatMap(({ id: from, probe }, index) => {
-    if (probe === null) return [];
+    if (probe === null || ("word" in probe && probe.word === "Restricted")) return [];
     const turn = index / providers.length;
-    const isLimited = "word" in probe && probe.word === "Restricted";
-    return [{ from, isLimited, path: `M${at(40, turn)}L${at(PROVIDERS - 24, turn)}` }];
+    return [{ from, path: `M${at(40, turn)}L${at(PROVIDERS - 24, turn)}` }];
   });
   return html`<svg class="wires" viewBox="0 0 800 800" aria-hidden="true">
     <circle class="ring far" cx="400" cy="400" r="610" />
     <circle class="ring" cx="400" cy="400" r="470" />
     <circle class="ring" cx="400" cy="400" r="${PROVIDERS}" />
     <circle class="ring dashed" cx="400" cy="400" r="${PLATFORMS}" />
-    ${probes.map(({ from, isLimited, path }) => html`<path class="probe ${isLimited && "limited"}" d="${path}" data-from="${from}" />`)}
+    ${probes.map(({ from, path }) => html`<path class="probe" d="${path}" data-from="${from}" />`)}
     ${wires.map(({ from, to, reached, path }) => html`<path class="wire ${reached && "troubled"}" pathLength="1" d="${path}" data-from="${from}" data-to="${to}" />`)}
     ${ringName({ radius: 361, count: providers.length, name: LINES.columns.providers })}
     ${ringName({ radius: 208, count: platforms.length, name: LINES.platforms.column, isInner: true })}
     ${wires.map(({ from, to, reached, path }, index) => packet({ from, to, path, tone: reached ? "troubled" : "", radius: reached ? 3.4 : 2.4, seconds: reached ? 1.7 : 3.6, after: 1.6 + ((index * 0.53) % 3) }))}
-    ${probes.map(({ from, isLimited, path }, index) => !isLimited && packet({ from, path, tone: "probing", radius: 2.2, seconds: 5, after: index * 0.62 }))}
+    ${probes.map(({ from, path }, index) => packet({ from, path, tone: "probing", radius: 2.2, seconds: 5, after: index * 0.62 }))}
     <circle class="centre" cx="400" cy="400" r="34" />
     <circle class="core" cx="400" cy="400" r="4" />
   </svg>`;
