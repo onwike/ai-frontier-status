@@ -14,7 +14,12 @@ import { dataFor, scenarios } from "../pages/scenarios.ts";
 const { PAGES } = env as unknown as { PAGES: KVNamespace };
 const ORIGIN = "https://status.example.com";
 const ROBOTS = "all";
-const FILES = { style: "/assets/one.css", icon: "/assets/one.svg", script: "/assets/one.js" };
+const FILES = {
+  style: "/assets/one.css",
+  font: "/assets/one.woff2",
+  icon: "/assets/one.svg",
+  script: "/assets/one.js",
+};
 const LOOKS = {
   chart: { ...FILES, cards: { "/": "/assets/board.png", "/openai": "/assets/openai.png" } },
   orbit: { ...FILES, cards: { "/": "/assets/other.png" } },

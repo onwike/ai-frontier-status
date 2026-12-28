@@ -2,16 +2,22 @@ import { existsSync } from "node:fs";
 import { copyFile, rm, writeFile } from "node:fs/promises";
 import { relative } from "node:path";
 import { build } from "esbuild";
-import { LOOKS } from "../src/looks/looks.ts";
 
 /** The files that a browser loads with a page, by the name of its look. */
 type Parts = Readonly<Record<string, Record<string, string>>>;
 
+/** Each look with the font of its headings. */
+const FONTS = {
+  chart: "node_modules/@fontsource-variable/chivo/files/chivo-latin-wght-normal.woff2",
+  orbit: "node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2",
+};
+
 const SITE: Parts = Object.fromEntries(
-  Object.keys(LOOKS).map((look) => [
+  Object.entries(FONTS).map(([look, font]) => [
     look,
     {
       style: `src/looks/${look}/style.css`,
+      font,
       icon: `src/looks/${look}/icon.svg`,
       script: `src/site/browser/${look}.ts`,
     },
@@ -20,6 +26,7 @@ const SITE: Parts = Object.fromEntries(
 const ADMIN: Parts = {
   console: {
     style: "src/looks/orbit/console.css",
+    font: FONTS.orbit,
     icon: "src/looks/orbit/icon.svg",
     script: "src/site/browser/console.ts",
   },
@@ -54,7 +61,7 @@ async function buildAssets(folder: string, parts: Parts): Promise<void> {
     metafile: true,
     format: "iife",
     target: ["es2023", "chrome123", "firefox121", "safari17.5"],
-    loader: { ".woff": "file", ".woff2": "file", ".svg": "copy" },
+    loader: { ".woff": "copy", ".woff2": "copy", ".svg": "copy" },
     logLevel: "warning",
   });
   const addresses = new Map(

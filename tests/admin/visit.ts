@@ -6,6 +6,7 @@ export const HOST = "https://admin.example.com";
 
 const filesOf = (name: string) => ({
   style: `/assets/${name}.css`,
+  font: `/assets/${name}.woff2`,
   icon: `/assets/${name}.svg`,
   script: `/assets/${name}.js`,
 });
