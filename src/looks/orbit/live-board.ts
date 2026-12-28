@@ -31,7 +31,7 @@ export const liveBoard = (board: LiveBoard): Html =>
         <li class="card no-issues">${LINES.noIssues}</li>
       </ul>
     </section>
-    ${board.timeline && timeline(board.timeline)} ${map(board)}
+    ${board.timeline && timeline(board.timeline, 50)} ${map(board)}
     <section class="part" aria-labelledby="platforms">
       <div class="part-head">
         <div>
