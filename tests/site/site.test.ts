@@ -6,6 +6,7 @@ import { ENGINEERING_KEY } from "../../src/pages/engineering-data.ts";
 import { pathsOf } from "../../src/pages/paths.ts";
 import { FALLBACKS_KEY, SETTINGS_KEY } from "../../src/site/content.ts";
 import * as entry from "../../src/site/index.ts";
+import { readBuild } from "../../src/site/assets.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import config from "../../wrangler.site.jsonc?raw";
 import { build, records } from "../pages/records.ts";
@@ -234,6 +235,15 @@ describe("the report of the build", () => {
   test("is missing on a site that was built without one", async () => {
     expect((await visit("/engineering/build.json")).status).toBe(404);
     expect(await read("/engineering")).not.toContain("Tests and gates");
+  });
+
+  test.each([
+    ["is cut off", () => Promise.resolve(new Response('{"commit": "1a2'))],
+    ["is out of reach", () => Promise.reject(new Error("The files are away."))],
+  ])("counts as missing while it %s, and leaves a line in the log", async (_, fetch) => {
+    const log = vi.spyOn(console, "error").mockReturnValue();
+    expect(await readBuild({ fetch } as unknown as Fetcher)).toBeNull();
+    expect(log).toHaveBeenCalledOnce();
   });
 });
 
