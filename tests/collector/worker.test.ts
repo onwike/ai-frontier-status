@@ -1,5 +1,6 @@
 import { createExecutionContext, createScheduledController } from "cloudflare:test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import budgets from "../../config/budgets.json" with { type: "json" };
 import * as entry from "../../src/collector/index.ts";
 import {
   BILLS_CRON,
@@ -15,6 +16,7 @@ import { feedsOf } from "../../src/collector/gather.ts";
 import { historiesOf } from "../../src/collector/notices.ts";
 import type { EngineeringData } from "../../src/pages/engineering-data.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
+import site from "../../src/site/index.ts";
 import adminConfig from "../../wrangler.admin.jsonc?raw";
 import config from "../../wrangler.collector.jsonc?raw";
 import { savedAnswer } from "./answers.ts";
@@ -34,17 +36,22 @@ const env = {
   CONTACT_TO: "owner@example.com",
   PING_URL,
 };
+const keyed = { ...env, OPENAI_ADMIN_KEY: "openai-key", OPENAI_PROJECT_ID: "proj_1" };
 /** 8 in the morning in New York. */
 const NOW = new Date("2026-12-27T13:00:00.000Z");
 const asked: string[] = [];
+/** The options of each request. */
+const options: RequestInit[] = [];
 let refused: string | null = null;
 
 beforeEach(() => {
   asked.length = 0;
+  options.length = 0;
   refused = null;
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
-  vi.stubGlobal("fetch", (url: string) => {
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
     asked.push(url);
+    options.push(init);
     const answer = savedAnswer(url) ?? "{}";
     return Promise.resolve(new Response(answer, { status: url === refused ? 500 : 200 }));
   });
@@ -103,6 +110,58 @@ test("the poll reads every feed under its scheduled time and saves a snapshot", 
   expect(await finished()).toEqual([{ name: "poll" }]);
 });
 
+test("the answers that a poll parses stay within their budget", async () => {
+  await run(POLL_CRON);
+  const answers = asked.map((url) => savedAnswer(url));
+  expect(answers).not.toContain(null);
+  const bytes = new TextEncoder().encode(answers.join("")).length;
+  expect(bytes / 1024).toBeLessThanOrEqual(budgets.pollKilobytes);
+});
+
+test.each([
+  ["a feed", POLL_CRON],
+  ["a probe", PROBE_CRON],
+  ["a request with a key", BILLS_CRON],
+])("%s is asked past every cache", async (_, cron) => {
+  await run(cron, NOW, keyed);
+  expect(new Set(options.map(({ cache }) => cache))).toEqual(new Set(["no-store"]));
+});
+
+test("the pages show the time of the last poll", async () => {
+  await PAGES.put("settings", JSON.stringify({ look: "chart" }));
+  const reads: unknown[] = [];
+  const pages = {
+    get: (key: string, how: "json") => {
+      reads.push(how);
+      return PAGES.get(key, how);
+    },
+  } as unknown as KVNamespace;
+  const files = { style: "/one.css", font: "/one.woff2", icon: "/one.svg", script: "/one.js" };
+  const built = {
+    fetch: (address: string) => {
+      const isList = address.endsWith("/assets.json");
+      const answer = isList ? Response.json({ chart: files }) : new Response(null, { status: 404 });
+      return Promise.resolve(answer);
+    },
+  } as unknown as Fetcher;
+  const ORIGIN = "https://status.example.com";
+  for (const minutes of [0, 5]) {
+    const now = new Date(NOW.getTime() + minutes * 60_000);
+    vi.setSystemTime(now);
+    await run(POLL_CRON, now);
+    for (const path of ["/", "/engineering"]) {
+      const page = await site.fetch(
+        new Request(`${ORIGIN}${path}`) as never,
+        { ...env, PAGES: pages, ASSETS: built, ORIGIN, ROBOTS: "all" },
+        createExecutionContext(),
+      );
+      expect(await page.text()).toContain(`data-polled="${now.toISOString()}"`);
+    }
+  }
+  // A read with a cache time has its options in the place of this word.
+  expect(new Set(reads)).toEqual(new Set(["json"]));
+});
+
 test("a poll whose snapshot fails isn't finished", async () => {
   const broken = { put: () => Promise.reject(new Error("The bucket is away.")) };
   const controller = createScheduledController({ cron: POLL_CRON, scheduledTime: NOW });
@@ -157,7 +216,6 @@ test("the bills are read with the keys among the secrets", async () => {
   await run(BILLS_CRON);
   expect(asked).toEqual([]);
   expect(await finished()).toEqual([{ name: "spending" }]);
-  const keyed = { ...env, OPENAI_ADMIN_KEY: "openai-key", OPENAI_PROJECT_ID: "proj_1" };
   await run(BILLS_CRON, NOW, keyed);
   expect(asked).toEqual([
     expect.stringMatching(/^https:\/\/api\.openai\.com\/v1\/organization\/costs/),
