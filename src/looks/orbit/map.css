@@ -353,9 +353,25 @@
 }
 
 @media (max-width: 600px) {
-  .label,
-  .ring-name {
+  .ring-name,
+  .pick:not(:focus-visible, [aria-pressed="true"]) .label {
     display: none;
+  }
+  .node:has(:focus-visible, [aria-pressed="true"]) {
+    z-index: 1;
+  }
+  /* Names stand between the rings, to the right of their nodes at --side 1, to the left at -1. */
+  .label {
+    --side: clamp(-1, 1 - 1000 * cos(var(--turn)), 1);
+    top: 50%;
+    left: calc(50% + var(--side) * 24px);
+    transform: translate(calc(var(--side) * 50% - 50%), -50%);
+    padding: 2px 4px;
+    font-size: 11px;
+    white-space: normal;
+  }
+  .inner .label {
+    --side: clamp(-1, 1 + 1000 * cos(var(--turn)), 1);
   }
   .wire {
     stroke-width: 2.4;
