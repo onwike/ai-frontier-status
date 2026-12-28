@@ -58,6 +58,16 @@ describe("the page of a provider", () => {
     );
   });
 
+  test("has the provider's own time of a change, and the incidents keep the poll's", () => {
+    const own = { openai: at(13, 13).toISOString(), "openai/chatgpt": at(13, 14).toISOString() };
+    const page = provider("openai", { ...CASCADE, changed: own });
+    expect(page.change).toBe("Changed 1:13 PM today");
+    expect(page.incidents).toEqual(provider("openai", CASCADE).incidents);
+    expect(product("openai/chatgpt", { ...CASCADE, changed: own }).change).toBe(
+      "Changed 1:14 PM today",
+    );
+  });
+
   test("gives a platform its own state, not the one of a part", () => {
     const data = sample({
       trouble: {
