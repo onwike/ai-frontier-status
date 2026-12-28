@@ -203,6 +203,7 @@ export const COPY = {
       alarmColumns: ["Alarm", "Raised", "Cleared"],
       open: "Open",
       noAlarms: "No alarms in 30 days.",
+      jobs: {},
     },
     gates: {
       name: "Tests and gates",
