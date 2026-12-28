@@ -19,6 +19,8 @@ import { readerOf } from "./reader.ts";
 export interface Env {
   /** Holds what the collector publishes, and the setting that chooses the look. */
   PAGES: KVNamespace;
+  /** Holds what each poll found. The site reads the states alone. */
+  SNAPSHOTS: Pick<R2Bucket, "head">;
   ASSETS: Fetcher;
   /** The site's own address, whichever one a request came to. */
   ORIGIN: string;

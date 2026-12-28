@@ -176,6 +176,11 @@ describe("snapshots", () => {
     });
   });
 
+  test("lie under the time for which their poll was due", async () => {
+    await save(after(40_000), "Operational");
+    expect(await keys()).toEqual(["quiet/2026-12-27T00:00:00.000Z.json.gz"]);
+  });
+
   test("go after 30 days unless the poll found trouble", async () => {
     await save(midnight, "Operational");
     await save(after(5 * MINUTE), "Down");

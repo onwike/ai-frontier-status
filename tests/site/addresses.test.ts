@@ -1,6 +1,7 @@
 import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { saveSnapshot } from "../../src/collector/snapshots.ts";
 import { BOARD_KEY } from "../../src/pages/data.ts";
 import { liveBoard } from "../../src/pages/live-board.ts";
 import { MOVED } from "../../src/pages/moved.ts";
@@ -10,7 +11,7 @@ import EARLIER from "../fixtures/earlier-addresses.json" with { type: "json" };
 import { at, READER, sample } from "../pages/sample.ts";
 import { dataFor, scenarios } from "../pages/scenarios.ts";
 
-const { PAGES } = env as unknown as { PAGES: KVNamespace };
+const { PAGES, SNAPSHOTS } = env as unknown as { PAGES: KVNamespace; SNAPSHOTS: R2Bucket };
 const ORIGIN = "https://status.example.com";
 /** Another address of the same site. */
 const ELSEWHERE = "https://preview.example.net";
@@ -35,7 +36,7 @@ const ASSETS = {
 const visit = (path: string, origin = ORIGIN, method = "GET") =>
   site.fetch(
     new Request(`${origin}${path}`, { method }) as never,
-    { PAGES, ASSETS, ORIGIN, ROBOTS },
+    { PAGES, SNAPSHOTS, ASSETS, ORIGIN, ROBOTS },
     createExecutionContext(),
   );
 const read = async (path: string, origin?: string) => (await visit(path, origin)).text();
@@ -59,6 +60,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: READER.now });
   await PAGES.put(BOARD_KEY, JSON.stringify(sample()));
   await PAGES.put(SETTINGS_KEY, JSON.stringify({ look: "chart" }));
+  await saveSnapshot(SNAPSHOTS, new Date("2026-12-17T18:30:00.000Z"), [], new Map());
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -163,6 +165,7 @@ const BESIDE = [
   ["/badge.svg", "image/svg+xml", NOTHING, "public, max-age=60"],
   ["/api/incidents", "application/json", NOTHING, "public, max-age=60"],
   ["/api/status", "application/json", NOTHING, "no-store"],
+  ["/api/snapshot?at=1797532200", "application/json", NOTHING, "public, max-age=60"],
 ] as const;
 
 test.each(BESIDE)("%s comes with the headers of a file that anyone may read", async (...file) => {
@@ -197,7 +200,7 @@ test("the files beside the pages need no look and no assets", async () => {
   const visitWithout = (path: string) =>
     fresh.fetch(
       new Request(`${ORIGIN}${path}`) as never,
-      { PAGES, ASSETS: missing, ORIGIN, ROBOTS },
+      { PAGES, SNAPSHOTS, ASSETS: missing, ORIGIN, ROBOTS },
       createExecutionContext(),
     );
   await expect(visitWithout("/")).rejects.toThrow("No assets");

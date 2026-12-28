@@ -5,7 +5,7 @@ import { SETTINGS_KEY } from "../../src/site/content.ts";
 import site from "../../src/site/index.ts";
 import config from "../../wrangler.site.jsonc?raw";
 
-const { PAGES } = env as unknown as { PAGES: KVNamespace };
+const { PAGES, SNAPSHOTS } = env as unknown as { PAGES: KVNamespace; SNAPSHOTS: R2Bucket };
 const filesOf = (look: string) => ({
   style: `/assets/${look}.css`,
   font: `/assets/${look}.woff2`,
@@ -33,6 +33,7 @@ const visit = (path: string, init?: RequestInit) =>
     new Request(`https://status.example.com${path}`, init) as never,
     {
       PAGES,
+      SNAPSHOTS,
       ASSETS,
       ORIGIN: "https://status.example.com",
       ROBOTS: "all",
