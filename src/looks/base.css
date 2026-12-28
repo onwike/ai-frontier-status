@@ -97,7 +97,10 @@ button:enabled {
   flex: 1 1 0;
   min-width: min-content;
 }
-/* An incident opens into what its status page wrote */
+/* An incident opens into what its status page wrote, which can hold long addresses */
+.incident {
+  overflow-wrap: anywhere;
+}
 .incident :is(.incident-title, .meta) {
   display: block;
 }
