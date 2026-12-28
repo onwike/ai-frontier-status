@@ -136,7 +136,7 @@ describe("Cascades", () => {
     expect(products.get("google/gemini-api")).toMatchObject({ state: "Unknown", atRiskFrom: [] });
     expect(products.get("openai/dots")).toMatchObject({ state: "Not listed", atRiskFrom: [] });
     expect(cascades.map(({ cause, reach }) => [cause, reach])).toEqual([
-      ["google-cloud/us-central1", ">= 14 mapped services"],
+      ["google-cloud/us-central1", ">= 12 mapped services"],
       ["openai/chatgpt", ">= 1 mapped service"],
     ]);
   });
@@ -165,8 +165,6 @@ describe("Cascades", () => {
       "anthropic/claude-api",
       "anthropic/claude-ai",
       "anthropic/claude-code",
-      "perplexity/perplexity",
-      "perplexity/agent-api",
     ];
     expect(cascades).toEqual([
       {
@@ -174,7 +172,7 @@ describe("Cascades", () => {
         state: "Degraded",
         dependents: onAzure,
         atRisk: onAzure,
-        reach: ">= 7 mapped services",
+        reach: ">= 5 mapped services",
       },
     ]);
   });

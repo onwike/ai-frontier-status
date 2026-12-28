@@ -116,8 +116,8 @@ describe("Dependencies", () => {
     "cohere/command": ["google-cloud"],
     "cohere/embed": ["google-cloud"],
     "cohere/rerank": ["google-cloud"],
-    "perplexity/perplexity": ["aws", "cloudflare", "azure", "google-cloud"],
-    "perplexity/agent-api": ["aws", "cloudflare", "azure", "google-cloud"],
+    "perplexity/perplexity": ["aws", "cloudflare"],
+    "perplexity/agent-api": ["aws", "cloudflare"],
     "meta/model-api": [],
     "meta/muse": ["WhatsApp"],
   };

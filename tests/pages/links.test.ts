@@ -20,7 +20,7 @@ test("the line on what each provider runs on", () => {
     spacexsi: "Runs on Cloudflare, AWS, Google Cloud and Oracle Cloud.",
     deepseek: "",
     cohere: "Runs on Google Cloud.",
-    perplexity: "Runs on AWS, Cloudflare, Azure and Google Cloud.",
+    perplexity: "Runs on AWS and Cloudflare.",
     meta: "",
   });
 });

@@ -22,7 +22,7 @@ describe("the map", () => {
       // The bend lies on the same side of the middle as both ends, or square to them.
       return Math.min(sx * bx + sy * by, ex * bx + ey * by);
     });
-    expect(sides).toHaveLength(21);
+    expect(sides).toHaveLength(19);
     expect(Math.min(...sides)).toBeGreaterThan(-100);
   });
 
