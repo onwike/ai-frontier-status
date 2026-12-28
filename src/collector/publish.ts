@@ -42,7 +42,6 @@ export async function pageData(db: D1Database, catalog: Catalog, now: Date): Pro
     polledAt,
     began: await beginning(db, catalog, polledAt, now),
     readings: await namedReadings(db, catalog),
-    summaries: settings.summaries ? await checkedSummaries(db) : {},
     slots: await lastDay(db, references, now),
     probes: await probeRecords(db, now),
     requests: settings["real-requests"] ? await requestRecords(db, catalog, now) : {},
@@ -120,16 +119,6 @@ async function namedReadings(db: D1Database, catalog: Catalog): Promise<PageData
         unnamed: reading.unnamed,
       },
     ]),
-  );
-}
-
-/** The summaries that passed their check. */
-async function checkedSummaries(db: D1Database): Promise<PageData["summaries"]> {
-  const { results } = await db
-    .prepare("SELECT subject, posture, text FROM summaries WHERE text IS NOT NULL")
-    .all<{ subject: string; posture: string; text: string }>();
-  return Object.fromEntries(
-    results.map(({ subject, posture, text }) => [subject, { posture, text }]),
   );
 }
 

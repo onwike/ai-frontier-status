@@ -26,17 +26,11 @@ const ALARMS = `
   SELECT subject, kind AS detail, raised_at AS at
   FROM alarms WHERE cleared_at IS NULL ORDER BY at DESC, subject`;
 
-/** Each summary whose last try failed after the given time. */
-const SUMMARIES = `
-  SELECT subject, objection AS detail, written_at AS at
-  FROM summaries WHERE objection IS NOT NULL AND written_at > ? ORDER BY at DESC, subject`;
-
-const { names, objections, answer } = COPY.console.diagnostics;
+const { names, answer } = COPY.console.diagnostics;
 const NAMES: ReadonlyMap<string, string> = new Map([
   ...Object.entries({ ...names, ...COPY.engineering.reliability.jobs }),
   ...SEED_CATALOG.providers.map(({ id, name }) => [id, name] as const),
 ]);
-const OBJECTIONS: ReadonlyMap<string, string> = new Map(Object.entries(objections));
 
 /** What the log scan has found since the given time, the newest first. */
 const FINDINGS = `
@@ -57,15 +51,14 @@ export async function readDiagnostics(
 ): Promise<ConsoleData["diagnostics"]> {
   const read = async (statement: D1PreparedStatement) =>
     (await statement.all<Entry>()).results.map(shown);
-  const [sources, alarms, summaries, fallbacks, logs, realRequests] = await Promise.all([
+  const [sources, alarms, fallbacks, logs, realRequests] = await Promise.all([
     read(DB.prepare(SOURCES).bind(JSON.stringify(historiesOf(SEED_CATALOG)))),
     read(DB.prepare(ALARMS)),
-    read(DB.prepare(SUMMARIES).bind(daysBefore(now, 1))),
     readFallbacks(PAGES, daysBefore(now, 7)),
     readFindings(DB, daysBefore(now, 7)),
     readRealRequests(DB),
   ]);
-  return { sources, alarms, summaries, fallbacks, logs, realRequests };
+  return { sources, alarms, fallbacks, logs, realRequests };
 }
 
 const daysBefore = (now: Date, days: number) =>
@@ -74,7 +67,7 @@ const daysBefore = (now: Date, days: number) =>
 /** Puts a row such as "openai bill", "refused: HTTP 503" into the words of the pages. */
 const shown = ({ subject, detail, at }: Entry): Entry => ({
   subject: subject.replace(/^[\w-]+/, (id) => NAMES.get(id) ?? id),
-  detail: capitalized(OBJECTIONS.get(detail) ?? detail).replaceAll("'", "’"),
+  detail: capitalized(detail).replaceAll("'", "’"),
   at,
 });
 

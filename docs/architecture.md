@@ -15,10 +15,9 @@ flowchart TB
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
 flowchart LR
-  schedules[Nine schedules] --> collector[Collector]
+  schedules[Eight schedules] --> collector[Collector]
   pages[Official status pages] --> collector
   endpoints[Provider endpoints] --> collector
-  ai[Workers AI] --> collector
   logs[Workers Logs] --> collector
   collector --> d1[(D1)]
   collector --> r2[(R2)]

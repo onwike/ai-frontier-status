@@ -19,7 +19,7 @@ export async function lastRuns(
   readAt: ReadonlyMap<string, string>,
   now: Date,
 ): Promise<Runs> {
-  const { probes, answers, "log-scan": logs, poll, ping, digest } = await finishedRuns(db);
+  const { probes, "log-scan": logs, poll, ping, digest } = await finishedRuns(db);
   const settings = await currentSettings(db);
   const polled = await lastPoll(db);
   const feeds = feedsOf(catalog).map(({ url }) => url);
@@ -38,7 +38,6 @@ export async function lastRuns(
       sources: run(lastFullReading(feeds, readAt), STALE_AFTER_MINUTES),
       probes: run(probes, JOBS.probes),
       poller: run(polled, JOBS.poll),
-      ...(settings.summaries && { summarizer: run(answers, JOBS.summaries) }),
       logs: run(logs, JOBS["log-scan"]),
       database: run(polled, JOBS.poll),
       snapshots: run(poll, JOBS.poll),
@@ -49,10 +48,7 @@ export async function lastRuns(
   };
 }
 
-type Finished = Record<
-  "probes" | "answers" | "log-scan" | "poll" | "ping" | "digest",
-  string | null
->;
+type Finished = Record<"probes" | "log-scan" | "poll" | "ping" | "digest", string | null>;
 
 /** A digest is done once its email has gone out, or at once when it holds no alarm to send. */
 async function finishedRuns(db: D1Database): Promise<Finished> {
@@ -67,7 +63,6 @@ async function finishedRuns(db: D1Database): Promise<Finished> {
     .all<{ name: string; at: string | null }>();
   const none: Finished = {
     probes: null,
-    answers: null,
     "log-scan": null,
     poll: null,
     ping: null,

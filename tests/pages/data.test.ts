@@ -17,7 +17,6 @@ function stored(more: Partial<PageData> = {}): PageData {
     catalog: SEED_CATALOG,
     polledAt: NOW,
     readings: Object.fromEntries(readings) as unknown,
-    summaries: {},
     slots: { since: later(-24 * 60 - 15), states: {}, responses: {} },
     probes: {},
     hours: {},

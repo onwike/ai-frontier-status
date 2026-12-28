@@ -53,7 +53,6 @@ export function sample(
     catalog: SEED_CATALOG,
     polledAt,
     readings: readingsOf(trouble, silent, polledAt),
-    summaries: {},
     slots,
     probes: Object.fromEntries(
       probed().map((reference) => {

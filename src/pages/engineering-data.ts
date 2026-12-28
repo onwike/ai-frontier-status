@@ -135,7 +135,7 @@ export interface Runs {
     "sources" | "probes" | "poller" | "logs" | "database" | "snapshots" | "cache" | "switch",
     Run
   > &
-    Partial<Record<"summarizer" | "email", Run>>;
+    Partial<Record<"email", Run>>;
 }
 
 export interface Run {

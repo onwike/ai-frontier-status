@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { costOfNeurons, costOfTokens, highestCost, TOKEN_PRICES } from "../../src/domain/prices.ts";
+import { costOfTokens, highestCost, TOKEN_PRICES } from "../../src/domain/prices.ts";
 import {
   DOLLAR,
   isCurrent,
@@ -12,7 +12,6 @@ import {
 const CENT = DOLLAR / 100;
 const call = (changes: Partial<Activity> = {}): Activity => ({
   on: true,
-  capped: false,
   highestCost: 1,
   ...changes,
 });
@@ -21,13 +20,10 @@ describe("A paid call goes out", () => {
   test("only while its switch is on", () => {
     expect(mayRun(call(), { limit: DOLLAR, spent: 0 })).toBe(true);
     expect(mayRun(call({ on: false }), { limit: DOLLAR, spent: 0 })).toBe(false);
-    expect(mayRun(call({ on: false, capped: true }), { limit: null, spent: 0 })).toBe(false);
   });
 
-  test("without a limit only where a cap of its own bounds it", () => {
+  test("only once there is a limit to keep", () => {
     expect(mayRun(call(), { limit: null, spent: 0 })).toBe(false);
-    expect(mayRun(call({ capped: true }), { limit: null, spent: 0 })).toBe(true);
-    expect(mayRun(call({ capped: true }), { limit: DOLLAR, spent: DOLLAR })).toBe(false);
   });
 
   test("only while the limit has room for its highest cost", () => {
@@ -51,9 +47,8 @@ describe("A paid call goes out", () => {
     expect(mayRun(call(), { ...budget, limit: NaN })).toBe(false);
   });
 
-  test("only while the cost of the month is known, once there is a limit to keep", () => {
-    expect(mayRun(call({ capped: true }), { limit: DOLLAR, spent: null })).toBe(false);
-    expect(mayRun(call({ capped: true }), { limit: null, spent: null })).toBe(true);
+  test("only while the cost of the month is known", () => {
+    expect(mayRun(call(), { limit: DOLLAR, spent: null })).toBe(false);
     expect(mayRun(call(), { limit: null, spent: null })).toBe(false);
   });
 });
@@ -87,11 +82,6 @@ test("a month begins at midnight UTC and sorts before its days", () => {
     "2026-12",
     "2026-12-01",
   ]);
-});
-
-test("1,000 neurons cost 1.1 cents", () => {
-  expect(costOfNeurons(1_000)).toBe(11_000_000);
-  expect(costOfNeurons(1)).toBe(11_000);
 });
 
 describe("The tokens of a model", () => {
