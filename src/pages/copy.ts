@@ -266,6 +266,12 @@ export const COPY = {
         proves: "Scores below the set budgets fail the build.",
       },
       release: { mark: "GO", name: "Deploy", result: "Live" },
+      coverage: {
+        trustCritical: "Coverage, trust-critical code",
+        overall: "Coverage, all code",
+        target: (share: string) => `Target: [${share}]`,
+        lines: (share: string) => `[${share}] of lines`,
+      },
     },
     flow: {
       name: "How it works",
