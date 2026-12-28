@@ -15,6 +15,7 @@ import {
   type Run,
 } from "./engineering-data.ts";
 import { DAY_MS, dollars, HOUR_MS, MINUTE_MS } from "./figures.ts";
+import { folded, type Folded } from "./products.ts";
 import { listed } from "./sentences.ts";
 import type { SpendingData } from "./spending-data.ts";
 import { dateAndTimeOf, sinceOf, type Reader } from "./time.ts";
@@ -62,7 +63,7 @@ export interface ReliabilityPart {
   policy: Line;
   freshness: Share | null;
   processor: { budget: Line; jobs: readonly { name: string; time: Figure }[] } | null;
-  alarms: readonly Alarm[] | null;
+  alarms: Folded<Alarm> | null;
 }
 
 /** The worst that happened to the polls of each hour, one column for each of the reader's days. */
@@ -203,7 +204,7 @@ function reliabilityOf(
     alarms:
       polls.expected === 0 && data.alarms.length === 0
         ? null
-        : alarmsOf(data.alarms, catalog, reader),
+        : foldedAlarms(alarmsOf(data.alarms, catalog, reader)),
   };
 }
 
@@ -216,6 +217,14 @@ const processorOf = ({ budgetMs, jobs }: Processor) => ({
     time: { text: inMs(ms), source: recordAt("processor") },
   })),
 });
+
+/** This many alarms stand in view, and more while they're open. */
+const MOST_ALARMS = 3;
+
+function foldedAlarms(alarms: readonly Alarm[]): Folded<Alarm> {
+  const open = alarms.filter(({ cleared }) => cleared === LINES.reliability.open);
+  return folded(alarms, Math.max(MOST_ALARMS, open.length));
+}
 
 function timingOf({ window, hours, polls }: Reliability, reader: Reader): Timing {
   const troubled = new Map(hours.map((hour) => [Date.parse(hour.from), hour]));

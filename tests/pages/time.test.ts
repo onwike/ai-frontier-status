@@ -5,6 +5,20 @@ const NEW_YORK = { now: new Date("2026-12-17T18:30:00Z"), zone: "America/New_Yor
 
 afterEach(() => vi.restoreAllMocks());
 
+/** The forms before their first reader. */
+function unread(): Promise<typeof time> {
+  vi.resetModules();
+  return import("../../src/pages/time.ts");
+}
+
+/** Hands out each new format after a change. */
+function formatsFrom(change: (format: Intl.DateTimeFormat) => Intl.DateTimeFormat) {
+  const { DateTimeFormat } = Intl;
+  return vi.spyOn(Intl, "DateTimeFormat").mockImplementation(function (...given) {
+    return change(new DateTimeFormat(...given));
+  });
+}
+
 test("every form reads in the zone of the reader", () => {
   const at = new Date("2026-12-17T18:14:00Z");
   const forms = [time.timeOf, time.dateOf, time.dateAndTimeOf, time.fullTimeOf, time.hourOf];
@@ -20,6 +34,16 @@ test("every form reads in the zone of the reader", () => {
   expect(time.momentOf(NEW_YORK)).toBe("Thursday, December 17 · 1:30 PM EST");
 });
 
+test("the times of one reader share a format, and the next zone gets its own", async () => {
+  const at = new Date("2026-12-17T18:14:00Z");
+  const { timeOf } = await unread();
+  const made = formatsFrom((format) => format);
+  const zones = ["Asia/Tokyo", "Asia/Tokyo", "Asia/Tokyo", "Europe/Paris", "Asia/Tokyo"];
+  const times = zones.map((zone) => timeOf(at, { ...NEW_YORK, zone }));
+  expect(times).toEqual(["3:14 AM", "3:14 AM", "3:14 AM", "7:14 PM", "3:14 AM"]);
+  expect(made).toHaveBeenCalledTimes(3);
+});
+
 test("a time from another year has its year", () => {
   const [last, next] = ["2025-10-03T15:05:00Z", "2027-01-01T04:59:00Z"].map((at) => new Date(at));
   if (last === undefined || next === undefined) throw new Error("There are two times.");
@@ -30,13 +54,15 @@ test("a time from another year has its year", () => {
   expect(time.dateAndTimeOf(next, NEW_YORK)).toBe("Dec 31, 11:59 PM");
 });
 
-test("a date and its time read the same in a browser that joins them with “at”", () => {
-  vi.spyOn(Date.prototype, "toLocaleString").mockImplementation(function (this: Date, ...given) {
-    const text = new Intl.DateTimeFormat(...given).format(this);
-    return text.replace(/, (?=\d+:)/, " at ");
+test("a date and its time read the same in a browser that joins them with “at”", async () => {
+  const { dateAndTimeOf, sinceOf, whenOf } = await unread();
+  formatsFrom((format) => {
+    const write = format.format.bind(format);
+    const value = (at: Date) => write(at).replace(/, (?=\d+:)/, " at ");
+    return Object.defineProperty(format, "format", { value });
   });
   const [night, last] = [new Date("2026-12-17T03:40:00Z"), new Date("2025-10-03T15:05:00Z")];
-  for (const form of [time.dateAndTimeOf, time.sinceOf, time.whenOf]) {
+  for (const form of [dateAndTimeOf, sinceOf, whenOf]) {
     expect(form(night, NEW_YORK)).toBe("Dec 16, 10:40 PM");
     expect(form(last, NEW_YORK)).toBe("Oct 3, 2025, 11:05 AM");
   }

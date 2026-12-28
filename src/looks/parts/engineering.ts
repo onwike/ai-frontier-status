@@ -1,6 +1,7 @@
 import type { Alarm } from "../../pages/alarms.ts";
 import { COPY } from "../../pages/copy.ts";
 import type { EngineeringPage, ReliabilityPart, Stat, Timing } from "../../pages/engineering.ts";
+import type { Folded } from "../../pages/products.ts";
 import { html, type Html } from "../html.ts";
 import { halves, hatchOf, stateClass } from "../marks.ts";
 import { flow, handling, type ProbeWay } from "./architecture.ts";
@@ -101,20 +102,33 @@ function pollReliability(part: ReliabilityPart): Html {
     </div>
     <div class="block">
       <h3>${lines.alarms}</h3>
-      ${alarms?.length ? alarmTable(alarms) : html`<p>${alarms ? lines.noAlarms : noData}</p>`}
+      ${
+        alarms?.shown.length ? alarmTable(alarms) : html`<p>${alarms ? lines.noAlarms : noData}</p>`
+      }
     </div>`;
 }
 
-const alarmTable = (alarms: readonly Alarm[]): Html =>
-  table(
-    LINES.reliability.alarms,
-    LINES.reliability.alarmColumns,
-    alarms.map(({ kind, subject, raised, cleared }) => [
-      html`${kind}<span class="meta">${subject}</span>`,
-      figure(raised),
-      cleared,
-    ]),
-  );
+const alarmTable = ({ shown, rest }: Folded<Alarm>): Html => {
+  const { reliability: lines } = LINES;
+  const tableOf = (alarms: readonly Alarm[]) =>
+    table(
+      lines.alarms,
+      lines.alarmColumns,
+      alarms.map(({ kind, subject, raised, cleared }) => [
+        html`${kind}<span class="meta">${subject}</span>`,
+        figure(raised),
+        cleared,
+      ]),
+    );
+  return html`${tableOf(shown)}
+  ${
+    rest.length > 0 &&
+    html`<details class="rest">
+      <summary><span>${COPY.detail.more(rest.length)}</span></summary>
+      ${tableOf(rest)}
+    </details>`
+  }`;
+};
 
 /** What can happen to a poll, from the best to the worst, and the state that lends each its colour. */
 const OUTCOMES = [

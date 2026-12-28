@@ -150,8 +150,8 @@ describe("the alarms", () => {
 
   test("are those that were open within the 30 days, except for missing components", async () => {
     await raise(
-      ["overdue job", "poll", -40 * DAY, -39 * DAY],
-      ["overdue job", "poll", -35 * DAY, -29 * DAY],
+      ["overdue job", "poll", -40 * DAY, -30 * DAY - 1],
+      ["overdue job", "poll", -35 * DAY, -30 * DAY + 1],
       ["missing component", "API (1) on openai", -60, null],
       ["stale source", "https://status.example.com/", -60, null],
     );
@@ -166,12 +166,12 @@ describe("the alarms", () => {
         kind: "overdue job",
         subject: "poll",
         raisedAt: iso(-35 * DAY),
-        clearedAt: iso(-29 * DAY),
+        clearedAt: iso(-30 * DAY + 1),
       },
     ]);
   });
 
-  test("end after 50, the open ones first and then the newest", async () => {
+  test("are all there, the open ones first and then the newest", async () => {
     const over = Array.from({ length: 60 }, (_, index): Row => [
       "overdue job",
       "probes",
@@ -190,7 +190,8 @@ describe("the alarms", () => {
       ["poll", iso(-9 * DAY), null],
       ["probes", iso(-41), iso(-40)],
     ]);
-    expect(shown).toHaveLength(50);
+    expect(shown.at(-1)).toEqual(["probes", iso(-100), iso(-99)]);
+    expect(shown).toHaveLength(62);
   });
 
   test("have a name on the page, whatever the watchdog finds", () => {
