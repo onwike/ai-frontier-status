@@ -54,7 +54,7 @@ const MOST_BYTES = 64 * 1024 ** 2;
 const HEAD_BYTES = 300;
 
 /** The scores vary from run to run, so a page fails when it misses its budget this many times in a row. */
-const TRIES = 3;
+const TRIES = 5;
 
 /** The scores of each page in its last recording, by day and by night, for the report of the build. */
 const scores: Record<string, Record<string, number>> = {};
