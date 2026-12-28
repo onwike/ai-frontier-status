@@ -38,9 +38,8 @@ test("the entry file exports the handler alone", () => {
   expect(Object.keys(entry)).toEqual(["default"]);
 });
 
-test("the configuration names the secrets of the console and keeps no log of single requests", () => {
-  const secrets = /"required": \[\s*"TEAM_DOMAIN",\s*"POLICY_AUD",\s*"SUBMISSIONS_PRIVATE_KEY"/;
-  expect(config).toMatch(secrets);
+test("the configuration names every secret and keeps no log of single requests", () => {
+  expect(config).toContain('"required": ["TEAM_DOMAIN", "POLICY_AUD", "SUBMISSIONS_PRIVATE_KEY"]');
   expect(config).toContain('"logs": { "enabled": true, "invocation_logs": false }');
 });
 

@@ -23,7 +23,6 @@ interface Stored {
   envelope?: string;
   standIn?: string;
   stage?: string;
-  held?: boolean;
 }
 
 /** Stores submissions as the contact Worker does. */
@@ -34,11 +33,11 @@ export async function store(...all: readonly Stored[]): Promise<void> {
         const envelope = rest.envelope ?? (await seal(content, keys.publicKey));
         return [
           SUBMISSIONS.prepare(
-            "INSERT INTO requests (id, received_at, stand_in, stage, updated_at) VALUES (?1, ?2, ?3, ?4, ?2)",
+            "INSERT INTO requests (id, received_at, stand_in, stage) VALUES (?, ?, ?, ?)",
           ).bind(id, at, standIn, stage),
           SUBMISSIONS.prepare(
-            "INSERT INTO submissions (id, received_at, envelope, held) VALUES (?, ?, ?, ?)",
-          ).bind(id, at, envelope, Number(rest.held ?? false)),
+            "INSERT INTO submissions (id, received_at, envelope) VALUES (?, ?, ?)",
+          ).bind(id, at, envelope),
         ];
       },
     ),

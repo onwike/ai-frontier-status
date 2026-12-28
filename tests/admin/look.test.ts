@@ -6,6 +6,7 @@ import {
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import entry from "../../src/admin/index.ts";
 import site from "../../src/site/index.ts";
+import config from "../../wrangler.admin.jsonc?raw";
 import { DB, PAGES, rows } from "../collector/database.ts";
 import { wordsOf } from "../looks/markup.ts";
 import { HOST, ENV, send, visit } from "./visit.ts";
@@ -110,16 +111,11 @@ test("a second change within a second waits its turn, because KV takes one write
   expect(await publicLook()).toBe("chart");
 });
 
-test("the hourly job brings back what the public site has lost, even when its email fails", async () => {
+test("the hourly job brings back what the public site has lost", async () => {
+  expect(config).toContain('"crons": ["20 * * * *"]');
   await choose("orbit");
   await PAGES.delete("settings");
-  const away = {
-    prepare: () => {
-      throw new Error("The database is away.");
-    },
-  };
-  const env = { ...ENV, SUBMISSIONS: away as unknown as D1Database };
-  await expect(entry.scheduled(createScheduledController(), env)).rejects.toThrow("is away");
+  await entry.scheduled(createScheduledController(), { DB, PAGES } as typeof ENV);
   expect(await publicLook()).toBe("orbit");
 });
 

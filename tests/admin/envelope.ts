@@ -1,11 +1,8 @@
 /** The tables of the contact Worker, as far as the admin uses them. */
 export const TABLES = [
-  `CREATE TABLE requests (
-    id TEXT PRIMARY KEY, received_at TEXT, stand_in TEXT, stage TEXT, updated_at TEXT, email_id TEXT
-  )`,
+  "CREATE TABLE requests (id TEXT PRIMARY KEY, received_at TEXT, stand_in TEXT, stage TEXT)",
   `CREATE TABLE submissions (
-    id TEXT PRIMARY KEY REFERENCES requests (id), received_at TEXT, envelope TEXT,
-    held INTEGER NOT NULL DEFAULT 0
+    id TEXT PRIMARY KEY REFERENCES requests (id), received_at TEXT, envelope TEXT
   )`,
 ];
 
