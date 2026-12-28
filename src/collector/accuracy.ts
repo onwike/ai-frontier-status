@@ -56,7 +56,7 @@ async function cascadesSince(
     .all<Incident>();
   const flagged = flaggedCascades(catalog, incidents);
   if (flagged.length === 0) return [];
-  const notices = await lastNotices(db);
+  const notices = await lastNotices(db, incidents.at(-1)?.openedAt ?? from);
   const reads = await lastReads(db);
   const components = componentsBehind(catalog);
   const names = new Map(

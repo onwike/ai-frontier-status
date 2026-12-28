@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lastNotices, readHistories } from "../../src/collector/notices.ts";
+import { readHistories } from "../../src/collector/notices.ts";
 import { pageData } from "../../src/collector/publish.ts";
 import { expireRows } from "../../src/collector/retention.ts";
 import { watch } from "../../src/collector/watchdog.ts";
@@ -79,7 +79,10 @@ async function poll(now: Date, state: State): Promise<void> {
   await startPoll(DB, now, now);
   await finishPoll(DB, now, new Map([["acme/api", state]]), now);
 }
-const titles = async () => (await lastNotices(DB)).map(({ title }) => title).toSorted();
+const titles = async () =>
+  (await rows<{ title: string }>("SELECT notice ->> 'title' AS title FROM notices ORDER BY 1")).map(
+    ({ title }) => title,
+  );
 
 describe("The histories", () => {
   test("of the pages that their providers name are read once a day", async () => {
@@ -123,27 +126,30 @@ describe("The notices", () => {
     expect(await titles()).toEqual(["Another page", "New title", "Title 1"]);
   });
 
-  test("go when they were open and the page takes them back", async () => {
+  test("end when they were open and the page takes them back", async () => {
     await read(at(0), { [ACME]: [incident("1", at(-9), at(-8)), incident("2", at(-2), null)] });
     await read(at(24));
-    expect(await titles()).toEqual(["Title 1"]);
+    const ends = "SELECT ended_at, notice ->> 'endedAt' AS endedAt FROM notices ORDER BY id";
+    expect(await rows(ends)).toEqual(
+      [at(-8), at(24)].map((end) => ({ ended_at: end.toISOString(), endedAt: end.toISOString() })),
+    );
   });
+});
 
-  test("go 90 days after their end", async () => {
-    const days = (count: number) => at(count * 24);
-    await read(at(0), {
-      [ACME]: [
-        incident("older", days(-92), days(-91)),
-        incident("old", days(-91), days(-89)),
-        incident("open", days(-200), null),
-      ],
-    });
-    expect(await titles()).toEqual(["Title old", "Title open"]);
-    await expireRows(DB, days(1));
-    expect(await titles()).toEqual(["Title old", "Title open"]);
-    await expireRows(DB, days(2));
-    expect(await titles()).toEqual(["Title open"]);
+test("an incident stays on file with its state, its times and what the status page wrote", async () => {
+  await poll(at(1), "Down");
+  await poll(at(2), "Operational");
+  await read(at(2), {
+    [ACME]: [incident("1", at(1), at(2)), incident("old", at(-9999), at(-9998))],
   });
+  const onFile = async () => [
+    await rows("SELECT * FROM incidents"),
+    await rows("SELECT * FROM notices ORDER BY id"),
+  ];
+  const before = await onFile();
+  expect(before.map(({ length }) => length)).toEqual([1, 2]);
+  await expireRows(DB, at(100 * 366 * 24));
+  expect(await onFile()).toEqual(before);
 });
 
 test("the page data gives an incident its title and its notices", async () => {
@@ -174,6 +180,13 @@ test("the page data gives an incident its title and its notices", async () => {
       ],
     },
   });
+});
+
+test("a notice that is still open gives an open incident its title", async () => {
+  await poll(at(1), "Degraded");
+  await read(at(1), { [ACME]: [incident("1", at(1), null)] });
+  const { incidents } = await pageData(DB, CATALOG, at(1));
+  expect(incidents.map(({ told }) => told?.title)).toEqual(["Title 1"]);
 });
 
 test("a history that nobody could read for 25 hours raises an alarm until it's read again", async () => {

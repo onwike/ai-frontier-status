@@ -1,8 +1,8 @@
-/** How long single readings, probes, real requests and hourly figures stay. The daily figures and the incidents stay for good. */
+/** How long single readings, probes, real requests and hourly figures stay. The daily figures, the incidents and what the status pages wrote about them stay for good. */
 export const KEEP_DAYS = 30;
 
-/** How long the board's records about itself stay, and the notices that are over. */
-export const KEEP_RECORD_DAYS = 90;
+/** How long the board's records about itself stay. */
+const KEEP_RECORD_DAYS = 90;
 
 export async function expireRows(db: D1Database, now: Date): Promise<void> {
   const before = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
@@ -17,7 +17,6 @@ export async function expireRows(db: D1Database, now: Date): Promise<void> {
     ),
     db.prepare("DELETE FROM polls WHERE scheduled_at < ?").bind(record),
     db.prepare("DELETE FROM alarms WHERE cleared_at < ?").bind(record),
-    db.prepare("DELETE FROM notices WHERE ended_at < ?").bind(record),
     db.prepare("DELETE FROM disagreements WHERE ended_at < ?").bind(record),
     db
       .prepare(

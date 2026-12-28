@@ -325,17 +325,22 @@ describe("the accuracy figures", () => {
     });
   });
 
-  test("a cascade is confirmed once the platform's status page has written about it", async () => {
+  /** Cloudflare's status page wrote about network trouble between these two minutes. */
+  const written = async (from: number, to: number) => {
     const notice: Notice = {
       id: "1",
       title: "Network trouble",
-      startedAt: iso(-60),
-      endedAt: iso(-30),
+      startedAt: iso(from),
+      endedAt: iso(to),
       components: [],
       steps: [],
     };
-    await insert("notices", ["cloudflare", "1", iso(-30), JSON.stringify(notice)]);
+    await insert("notices", ["cloudflare", "1", iso(to), JSON.stringify(notice)]);
     await insert("histories", ["cloudflare", iso(-DAY), iso(0), null]);
+  };
+
+  test("a cascade is confirmed once the platform's status page has written about it", async () => {
+    await written(-60, -30);
     await incidents(
       ...(["cloudflare", "cloudflare/network", "openai", "openai/api"] as const).flatMap(
         (reference): [string, number, number][] => [
@@ -375,6 +380,16 @@ describe("the accuracy figures", () => {
         confirmed: false,
       },
     ]);
+  });
+
+  test("a cascade stays confirmed while it reaches into the 30 days", async () => {
+    await written(-40 * DAY, -39 * DAY);
+    await incidents(
+      ...["cloudflare", "cloudflare/network", "openai", "openai/api"].map(
+        (reference): [string, number, number] => [reference, -40 * DAY, -1],
+      ),
+    );
+    expect((await accuracy()).cascades).toMatchObject({ flagged: 1, confirmed: 1 });
   });
 
   test("only what the board itself found within the 30 days counts as flagged", async () => {

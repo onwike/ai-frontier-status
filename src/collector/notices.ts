@@ -2,7 +2,6 @@ import type { Catalog, StatusPage } from "../domain/catalog.ts";
 import { HISTORY_READERS, type Notice } from "../domain/feeds/notices.ts";
 import { componentsBehind, type PageNotice } from "../domain/notices.ts";
 import { ask, AT_ONCE, inTurn, type GatherOptions } from "./gather.ts";
-import { KEEP_RECORD_DAYS } from "./retention.ts";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -58,29 +57,29 @@ export async function lastReads(
   return new Map(results.map(({ page, ...times }) => [page, times]));
 }
 
-/** Keeps every notice that is open or recent. An open one that its page no longer lists goes. */
+/** Keeps every notice for good. An open one that its page no longer lists ends with this reading. */
 async function saveNotices(
   db: D1Database,
   page: string,
   notices: readonly Notice[],
   at: Date,
 ): Promise<void> {
-  const oldest = new Date(at.getTime() - KEEP_RECORD_DAYS * DAY_MS).toISOString();
-  const recent = notices.filter(({ endedAt }) => endedAt === null || endedAt >= oldest);
+  const listed = JSON.stringify(notices);
   await db.batch([
     db
       .prepare(
-        `DELETE FROM notices WHERE page = ?1 AND ended_at IS NULL
-         AND id NOT IN (SELECT value ->> 'id' FROM json_each(?2))`,
+        `UPDATE notices SET ended_at = ?3, notice = json_set(notice, '$.endedAt', ?3)
+         WHERE page = ?1 AND ended_at IS NULL
+           AND id NOT IN (SELECT value ->> 'id' FROM json_each(?2))`,
       )
-      .bind(page, JSON.stringify(recent)),
+      .bind(page, listed, at.toISOString()),
     db
       .prepare(
         `INSERT INTO notices (page, id, ended_at, notice)
          SELECT ?1, value ->> 'id', value ->> 'endedAt', value FROM json_each(?2) WHERE true
          ON CONFLICT (page, id) DO UPDATE SET ended_at = excluded.ended_at, notice = excluded.notice`,
       )
-      .bind(page, JSON.stringify(recent)),
+      .bind(page, listed),
     db
       .prepare(
         `INSERT INTO histories (page, watched_from, read_at) VALUES (?1, ?2, ?2)
@@ -100,9 +99,11 @@ async function noteProblem(db: D1Database, page: string, problem: string, at: Da
     .run();
 }
 
-export async function lastNotices(db: D1Database): Promise<PageNotice[]> {
+/** The notices that are open or ended since the given time. */
+export async function lastNotices(db: D1Database, since: string): Promise<PageNotice[]> {
   const { results } = await db
-    .prepare("SELECT page, notice FROM notices")
+    .prepare("SELECT page, notice FROM notices WHERE ended_at IS NULL OR ended_at >= ?")
+    .bind(since)
     .all<{ page: string; notice: string }>();
   return results.map(({ page, notice }) => ({ ...(JSON.parse(notice) as Notice), page }));
 }
