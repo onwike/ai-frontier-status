@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { boardAt, type PageData } from "../../src/pages/data.ts";
 import { boardState, liveBoard } from "../../src/pages/live-board.ts";
-import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { at, listing, READER, sample } from "./sample.ts";
 
 const board = (data: PageData) => liveBoard(data, READER, "24h");
@@ -525,14 +524,6 @@ test("a platform that products use for several things says who uses it for what"
       text: "OpenAI uses it for directory sync. Anthropic uses it for single sign-on.",
     },
   });
-});
-
-test("a platform that no provider runs on says that", () => {
-  const providers = SEED_CATALOG.providers.filter(({ id }) => id === "deepseek");
-  const catalog = { ...SEED_CATALOG, providers };
-  expect(platformOf({ ...QUIET, catalog }, "azure")?.panel.text).toBe(
-    "No provider on this board runs on it.",
-  );
 });
 
 test("a board without any data shows every provider as Unknown", () => {

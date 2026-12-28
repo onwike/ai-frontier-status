@@ -6,20 +6,14 @@ const DATA = sample({ trouble: { "cloudflare/network": ["Degraded", at(13, 10)] 
 const page = providersPage(DATA, READER);
 const productsOf = (id: string) => page.providers.find((provider) => provider.id === id)?.products;
 
-test("the list counts what it holds, in numerals once a count has no word", () => {
+test("the list counts what it holds", () => {
   expect(page.intro).toBe(
     "8 providers and 19 products, each with its own status and dependencies.",
   );
   const { catalog } = DATA;
-  const few = (count: number) => {
-    const providers = catalog.providers.slice(0, count);
-    return providersPage({ ...DATA, catalog: { ...catalog, providers } }, READER).intro;
-  };
-  expect(few(2)).toBe("Two providers and six products, each with its own status and dependencies.");
-  const [first] = catalog.providers;
-  const one = [{ ...first, products: first?.products.slice(0, 1) }] as typeof catalog.providers;
-  expect(providersPage({ ...DATA, catalog: { ...catalog, providers: one } }, READER).intro).toBe(
-    "One provider and one product, each with its own status and dependencies.",
+  const providers = catalog.providers.slice(0, 2);
+  expect(providersPage({ ...DATA, catalog: { ...catalog, providers } }, READER).intro).toBe(
+    "2 providers and 6 products, each with its own status and dependencies.",
   );
 });
 

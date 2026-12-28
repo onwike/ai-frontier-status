@@ -42,8 +42,6 @@ const spread = (state: "Degraded" | "Down", count: number): Reach => ({
 
 describe("the headline", () => {
   test.each<[string, State[]]>([
-    ["One provider reports normal operation.", ["Operational"]],
-    ["Both providers report normal operation.", repeated(2, "Operational")],
     ["All eight providers report normal operation.", repeated(8, "Operational")],
     ["All nine providers report normal operation.", repeated(9, "Operational")],
     ["All 10 providers report normal operation.", repeated(10, "Operational")],

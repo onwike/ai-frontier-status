@@ -131,6 +131,12 @@ describe("Dependencies", () => {
     );
     expect(Object.fromEntries(named)).toEqual(DEPENDS_ON);
   });
+
+  test("some provider depends on each platform", () => {
+    const named = dependencies.flatMap((link) => ("on" in link ? link.on : []));
+    const reached = new Set(named.map((reference) => reference.split("/")[0]));
+    expect(platforms.filter(({ id }) => !reached.has(id))).toEqual([]);
+  });
 });
 
 describe("Names", () => {
