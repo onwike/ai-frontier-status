@@ -22,11 +22,17 @@ const SOURCES = `
   SELECT source || ' bill', problem, as_of FROM bills WHERE problem IS NOT NULL
   ORDER BY subject`;
 
+/** What failed at each source of the polls since the given time, once for each reason, the latest first. */
+const FAILURES = `
+  SELECT url AS subject, outcome || ': ' || detail AS detail, max(gathered_at) AS at, count(*) AS times
+  FROM gathers WHERE outcome <> 'read' AND scheduled_at >= ?
+  GROUP BY url, outcome, detail ORDER BY at DESC, subject, detail LIMIT 50`;
+
 const ALARMS = `
   SELECT subject, kind AS detail, raised_at AS at
   FROM alarms WHERE cleared_at IS NULL ORDER BY at DESC, subject`;
 
-const { names, answer } = COPY.console.diagnostics;
+const { names, failed, answer } = COPY.console.diagnostics;
 const NAMES: ReadonlyMap<string, string> = new Map([
   ...Object.entries({ ...names, ...COPY.engineering.reliability.jobs }),
   ...SEED_CATALOG.providers.map(({ id, name }) => [id, name] as const),
@@ -51,14 +57,15 @@ export async function readDiagnostics(
 ): Promise<ConsoleData["diagnostics"]> {
   const read = async (statement: D1PreparedStatement) =>
     (await statement.all<Entry>()).results.map(shown);
-  const [sources, alarms, fallbacks, logs, realRequests] = await Promise.all([
+  const [sources, failures, alarms, fallbacks, logs, realRequests] = await Promise.all([
     read(DB.prepare(SOURCES).bind(JSON.stringify(historiesOf(SEED_CATALOG)))),
+    readFailures(DB, daysBefore(now, 7)),
     read(DB.prepare(ALARMS)),
     readFallbacks(PAGES, daysBefore(now, 7)),
     readFindings(DB, daysBefore(now, 7)),
     readRealRequests(DB),
   ]);
-  return { sources, alarms, fallbacks, logs, realRequests };
+  return { sources, failures, alarms, fallbacks, logs, realRequests };
 }
 
 const daysBefore = (now: Date, days: number) =>
@@ -70,6 +77,15 @@ const shown = ({ subject, detail, at }: Entry): Entry => ({
   detail: capitalized(detail).replaceAll("'", "’"),
   at,
 });
+
+/** What failed at the sources since the given time, with how often it did. */
+async function readFailures(db: D1Database, since: string): Promise<Entry[]> {
+  const { results } = await db.prepare(FAILURES).bind(since).all<Entry & { times: number }>();
+  return results.map(({ times, ...failure }) => {
+    const entry = shown(failure);
+    return { ...entry, detail: failed(entry.detail, times) };
+  });
+}
 
 /** The times after the given one at which the public site showed its default look. */
 async function readFallbacks(pages: KVNamespace, after: string): Promise<Entry[]> {

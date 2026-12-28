@@ -615,11 +615,14 @@ export const COPY = {
       none: "No entries.",
       columns: {
         sources: ["Failed source", "Last reading"],
+        failures: ["Failed source", "Time"],
         alarms: ["Open alarm", "Raised"],
         fallbacks: ["Look fallback", "Time"],
         logs: ["Log entry", "Time"],
         realRequests: ["Last real request", "Time"],
       },
+      failed: (reason: string, count: number) =>
+        `${reason.replace(/\.$/, "")}, ${inWords(count)} time${count === 1 ? "" : "s"}`,
       /** An answer without a count of its tokens shows its time alone. */
       answer: (ms: number, tokens: number | null) =>
         `${ms.toLocaleString("en-US")} ms${tokens === null ? "" : `, ${tokens.toLocaleString("en-US")} tokens`}`,
