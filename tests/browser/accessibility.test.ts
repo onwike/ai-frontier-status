@@ -24,6 +24,15 @@ test.each(Object.keys(scenarios))(
   },
 );
 
+test.each([1280, 390])("at %i px the figures of a row have their names", async (width) => {
+  site.content.data = dataFor("cascade");
+  const { page } = await site.visit({ viewport: { width, height: 900 } });
+  const heard = await page.locator(".row .figures").first().ariaSnapshot();
+  expect(heard.replace(/\s*- \w+:/g, "").trim()).toBe(
+    "98.86% 24 h availability 186 ms Nominal response",
+  );
+});
+
 test.each([1280, 1241, 1100, 701])(
   "at %i px the names of a cascade stand apart, however close its times are",
   async (width) => {
