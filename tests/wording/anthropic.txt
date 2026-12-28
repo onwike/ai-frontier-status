@@ -269,17 +269,14 @@ Operational
   Incidents  [13 unchanged]
 - No incidents in 30 days.
 + Elevated errors on the Claude API | Claude API · Dec 15, 1:30 PM to 2:20 PM · 50 min
-+ Official status page
 + 1:30 PM | Investigating elevated error rates.
 + 1:55 PM | Cause found and a fix is rolling out.
 + 2:20 PM | Resolved.
 + Slow responses on claude.ai | claude.ai · Dec 9, 1:30 PM to 2:05 PM · 35 min
-+ Official status page
 + 1:30 PM | Investigating slow responses.
 + 2:05 PM | Resolved.
 + Degraded performance | Claude Code · Dec 5, 1:30 PM to 1:55 PM · 25 min
 + Sign-in failures in the iOS app | claude.ai · Nov 27, 1:30 PM to Dec 1, 1:30 PM · 4 d
-+ Official status page
 + Sign-in failures in the iOS app
 + 1:30 PM | Investigating sign-in failures.
 + Nov 29, 1:50 PM | Resolved.
@@ -287,11 +284,9 @@ Operational
 + Nov 28, 2:30 PM | Investigating slow uploads.
 + Dec 1, 1:30 PM | Resolved.
 + Batch results arrive late | Claude API · Nov 25, 1:30 PM to 1:50 PM · 20 min
-+ Official status page
 + 1:30 PM | Investigating.
 + 1:50 PM | Resolved.
 + Console sign-in failures | Claude API · Nov 21, 1:30 PM to 2:05 PM · 35 min
-+ Official status page
 + 1:30 PM | Investigating.
 + 1:47 PM | Monitoring a fix.
 + 2:05 PM | Resolved.
