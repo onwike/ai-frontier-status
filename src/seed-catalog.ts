@@ -347,7 +347,7 @@ export const SEED_CATALOG: Catalog = {
           ],
           dependsOn: [
             {
-              on: ["cloudflare", "aws", "google-cloud", "oracle-cloud", "workos"],
+              on: ["cloudflare", "aws", "google-cloud", "oracle-cloud"],
               evidence: source("https://spacexsi.com/legal/subprocessor-list"),
             },
           ],
@@ -367,7 +367,7 @@ export const SEED_CATALOG: Catalog = {
           ],
           dependsOn: [
             {
-              on: ["cloudflare", "aws", "google-cloud", "oracle-cloud", "workos"],
+              on: ["cloudflare", "aws", "google-cloud", "oracle-cloud"],
               evidence: source("https://spacexsi.com/legal/subprocessor-list"),
             },
           ],
