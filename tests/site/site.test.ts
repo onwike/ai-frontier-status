@@ -261,13 +261,10 @@ describe("the board's records about itself", () => {
   test("stand at an address each, as the collector wrote them", async () => {
     await PAGES.put(ENGINEERING_KEY, JSON.stringify(records()));
     await PAGES.put(SPENDING_KEY, JSON.stringify(spending()));
+    const { headers } = await visit("/api/incidents");
     for (const [part, record] of Object.entries({ ...records(), spending: spending() })) {
       const response = await visit(`/engineering/${part}.json`);
-      expect(Object.fromEntries(response.headers)).toMatchObject({
-        "content-type": "application/json",
-        "x-content-type-options": "nosniff",
-        "cache-control": "public, max-age=60",
-      });
+      expect(Object.fromEntries(response.headers)).toEqual(Object.fromEntries(headers));
       expect(await response.json()).toEqual(record);
     }
   });
@@ -293,7 +290,8 @@ describe("the report of the build", () => {
   test("stands on the engineering page and at an address of its own", async () => {
     built.set("/build.json", build());
     const response = await visit("/engineering/build.json");
-    expect(response.headers.get("Content-Type")).toBe("application/json");
+    const { headers } = await visit("/api/incidents");
+    expect(Object.fromEntries(response.headers)).toEqual(Object.fromEntries(headers));
     expect(await response.json()).toEqual(build());
     expect(await read("/engineering")).toContain(
       '<a class="figure" href="/engineering/build.json">1,103 passed</a>',
