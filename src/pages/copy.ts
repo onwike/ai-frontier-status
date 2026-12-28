@@ -172,6 +172,7 @@ export const COPY = {
         "“Availability” leaves out time without a reading.",
         "“Probe checks answered” counts the probe checks that received a response, over 30 days.",
         "“Nominal response” is the median probe response time over the window shown.",
+        "“Spent this month” covers the board’s calls to AI models and a share of Cloudflare’s monthly fee, in proportion to the board’s share of the account’s requests.",
         "Charts and availability figures carry the time they cover, in the viewer’s time zone.",
       ],
       requests:

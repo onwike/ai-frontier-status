@@ -253,6 +253,7 @@ Figures
 “Availability” leaves out time without a reading.
 “Probe checks answered” counts the probe checks that received a response, over 30 days.
 “Nominal response” is the median probe response time over the window shown.
+“Spent this month” covers the board’s calls to AI models and a share of Cloudflare’s monthly fee, in proportion to the board’s share of the account’s requests.
 Charts and availability figures carry the time they cover, in the viewer’s time zone.
 Contact pipeline
 The public pipeline stays hidden until the first request reaches the server.
@@ -267,10 +268,10 @@ Each full snapshot expires after 30 days, leaving the daily figures and the stre
   For a Restricted endpoint, the board shows the official status alone.  [235 unchanged]
 + Real requests
 + Once an hour, the board sends each provider one short request through its API. The model, the response time, the tokens and the cost are kept for 30 days.
-  Charts and availability figures carry the time they cover, in the viewer’s time zone.  [6 unchanged]
+  Charts and availability figures carry the time they cover, in the viewer’s time zone.  [7 unchanged]
 + “Real requests answered” is the share of valid requests that got an answer over 24 hours.
 
 # /data when some figures are older than the board’s own polls
 
-  Charts and availability figures carry the time they cover, in the viewer’s time zone.  [254 unchanged]
+  Charts and availability figures carry the time they cover, in the viewer’s time zone.  [255 unchanged]
 + The board’s own polls began on Dec 10, 2026. Earlier figures come from version one of the board, and those for Google Gemini, Meta, Cloudflare and WorkOS begin with the first poll.

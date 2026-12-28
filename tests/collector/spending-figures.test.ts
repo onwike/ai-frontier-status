@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { publishSpending, spendingData } from "../../src/collector/spending-figures.ts";
 import { DOLLAR } from "../../src/domain/spending.ts";
 import { DB, PAGES, setting } from "./database.ts";
@@ -21,12 +21,21 @@ const bill = async (source: string, asOf: string, days: Record<string, number>) 
   }
 };
 
-test("a board without a paid call has spent nothing", async () => {
+/** Notes how many of 100 requests went to the board. Each one is worth 5 cents of the fee. */
+const count = (board: number, at = NOW) =>
+  DB.batch([
+    DB.prepare("DELETE FROM account_requests"),
+    DB.prepare("INSERT INTO account_requests VALUES (?, 100, ?)").bind(board, at.toISOString()),
+  ]);
+beforeEach(() => count(2));
+
+test("a board without a paid call has spent its share of the fee", async () => {
   expect(await spendingData(DB, NOW)).toEqual({
     computedAt: NOW.toISOString(),
     month: "2026-12",
-    spentDollars: 0,
-    estimatedDollars: 0,
+    spentDollars: 0.1,
+    feeDollars: 0.1,
+    estimatedDollars: 0.1,
     tokensToday: 0,
   });
 });
@@ -36,7 +45,7 @@ test("the cost of the month adds up the bills and the calls that aren't on one y
   await cost("openai", "2026-12-27", 2);
   await bill("openai", "2026-12-27T11:00:00.000Z", { "2026-11-30": 90, "2026-12-20": 5 });
   await cost("google", "2026-12-01", 3);
-  expect(await spendingData(DB, NOW)).toMatchObject({ spentDollars: 0.1 });
+  expect(await spendingData(DB, NOW)).toMatchObject({ spentDollars: 0.2 });
 });
 
 test("the part of the month's cost that no bill names yet has a figure of its own", async () => {
@@ -44,17 +53,17 @@ test("the part of the month's cost that no bill names yet has a figure of its ow
   await cost("google", "2026-11-30", 3);
   await cost("openai", "2026-12-20", 7);
   await bill("openai", "2026-12-27T11:00:00.000Z", { "2026-12-20": 5 });
-  expect(await estimated()).toBe(0);
+  expect(await estimated()).toBe(0.1);
   await cost("openai", "2026-12-27", 2);
   await cost("google", "2026-12-01", 3);
-  expect(await estimated()).toBe(0.05);
+  expect(await estimated()).toBe(0.15);
   await cost("spacexsi", "2026-12-27", 0.2);
-  expect(await estimated()).toBe(0.052);
+  expect(await estimated()).toBe(0.152);
 });
 
 test("the cost of the month is in dollars, to the cent", async () => {
   await cost("google", "2026-12-20", 426.7);
-  expect(await spendingData(DB, NOW)).toMatchObject({ spentDollars: 4.27 });
+  expect(await spendingData(DB, NOW)).toMatchObject({ spentDollars: 4.37 });
 });
 
 test("a bill that isn't current leaves the cost of the month unknown", async () => {
@@ -63,18 +72,29 @@ test("a bill that isn't current leaves the cost of the month unknown", async () 
   expect(await spendingData(DB, NOW)).toMatchObject({ spentDollars: null, tokensToday: 48 });
 });
 
+test("the cost of the month is unknown while the share of the fee is", async () => {
+  await cost("google", "2026-12-27", 3, 48);
+  await count(2, new Date("2026-12-25T11:59:59Z"));
+  expect(await spendingData(DB, NOW)).toMatchObject({
+    spentDollars: null,
+    feeDollars: null,
+    tokensToday: 48,
+  });
+});
+
 test("the cost begins anew with the month, and the tokens with the day (UTC)", async () => {
+  await count(2, new Date("2026-12-31T12:00:00Z"));
   await cost("openai", "2026-12-30", 100, 500);
   await cost("openai", "2026-12-31", 100, 30);
   await cost("workers-ai", "2026-12-31", 100, 1_200);
   expect(await spendingData(DB, new Date("2026-12-31T23:59:59.999Z"))).toMatchObject({
     month: "2026-12",
-    spentDollars: 3,
+    spentDollars: 3.1,
     tokensToday: 1_230,
   });
   expect(await spendingData(DB, new Date("2027-01-01T00:00:00Z"))).toMatchObject({
     month: "2027-01",
-    spentDollars: 0,
+    spentDollars: 0.1,
     tokensToday: 0,
   });
 });

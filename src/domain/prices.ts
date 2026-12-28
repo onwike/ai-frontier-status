@@ -4,6 +4,12 @@ import { DOLLAR } from "./spending.ts";
 /** A price list, and the day it was last read. */
 const priceList = (url: string): Evidence => ({ url, checked: "2026-12-27" });
 
+/** Dollars a month for all Workers of an account. */
+export const MONTHLY_FEE: { dollars: number; source: Evidence } = {
+  dollars: 5,
+  source: priceList("https://developers.cloudflare.com/workers/platform/pricing/"),
+};
+
 /** The tokens that a model read and wrote. */
 export interface Tokens {
   in: number;

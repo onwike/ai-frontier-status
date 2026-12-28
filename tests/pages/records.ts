@@ -251,6 +251,7 @@ export const spending = (now = READER.now): SpendingData => ({
   computedAt: now.toISOString(),
   month: now.toISOString().slice(0, 7),
   spentDollars: 4.27,
+  feeDollars: 0.35,
   estimatedDollars: 0.38,
   tokensToday: 48_210,
 });

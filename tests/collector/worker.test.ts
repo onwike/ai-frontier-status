@@ -303,6 +303,15 @@ test.each([LOG_SCAN_CRON, PROCESSOR_TIME_CRON])(
   },
 );
 
+test("the job on the bills finishes without a count of the requests, and leaves a line in the log", async () => {
+  const log = vi.spyOn(console, "error").mockReturnValue().mock.calls;
+  await run(BILLS_CRON, NOW, keyed);
+  expect(asked).not.toEqual([]);
+  expect(await finished()).toEqual([{ name: "spending" }]);
+  expect(log).toEqual([["The account's requests can't be counted.", expect.any(Error)]]);
+  vi.restoreAllMocks();
+});
+
 test("what the Workers logged reaches no page", async () => {
   await run(LOG_SCAN_CRON, NOW, { ...env, SQL: logsWith(logged()).logs });
   for (const cron of [POLL_CRON, PROBE_CRON, BILLS_CRON]) await run(cron);

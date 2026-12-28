@@ -1,8 +1,9 @@
 import { DOLLAR, inDollars, monthOf } from "../domain/spending.ts";
 import { SPENDING_KEY, type SpendingData } from "../pages/spending-data.ts";
+import { feeShare } from "./fee.ts";
 import { budgetAt } from "./spending.ts";
 
-/** Writes what the board's AI calls cost into an entry of its own. */
+/** Writes what the board spends into an entry of its own. */
 export async function publishSpending(
   db: D1Database,
   pages: KVNamespace,
@@ -13,6 +14,7 @@ export async function publishSpending(
 
 export async function spendingData(db: D1Database, now: Date): Promise<SpendingData> {
   const { spent } = await budgetAt(db, now);
+  const fee = await feeShare(db, now);
   const unbilled = await db
     .prepare("SELECT sum(nanos) AS nanos FROM spending WHERE day >= ? AND NOT billed")
     .bind(monthOf(now))
@@ -24,8 +26,9 @@ export async function spendingData(db: D1Database, now: Date): Promise<SpendingD
   return {
     computedAt: now.toISOString(),
     month: monthOf(now),
-    spentDollars: spent === null ? null : inDollars(spent),
-    estimatedDollars: (unbilled ?? 0) / DOLLAR,
+    spentDollars: spent === null || fee === null ? null : inDollars(spent + fee),
+    feeDollars: fee === null ? null : inDollars(fee),
+    estimatedDollars: ((unbilled ?? 0) + (fee ?? 0)) / DOLLAR,
     tokensToday: tokens ?? 0,
   };
 }
