@@ -347,6 +347,17 @@ describe("how a status reaches the page", () => {
     });
   });
 
+  test("the email leads to the contact pipeline once a request shows there", () => {
+    const linksOf = (hasPipeline: boolean) =>
+      partsOf(engineeringPage(records(), SEED_CATALOG, READER, hasPipeline)).flatMap(
+        ({ id, link }) => (link ? [{ id, ...link }] : []),
+      );
+    expect(linksOf(true)).toEqual([
+      { id: "email", href: "/contact#pipeline", name: "Contact pipeline" },
+    ]);
+    expect(linksOf(false)).toEqual([]);
+  });
+
   test("a part without a run in the record shows none", () => {
     const { runs, ...others } = records();
     delete runs.parts.email;

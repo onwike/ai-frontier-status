@@ -8,7 +8,7 @@ import { frameOf, type Version } from "../pages/frame.ts";
 import { currentPath } from "../pages/moved.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readAssets } from "./assets.ts";
-import { askContact, isContact, isMarkup } from "./contact.ts";
+import { askContact, hasRequests, isContact, isMarkup } from "./contact.ts";
 import { noteFallback, readData, readLook, readRecord, readRecords } from "./content.ts";
 import { fileAt } from "./files.ts";
 import { FILE_HEADERS, HEADERS, pageHeaders } from "./headers.ts";
@@ -68,9 +68,11 @@ export default {
         () => file(noData(SEED_CATALOG, reader.now)),
       );
     }
-    const [data, records, live, assets] = await Promise.all([
+    const isEngineering = url.pathname === "/engineering";
+    const [data, records, hasPipeline, live, assets] = await Promise.all([
       readData(env.PAGES, reader.now),
-      url.pathname === "/engineering" ? readRecords(env.PAGES, env.ASSETS) : {},
+      isEngineering ? readRecords(env.PAGES, env.ASSETS) : {},
+      isEngineering && hasRequests(env.CONTACT, url),
       readLook(env.PAGES, LOOKS),
       readAssets(env.ASSETS),
     ]);
@@ -87,7 +89,15 @@ export default {
     const part = answer && new Html(await answer.text());
     const site = { owner: ownerIn(env.OWNER), version: env.VERSION };
     const render = (shown: PageData, recorded: Partial<Records>): Response => {
-      const { address, status, draw } = pageAt(url, shown, reader, site.owner, recorded, part);
+      const { address, status, draw } = pageAt(
+        url,
+        shown,
+        reader,
+        site.owner,
+        recorded,
+        part,
+        hasPipeline,
+      );
       const frame = frameOf(shown, reader, site, address);
       const place = { origin: env.ORIGIN, path: address.path };
       const page = document(frame, files, place, look.frame(frame, draw(look)));

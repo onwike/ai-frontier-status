@@ -431,6 +431,7 @@ export const COPY = {
           name: "Email",
           note: "Alarms and contact, via Resend",
           text: "Sends one daily digest of board-health alerts and delivers contact messages.",
+          pipeline: "Contact pipeline",
         },
         switch: {
           name: "Dead-man’s switch",

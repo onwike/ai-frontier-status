@@ -134,6 +134,7 @@ export interface Part {
   note: string;
   text: string;
   run: { state: ReportedState | null; text: string | Figure } | null;
+  link?: { href: string; name: string };
 }
 
 type PartName = keyof typeof LINES.flow.parts;
@@ -169,6 +170,7 @@ export function engineeringPage(
   { runs, build, spending, processor, ...figures }: Partial<Records>,
   catalog: Catalog,
   reader: Reader,
+  hasPipeline = false,
 ): EngineeringPage {
   const reliability = upToDate(figures.reliability, reader);
   const accuracy = upToDate(figures.accuracy, reader);
@@ -176,7 +178,7 @@ export function engineeringPage(
     stats: reliability ? statsOf(reliability) : [],
     reliability: reliability ? reliabilityOf(reliability, processor, catalog, reader) : null,
     gates: build ? gatesOf(build) : null,
-    stages: stagesOf(runs?.parts ?? {}, catalog, reader),
+    stages: stagesOf(runs?.parts ?? {}, catalog, reader, hasPipeline),
     rules: LINES.handling.rules.map(({ title, text }) => ({
       title,
       text: lineOf(text, runs ? "runs" : null),
@@ -362,8 +364,10 @@ function stagesOf(
   runs: Partial<Record<PartName, Run>>,
   { providers, platforms }: Catalog,
   reader: Reader,
+  hasPipeline: boolean,
 ): Stage[] {
   const { stages, parts } = LINES.flow;
+  const pipeline = { href: "/contact#pipeline", name: parts.email.pipeline };
   return STAGES.map(([stage, ids]) => ({
     name: stages[stage],
     parts: ids.map((id) => {
@@ -375,6 +379,7 @@ function stagesOf(
         note: typeof note === "string" ? note : note(providers.length, platforms.length),
         text,
         run: run ? runOf(run, reader) : null,
+        ...(id === "email" && hasPipeline && { link: pipeline }),
       };
     }),
   }));
