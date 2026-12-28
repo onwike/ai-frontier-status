@@ -58,12 +58,16 @@ export async function openAll<Sealed extends { envelope: string }>(
   privateKey: string,
 ): Promise<(Sealed & { message: Message | null })[]> {
   const key = await importKey(privateKey).catch(() => null);
-  return Promise.all(
+  const opened = await Promise.all(
     all.map(async (one) => ({
       ...one,
       message: key && (await open(one.envelope, key).catch(() => null)),
     })),
   );
+  if (opened.length > 0 && opened.every(({ message }) => message === null)) {
+    console.error("SUBMISSIONS_PRIVATE_KEY opens no envelope.");
+  }
+  return opened;
 }
 
 const importKey = async (key: string): Promise<CryptoKey> =>
