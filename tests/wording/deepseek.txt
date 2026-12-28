@@ -5,7 +5,7 @@ description: Live status for DeepSeek: components, dependencies and incidents.
 shared link, title: AI Frontier Status: DeepSeek
 shared link, description: Live status for DeepSeek: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: DeepSeek. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -155,7 +155,7 @@ description: Live status for DeepSeek / DeepSeek Chat: components, dependencies 
 shared link, title: AI Frontier Status: DeepSeek / DeepSeek Chat
 shared link, description: Live status for DeepSeek / DeepSeek Chat: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: DeepSeek / DeepSeek Chat. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -227,7 +227,7 @@ description: Live status for DeepSeek / DeepSeek API: components, dependencies a
 shared link, title: AI Frontier Status: DeepSeek / DeepSeek API
 shared link, description: Live status for DeepSeek / DeepSeek API: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: DeepSeek / DeepSeek API. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /

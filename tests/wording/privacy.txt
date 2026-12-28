@@ -5,7 +5,7 @@ description: The personal data on this site and the companies that receive it.
 shared link, title: AI Frontier Status: Privacy policy
 shared link, description: The personal data on this site and the companies that receive it.
 shared link, picture: AI Frontier Status: Privacy policy. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Document
 Privacy policy
 The personal data on this site and the companies that receive it.

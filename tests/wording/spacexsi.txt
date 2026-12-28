@@ -5,7 +5,7 @@ description: Live status for SpaceXSI: components, dependencies and incidents.
 shared link, title: AI Frontier Status: SpaceXSI
 shared link, description: Live status for SpaceXSI: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: SpaceXSI. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -181,7 +181,7 @@ description: Live status for SpaceXSI / Grok: components, dependencies and incid
 shared link, title: AI Frontier Status: SpaceXSI / Grok
 shared link, description: Live status for SpaceXSI / Grok: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: SpaceXSI / Grok. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -268,7 +268,7 @@ description: Live status for SpaceXSI / SpaceXSI API: components, dependencies a
 shared link, title: AI Frontier Status: SpaceXSI / SpaceXSI API
 shared link, description: Live status for SpaceXSI / SpaceXSI API: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: SpaceXSI / SpaceXSI API. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
