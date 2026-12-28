@@ -245,10 +245,10 @@ Probe classes
 An Authenticated endpoint counts as reachable when it answers with a sign-in challenge.
 For a Restricted endpoint, the board shows the official status alone.
 Figures
-Availability counts the minutes in which the official status page reports normal operation, over the window shown.
-Availability leaves out time without a reading.
-Probe checks answered counts the probe checks that received a response, over 30 days.
-Nominal response is the median probe response time over the window shown.
+“Availability” counts the minutes in which the official status page reports normal operation, over the window shown.
+“Availability” leaves out time without a reading.
+“Probe checks answered” counts the probe checks that received a response, over 30 days.
+“Nominal response” is the median probe response time over the window shown.
 Every chart and figure carries the time it covers, in the viewer’s time zone.
 Contact pipeline
 The public pipeline stays hidden until the first request reaches the server.
@@ -259,7 +259,7 @@ Each full snapshot expires after 30 days, leaving the daily figures and the stre
 # /data when real requests have gone out
 
   Every chart and figure carries the time it covers, in the viewer’s time zone.  [250 unchanged]
-+ Real requests answered is the share of valid requests that got an answer over 24 hours.
++ “Real requests answered” is the share of valid requests that got an answer over 24 hours.
 
 # /data when some figures are older than the board’s own polls
 
