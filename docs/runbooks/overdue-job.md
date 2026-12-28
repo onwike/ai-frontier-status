@@ -1,6 +1,6 @@
 # Overdue job
 
-A scheduled job has gone longer without finishing a run than [its limit](../../src/collector/jobs.ts) allows. The alarm names the job, and it clears with the next run that finishes.
+A scheduled job has gone longer without finishing a run than [its limit](../../src/collector/jobs.ts) allows. You'll find the job in the alarm's email. The alarm clears with the next run that finishes.
 
 ## What to check
 
