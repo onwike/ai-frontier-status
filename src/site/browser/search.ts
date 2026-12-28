@@ -5,7 +5,9 @@ import { all, one, say } from "./dom.ts";
 const dialog = () => document.querySelector<HTMLDialogElement>("#search");
 const query = () => document.querySelector<HTMLInputElement>("[data-query]");
 
-export function openSearch(): void {
+/** Opens the search from a key. The dialog gives the focus back to what had it before. */
+export function openSearch(key: HTMLElement): void {
+  key.focus();
   const field = query();
   if (field !== null) field.value = "";
   showFound();

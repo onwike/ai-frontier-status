@@ -106,7 +106,7 @@ function press(control: HTMLElement): void {
   else if ("filter" in dataset) filterBy(control);
   else if (dataset.themeChoice !== undefined) chooseTheme(dataset.themeChoice);
   else if ("pause" in dataset) toggleMotion();
-  else if ("search" in dataset) openSearch();
+  else if ("search" in dataset) openSearch(control);
   else if ("close" in dataset) closeSearch();
   else if (dataset.select !== undefined) select(dataset.select);
   else if ("clear" in dataset) clearSelection();

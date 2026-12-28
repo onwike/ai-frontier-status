@@ -1,4 +1,4 @@
-import type { Page } from "playwright-core";
+import type { Locator, Page, Route } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest";
 import { READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
@@ -148,6 +148,38 @@ describe("the history", () => {
     expect(new URL(page.url()).search).toBe("?range=7d");
     expect(await focused(page)).toBe("7 days");
     expect(await isMarked(page)).toBe(true);
+  });
+
+  test("dims its drawing until the range that the reader chose last is there, or can't come", async () => {
+    const { page } = await site.visit({ reducedMotion: "reduce" });
+    const opacity = () => page.locator(".plots").evaluate((one) => getComputedStyle(one).opacity);
+    const waiting: Route[] = [];
+    await page.route(/range=/, (route) => void waiting.push(route));
+    const choose = async (range: string) => {
+      const before = waiting.length;
+      await page.getByRole("link", { name: range }).click();
+      await expect.poll(() => waiting.length).toBe(before + 1);
+    };
+    expect(await opacity()).toBe("1");
+    await choose("7 days");
+    await choose("30 days");
+    expect(await opacity()).toBe("0.5");
+
+    const first = page.waitForResponse(/range=7d/);
+    await waiting[0]?.continue();
+    await (await first).finished();
+    // The page has read the first answer once it has another one after it.
+    await page.evaluate(() => fetch("/robots.txt").then((answer) => answer.text()));
+    expect(await opacity()).toBe("0.5");
+    await waiting[1]?.continue();
+    await page.locator("a[aria-current=true]", { hasText: "30 days" }).waitFor();
+    expect(await opacity()).toBe("1");
+
+    await choose("24 hours");
+    expect(await opacity()).toBe("0.5");
+    await waiting[2]?.abort();
+    await page.locator(".history [data-lost]").waitFor();
+    expect(await opacity()).toBe("1");
   });
 
   test("starts each range at its latest bar, whatever bar the reader has chosen in another", async () => {
@@ -391,6 +423,42 @@ describe("the search", () => {
     );
     await button(page, "Close").click();
     expect(await page.getByRole("dialog").isVisible()).toBe(false);
+  });
+});
+
+describe("a panel that closes gives the focus back", () => {
+  const hasFocus = (key: Locator) => key.evaluate((one) => one === document.activeElement);
+  /** Some browsers leave the focus where it is when a reader clicks a key. */
+  const keepFocus = (page: Page) =>
+    page.evaluate(() => {
+      addEventListener("mousedown", (event) => {
+        event.preventDefault();
+      });
+    });
+
+  test.each([
+    ["/", "Search providers and pages", "Close"],
+    ["/nowhere", "Search providers and pages", "Close"],
+    ["/", /^Cloudflare/, "Clear"],
+  ])("on %s to %s, by mouse and by keyboard", async (path, opener, closer) => {
+    const { page } = await site.visit({ path });
+    await keepFocus(page);
+    const key = button(page, opener);
+    for (const press of [(one: Locator) => one.click(), (one: Locator) => one.press("Enter")]) {
+      await press(key);
+      await press(button(page, closer));
+      expect(await hasFocus(key)).toBe(true);
+    }
+  });
+
+  test("when the reader clicks beside the search", async () => {
+    const { page } = await site.visit();
+    await keepFocus(page);
+    const key = button(page, "Search providers and pages");
+    await key.click();
+    await page.mouse.click(4, 4);
+    expect(await page.getByRole("dialog").isVisible()).toBe(false);
+    expect(await hasFocus(key)).toBe(true);
   });
 });
 
