@@ -360,6 +360,7 @@ export const COPY = {
         target: (share: string) => `Target: [${share}]`,
         lines: (share: string) => `[${share}] of lines`,
       },
+      rules: { titles: {} as Readonly<Record<string, string>> },
     },
     flow: {
       name: "How it works",

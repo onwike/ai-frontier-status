@@ -304,6 +304,57 @@ describe("the coverage of the code", () => {
   });
 });
 
+describe("the changes of the status rules", () => {
+  const rules = (report = build()) => page({ build: report }).gates?.rules;
+
+  test("lead to the commit of the failing test and to the one of the code", () => {
+    const [newest] = build().rules ?? [];
+    const title =
+      "After a missed poll, a state counts as Unknown once its last reading is more than 15 minutes old.";
+    expect(rules()?.shown[0]).toEqual({
+      title,
+      commits: [
+        { name: "Failing test", label: `Failing test, ${title}`, href: newest?.tests },
+        { name: "Code", label: `Code, ${title}`, href: newest?.code },
+      ],
+    });
+  });
+
+  test("show the six newest at first", () => {
+    const { shown = [], rest = [] } = rules() ?? {};
+    expect([shown.length, rest.length]).toEqual([6, 8]);
+    expect([...shown, ...rest].map(({ title }) => title)).toEqual([
+      "After a missed poll, a state counts as Unknown once its last reading is more than 15 minutes old.",
+      "Each scheduled poll has one expected reading per source.",
+      "An incident at a platform counts as a cascade when a provider that runs on it has an incident at the same time.",
+      "Every 30-day figure on this page expires two hours after its last update.",
+      "The freshness figure covers every minute of the last 30 days.",
+      "Each platform and provider in the headline has its own state.",
+      "Several probe results in a row that disagree with the official status count as one disagreement.",
+      "A finished poll is on time when it started within 60 seconds of its scheduled time.",
+      "A probe result expires after 15 minutes.",
+      "Each hour of history has separate totals for normal operation and outages.",
+      "Availability is the share of recorded time in normal operation.",
+      "An operational product is at risk while a service it depends on is down or has degraded performance.",
+      "A probe result is Down after three consecutive failed probes.",
+      "Set each state from the official status page",
+    ]);
+  });
+
+  test("need a line of their own", () => {
+    const [newest] = build().rules ?? [];
+    const unknown = newest && { ...newest, title: "Add another rule" };
+    expect(rules({ ...build(), rules: unknown ? [unknown] : [] })).toEqual({ shown: [], rest: [] });
+  });
+
+  test.each([
+    ["without them", olderBuild()],
+    ["with none", { ...build(), rules: [] }],
+  ])("stay out of a report %s", (_, report) => {
+    expect(rules(report)).toEqual({ shown: [], rest: [] });
+  });
+});
+
 describe("how a status reaches the page", () => {
   test("the parts stand in five stages", () => {
     expect(page().stages.map(({ name, parts }) => [name, parts.map((part) => part.name)])).toEqual([

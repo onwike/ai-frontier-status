@@ -2,7 +2,7 @@ import { matchesGlob } from "node:path";
 import type { TestModule } from "vitest/node";
 import targets from "../config/coverage.json" with { type: "json" };
 import { percentOf } from "../src/domain/reliability.ts";
-import type { BuildReport, Coverage } from "../src/pages/engineering-data.ts";
+import type { BuildReport, Coverage, RuleChange } from "../src/pages/engineering-data.ts";
 
 declare module "vitest" {
   interface TaskMeta {
@@ -30,6 +30,8 @@ export interface Results {
   coverage: { total: Counted } & Record<string, Counted>;
   /** The scores that Lighthouse gave each page. */
   speed: Record<string, Record<string, number>>;
+  /** What the history says about the changes of the status rules. */
+  rules: RuleChange[];
   /** What GitHub answers about the checks of the commit. */
   checks: { check_runs: readonly { name: string; conclusion: string | null }[] };
 }

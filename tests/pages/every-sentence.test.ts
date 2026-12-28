@@ -12,6 +12,8 @@ import { build, records, spending } from "./records.ts";
 import { READER } from "./sample.ts";
 
 const RECORDS = { ...records(), build: build(), spending: spending() };
+/** The rules by their own lines, which stand in the names of links too. */
+const RULES = Object.values(COPY.engineering.gates.rules.titles);
 /** Hands back what a page has to say, in place of its markup. */
 const READS = new Proxy({}, { get: () => (page: unknown) => page }) as Look;
 
@@ -78,7 +80,7 @@ describe.each(SIZES)("with %i on the board, every page says it right", (size) =>
   test.each(Object.keys(STATES))("%s", (state) => {
     const data = boardOf(size, state);
     const { providers } = data.catalog;
-    const names = namesIn(data.catalog);
+    const names = [...namesIn(data.catalog), ...RULES];
     // The other providers have had their turn on a smaller board.
     const last = `/${providers.at(-1)?.id ?? ""}`;
     const paths = pathsOf(data.catalog).filter(

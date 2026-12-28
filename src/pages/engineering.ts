@@ -54,6 +54,7 @@ export interface EngineeringPage {
     heading: readonly [string, string];
     all: readonly Gate[];
     coverage: readonly Covered[];
+    rules: Folded<Change>;
   } | null;
   stages: readonly Stage[];
   rules: readonly { title: string; text: Line }[];
@@ -119,6 +120,12 @@ export interface Covered {
   name: string;
   target: Line;
   share: Share;
+}
+
+/** A change of the status rules, with links to the commit of its failing test and to that of its code. */
+export interface Change {
+  title: string;
+  commits: readonly { name: string; label: string; href: string }[];
 }
 
 /** A step on the way from a source to the page. */
@@ -330,7 +337,12 @@ function gatesOf({ tests, coverage, accessibility, lighthouse }: BuildReport) {
     { ...lines.accessibility, result: found(lines.issues(counted(accessibility.issues))) },
     { ...lines.lighthouse, result: found(scores) },
   ];
-  return { heading: lines.heading(inWords(all.length)), all, coverage: coverageOf(coverage) };
+  return {
+    heading: lines.heading(inWords(all.length)),
+    all,
+    coverage: coverageOf(coverage),
+    rules: { shown: [], rest: [] },
+  };
 }
 
 const coverageOf = (coverage: BuildReport["coverage"]): Covered[] =>

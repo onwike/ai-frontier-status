@@ -37,7 +37,8 @@ async function refresh(page: Page): Promise<void> {
 
 /**
  * Every text with a number, and the records that it leads to: its own link, or those of its row or near
- * it. A line that opens a list and counts its entries stands for itself.
+ * it. A line that opens a list and counts its entries stands for itself, and the line of a rule leads to
+ * the commits of its test and its code.
  */
 const figuresOn = (page: Page) =>
   page.evaluate(() => {
@@ -48,6 +49,8 @@ const figuresOn = (page: Page) =>
       const list = place.closest("summary")?.nextElementSibling;
       const entries = list?.querySelectorAll(":scope > li, tbody > tr");
       if (text.trim() === `${String(entries?.length)} more`) return;
+      if (place.closest(".commits li")?.querySelectorAll('a[href*="/commit/"]').length === 2)
+        return;
       const own = place.closest(link);
       const around = place.closest("tbody tr") ?? place.closest(`:has(${link})`);
       const links = own ? [own] : [...(around?.querySelectorAll(link) ?? [])];

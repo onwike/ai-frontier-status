@@ -174,6 +174,34 @@ export function records(now = READER.now): EngineeringData {
   };
 }
 
+const REPOSITORY = "https://github.com/onwike/ai-frontier-status";
+const CHANGES = [
+  "Show how often the board said Unknown, and why",
+  "Show the share of expected readings",
+  "Measure and show the processor time of the collector's jobs",
+  "Count a cascade while its platform is in trouble",
+  "Show only records that are current and readable",
+  "Count the reliability figures over the whole window",
+  "Name every failure by its own state",
+  "Score the probes and the cascades of 30 days",
+  "Count late and missed polls against the schedule",
+  "Publish the data behind the pages",
+  "Keep figures for each hour",
+  "Add availability",
+  "Add cascades",
+  "Show the probe results",
+  "Set the official states",
+];
+
+/** The address of a commit, with an id of its own for every number. */
+const commitAt = (number: number): string => {
+  const digits = Array.from(
+    { length: 40 },
+    (_, place) => Math.floor(Math.abs(Math.sin(40 * number + place)) * 1_000) % 16,
+  );
+  return `${REPOSITORY}/commit/${digits.map((digit) => digit.toString(16)).join("")}`;
+};
+
 /** What CI found out about the build that shows the sample. */
 export const build = (): BuildReport => ({
   computedAt: at(9).toISOString(),
@@ -187,13 +215,22 @@ export const build = (): BuildReport => ({
   },
   accessibility: { standard: "WCAG 2.2 AA", scans: 324, issues: 0 },
   lighthouse: { pages: 16, lowest: 97, highest: 100 },
+  rules: CHANGES.map((title, index) => ({
+    title,
+    pullRequest: `${REPOSITORY}/pull/${String(128 - 4 * index)}`,
+    tests: commitAt(2 * index),
+    code: commitAt(2 * index + 1),
+  })),
 });
 
 /** The same report from a run that noted less. */
-export const olderBuild = (): BuildReport => ({
-  ...build(),
-  coverage: { lines: 97.41, functions: 96.3, statements: 97.02 } as BuildReport["coverage"],
-});
+export function olderBuild(): BuildReport {
+  const { computedAt, commit, run, checks, tests, accessibility, lighthouse } = build();
+  return {
+    ...{ computedAt, commit, run, checks, tests, accessibility, lighthouse },
+    coverage: { lines: 97.41, functions: 96.3, statements: 97.02 } as BuildReport["coverage"],
+  };
+}
 
 /** The same board before its first poll. */
 export function noRecords(now = READER.now): EngineeringData {
