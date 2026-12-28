@@ -8,7 +8,7 @@ import { frameOf, type Owner, type Version } from "../pages/frame.ts";
 import { currentPath } from "../pages/moved.ts";
 import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readAssets } from "./assets.ts";
-import { askContact, isContact } from "./contact.ts";
+import { askContact, isContact, isMarkup } from "./contact.ts";
 import { noteFallback, readData, readLook, readRecord, readRecords } from "./content.ts";
 import { fileAt } from "./files.ts";
 import { FILE_HEADERS, HEADERS, pageHeaders } from "./headers.ts";
@@ -67,8 +67,7 @@ export default {
     const files = assets[name];
     if (look === undefined || files === undefined) throw new Error(`No look is named ${name}.`);
     const answer = contact ? await askContact(env.CONTACT, request, name) : null;
-    const isMarkup = answer?.headers.get("Content-Type")?.startsWith("text/html") ?? false;
-    if (answer !== null && !isMarkup) return answer;
+    if (answer !== null && !isMarkup(answer)) return answer;
     const part = answer && new Html(await answer.text());
     const render = (shown: PageData, recorded: Partial<Records>): Response => {
       const from = { data: shown, origin: env.ORIGIN, now: reader.now };

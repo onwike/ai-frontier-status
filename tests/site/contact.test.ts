@@ -17,12 +17,13 @@ const ASSETS = {
 
 /** What the contact Worker gets, and what it answers. Null leaves the site without one. */
 let received: Request[];
-let answer: (() => Response) | null;
-const contact = (give: () => Response) => ({
+type Answer = (request: Request) => Response | Promise<Response>;
+let answer: Answer | null;
+const contact = (give: Answer) => ({
   fetch: (request: Request) =>
     new Promise<Response>((resolve) => {
       received.push(request);
-      resolve(give());
+      resolve(give(request));
     }),
 });
 
@@ -105,13 +106,18 @@ describe("the page about contact", () => {
 
 test("an address below it belongs to the contact Worker alone", async () => {
   answer = () => markup("<li>One row</li>", 201);
-  for (const response of [await visit("/contact/rows?of=today"), await send("/contact/rows")]) {
+  const headers = { Look: "other" };
+  for (const response of [
+    await visit("/contact/rows?of=today", { headers }),
+    await send("/contact/rows", headers),
+  ]) {
     expect([response.status, await response.text()]).toEqual([201, "<li>One row</li>"]);
   }
   expect(received.map(({ method, url }) => `${method} ${new URL(url).pathname}`)).toEqual([
     "GET /contact/rows",
     "POST /contact/rows",
   ]);
+  expect(received.map((request) => request.headers.get("Look"))).toEqual(["", ""]);
 });
 
 test("no other address reaches the contact Worker", async () => {
@@ -119,6 +125,36 @@ test("no other address reaches the contact Worker", async () => {
   expect(responses.map(({ status }) => status)).toEqual([404, 405, 405]);
   expect(received).toEqual([]);
 });
+
+test.each([
+  ["the page", "GET", "/contact", 5_000, 200],
+  ["a message", "POST", "/contact", 25_000, 503],
+  ["an address below it", "GET", "/contact/rows", 5_000, 503],
+])("%s waits only so long for an answer", async (_, method, path, limit, status) => {
+  vi.spyOn(console, "error").mockReturnValue();
+  const soon = AbortSignal.timeout.bind(AbortSignal, 1);
+  const limits = vi.spyOn(AbortSignal, "timeout").mockImplementation(soon).mock.calls;
+  answer = ({ signal }) =>
+    new Promise((__, reject) => {
+      signal.addEventListener("abort", () => {
+        reject(signal.reason as Error);
+      });
+    });
+  expect((await visit(path, { method })).status).toBe(status);
+  expect(limits).toEqual([[limit]]);
+});
+
+/** Markup that breaks off after its first words. */
+const broken = () => {
+  const words = [new TextEncoder().encode("<p>One")];
+  return new ReadableStream({
+    pull(controller) {
+      const next = words.pop();
+      if (next === undefined) controller.error(new Error("connection lost"));
+      else controller.enqueue(next);
+    },
+  });
+};
 
 describe.each([
   ["without a contact Worker", null],
@@ -128,6 +164,10 @@ describe.each([
     () => {
       throw new Error("no connection");
     },
+  ],
+  [
+    "when the contact Worker's answer breaks off",
+    () => new Response(broken(), { headers: { "Content-Type": "text/html; charset=utf-8" } }),
   ],
 ])("%s", (_, given) => {
   const LINE = "The contact form can’t load right now. Try again in a few minutes.";
