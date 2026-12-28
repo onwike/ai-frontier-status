@@ -26,7 +26,7 @@ export const flow = (stages: readonly Stage[]): Html =>
       )}
     </ol>`;
 
-const box = ({ id, name, note, text, run }: Part): Html =>
+const box = ({ id, name, note, text, run, link }: Part): Html =>
   html`<li class="box">
     <button
       id="part-${id}"
@@ -39,6 +39,7 @@ const box = ({ id, name, note, text, run }: Part): Html =>
       <b>${name}</b><span>${note}</span>
     </button>
     ${run && html`<p class="run mono ${run.state && stateClass(run.state)}">${run.state && glyph(run.state)}${figure(run.text)}</p>`}
+    ${link && html`<p class="way-on"><a href="${link.href}">${link.name}</a></p>`}
     <div id="about-${id}" class="picked">
       <p class="picked-name" aria-hidden="true"><span>${LINES.selected}</span><b>${name}</b></p>
       <p>${text}</p>

@@ -29,6 +29,7 @@ export function pageAt(
   owner: Owner,
   records: Partial<Records>,
   contact: Html | null = null,
+  hasPipeline = false,
 ): Page {
   const parts = pathname.split("/").slice(1);
   const [first = "", second, ...more] = parts;
@@ -47,7 +48,7 @@ export function pageAt(
   if (pathname === "/engineering") {
     const { name, heading } = COPY.engineering;
     return shown({ path: pathname, name, description: heading.join(" ") }, (look) =>
-      look.engineering(engineeringPage(records, data.catalog, reader)),
+      look.engineering(engineeringPage(records, data.catalog, reader, hasPipeline)),
     );
   }
   if (pathname === "/data" || pathname === "/privacy") {
