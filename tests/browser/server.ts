@@ -6,6 +6,7 @@ import { buffer } from "node:stream/consumers";
 import { constants, createBrotliCompress } from "node:zlib";
 import type { PageData } from "../../src/pages/data.ts";
 import type { BuildReport, EngineeringData } from "../../src/pages/engineering-data.ts";
+import { READER } from "../pages/sample.ts";
 
 const TYPES: Readonly<Record<string, string>> = {
   ".css": "text/css",
@@ -108,7 +109,10 @@ export async function serve(
       );
       const { method = "GET" } = incoming;
       const form = method === "POST" ? await buffer(incoming) : null;
-      const response = await answer(new Request(address, { method, headers, body: form }));
+      const request = new Request(address, { method, headers, body: form });
+      // Cloudflare names the time zone that belongs to the reader's address.
+      Object.defineProperty(request, "cf", { value: { timezone: READER.zone } });
+      const response = await answer(request);
       const sent = Object.fromEntries(response.headers);
       if (response.body === null) {
         outgoing.writeHead(response.status, sent).end();
