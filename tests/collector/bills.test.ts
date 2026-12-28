@@ -5,17 +5,12 @@ import { finishPoll, startPoll } from "../../src/collector/store.ts";
 import { watch } from "../../src/collector/watchdog.ts";
 import { DOLLAR } from "../../src/domain/spending.ts";
 import anthropic from "../fixtures/bills/anthropic.json" with { type: "json" };
-import cloudflare from "../fixtures/bills/cloudflare.json" with { type: "json" };
 import openai from "../fixtures/bills/openai.json" with { type: "json" };
 import spacexsi from "../fixtures/bills/spacexsi.json" with { type: "json" };
 import { DB, rows, setting } from "./database.ts";
 
 const CENT = DOLLAR / 100;
 const OPENAI: BillSecrets = { OPENAI_ADMIN_KEY: "openai-key", OPENAI_PROJECT_ID: "proj_1" };
-const CLOUDFLARE: BillSecrets = {
-  CLOUDFLARE_BILLING_TOKEN: "cloudflare-key",
-  CLOUDFLARE_ACCOUNT_ID: "account-1",
-};
 const ANTHROPIC: BillSecrets = {
   ANTHROPIC_ADMIN_KEY: "anthropic-key",
   ANTHROPIC_WORKSPACE_ID: "wrkspc_1",
@@ -25,7 +20,6 @@ const ALL: BillSecrets = {
   ...ANTHROPIC,
   XAI_MANAGEMENT_KEY: "xai-key",
   XAI_TEAM_ID: "team-1",
-  ...CLOUDFLARE,
 };
 
 /** A time in December 2026. */
@@ -66,21 +60,6 @@ const costs = (amounts: Record<number, number>) => ({
   },
 });
 
-/** Cloudflare's answer with an amount in cents for Workers AI on a day in December. */
-const usage = (day: number, cents: number) => ({
-  "api.cloudflare.com": {
-    success: true,
-    result: [
-      {
-        ServiceName: "Workers AI",
-        ChargePeriodStart: at(day).toISOString(),
-        ContractedCost: cents / 100,
-        BillingCurrency: "USD",
-      },
-    ],
-  },
-});
-
 /** Notes what the board counted itself on a day in December. */
 const count = (source: string, day: number, nanos: number) =>
   DB.prepare("INSERT INTO costs (day, source, nanos, tokens) VALUES (?, ?, ?, 0)")
@@ -99,7 +78,7 @@ describe("What a bill is asked for", () => {
   test("nothing, until both its key and its id are set", async () => {
     expect(await read(at(27), {})).toEqual([]);
     expect(await read(at(27), { OPENAI_ADMIN_KEY: "openai-key" })).toEqual([]);
-    expect(await read(at(27), { ...CLOUDFLARE, CLOUDFLARE_ACCOUNT_ID: "" })).toEqual([]);
+    expect(await read(at(27), { ...OPENAI, OPENAI_PROJECT_ID: "" })).toEqual([]);
     expect(await bills()).toEqual([]);
   });
 
@@ -162,13 +141,19 @@ describe("What a bill is asked for", () => {
           },
         },
       ],
-      [
-        undefined,
-        "https://api.cloudflare.com/client/v4/accounts/account-1/billable-usage",
-        { from: "2026-11-27", to: "2026-12-27" },
-        { authorization: "Bearer cloudflare-key" },
-        undefined,
-      ],
+    ]);
+  });
+
+  test("the providers alone, whatever other keys are set", async () => {
+    const others = {
+      CLOUDFLARE_BILLING_TOKEN: "cloudflare-key",
+      CLOUDFLARE_ACCOUNT_ID: "account-1",
+    };
+    const asked = await read(at(27), { ...ALL, ...others });
+    expect(asked.map(({ url }) => new URL(url).host)).toEqual([
+      "api.openai.com",
+      "api.anthropic.com",
+      "management-api.x.ai",
     ]);
   });
 
@@ -186,19 +171,12 @@ describe("What a bill is asked for", () => {
 test("the bills of the documentation and the board's own estimates add up to the cent", async () => {
   const moved = (sample: object, from: string, to: string) =>
     JSON.parse(JSON.stringify(sample).replaceAll(from, to)) as object;
-  const workersAi = { ...cloudflare.result[0], ServiceName: "Workers AI" };
   await count("openai", 17, 6 * CENT);
-  await count("workers-ai", 1, 80 * CENT);
   await count("google", 26, 25 * CENT);
   await read(at(27, 12), ALL, {
     "api.openai.com": openai,
     "api.anthropic.com": moved({ ...anthropic, has_more: false }, "2026-09-01", "2026-12-02"),
     "management-api.x.ai": moved(spacexsi, "2025-10-", "2026-12-"),
-    "api.cloudflare.com": moved(
-      { ...cloudflare, result: [cloudflare.result[0], workersAi] },
-      "2025-02-01",
-      "2026-12-01",
-    ),
   });
   const sums = "SELECT source, billed, sum(nanos) AS nanos FROM spending GROUP BY source, billed";
   expect(await rows(sums)).toEqual([
@@ -206,9 +184,8 @@ test("the bills of the documentation and the board's own estimates add up to the
     { source: "google", billed: 0, nanos: 250_000_000 },
     { source: "openai", billed: 1, nanos: 54_000_000 },
     { source: "spacexsi", billed: 1, nanos: 899_840_950 },
-    { source: "workers-ai", billed: 1, nanos: 750_000_000 },
   ]);
-  expect((await spent()).toFixed(0)).toBe("41475");
+  expect((await spent()).toFixed(0)).toBe("41400");
 });
 
 describe("A day on a bill", () => {
@@ -235,16 +212,6 @@ describe("A day on a bill", () => {
     const held = await Promise.all(Array.from({ length: 9 }, () => setCentsAside(10, at(27, 13))));
     expect(held.filter((money) => money !== null)).toHaveLength(3);
     expect(await spent()).toBe(100);
-  });
-
-  test("costs what the board counted at most, where the bill covers the whole account", async () => {
-    await count("workers-ai", 20, 5 * CENT);
-    await read(at(27), CLOUDFLARE, usage(20, 30));
-    expect(await spent()).toBe(5);
-    await read(at(27), CLOUDFLARE, usage(20, 3));
-    expect(await spent()).toBe(3);
-    await read(at(27), CLOUDFLARE, usage(21, 30));
-    expect(await spent()).toBe(5);
   });
 
   test("goes when the bill no longer names it, and stays when the reading no longer covers it", async () => {

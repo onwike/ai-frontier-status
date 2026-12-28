@@ -117,7 +117,7 @@ test("the board’s records about itself go after 90 days", async () => {
       `INSERT INTO disagreements VALUES ('open', '${day}T07:00:00.000Z', NULL)`,
       `INSERT INTO sends VALUES ('${day}', 'alarm', 1)`,
       `INSERT INTO neurons VALUES ('${day}', 10)`,
-      `INSERT INTO costs (day, source, nanos, tokens) VALUES ('${day}', 'workers-ai', 110000, 40)`,
+      `INSERT INTO costs (day, source, nanos, tokens) VALUES ('${day}', 'google', 110000, 40)`,
       `INSERT INTO bill_days (source, day, nanos, counted) VALUES ('openai', '${day}', 9, 9)`,
     ].map((query) => DB.prepare(query)),
   );
