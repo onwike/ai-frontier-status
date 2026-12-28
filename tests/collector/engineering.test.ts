@@ -6,6 +6,7 @@ import { historiesOf } from "../../src/collector/notices.ts";
 import { expireRows } from "../../src/collector/retention.ts";
 import { noteFreshness, saveGathers, startPoll } from "../../src/collector/store.ts";
 import type { Notice } from "../../src/domain/feeds/notices.ts";
+import { percentOf } from "../../src/domain/reliability.ts";
 import { alarmsOf } from "../../src/pages/alarms.ts";
 import { COPY } from "../../src/pages/copy.ts";
 import type { EngineeringData } from "../../src/pages/engineering-data.ts";
@@ -64,6 +65,7 @@ describe("the reliability figures", () => {
       errorBudget: { allowed: 0, used: 0, spent: false, allowedInFullWindow: 43 },
       hours: [],
       freshness: { underMinutes: 15, minutes: 0, freshMinutes: 0, percent: null },
+      readings: { expected: 0, read: 0, percent: null },
       alarms: [],
     });
   });
@@ -430,6 +432,65 @@ describe("freshness", () => {
       [20, 0, 2],
     ]);
     expect(await freshness(26)).toMatchObject({ minutes: 20, freshMinutes: 20, percent: 100 });
+  });
+});
+
+describe("the expected readings", () => {
+  const FEEDS = feedsOf(SEED_CATALOG).map(({ url }) => url);
+  const [first = "", second = ""] = FEEDS;
+  /** A poll that reads every feed, except for those with another outcome or without an entry. */
+  const poll = async (minute: number, others: Readonly<Record<string, "timeout" | null>> = {}) => {
+    await saved([[minute, 2, 4]]);
+    await saveGathers(
+      DB,
+      at(minute),
+      FEEDS.filter((url) => others[url] !== null).map((url) => {
+        const outcome = others[url];
+        const reading = { states: new Map(), unnamed: "Operational" as const };
+        return outcome
+          ? { url, at: at(minute, 3), outcome, detail: "" }
+          : { url, at: at(minute, 3), outcome: "read", reading };
+      }),
+    );
+  };
+  const readings = async (minute: number) => (await reliability(at(minute))).readings;
+
+  test("are one of every feed for each poll that was due, and only what was read came", async () => {
+    await poll(0);
+    await poll(5, { [first]: "timeout", [second]: null });
+    // The poll at minute 10 never ran, and the one at minute 20 counts once the next one is due.
+    await poll(15);
+    await poll(20, { [first]: "timeout" });
+    await DB.prepare(
+      "INSERT INTO gathers VALUES (?, 'https://retired.example.com/', '', 'read', '')",
+    )
+      .bind(iso(0))
+      .run();
+    const [expected, read] = [4 * FEEDS.length, 3 * FEEDS.length - 2];
+    expect(await readings(21)).toEqual({ expected, read, percent: percentOf(read, expected, 2) });
+  });
+
+  test("a feed that joined later counts from then on", async () => {
+    await poll(0, { [first]: null });
+    await poll(5, { [first]: null });
+    await poll(10);
+    const expected = 3 * FEEDS.length - 2;
+    expect(await readings(16)).toEqual({ expected, read: expected, percent: 100 });
+  });
+
+  test("start with the 30 days, whether a poll ran then or not", async () => {
+    await poll(-31 * DAY);
+    await poll(-29 * DAY);
+    const expected = 30 * 288 * FEEDS.length;
+    expect(await readings(0)).toMatchObject({ expected, read: FEEDS.length });
+  });
+
+  test("figures of an entry without them give way to new ones", async () => {
+    await poll(0);
+    const { reliability: known, ...others } = await published(at(6));
+    const before = { ...known, readings: undefined };
+    await PAGES.put("engineering", JSON.stringify({ ...others, reliability: before }));
+    expect(await readings(11)).toMatchObject({ expected: 2 * FEEDS.length });
   });
 });
 

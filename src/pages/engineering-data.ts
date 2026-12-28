@@ -61,6 +61,8 @@ export interface Reliability extends Computed {
     freshMinutes: number;
     percent: number | null;
   };
+  /** The readings that the polls should have brought, one of each feed, and those that came. */
+  readings?: { expected: number; read: number; percent: number | null };
   /** The board's own alarms up to the last run, the open ones first and then the newest. */
   alarms: { kind: string; subject: string; raisedAt: string; clearedAt: string | null }[];
 }

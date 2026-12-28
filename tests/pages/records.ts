@@ -50,6 +50,7 @@ export function records(now = READER.now): EngineeringData {
         hour(0, 13, 2),
       ],
       freshness: { underMinutes: 15, minutes: 43195, freshMinutes: 43170, percent: 99.94 },
+      readings: { expected: 155_520, read: 155_457, percent: 99.95 },
       alarms: [
         {
           kind: "stale source",
@@ -178,6 +179,7 @@ export function noRecords(now = READER.now): EngineeringData {
       errorBudget: { allowed: 0, used: 0, spent: false, allowedInFullWindow: 43 },
       hours: [],
       freshness: { underMinutes: 15, minutes: 0, freshMinutes: 0, percent: null },
+      readings: { expected: 0, read: 0, percent: null },
       alarms: [],
     },
     accuracy: {

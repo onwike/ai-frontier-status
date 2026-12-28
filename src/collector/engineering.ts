@@ -99,6 +99,7 @@ async function reliabilityOf(db: D1Database, now: Date): Promise<Omit<Reliabilit
     },
     hours: hours.map((hour) => ({ ...hour, from: textOf(hour.from) })),
     freshness: freshnessOf(polls, expected),
+    readings: { expected: 0, read: 0, percent: null },
   };
 }
 
