@@ -2,12 +2,13 @@ import type { Detail } from "../../pages/detail.ts";
 import type { Month } from "../../pages/month.ts";
 import { COPY } from "../../pages/copy.ts";
 import { html, type Html } from "../html.ts";
-import { hatchOf, stateClass, tenth } from "../marks.ts";
+import { areaPath, hatchOf, stateClass, tenth } from "../marks.ts";
 import { head, sections, siblings, type Diagram } from "../parts/detail.ts";
+import type { Area } from "../parts/probe-chart.ts";
 
 export const detail = (page: Detail): Html =>
   html` ${head(page, ring(page.month), siblings(page))}
-    <div class="detail">${sections(page, diagram)}</div>`;
+    <div class="detail">${sections(page, diagram, area)}</div>`;
 
 const MIDDLE = 150;
 const RADIUS = 112;
@@ -61,6 +62,8 @@ function ring({ availability, days, dates, text }: Month): Html {
     <p class="sr-only">${text}</p>
   </div>`;
 }
+
+const area: Area = (...line) => html`<path class="area" d="${areaPath(...line)}" />`;
 
 /** What the page is about, with what it depends on or what depends on it below. */
 const diagram: Diagram = (from, ends) => {

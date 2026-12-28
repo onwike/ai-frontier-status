@@ -3,13 +3,19 @@ import type { Detail } from "../../pages/detail.ts";
 import type { ProbeCard, ProbeChart } from "../../pages/probe-card.ts";
 import { html, type Html } from "../html.ts";
 import { ICONS } from "../icons.ts";
-import { areaPath, linePath, tenth } from "../marks.ts";
+import { type areaPath, linePath, tenth } from "../marks.ts";
 import { behind } from "./table.ts";
 
 const { probe: LINES } = COPY.detail;
 type Result = keyof typeof LINES.classes;
 
-export const probe = ({ product, result, figures, chart }: NonNullable<Detail["probe"]>): Html =>
+/** Draws what lies between the line of the response times and the foot of the chart. */
+export type Area = (...line: Parameters<typeof areaPath>) => Html;
+
+export const probe = (
+  { product, result, figures, chart }: NonNullable<Detail["probe"]>,
+  area?: Area,
+): Html =>
   html`<div class="half">
     <div class="half-head">
       <h3 id="probe">${LINES.heading}</h3>
@@ -34,13 +40,13 @@ export const probe = ({ product, result, figures, chart }: NonNullable<Detail["p
         )}
       </dl>`
     }
-    ${chart && drawing(chart)}
+    ${chart && drawing(chart, area)}
   </div>`;
 
 const WIDTH = 480;
 const HEIGHT = 150;
 
-function drawing({ points, top, axis, ticks, label }: ProbeChart): Html {
+function drawing({ points, top, axis, ticks, label }: ProbeChart, area?: Area): Html {
   const width = WIDTH / points.length;
   const x = (index: number) => (index + 0.5) * width;
   const y = (ms: number) => HEIGHT - (ms / top) * HEIGHT;
@@ -64,7 +70,7 @@ function drawing({ points, top, axis, ticks, label }: ProbeChart): Html {
       >
         <rect class="cursor" ${place} />
         ${points.map(({ slow }, index) => slow !== null && html`<path class="slow" d="M${tenth(x(index))} ${HEIGHT}V${tenth(y(slow))}" />`)}
-        <path class="area" d="${areaPath(medians, x, y, HEIGHT)}" />
+        ${area?.(medians, x, y, HEIGHT)}
         <path class="calm" d="${linePath(medians, x, y)}" />
         <rect class="cursor-line" ${place} />
       </svg>
