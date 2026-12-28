@@ -23,7 +23,7 @@ export const COPY = {
   table: "Show as a table",
   columns: { time: "Time", availability: "Availability" },
   /** What an open page says while the site is out of reach. The script fills in the time. */
-  lost: "This page lost its connection at {time} and shows the states from then.",
+  lost: "No connection since {time}. The states are from that time.",
   search: {
     name: "Search",
     open: "Search providers and pages",
