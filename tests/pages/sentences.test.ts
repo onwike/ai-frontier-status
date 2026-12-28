@@ -241,9 +241,19 @@ describe("the status by components", () => {
       ["Down", "Down", "Degraded", "Operational"],
     ],
     [
-      "ChatGPT, API, dots, Login and Component 4 are down. One of six components reports normal operation.",
-      [...repeated(5, "Down"), "Operational"],
+      "ChatGPT, API and dots are down. One of four components reports normal operation.",
+      [...repeated(3, "Down"), "Operational"],
     ],
+    [
+      "Four of five components are down. One of five components reports normal operation.",
+      [...repeated(4, "Down"), "Operational"],
+    ],
+    [
+      "14 of 29 components report degraded performance. 15 of 29 components report normal operation.",
+      [...repeated(14, "Degraded"), ...repeated(15, "Operational")],
+    ],
+    ["All four components report degraded performance.", repeated(4, "Degraded")],
+    ["All four components are down.", [...repeated(4, "Down"), "Not listed"]],
     [
       "API reports degraded performance. dots’s latest reading is 22 minutes old. One of three components reports normal operation.",
       ["Operational", "Degraded", "Unknown"],
@@ -275,6 +285,25 @@ describe("the status by components", () => {
   ])("after %i minutes: %s", (ageMinutes, expected) => {
     const [quiet] = components("Unknown").map((component) => ({ ...component, ageMinutes }));
     expect(providerStatus("Unknown", quiet ? [quiet] : [])).toBe(expected);
+  });
+
+  test.each<[string, State[], State[]]>([
+    [
+      "Login is down. Four of six components report degraded performance.",
+      ["Down", "Degraded"],
+      repeated(3, "Degraded"),
+    ],
+    [
+      "Four of six components are down. Login reports degraded performance.",
+      ["Down", "Degraded"],
+      repeated(3, "Down"),
+    ],
+    ["Four of five components are down.", ["Down", "Down"], repeated(2, "Down")],
+  ])("two components called Login beside others in trouble: %s", (expected, logins, others) => {
+    const both = components(...logins).map((component) => ({ ...component, name: "Login" }));
+    const [last] = components("Operational");
+    const all = [...both, ...components(...others), ...(last ? [last] : [])];
+    expect(providerStatus("Down", all)).toContain(expected);
   });
 
   test("counts the newest of several old readings", () => {
