@@ -257,7 +257,6 @@ export const COPY = {
       selected: "Selected",
       succeeded: "succeeded",
       overdue: "overdue",
-      off: "Off",
       stages: {
         sources: "Sources",
         workers: "Scheduled Workers",

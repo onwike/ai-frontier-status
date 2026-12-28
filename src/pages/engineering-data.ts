@@ -102,7 +102,6 @@ export interface Run {
   succeededAt: string | null;
   /** Without another one for this long, the part is overdue. */
   limitMinutes: number;
-  off?: boolean;
 }
 
 /** What CI found out about the code of a build. */
