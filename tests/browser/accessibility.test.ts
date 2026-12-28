@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, inject, test } from "vitest";
 import { records } from "../pages/records.ts";
-import { READER } from "../pages/sample.ts";
+import { at, READER, sample } from "../pages/sample.ts";
 import { dataFor, scenarios } from "../pages/scenarios.ts";
 import { layoutFaults, paperFaults } from "./layout.ts";
 import { scan, spacingFaults } from "./scan.ts";
@@ -35,6 +35,32 @@ test("the page still fits when a reader spaces the text out", async () => {
   site.content.data = dataFor("cascade");
   const { page } = await site.visit({ reducedMotion: "reduce" });
   expect(await spacingFaults(page)).toEqual([]);
+});
+
+const SPREADING = sample({
+  trouble: {
+    "cloudflare/network": ["Down", at(13, 10)],
+    "openai/chatgpt": ["Degraded", at(13, 15)],
+    "spacexsi/grok": ["Degraded", at(13, 20)],
+    "perplexity/perplexity": ["Degraded", at(13, 15)],
+  },
+});
+
+test.each([
+  ["on a quiet day", dataFor("quiet")],
+  ["during a cascade", dataFor("cascade")],
+  ["during an outage that spreads", SPREADING],
+])("the first window of a phone holds the first provider's name and state %s", async (_, data) => {
+  site.content.data = data;
+  const viewport = { width: 390, height: 844 };
+  const { page } = await site.visit({ viewport, reducedMotion: "reduce" });
+  const ends = await page
+    .locator(".rows .row")
+    .first()
+    .locator(".name, .state")
+    .evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().bottom));
+  expect(ends).toHaveLength(2);
+  expect(Math.max(...ends)).toBeLessThanOrEqual(viewport.height);
 });
 
 test("the font that the page preloads draws its title", async () => {
