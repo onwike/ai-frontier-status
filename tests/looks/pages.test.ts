@@ -153,7 +153,12 @@ describe.each(BOTH)("in the look %s", (look) => {
 
   test("real requests stand beside the official status, whether or not a probe does", () => {
     const record = { at: at(13, 9).toISOString(), ms: 812, asked: 24, answered: 24 };
-    const data = sample({ more: { requests: { openai: record, meta: record } } });
+    const { catalog } = sample();
+    const providers = catalog.providers.map(({ drawn, ...provider }) =>
+      provider.id === "openai" && drawn ? { ...provider, drawn } : provider,
+    );
+    const requests = { openai: record, meta: record };
+    const data = sample({ more: { requests, catalog: { ...catalog, providers } } });
     const found =
       "Real requests, every hour Secondary Last result, 1:09 PM 812 ms Real requests answered over 24 hours 100.00%";
     for (const path of ["/openai", "/meta"]) {
