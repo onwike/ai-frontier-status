@@ -75,17 +75,9 @@ export const isReached = (reaches: readonly Reach[], platform: string, provider:
     (reach) => reach.platform.id === platform && reach.providers.some(({ id }) => id === provider),
   );
 
-/**
- * What the headline says about a platform: the one that the most providers with degraded performance
- * depend on, and these providers. Null while a platform in trouble has none of them.
- */
+/** What the headline is about: the platform that reaches the most providers, or null when none does. */
 export function spreadOf(reaches: readonly Reach[]): Reach | null {
-  const [widest] = reaches
-    .map(({ platform, providers }) => ({
-      platform,
-      providers: providers.filter(({ state }) => state === "Degraded"),
-    }))
-    .toSorted((a, b) => b.providers.length - a.providers.length);
+  const [widest] = reaches.toSorted((a, b) => b.providers.length - a.providers.length);
   return widest && widest.providers.length > 0 ? widest : null;
 }
 

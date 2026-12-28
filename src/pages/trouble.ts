@@ -2,7 +2,7 @@ import type { Tracked } from "../domain/catalog.ts";
 import { isFresh, STALE_AFTER_MINUTES } from "../domain/freshness.ts";
 import { trustedFeeds } from "../domain/official.ts";
 import { inWords, type Reach } from "../domain/posture.ts";
-import { isTrouble, type State } from "../domain/state.ts";
+import { isTrouble, type State, type Trouble } from "../domain/state.ts";
 import { historyOf, type PageData } from "./data.ts";
 import { DAY_MS, MINUTE_MS } from "./figures.ts";
 import { listed } from "./sentences.ts";
@@ -97,7 +97,9 @@ export function timelineOf(
   const followed = providers
     .flatMap((provider) => {
       const at = changeOf(data, provider.id, provider.state);
-      return at === null ? [] : [{ ...provider, at, after: minutesBetween(start, at) }];
+      if (at === null) return [];
+      const state = firstState(data, provider, at);
+      return [{ ...provider, state, at, after: minutesBetween(start, at) }];
     })
     .filter(({ after }) => after >= 0 && after <= FOLLOWS_WITHIN_MINUTES)
     .toSorted((a, b) => a.after - b.after);
@@ -119,7 +121,7 @@ export function timelineOf(
   return {
     title: platform.state === "Down" ? "How the outage spread" : "How the degradation spread",
     range: `${timeOf(new Date(from), reader)} to ${timeOf(new Date(to), reader)}`,
-    line: `${who} went degraded ${within}.`,
+    line: `${who} went ${stateWords(followed)} ${within}.`,
     minutes: (to - from) / MINUTE_MS,
     points: points.map(({ names, at }) => ({
       names,
@@ -136,6 +138,19 @@ function followedNames(followed: readonly { name: string }[], reached: number): 
   }
   return followed.length === 2 ? "Both" : `All ${inWords(followed.length)}`;
 }
+
+/** The state in which a provider's trouble began. It may have grown worse since then. */
+function firstState(data: PageData, { id, state }: Reach["providers"][number], at: Date): Trouble {
+  const first = historyOf(data, id).find(({ readAt }) => readAt >= at)?.state;
+  return isTrouble(first) ? first : state;
+}
+
+/** "degraded", "down", or "degraded or down" when they differ */
+const stateWords = (followed: readonly { state: Trouble }[]): string =>
+  (["Degraded", "Down"] as const)
+    .filter((one) => followed.some(({ state }) => state === one))
+    .join(" or ")
+    .toLowerCase();
 
 const minutesBetween = (from: Date, to: Date): number =>
   Math.round((to.getTime() - from.getTime()) / MINUTE_MS);
