@@ -24,6 +24,13 @@ test.each(Object.keys(scenarios))(
   },
 );
 
+test("a scan finds no fault in the open search, at any width in either theme", async () => {
+  site.content.data = dataFor("cascade");
+  const { page, problems } = await site.visit({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Search providers and pages" }).click();
+  expect([...(await scan(page)), ...problems]).toEqual([]);
+});
+
 test("the page still fits when a reader spaces the text out", async () => {
   site.content.data = dataFor("cascade");
   const { page } = await site.visit({ reducedMotion: "reduce" });
