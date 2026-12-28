@@ -60,7 +60,7 @@ export interface PageData {
   incidents: Incident[];
   /** What the status pages wrote about these incidents. */
   notices: Record<string, { title: string; steps: readonly Step[] }>;
-  /** When the last incident of each reference ended. */
+  /** When the last incident of each reference ended, or when it came back to its status page after that. */
   ended: Record<string, string>;
   /** When providers and products last changed by their own status pages, where these say so. */
   changed?: Record<string, string>;

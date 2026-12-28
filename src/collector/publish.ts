@@ -48,7 +48,6 @@ export async function pageData(db: D1Database, catalog: Catalog, now: Date): Pro
     hours: await finishedHours(db, references, now),
     days: await finishedDays(db, catalog, now),
     ...(await lastIncidents(db, catalog, now)),
-    ended: await lastEnds(db),
     ...(await endedCascade(db, catalog)),
   };
 }
@@ -256,12 +255,12 @@ async function finishedDays(db: D1Database, catalog: Catalog, now: Date): Promis
   return results;
 }
 
-/** The incidents, and what the status pages wrote about them. */
+/** The incidents, what the status pages wrote about them, and when each reference last changed. */
 async function lastIncidents(
   db: D1Database,
   catalog: Catalog,
   now: Date,
-): Promise<Pick<PageData, "incidents" | "notices" | "changed">> {
+): Promise<Pick<PageData, "incidents" | "notices" | "ended" | "changed">> {
   const { results } = await db
     .prepare(
       `SELECT reference, opened_at AS openedAt, closed_at AS closedAt, worst FROM incidents
@@ -281,19 +280,25 @@ async function lastIncidents(
     });
     return { ...incident, told: { title: told.title, notices: keys } };
   });
-  return { incidents, notices, changed: await ownChanges(db, catalog, results, all) };
+  const ended = await lastEnds(db);
+  return { incidents, notices, ended, changed: await ownChanges(db, catalog, results, ended, all) };
 }
 
-/** When each provider and product last changed, by the notices on the last one of its incidents. */
+/**
+ * When each provider and product last changed, by the notices on the last one of its incidents. They
+ * don't say when it came back to its status page after that.
+ */
 async function ownChanges(
   db: D1Database,
   { pages, providers }: Catalog,
   incidents: PageData["incidents"],
+  ended: PageData["ended"],
   notices: readonly PageNotice[],
 ): Promise<Record<string, string>> {
   const components = componentsBehind({ providers, platforms: [] });
   const last = new Map(incidents.toReversed().map((incident) => [incident.reference, incident]));
   const changes = [...last.values()].flatMap((incident) => {
+    if (incident.closedAt !== null && incident.closedAt !== ended[incident.reference]) return [];
     const told = noticesOn(incident, components.get(incident.reference) ?? [], notices);
     if (told === null) return [];
     const feeds = told.notices.flatMap(({ page }) => pages[page]?.feeds ?? []);
@@ -319,11 +324,17 @@ async function ownChanges(
   );
 }
 
+/**
+ * When the last incident of each reference ended, or when it came back to its status page if that was
+ * later. One that isn't back yet has no time.
+ */
 async function lastEnds(db: D1Database): Promise<PageData["ended"]> {
   const { results } = await db
     .prepare(
-      `SELECT reference, max(closed_at) AS at FROM incidents
-       WHERE closed_at IS NOT NULL GROUP BY reference`,
+      `SELECT reference, max(at) AS at FROM (
+         SELECT reference, closed_at AS at FROM incidents WHERE closed_at IS NOT NULL
+         UNION ALL SELECT reference, back_at FROM absences
+       ) GROUP BY reference HAVING count(at) = count(*)`,
     )
     .all<{ reference: string; at: string }>();
   return Object.fromEntries(results.map(({ reference, at }) => [reference, at]));

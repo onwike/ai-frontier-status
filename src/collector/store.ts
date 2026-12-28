@@ -75,9 +75,10 @@ export async function lastReadings(db: D1Database): Promise<Map<string, Poll>> {
 }
 
 /**
- * Opens, worsens and closes incidents, and marks the poll as finished in the same transaction. An
- * incident ends when its state is Operational again, or once the catalog no longer has its reference.
- * A poll that a later one has overtaken changes no incident.
+ * Opens, worsens and closes incidents and absences, and marks the poll as finished in the same
+ * transaction. An incident ends when its state is Operational again or Not listed, or once the catalog
+ * no longer has its reference. An absence ends when its state is Operational again. A poll that a later
+ * one has overtaken changes none of them.
  */
 export async function finishPoll(
   db: D1Database,
@@ -101,14 +102,30 @@ export async function finishPoll(
      AND NOT EXISTS (SELECT 1 FROM polls WHERE scheduled_at > ?1 AND finished_at IS NOT NULL)
      AND reference NOT IN (SELECT value FROM json_each(?2))`,
   );
+  const leave = db.prepare(
+    `INSERT INTO absences (reference) SELECT value FROM json_each(?2)
+     WHERE NOT EXISTS (SELECT 1 FROM polls WHERE scheduled_at > ?1 AND finished_at IS NOT NULL)
+     ON CONFLICT (reference) DO UPDATE SET back_at = NULL WHERE back_at IS NOT NULL`,
+  );
+  const comeBack = db.prepare(
+    `UPDATE absences SET back_at = ?1 WHERE back_at IS NULL
+     AND NOT EXISTS (SELECT 1 FROM polls WHERE scheduled_at > ?1 AND finished_at IS NOT NULL)
+     AND reference IN (SELECT value FROM json_each(?2))`,
+  );
+  const those = (wanted: State): string =>
+    JSON.stringify(
+      [...states].flatMap(([reference, state]) => (state === wanted ? [reference] : [])),
+    );
   const record = db.prepare("INSERT INTO states (scheduled_at, reference, state) VALUES (?, ?, ?)");
   await db.batch([
     ...[...states].map(([reference, state]) => record.bind(at, reference, state)),
     ...[...states].flatMap(([reference, state]) => {
       if (state === "Degraded" || state === "Down") return [open.bind(at, reference, state)];
-      return state === "Operational" ? [close.bind(at, reference)] : [];
+      return state === "Unknown" ? [] : [close.bind(at, reference)];
     }),
     retire.bind(at, JSON.stringify([...states.keys()])),
+    leave.bind(at, those("Not listed")),
+    comeBack.bind(at, those("Operational")),
     db
       .prepare("UPDATE polls SET finished_at = ? WHERE scheduled_at = ? AND finished_at IS NULL")
       .bind(now.toISOString(), at),
