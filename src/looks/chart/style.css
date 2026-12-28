@@ -617,9 +617,17 @@ h2 {
 }
 .hero-text {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px 24px;
   min-width: 0;
+}
+/* Each part has a line of its own, apart from a key that finds room beside the sentences */
+.hero-text > :not(.key) {
+  flex: 1 1 100%;
+}
+.hero-text > .lead {
+  flex-basis: 380px;
 }
 .slip {
   display: flex;

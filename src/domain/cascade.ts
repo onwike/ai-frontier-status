@@ -21,11 +21,13 @@ export interface Incident {
 }
 
 /** Trouble at a platform that the board named as a possible cause for providers. */
-export interface Flagged {
+export interface Flagged<I extends Incident> {
   /** The platform's incident. */
-  cause: Incident;
+  cause: I;
   /** The ids of the providers. */
   providers: string[];
+  /** The incidents of their products that depend on the part in trouble. */
+  products: I[];
 }
 
 /** An incident with the worst state in it. */
@@ -38,12 +40,6 @@ export interface PastCascade {
   platform: RatedIncident;
   providers: RatedIncident[];
 }
-
-/** The last cascade that is over and in which a provider with degraded performance followed. */
-export const lastCascade: (
-  catalog: Catalog,
-  incidents: readonly RatedIncident[],
-) => PastCascade | null = () => null;
 
 /**
  * The cascades that official states start, each at one part of a platform or at one product. A product
@@ -85,7 +81,10 @@ function dependentsOf({ providers }: Catalog, cause: string): string[] {
  * The incidents of platforms during which a product that depends on the part in trouble was in trouble
  * too.
  */
-export function flaggedCascades(catalog: Catalog, incidents: readonly Incident[]): Flagged[] {
+export function flaggedCascades<I extends Incident>(
+  catalog: Catalog,
+  incidents: readonly I[],
+): Flagged<I>[] {
   const platforms = catalog.platforms.map(({ id }) => id);
   const causes = incidents.filter(({ reference }) => platforms.includes(reference));
   return causes.flatMap((cause) => {
@@ -103,10 +102,44 @@ export function flaggedCascades(catalog: Catalog, incidents: readonly Incident[]
     const providers = catalog.providers
       .map(({ id }) => id)
       .filter((id) => troubled.some(({ reference }) => reference.startsWith(`${id}/`)));
-    return providers.length === 0 ? [] : [{ cause, providers }];
+    return providers.length === 0 ? [] : [{ cause, providers, products: troubled }];
   });
 }
 
 const overlap = (a: Incident, b: Incident): boolean =>
   (a.closedAt === null || b.openedAt < a.closedAt) &&
   (b.closedAt === null || a.openedAt < b.closedAt);
+
+/** The longest time after a platform's trouble in which a provider's still counts as following it. */
+const FOLLOWS_WITHIN_MS = 60 * 60_000;
+
+/** Whether the trouble of a provider began with that of a platform, or soon after it. */
+export function follows(platform: Date, provider: Date): boolean {
+  const after = provider.getTime() - platform.getTime();
+  return after >= 0 && after <= FOLLOWS_WITHIN_MS;
+}
+
+/** The last cascade that is over and in which a provider with degraded performance followed. */
+export function lastCascade(
+  catalog: Catalog,
+  incidents: readonly RatedIncident[],
+): PastCascade | null {
+  const inOrder = incidents.toSorted((a, b) => a.openedAt.localeCompare(b.openedAt));
+  const past = flaggedCascades(catalog, inOrder).flatMap(({ cause: platform, ...flagged }) => {
+    const following = inOrder.filter(
+      (one) =>
+        one.worst === "Degraded" && follows(new Date(platform.openedAt), new Date(one.openedAt)),
+    );
+    const providers = flagged.providers.flatMap((id) => {
+      const products = flagged.products.filter(({ reference }) => reference.startsWith(`${id}/`));
+      return (
+        following.find(
+          (one) => one.reference === id && products.some((product) => overlap(product, one)),
+        ) ?? []
+      );
+    });
+    const isOver = [platform, ...providers].every(({ closedAt }) => closedAt !== null);
+    return isOver && providers.length > 0 ? [{ platform, providers }] : [];
+  });
+  return past.at(-1) ?? null;
+}

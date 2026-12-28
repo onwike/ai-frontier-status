@@ -2,7 +2,7 @@ import { COPY } from "../../pages/copy.ts";
 import type { LiveBoard, PlatformRow, ProviderRow, Trace } from "../../pages/live-board.ts";
 import { html, type Html } from "../html.ts";
 import { linePath, stateClass, stateLine, strip, tenth } from "../marks.ts";
-import { counts, filters, panels, searchKey, title } from "../parts/board.ts";
+import { counts, filters, panels, replayKey, searchKey, title } from "../parts/board.ts";
 import { history } from "../parts/history.ts";
 import { timeline } from "../parts/timeline.ts";
 import { ROW, WIDTH, wirePath } from "./wires.ts";
@@ -59,7 +59,7 @@ const hero = (board: LiveBoard): Html =>
   html` <section class="hero" aria-labelledby="headline">
     <div class="hero-text">
       <p class="kicker">${board.time}</p>
-      ${title(board)}
+      ${title(board)} ${replayKey(board)}
     </div>
     <div class="sheet slip">
       <p>${LINES.lead}</p>

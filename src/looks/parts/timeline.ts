@@ -7,9 +7,9 @@ export function timeline({ title, range, line, minutes, points }: Timeline): Htm
   const x = (minute: number) => `${tenth((minute / minutes) * 100)}%`;
   const last = points.at(-1)?.minute ?? 0;
   const first = points[0]?.minute ?? 0;
-  return html` <section class="sheet spread" aria-labelledby="spread">
+  return html` <section class="sheet spread" id="spread" aria-labelledby="spread-title">
     <div>
-      <h2 id="spread">${title}</h2>
+      <h2 id="spread-title">${title}</h2>
       <p class="mono meta">${range}</p>
     </div>
     <div>
