@@ -75,10 +75,13 @@ test("what the public site reads is the same under every limit", async () => {
     return Promise.all(keys.map(async ({ name }) => [name, await PAGES.get(name)]));
   };
   await spend(499.5);
+  await DB.prepare("INSERT INTO account_requests VALUES (1, 100, ?)")
+    .bind(new Date().toISOString())
+    .run();
   const before = await stored();
   expect(before).toEqual([
     ["settings", '{"look":"orbit"}'],
-    ["spending", expect.stringContaining('"spentDollars":5,')],
+    ["spending", expect.stringContaining('"spentDollars":5.05,')],
   ]);
   for (const dollars of ["5", "50"]) {
     await choose(dollars);
