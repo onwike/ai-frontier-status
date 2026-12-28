@@ -214,7 +214,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "dots",
           name: "dots",
-          kind: "Inside ChatGPT",
+          kind: "Cloud agent",
           description: described(
             "People give ongoing work to an agent that runs in the cloud and comes back with results or questions.",
             "https://learn.chatgpt.com/docs/dots",
@@ -278,7 +278,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "claude-code",
           name: "Claude Code",
-          kind: "CLI and SDK",
+          kind: "Coding agent",
           description: described(
             "Developers describe a feature or a bug in plain language to an agent that writes and checks the code.",
             "https://code.claude.com/docs/en/overview",
@@ -490,7 +490,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "command",
           name: "Command",
-          kind: "Developer platform",
+          kind: "Hosted model",
           description: described(
             "These models follow instructions to write or translate text and to answer from a company’s documents.",
             "https://docs.cohere.com/docs/models",
@@ -527,7 +527,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "embed",
           name: "Embed",
-          kind: "Developer platform",
+          kind: "Hosted model",
           description: described(
             "The models turn text and images into vectors, so that developers can build search that works by meaning.",
             "https://docs.cohere.com/docs/models",
@@ -550,7 +550,7 @@ export const SEED_CATALOG: Catalog = {
         {
           id: "rerank",
           name: "Rerank",
-          kind: "Developer platform",
+          kind: "Hosted model",
           description: described(
             "The model reads the question beside each search result and puts the relevant ones first.",
             "https://cohere.com/rerank",

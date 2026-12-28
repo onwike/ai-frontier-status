@@ -29,7 +29,7 @@ ME | Meta, operational
 Products
 Command
 Operational
-Developer platform
+Hosted model
 These models follow instructions to write or translate text and to answer from a company’s documents.
 Probe: reachable, 300 ms nominal
 Components
@@ -49,7 +49,7 @@ Depends on
 Google Cloud | Operational
 Embed
 Operational
-Developer platform
+Hosted model
 The models turn text and images into vectors, so that developers can build search that works by meaning.
 Probe: reachable, 300 ms nominal
 Components
@@ -67,7 +67,7 @@ Depends on
 Google Cloud | Operational
 Rerank
 Operational
-Developer platform
+Hosted model
 The model reads the question beside each search result and puts the relevant ones first.
 Probe: reachable, 300 ms nominal
 Components
@@ -211,7 +211,7 @@ Providers
 Cohere
 /
 Command
-Developer platform · last poll 41 s ago
+Hosted model · last poll 41 s ago
 Command
 These models follow instructions to write or translate text and to answer from a company’s documents.
 All 11 components report normal operation.
@@ -297,7 +297,7 @@ Providers
 Cohere
 /
 Embed
-Developer platform · last poll 41 s ago
+Hosted model · last poll 41 s ago
 Embed
 The models turn text and images into vectors, so that developers can build search that works by meaning.
 All nine components report normal operation.
@@ -381,7 +381,7 @@ Providers
 Cohere
 /
 Rerank
-Developer platform · last poll 41 s ago
+Hosted model · last poll 41 s ago
 Rerank
 The model reads the question beside each search result and puts the relevant ones first.
 All eight components report normal operation.

@@ -22,7 +22,7 @@ Operational
 API | Developer platform
 Depends on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare
 Operational
-dots | Inside ChatGPT
+dots | Cloud agent
 Depends on ChatGPT
 Operational
 AN
@@ -37,7 +37,7 @@ Operational
 claude.ai | Consumer app
 Depends on Cloudflare, AWS, Google Cloud, Azure and WorkOS
 Operational
-Claude Code | CLI and SDK
+Claude Code | Coding agent
 Depends on Cloudflare, AWS, Google Cloud and Azure
 Operational
 GG
@@ -82,13 +82,13 @@ Operational
 3 products
 screen reader: Details for Cohere
 Details
-Command | Developer platform
+Command | Hosted model
 Depends on Google Cloud
 Operational
-Embed | Developer platform
+Embed | Hosted model
 Depends on Google Cloud
 Operational
-Rerank | Developer platform
+Rerank | Hosted model
 Depends on Google Cloud
 Operational
 PX

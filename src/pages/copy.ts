@@ -124,7 +124,7 @@ export const COPY = {
       heading: "Sources",
       text: [
         "Each provider’s state comes from its official status page. Every 5 minutes, a probe sends one lightweight request to each public endpoint listed below to check that state.",
-        "Public records show which cloud platforms each provider runs on. When one of those platforms reports degraded performance, the board lists that platform as a possible cause for every provider on it.",
+        "Public records show which cloud platforms each provider runs on. When one of those platforms reports degraded performance or an outage, the board lists that platform as a possible cause for every provider on it.",
         "Each product description draws on the provider’s own documentation.",
       ],
       /** What the board reads from each platform. */
@@ -149,7 +149,7 @@ export const COPY = {
         "When a status page doesn’t list a product, the board shows Not listed beside its probe results.",
         "Down requires no response or a server error on three consecutive probes.",
         "When probes report Down and the official page reports normal operation, the board shows both states side by side.",
-        "A product is at risk when something it depends on reports degraded performance and its own status page reports normal operation.",
+        "A product is at risk when something it depends on reports degraded performance or an outage and its own status page reports normal operation.",
       ],
     },
     probes: {
@@ -184,7 +184,7 @@ export const COPY = {
       heading: "Contact pipeline",
       list: [
         "The public pipeline stays hidden until the first request reaches the server.",
-        "The pipeline shows only the stages and their timings, so names, addresses and message content stay private.",
+        "The pipeline shows only the stages and the time of each request, so names, addresses and message content stay private.",
       ],
     },
     retention: {
@@ -600,7 +600,7 @@ export const COPY = {
       },
       "alarm-emails": {
         name: "Alarm emails",
-        text: "Emails the site owner one daily digest when a source goes missing, the data goes stale or the poller misses a run.",
+        text: "Emails the site owner one daily digest when a source goes missing, the data goes stale or a scheduled job stops running.",
       },
     },
     email: {
