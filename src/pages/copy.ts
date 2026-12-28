@@ -472,8 +472,6 @@ export const COPY = {
       classes: {
         alarm: "Alarm digest",
         contact: "Contact",
-        "test alarm": "Test alarm",
-        "held contact": "Held contact",
         catalog: "Catalog",
         "log scan": "Log scan",
       },

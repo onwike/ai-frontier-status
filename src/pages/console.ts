@@ -1,4 +1,4 @@
-import { DAILY_BUDGET, type SendClass } from "../domain/sends.ts";
+import { DAILY_BUDGET, DAILY_LIMIT } from "../domain/sends.ts";
 import { DIGEST_HOURS, isLocked, LIMIT_RANGE, type Settings } from "../domain/settings.ts";
 import { COPY } from "./copy.ts";
 import { dollars, HOUR_MS, MINUTE_MS } from "./figures.ts";
@@ -38,7 +38,9 @@ export interface ConsoleData {
   /** The last test alarm, or null before the first one. */
   testAlarm: TestAlarm | null;
   /** How many emails of each class went out today. */
-  sent: Partial<Record<SendClass, number>>;
+  sent: Readonly<Record<string, number>>;
+  /** How many contact emails may go out in a day, or null while the storage has no number. */
+  contactBudget: number | null;
   /** When the outside check last answered a ping, or null before the first one. */
   pingedAt: string | null;
   /** A page of submissions with the newest one first, or null when nobody can read them. */
@@ -81,8 +83,8 @@ export interface ConsolePage {
     sent: number;
     limit: number;
     line: string;
-    /** The classes of emails, grouped by the budget that they share. */
-    budgets: readonly { budget: number; classes: readonly { name: string; sent: number }[] }[];
+    /** The classes of emails, each with its budget for a day or the line that stands for a missing one. */
+    classes: readonly { name: string; sent: number; budget: number | string }[];
     /** Empty before the first ping. */
     lastPing: string;
   };
@@ -165,39 +167,34 @@ function submissionsOf({ submissions }: ConsoleData, reader: Reader): ConsolePag
   };
 }
 
-/** The classes of emails in the order of their table, each budget with everything that comes out of it. */
-const BUDGETS: readonly (readonly [keyof typeof DAILY_BUDGET, ...SendClass[]])[] = [
-  ["alarm"],
-  ["contact", "test alarm"],
-  ["held contact"],
-  ["catalog"],
-  ["log scan"],
-];
-
-const sum = (counts: readonly number[]): number => counts.reduce((all, count) => all + count, 0);
-
 function emailOf(
-  { settings, testAlarm, sent, pingedAt }: ConsoleData,
+  { settings, testAlarm, sent, contactBudget, pingedAt }: ConsoleData,
   reader: Reader,
 ): ConsolePage["email"] {
   const { email } = WORDS;
   const when = (time: string) => atOf(new Date(time), reader);
-  const today = sum(Object.values(sent));
-  const limit = sum(Object.values(DAILY_BUDGET));
+  const today = Object.values(sent).reduce((all, count) => all + count, 0);
+  // Test alarms count with the contact emails, whose budget they share.
+  const counts: ConsoleData["sent"] = {
+    ...sent,
+    contact: (sent.contact ?? 0) + (sent["test alarm"] ?? 0),
+  };
+  const budgets = { ...DAILY_BUDGET, contact: contactBudget ?? COPY.noData };
   return {
     testAlarm: testAlarm === null ? "" : email.testAlarm(when(testAlarm.at), testAlarm.outcome),
-    rules: email.rules(limit),
+    rules: email.rules(DAILY_LIMIT),
     digestHours: DIGEST_HOURS.map((hour) => ({
       hour,
       name: email.hour(timeOf(new Date(hour * HOUR_MS), { ...reader, zone: "UTC" })),
       on: hour === settings["digest-hour"],
     })),
     sent: today,
-    limit,
-    line: email.sent(today, limit),
-    budgets: BUDGETS.map((classes) => ({
-      budget: DAILY_BUDGET[classes[0]],
-      classes: classes.map((kind) => ({ name: email.classes[kind], sent: sent[kind] ?? 0 })),
+    limit: DAILY_LIMIT,
+    line: email.sent(today, DAILY_LIMIT),
+    classes: (["alarm", "contact", "catalog", "log scan"] as const).map((kind) => ({
+      name: email.classes[kind],
+      sent: counts[kind] ?? 0,
+      budget: budgets[kind],
     })),
     lastPing: pingedAt === null ? "" : email.lastPing(when(pingedAt)),
   };
