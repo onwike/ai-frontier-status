@@ -4,7 +4,7 @@ import type { EngineeringPage, ReliabilityPart, Timing } from "../../pages/engin
 import { html, type Html } from "../html.ts";
 import { halves, hatchOf, stateClass } from "../marks.ts";
 import { flow, handling, type ProbeWay } from "./architecture.ts";
-import { line, share, stats } from "./figures.ts";
+import { figure, line, share, stats } from "./figures.ts";
 import { release } from "./release.ts";
 import { behind, table } from "./table.ts";
 
@@ -92,7 +92,7 @@ const alarmTable = (alarms: readonly Alarm[]): Html =>
     LINES.reliability.alarmColumns,
     alarms.map(({ kind, subject, raised, cleared }) => [
       html`${kind}<span class="meta">${subject}</span>`,
-      raised,
+      figure(raised),
       cleared,
     ]),
   );
@@ -145,7 +145,14 @@ const timingMap = ({ days, cells, dates, summary, rows }: Timing): Html =>
         ${dates.map((date) => html`<span>${date}</span>`)}
       </div>
     </div>
-    ${rows.length > 0 && behind("timing", [COPY.columns.time, LINES.reliability.timing], rows)}`;
+    ${
+      rows.length > 0 &&
+      behind(
+        "timing",
+        [COPY.columns.time, LINES.reliability.timing],
+        rows.map(({ time, value }) => ({ time, value: figure(value) })),
+      )
+    }`;
 
 function scores({ stats: all, cascades }: NonNullable<EngineeringPage["accuracy"]>): Html {
   const { accuracy: lines } = LINES;
@@ -155,6 +162,12 @@ function scores({ stats: all, cascades }: NonNullable<EngineeringPage["accuracy"
     <div class="block">${stats(all)}</div>
     ${
       cascades.length > 0 &&
-      html`<div class="block">${table(lines.cascades, lines.cascadeColumns, cascades)}</div>`
+      html`<div class="block">
+        ${table(
+          lines.cascades,
+          lines.cascadeColumns,
+          cascades.map((cells) => cells.map(figure)),
+        )}
+      </div>`
     }`;
 }

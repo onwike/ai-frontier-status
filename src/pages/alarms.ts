@@ -1,6 +1,7 @@
 import type { Catalog } from "../domain/catalog.ts";
 import { COPY } from "./copy.ts";
-import type { Reliability } from "./engineering-data.ts";
+import { recordAt, type Reliability } from "./engineering-data.ts";
+import type { Figure } from "./engineering.ts";
 import { capitalized } from "./sentences.ts";
 import { dateAndTimeOf, type Reader } from "./time.ts";
 
@@ -8,7 +9,7 @@ import { dateAndTimeOf, type Reader } from "./time.ts";
 export interface Alarm {
   kind: string;
   subject: string;
-  raised: string;
+  raised: Figure;
   cleared: string;
 }
 
@@ -24,7 +25,7 @@ export function alarmsOf(
   const rows = alarms.map(({ kind, subject, raisedAt, clearedAt }) => ({
     kind: capitalized(kind),
     subject: names.get(subject) ?? "",
-    raised: dateAndTimeOf(new Date(raisedAt), reader),
+    raised: { text: dateAndTimeOf(new Date(raisedAt), reader), source: recordAt("reliability") },
     cleared: clearedAt === null ? LINES.open : dateAndTimeOf(new Date(clearedAt), reader),
   }));
   return [...new Map(rows.map((row) => [JSON.stringify(row), row])).values()];
