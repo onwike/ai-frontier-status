@@ -53,7 +53,7 @@ export interface EngineeringPage {
   gates: {
     heading: readonly [string, string];
     all: readonly Gate[];
-    coverage: readonly { name: string; target: Line; share: Share }[];
+    coverage: readonly Covered[];
   } | null;
   stages: readonly Stage[];
   rules: readonly { title: string; text: Line }[];
@@ -112,6 +112,13 @@ export interface Gate {
   check: string;
   result: Figure;
   proves: string;
+}
+
+/** How much of some code the tests cover, next to its target. */
+export interface Covered {
+  name: string;
+  target: Line;
+  share: Share;
 }
 
 /** A step on the way from a source to the page. */
@@ -309,7 +316,7 @@ function timingOf({ window, hours, polls }: Reliability, reader: Reader): Timing
   };
 }
 
-function gatesOf({ tests, accessibility, lighthouse }: BuildReport) {
+function gatesOf({ tests, coverage, accessibility, lighthouse }: BuildReport) {
   const { gates: lines } = LINES;
   const { lowest, highest } = lighthouse;
   const found = (text: string): Figure => ({ text, source: recordAt("build") });
@@ -323,8 +330,25 @@ function gatesOf({ tests, accessibility, lighthouse }: BuildReport) {
     { ...lines.accessibility, result: found(lines.issues(counted(accessibility.issues))) },
     { ...lines.lighthouse, result: found(scores) },
   ];
-  return { heading: lines.heading(inWords(all.length)), all, coverage: [] };
+  return { heading: lines.heading(inWords(all.length)), all, coverage: coverageOf(coverage) };
 }
+
+const coverageOf = (coverage: BuildReport["coverage"]): Covered[] =>
+  (["trustCritical", "overall"] as const).flatMap((part) => {
+    const { coverage: words } = LINES.gates;
+    const found = coverage[part];
+    return found
+      ? {
+          name: words[part],
+          target: lineOf(words.target(`${String(found.target)}%`), "build"),
+          share: {
+            share: found.lines / 100,
+            state: found.lines < found.target ? "Degraded" : "Operational",
+            line: lineOf(words.lines(inPercent(found.lines, 2)), "build"),
+          },
+        }
+      : [];
+  });
 
 const STAGES: readonly [keyof typeof LINES.flow.stages, readonly PartName[]][] = [
   ["sources", ["sources", "probes"]],
