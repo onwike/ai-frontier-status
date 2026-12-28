@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { boardAt, type PageData } from "../../src/pages/data.ts";
+import { boardAt, LETTERS, type PageData } from "../../src/pages/data.ts";
 import { boardState, liveBoard } from "../../src/pages/live-board.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { at, listing, READER, sample } from "./sample.ts";
@@ -166,9 +166,32 @@ test.each([
     "Both went degraded within 15 minutes of Cloudflare.",
   ],
   [
-    "one, while another one is down",
+    "one that is down",
+    { "openai/chatgpt": ["Down", at(13, 10)] },
+    "OpenAI went down within five minutes of Cloudflare.",
+  ],
+  [
+    "two, and one of them is down",
     { "openai/chatgpt": ["Down", at(13, 15)], "spacexsi/grok": ["Degraded", at(13, 20)] },
-    "SpaceXSI went degraded within 10 minutes of Cloudflare.",
+    "Both went degraded or down within 10 minutes of Cloudflare.",
+  ],
+  [
+    "three that are down",
+    {
+      "openai/chatgpt": ["Down", at(13, 15)],
+      "perplexity/agent-api": ["Down", at(13, 15)],
+      "spacexsi/api": ["Down", at(13, 15)],
+    },
+    "All three went down within five minutes of Cloudflare.",
+  ],
+  [
+    "three, and one of them is down",
+    {
+      "openai/chatgpt": ["Degraded", at(13, 15)],
+      "perplexity/perplexity": ["Degraded", at(13, 15)],
+      "spacexsi/api": ["Down", at(13, 15)],
+    },
+    "All three went degraded or down within five minutes of Cloudflare.",
   ],
   [
     "one that was in trouble before",
@@ -179,11 +202,35 @@ test.each([
     },
     "OpenAI and Perplexity went degraded within 10 minutes of Cloudflare.",
   ],
+  [
+    "two that are down, after one that was degraded before",
+    {
+      "openai/chatgpt": ["Down", at(13, 15)],
+      "perplexity/agent-api": ["Down", at(13, 20)],
+      "spacexsi/grok": ["Degraded", at(9)],
+    },
+    "OpenAI and Perplexity went down within 10 minutes of Cloudflare.",
+  ],
 ] as const)("the timeline names who followed the platform: %s", (_, others, line) => {
   const data = sample({
     trouble: { "cloudflare/network": ["Degraded", at(13, 10)], ...others },
   });
   expect(board(data).timeline?.line).toBe(line);
+});
+
+test("the timeline says how the trouble of a provider began, whatever became of it", () => {
+  const data = sample({
+    trouble: {
+      "cloudflare/network": ["Degraded", at(13, 10)],
+      "openai/chatgpt": ["Down", at(13, 15)],
+    },
+  });
+  const { states } = data.slots;
+  const openai = states.openai?.replace(LETTERS.Down, LETTERS.Degraded) ?? "";
+  const slots = { ...data.slots, states: { ...states, openai } };
+  expect(board({ ...data, slots }).timeline?.line).toBe(
+    "OpenAI went degraded within five minutes of Cloudflare.",
+  );
 });
 
 test("a platform that is down has a timeline of its own", () => {
@@ -201,7 +248,7 @@ test("a platform that is down has a timeline of its own", () => {
 });
 
 describe("The headline about a platform", () => {
-  test("counts the providers with degraded performance, and the overview names the others", () => {
+  test("counts every provider that the trouble reaches, and the overview names them", () => {
     const data = sample({
       trouble: {
         "cloudflare/network": ["Down", at(13, 10)],
@@ -210,9 +257,8 @@ describe("The headline about a platform", () => {
       },
     });
     expect(headlineOf(data)).toBe(
-      "Cloudflare reports an outage, and one provider that depends on it reports degraded performance.",
+      "Cloudflare reports an outage, and two providers that depend on it report degraded performance or an outage.",
     );
-    expect(markOf(data)).toEqual(["that depends on it reports degraded performance.", "Degraded"]);
     expect(overviewOf(data)).toMatch(
       /^OpenAI reports an outage\. Perplexity reports degraded performance\. Anthropic, /,
     );
@@ -224,35 +270,55 @@ describe("The headline about a platform", () => {
     });
   });
 
-  test("needs one of them", () => {
-    const data = sample({
-      trouble: {
-        "cloudflare/network": ["Degraded", at(13, 10)],
-        "openai/chatgpt": ["Down", at(13, 15)],
-      },
-    });
-    expect(headlineOf(data)).toBe("Seven of eight providers report normal operation.");
-    expect(overviewOf(data)).toMatch(/^OpenAI reports an outage\. Anthropic, /);
-    expect(markOf(data)).toEqual(["OpenAI reports an outage.", "Down"]);
-    expect(board(data).timeline).toBeNull();
-  });
+  test.each([
+    ["Degraded", "Degraded", "Degraded", "that depend on it report degraded performance."],
+    ["Down", "Degraded", "Degraded", "that depend on it report degraded performance."],
+    ["Down", "Down", "Down", "that depend on it report outages."],
+    ["Degraded", "Down", "Down", "that depend on it report outages."],
+    ["Down", "Degraded", "Down", "that depend on it report degraded performance or an outage."],
+    ["Degraded", "Degraded", "Down", "that depend on it report degraded performance or an outage."],
+  ] as const)(
+    "marks what it says about the providers: a platform %s, providers %s and %s",
+    (platform, one, worst, marked) => {
+      const data = sample({
+        trouble: {
+          "cloudflare/network": [platform, at(13, 10)],
+          "openai/chatgpt": [one, at(13, 15)],
+          "perplexity/agent-api": [worst, at(13, 15)],
+        },
+      });
+      expect(markOf(data)).toEqual([marked, worst]);
+    },
+  );
 
   test("names the platform that the most of them depend on", () => {
     const data = sample({
       trouble: {
-        "azure/west-europe": ["Down", at(13, 10)],
+        "azure/west-europe": ["Degraded", at(13, 10)],
         "oracle-cloud/us-ashburn-1": ["Degraded", at(13, 10)],
         "openai/chatgpt": ["Degraded", at(13, 15)],
-        "spacexsi/grok": ["Degraded", at(13, 15)],
-        "anthropic/claude-ai": ["Down", at(13, 15)],
+        "spacexsi/api": ["Down", at(13, 15)],
         "perplexity/agent-api": ["Down", at(13, 15)],
       },
     });
     expect(headlineOf(data)).toBe(
-      "Oracle Cloud and two providers that depend on it report degraded performance.",
+      "Oracle Cloud reports degraded performance, and two providers that depend on it report degraded performance or an outage.",
     );
     expect(overviewOf(data)).toBe(
-      "Anthropic and Perplexity report outages. OpenAI and SpaceXSI report degraded performance. Google Gemini, DeepSeek, Cohere and Meta report normal operation.",
+      "SpaceXSI and Perplexity report outages. OpenAI reports degraded performance. Anthropic, Google Gemini, DeepSeek, Cohere and Meta report normal operation.",
+    );
+  });
+
+  test("names the first of two platforms that reach the same providers", () => {
+    const data = sample({
+      trouble: {
+        "cloudflare/network": ["Degraded", at(13, 5)],
+        "azure/west-europe": ["Degraded", at(13, 10)],
+        "openai/chatgpt": ["Down", at(13, 15)],
+      },
+    });
+    expect(headlineOf(data)).toBe(
+      "Azure reports degraded performance, and one provider that depends on it reports an outage.",
     );
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Named, Posture, Reach } from "../../src/domain/posture.ts";
-import type { State } from "../../src/domain/state.ts";
+import type { State, Trouble } from "../../src/domain/state.ts";
 import {
   factsOf,
   headline,
@@ -32,12 +32,16 @@ const providers = (...states: State[]): Subject[] =>
     state,
     ageMinutes: state === "Unknown" ? 22 : null,
   }));
-const repeated = (count: number, state: State): State[] =>
+const repeated = <T extends State>(count: number, state: T): T[] =>
   Array.from({ length: count }, () => state);
 const whole = ({ lead, marked }: { lead: string; marked: string }) => `${lead} ${marked}`;
-const spread = (state: "Degraded" | "Down", count: number): Reach => ({
+/** Cloudflare in one state, and the providers that its trouble reaches in theirs. */
+const spread = (state: Trouble, ...reached: Trouble[]): Reach => ({
   platform: { id: "cloudflare", name: "Cloudflare", state },
-  providers: NAMES.slice(0, count).map((name) => ({ id: name, name, state: "Degraded" })),
+  providers: reached.map((own, index) => {
+    const name = NAMES[index] ?? "";
+    return { id: name, name, state: own };
+  }),
 });
 
 describe("the headline", () => {
@@ -59,16 +63,69 @@ describe("the headline", () => {
 
   test.each([
     [
-      "Cloudflare and three providers that depend on it report degraded performance.",
-      spread("Degraded", 3),
+      "Cloudflare and one provider that depends on it report degraded performance.",
+      spread("Degraded", "Degraded"),
     ],
     [
-      "Cloudflare and one provider that depends on it report degraded performance.",
-      spread("Degraded", 1),
+      "Cloudflare and two providers that depend on it report degraded performance.",
+      spread("Degraded", "Degraded", "Degraded"),
+    ],
+    [
+      "Cloudflare and three providers that depend on it report degraded performance.",
+      spread("Degraded", ...repeated(3, "Degraded")),
+    ],
+    [
+      "Cloudflare reports degraded performance, and one provider that depends on it reports an outage.",
+      spread("Degraded", "Down"),
+    ],
+    [
+      "Cloudflare reports degraded performance, and two providers that depend on it report outages.",
+      spread("Degraded", "Down", "Down"),
+    ],
+    [
+      "Cloudflare reports degraded performance, and three providers that depend on it report outages.",
+      spread("Degraded", ...repeated(3, "Down")),
+    ],
+    [
+      "Cloudflare reports degraded performance, and two providers that depend on it report degraded performance or an outage.",
+      spread("Degraded", "Down", "Degraded"),
+    ],
+    [
+      "Cloudflare reports degraded performance, and three providers that depend on it report degraded performance or an outage.",
+      spread("Degraded", "Degraded", "Down", "Degraded"),
+    ],
+    ["Cloudflare and one provider that depends on it report outages.", spread("Down", "Down")],
+    [
+      "Cloudflare and two providers that depend on it report outages.",
+      spread("Down", "Down", "Down"),
+    ],
+    [
+      "Cloudflare and three providers that depend on it report outages.",
+      spread("Down", ...repeated(3, "Down")),
+    ],
+    [
+      "Cloudflare reports an outage, and one provider that depends on it reports degraded performance.",
+      spread("Down", "Degraded"),
+    ],
+    [
+      "Cloudflare reports an outage, and two providers that depend on it report degraded performance.",
+      spread("Down", "Degraded", "Degraded"),
+    ],
+    [
+      "Cloudflare reports an outage, and three providers that depend on it report degraded performance.",
+      spread("Down", ...repeated(3, "Degraded")),
     ],
     [
       "Cloudflare reports an outage, and 10 providers that depend on it report degraded performance.",
-      spread("Down", 10),
+      spread("Down", ...repeated(10, "Degraded")),
+    ],
+    [
+      "Cloudflare reports an outage, and two providers that depend on it report degraded performance or an outage.",
+      spread("Down", "Degraded", "Down"),
+    ],
+    [
+      "Cloudflare reports an outage, and three providers that depend on it report degraded performance or an outage.",
+      spread("Down", "Down", "Down", "Degraded"),
     ],
   ])("names the platform behind it: %s", (expected, reach) => {
     expect(whole(headline(providers("Degraded", "Operational"), reach))).toBe(expected);
@@ -79,9 +136,10 @@ describe("the headline", () => {
       lead: "One of two",
       marked: "providers reports normal operation.",
     });
-    expect(headline(providers("Degraded"), spread("Degraded", 3)).marked).toBe(
-      "that depend on it report degraded performance.",
-    );
+    expect(headline(providers("Degraded"), spread("Degraded", "Down", "Degraded"))).toEqual({
+      lead: "Cloudflare reports degraded performance, and two providers",
+      marked: "that depend on it report degraded performance or an outage.",
+    });
   });
 });
 

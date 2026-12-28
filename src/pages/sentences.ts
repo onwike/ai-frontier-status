@@ -21,6 +21,8 @@ const SAYS: Record<"Operational" | "Degraded" | "Down", Forms> = {
   Degraded: ["reports degraded performance", "report degraded performance"],
   Down: ["reports an outage", "report outages"],
 };
+/** What providers say together when some are degraded and some are down. */
+const DEGRADED_OR_DOWN = "report degraded performance or an outage";
 const IS_DOWN: Forms = ["is down", "are down"];
 const PROVIDERS: Forms = ["provider", "providers"];
 const NO_READING: Forms = [
@@ -34,12 +36,12 @@ export function headline(providers: readonly Subject[], spread: Reach | null): H
     const reached = spread.providers.length;
     const many = `${inWords(reached)} ${plural(reached, PROVIDERS)}`;
     const depend = plural(reached, ["that depends on it", "that depend on it"]);
-    return state === "Degraded"
-      ? { lead: `${name} and ${many}`, marked: `${depend} ${SAYS.Degraded[1]}.` }
-      : {
-          lead: `${name} ${SAYS.Down[0]}, and ${many}`,
-          marked: `${depend} ${plural(reached, SAYS.Degraded)}.`,
-        };
+    const [theirs = state, other] = new Set(spread.providers.map((provider) => provider.state));
+    if (theirs === state && other === undefined) {
+      return { lead: `${name} and ${many}`, marked: `${depend} ${SAYS[state][1]}.` };
+    }
+    const says = other === undefined ? plural(reached, SAYS[theirs]) : DEGRADED_OR_DOWN;
+    return { lead: `${name} ${SAYS[state][0]}, and ${many}`, marked: `${depend} ${says}.` };
   }
   const total = providers.length;
   const normal = providers.filter(({ state }) => state === "Operational").length;

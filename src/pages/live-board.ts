@@ -100,8 +100,8 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
   });
   const spread = spreadOf(board.reaches);
   const states = subjects.map(({ state }) => state);
-  // The headline about a platform marks the words "report degraded performance".
-  const tone = spread ? "Degraded" : boardState(board);
+  // The headline about a platform marks what it says about the providers.
+  const tone = spread ? worst(spread.providers.map(({ state }) => state)) : boardState(board);
   const told = overview(subjects);
   const marked =
     spread !== null || tone === "Operational" ? -1 : told.findIndex(({ state }) => state === tone);

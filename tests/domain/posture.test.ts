@@ -45,8 +45,10 @@ describe("the posture", () => {
       { name: "Cloudflare", state: "Down" },
       oracle,
     ]);
-    states.set("openai/chatgpt", "Degraded");
-    expect(boardPosture(SEED_CATALOG, states).platforms).toEqual([oracle]);
+    for (const state of ["Degraded", "Down"] as const) {
+      states.set("openai/chatgpt", state);
+      expect(boardPosture(SEED_CATALOG, states).platforms).toEqual([oracle]);
+    }
   });
 
   const postureOf = (id: string, polls = pollsWith(), now = NOW) => {
