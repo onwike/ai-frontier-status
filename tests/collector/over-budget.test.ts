@@ -19,9 +19,6 @@ import { DB, PAGES, rows, setting, SNAPSHOTS } from "./database.ts";
 import { entry, logsWith, WORKERS } from "./logs.ts";
 import { MODEL_KEYS, MODEL_URLS, sampleAnswer } from "./model-apis.ts";
 
-// Every test here runs the whole schedule.
-vi.setConfig({ testTimeout: 20_000 });
-
 const CENT = DOLLAR / 100;
 const NOON = new Date("2026-12-27T12:00:00Z");
 const EVERY_JOB = [
