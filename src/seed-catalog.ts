@@ -622,6 +622,7 @@ export const SEED_CATALOG: Catalog = {
       id: "meta",
       name: "Meta",
       code: "ME",
+      drawn: "model-api",
       products: [
         {
           id: "model-api",
@@ -632,6 +633,7 @@ export const SEED_CATALOG: Catalog = {
             "https://dev.meta.ai/docs/overview",
           ),
           page: "meta",
+          restricted: true,
           components: [
             { id: "service_status", name: "Meta Model API", carries: "whole" },
             { id: "model_statuses", name: "Models" },
@@ -647,6 +649,7 @@ export const SEED_CATALOG: Catalog = {
             "https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/",
           ),
           page: "meta",
+          restricted: true,
           components: [],
           dependsOn: [
             {

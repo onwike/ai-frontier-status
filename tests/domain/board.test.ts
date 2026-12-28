@@ -109,7 +109,20 @@ describe("Side by side", () => {
   });
 
   test("a product its page doesn't list reads Not listed, with its probe result beside it", () => {
-    expect(board.products.get("meta/muse")).toMatchObject({ state: "Not listed", probe: "Down" });
+    const polls = pollsWith({
+      [FEED.perplexity]: capture("statuspage/cohere-components.json"),
+    });
+    const { products } = readBoard(SEED_CATALOG, { polls, probes: probedWith(down) }, NOW);
+    expect(products.get("perplexity/perplexity")).toMatchObject({
+      state: "Not listed",
+      probe: "Down",
+    });
+  });
+
+  test("a product with limited public access reads Restricted without a probe", () => {
+    const { products } = readBoard(SEED_CATALOG, { polls: pollsWith(), probes: new Map() }, NOW);
+    const restricted = [...products].filter(([, { probe }]) => probe === "Restricted");
+    expect(restricted.map(([reference]) => reference)).toEqual(["meta/model-api", "meta/muse"]);
   });
 
   test("each product shows what the page says about its components", () => {
@@ -132,7 +145,7 @@ describe("Side by side", () => {
   test("each product shows its own probes", () => {
     const probes = new Map([["openai/api", { at: NOW, results: down }]]);
     const { products } = readBoard(SEED_CATALOG, { polls: pollsWith(), probes }, NOW);
-    const probed = [...products].filter(([, { probe }]) => probe !== null);
+    const probed = [...products].filter(([, { probe }]) => probe === "Down");
     expect(probed.map(([reference]) => reference)).toEqual(["openai/api"]);
   });
 
