@@ -1,4 +1,5 @@
 import { readD1Migrations } from "@cloudflare/vitest-plugin";
+import { vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
 import { buildAdmin } from "../../tools/build-site.ts";
 import { DOOR, makeKey, publishKeys, tokenOf } from "../admin/access.ts";
@@ -41,6 +42,8 @@ export async function openConsole(): Promise<Console> {
   const key = await makeKey("console");
   await publishKeys(key);
   const token = await tokenOf(key);
+  // Node has no module of this name, and the console's pages use nothing from it.
+  vi.doMock("cloudflare:workers", () => ({ WorkerEntrypoint: Object }));
   // The Worker has types of its own, which don't go together with those of a browser.
   const { default: worker } = (await import(
     new URL("../../src/admin/index.ts", import.meta.url).href

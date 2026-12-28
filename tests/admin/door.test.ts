@@ -34,8 +34,8 @@ afterEach(() => {
 
 const statusOf = async (...visited: Parameters<typeof visit>) => (await visit(...visited)).status;
 
-test("the entry file exports the handler alone", () => {
-  expect(Object.keys(entry)).toEqual(["default"]);
+test("the entry file exports the handler and what another Worker calls", () => {
+  expect(Object.keys(entry).toSorted()).toEqual(["Messages", "default"]);
 });
 
 test("the configuration names every secret and keeps no log of single requests", () => {

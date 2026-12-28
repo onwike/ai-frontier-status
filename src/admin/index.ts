@@ -1,6 +1,8 @@
+import { WorkerEntrypoint } from "cloudflare:workers";
 import { document } from "../looks/document.ts";
 import { operationsConsole } from "../looks/orbit/console.ts";
 import { consolePage } from "../pages/console.ts";
+import type { Message } from "../pages/submissions.ts";
 import type { Reader } from "../pages/time.ts";
 import { readAssets } from "../site/assets.ts";
 import { readerOf } from "../site/reader.ts";
@@ -29,6 +31,14 @@ export default {
     await publishSettings(env);
   },
 } satisfies ExportedHandler<Env>;
+
+/** What another Worker of the account calls, over a service binding. */
+export class Messages extends WorkerEntrypoint<Env> {
+  /** The message in each envelope, or null for one that doesn't open. */
+  open(envelopes: readonly string[]): Promise<(Message | null)[]> {
+    return Promise.resolve(envelopes.map(() => null));
+  }
+}
 
 const answer = (status: number, headers: Record<string, string> = {}): Response =>
   new Response(null, { status, headers: { ...HEADERS, ...headers } });
