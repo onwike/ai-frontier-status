@@ -49,6 +49,8 @@ export interface ConsolePage {
   title: string;
   description: string;
   zone: string;
+  /** A page of older submissions has no other part of the console. */
+  isOlder: boolean;
   look: {
     choices: readonly { id: string; name: string; on: boolean }[];
     /** This line and the next one are empty while there's nothing to say. */
@@ -109,10 +111,11 @@ export const nameOfLook = (id: string): string => LOOK_NAMES[id] ?? id;
 /** How long a new look needs to reach every visitor. */
 const REACHES_ALL_MS = 2 * MINUTE_MS;
 
-export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => ({
+export const consolePage = (data: ConsoleData, reader: Reader, isOlder = false): ConsolePage => ({
   title: `${COPY.site}: ${WORDS.name}`,
   description: WORDS.name,
   zone: reader.zone,
+  isOlder,
   look: lookOf(data, reader),
   submissions: submissionsOf(data, reader),
   spending: {
