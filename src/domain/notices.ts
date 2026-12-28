@@ -32,17 +32,22 @@ export function componentsBehind({
 const NEAR_MS = 60 * 60_000;
 
 /**
- * Whether a status page wrote about an incident. Null while none of the pages behind it has been read
- * since the incident opened.
+ * Whether a status page wrote about an incident. Null when it's silent and the board has read none of the
+ * pages behind the incident since the opening, or when the board began to ask for them after the end.
  */
 export function isConfirmed(
   incident: { openedAt: string; closedAt: string | null },
   components: readonly Place[],
   notices: readonly PageNotice[],
-  reads: ReadonlyMap<string, { readAt: string | null }>,
+  reads: ReadonlyMap<string, { readAt: string | null; watchedFrom: string }>,
 ): boolean | null {
-  const read = components.some(({ page }) => (reads.get(page)?.readAt ?? "") >= incident.openedAt);
-  return read ? noticesOn(incident, components, notices) !== null : null;
+  if (noticesOn(incident, components, notices) !== null) return true;
+  const { openedAt, closedAt } = incident;
+  const read = components.some(({ page }) => {
+    const { readAt = null, watchedFrom = "" } = reads.get(page) ?? {};
+    return (readAt ?? "") >= openedAt && (closedAt === null || closedAt >= watchedFrom);
+  });
+  return read ? false : null;
 }
 
 /**
