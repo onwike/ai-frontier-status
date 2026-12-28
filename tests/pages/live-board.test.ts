@@ -608,9 +608,9 @@ describe("A status page goes quiet", () => {
     });
   });
 
-  test("a long silence has its age in minutes, and in days on the row", () => {
+  test("a long silence has its age in days and hours", () => {
     const data = sample({ silent: { deepseek: at(-60) } });
-    expect(markOf(data)).toEqual(["DeepSeek’s latest reading is 4,412 minutes old.", "Unknown"]);
+    expect(markOf(data)).toEqual(["DeepSeek’s latest reading is 3 d 1 h old.", "Unknown"]);
     expect(rowOf(data, "deepseek").change).toBe("Last reading 3 d 1 h ago");
   });
 

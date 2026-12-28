@@ -1094,7 +1094,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 - All eight providers report normal operation.
 - OpenAI, Anthropic, Google Gemini, SpaceXSI, DeepSeek, Cohere, Perplexity and Meta report normal operation.
 + One of eight providers reports normal operation.
-+ OpenAI and Cohere report outages. Anthropic, SpaceXSI and Meta report degraded performance. DeepSeek’s latest reading is 203 minutes old. Perplexity’s latest reading is 23 minutes old. Google Gemini reports normal operation.
++ OpenAI and Cohere report outages. Anthropic, SpaceXSI and Meta report degraded performance. DeepSeek’s latest reading is 3 h 23 min old. Perplexity’s latest reading is 23 minutes old. Google Gemini reports normal operation.
   Live status for frontier AI providers and the cloud platforms they run on.  [1 unchanged]
 - 8 | Operational
 - 0 | Degraded
