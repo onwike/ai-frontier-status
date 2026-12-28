@@ -8,7 +8,7 @@ import { isOf, useLines, usersOf, whereItRuns } from "./dependencies.ts";
 import { incidentsOf, type IncidentEntry } from "./incidents.ts";
 import { linksOf, type Link } from "./links.ts";
 import { monthOf, type Month } from "./month.ts";
-import { probeCard, type ProbeCard } from "./probe-card.ts";
+import { probeCard, requestFigures, type ProbeCard } from "./probe-card.ts";
 import {
   causesOf,
   componentList,
@@ -110,7 +110,7 @@ export function providerPage(data: PageData, reader: Reader, id: string): Detail
           product: { name: shown.name, href: `/${id}/${shown.id}` },
         }
       : null,
-    requests: [],
+    requests: requestFigures(data, id, reader),
     incidents: folded(incidents, INCIDENTS_SHOWN),
     dependencies: dependenciesOf(data, board, provider, products),
   };

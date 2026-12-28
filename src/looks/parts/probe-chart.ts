@@ -6,18 +6,31 @@ import { ICONS } from "../icons.ts";
 import { type areaPath, linePath, tenth } from "../marks.ts";
 import { behind } from "./table.ts";
 
-const { probe: LINES } = COPY.detail;
+const { probe: LINES, requests: REQUESTS } = COPY.detail;
 type Result = keyof typeof LINES.classes;
 
 /** Draws what lies between the line of the response times and the foot of the chart. */
 export type Area = (...line: Parameters<typeof areaPath>) => Html;
 
-export const probe = (
+/** What the board's own checks found. */
+export const checks = ({ probe: card, requests }: Detail, area?: Area): Html =>
+  html`<div class="half">
+    ${card && probe(card, area)}
+    ${
+      requests.length > 0 &&
+      html`<div class="half-head">
+          <h3>${REQUESTS.heading}</h3>
+          <span class="tag">${LINES.tag}</span>
+        </div>
+        ${row(requests)}`
+    }
+  </div>`;
+
+const probe = (
   { product, result, figures, chart }: NonNullable<Detail["probe"]>,
   area?: Area,
 ): Html =>
-  html`<div class="half">
-    <div class="half-head">
+  html`<div class="half-head">
       <h3 id="probe">${LINES.heading}</h3>
       <span class="tag">${LINES.tag}</span>
     </div>
@@ -28,20 +41,18 @@ export const probe = (
         ${result && html`${code(result)}<span>${result}</span>`}
       </p>`
     }
-    ${
-      figures.length > 0 &&
-      html`<dl class="figures-row">
-        ${figures.map(
-          ({ value, name }) =>
-            html`<div>
-              <dt>${name}</dt>
-              <dd class="mono">${value}</dd>
-            </div>`,
-        )}
-      </dl>`
-    }
-    ${chart && drawing(chart, area)}
-  </div>`;
+    ${figures.length > 0 && row(figures)} ${chart && drawing(chart, area)}`;
+
+const row = (figures: ProbeCard["figures"]): Html =>
+  html`<dl class="figures-row">
+    ${figures.map(
+      ({ value, name }) =>
+        html`<div>
+          <dt>${name}</dt>
+          <dd class="mono">${value}</dd>
+        </div>`,
+    )}
+  </dl>`;
 
 const WIDTH = 480;
 const HEIGHT = 150;

@@ -4,7 +4,7 @@ import type { Detail } from "../../pages/detail.ts";
 import type { ProductEntry } from "../../pages/products.ts";
 import { html, type Html } from "../html.ts";
 import { atRisk, glyph, halves, riskGlyph, runsOf, stateClass, stateLine } from "../marks.ts";
-import { probe, results, type Area } from "./probe-chart.ts";
+import { checks, results, type Area } from "./probe-chart.ts";
 
 const { detail: LINES } = COPY;
 
@@ -21,12 +21,14 @@ export function sections(page: Detail, diagram: Diagram, area?: Area): Html {
   const { products, components, dependencies } = page;
   const listed = components.shown.length > 0;
   return html` ${products.length > 0 && productList(products)}
-    ${(listed || page.probe !== null) && official(page, area)}
+    ${(listed || hasChecks(page)) && official(page, area)}
     ${page.probe && results(page.probe.result)}
     <div class="${dependencies && "pair"}">
       ${incidentList(page)} ${dependencies && dependencyList(page.state, dependencies, diagram)}
     </div>`;
 }
+
+const hasChecks = ({ probe, requests }: Detail): boolean => probe !== null || requests.length > 0;
 
 const lastPoll = ({ at, ago }: NonNullable<Detail["polled"]>): Html =>
   html` · last poll <span data-ago="${at}">${ago}</span>`;
@@ -159,17 +161,20 @@ function componentLines({ shown, rest }: Detail["components"]): Html {
     }`;
 }
 
-/** What the status page says, beside what the probe found. */
-function official({ name, state, components, probe: card }: Detail, area?: Area): Html {
+/** What the status page says, beside what the board's own checks found. */
+function official(page: Detail, area?: Area): Html {
+  const { name, state, components } = page;
   const listed = components.shown.length > 0 ? components : { shown: [{ name, state }], rest: [] };
-  if (card === null) {
+  if (!hasChecks(page)) {
     return html` <section class="sheet official" aria-labelledby="official">
       <div class="sheet-head"><h2 id="official">${LINES.official.heading}</h2></div>
       <div class="half">${componentLines(listed)}</div>
     </section>`;
   }
   return html` <section class="sheet official" aria-labelledby="official">
-    <div class="sheet-head"><h2 id="official">${halves(LINES.both)}</h2></div>
+    <div class="sheet-head">
+      <h2 id="official">${page.probe ? halves(LINES.both) : LINES.both[0]}</h2>
+    </div>
     <div class="halves">
       <div class="half">
         <div class="half-head">
@@ -178,7 +183,7 @@ function official({ name, state, components, probe: card }: Detail, area?: Area)
         </div>
         ${componentLines(listed)}
       </div>
-      ${probe(card, area)}
+      ${checks(page, area)}
     </div>
   </section>`;
 }
