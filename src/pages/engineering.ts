@@ -277,10 +277,7 @@ function stagesOf(
       return {
         id,
         name,
-        note:
-          typeof note === "string"
-            ? note
-            : note(counted(providers.length), counted(platforms.length)),
+        note: typeof note === "string" ? note : note(providers.length, platforms.length),
         text,
         run: run ? runOf(run, reader) : null,
       };
