@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vi
 import entry from "../../src/admin/index.ts";
 import site from "../../src/site/index.ts";
 import config from "../../wrangler.admin.jsonc?raw";
-import { DB, PAGES, rows } from "../collector/database.ts";
+import { DB, PAGES, rows, SNAPSHOTS } from "../collector/database.ts";
 import { wordsOf } from "../looks/markup.ts";
 import { HOST, ENV, send, visit } from "./visit.ts";
 import { makeKey, NOW, OWNER, publishKeys, tokenOf } from "./access.ts";
@@ -34,7 +34,7 @@ const read = async () => wordsOf(await (await visit(token)).text());
 /** The look that a visitor of the public site gets. */
 async function publicLook(): Promise<string | undefined> {
   const ORIGIN = "https://status.example.com";
-  const env = { PAGES, ASSETS: ENV.ASSETS, ORIGIN, ROBOTS: "all" };
+  const env = { PAGES, SNAPSHOTS, ASSETS: ENV.ASSETS, ORIGIN, ROBOTS: "all" };
   const ctx = createExecutionContext();
   const response = await site.fetch(new Request(`${ORIGIN}/`) as never, env, ctx);
   await waitOnExecutionContext(ctx);

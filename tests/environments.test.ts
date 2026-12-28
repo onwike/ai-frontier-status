@@ -69,6 +69,12 @@ test("the Workers of one environment use the same storage", () => {
   }
 });
 
+test.each([undefined, "preview"])("the site has the snapshots of the collector: %s", (env) => {
+  const snapshots = (worker: string) => bindingsOf(`wrangler.${worker}.jsonc`, env)["SNAPSHOTS"];
+  expect(snapshots("site")).toMatch(/snapshots/);
+  expect(snapshots("site")).toBe(snapshots("collector"));
+});
+
 test.each([
   { name: "production", env: undefined, robots: "all" },
   { name: "preview", env: "preview", robots: "noindex" },
