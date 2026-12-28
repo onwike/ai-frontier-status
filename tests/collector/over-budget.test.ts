@@ -46,7 +46,8 @@ const env: Env = {
   DB,
   SNAPSHOTS,
   PAGES,
-  SQL: logsWith(entry({ cron: POLL_CRON, runs: 288, ms: 325 })).logs,
+  // The board gets so few of the account's requests that its share of the fee rounds to nothing.
+  SQL: logsWith(entry({ cron: POLL_CRON, runs: 288, ms: 325, board: 1, account: 1_000_000 })).logs,
   WORKERS,
   RESEND_API_KEY: "test-key",
   CONTACT_TO: "owner@example.com",

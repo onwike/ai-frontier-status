@@ -184,6 +184,7 @@ test("a line about a figure starts with the figure's name in quotation marks", (
     "Availability",
     "Probe checks answered",
     "Nominal response",
+    "Spent this month",
     "Real requests answered",
   ]);
 });

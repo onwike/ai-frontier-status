@@ -69,4 +69,11 @@ describe("money for a paid call", () => {
     expect(await reserve("acme", 1)).toBeNull();
     expect(await costs()).toEqual(before);
   });
+
+  test("has the whole limit to itself, beside the share of Cloudflare's monthly fee", async () => {
+    await DB.prepare("INSERT INTO account_requests VALUES (1, 1, ?)")
+      .bind(NOON.toISOString())
+      .run();
+    expect(await reserve("acme", 100)).not.toBeNull();
+  });
 });

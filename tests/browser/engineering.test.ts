@@ -110,7 +110,7 @@ test.each([
   [
     "before the first poll",
     noRecords(),
-    { ...spending(), spentDollars: 0, estimatedDollars: 0, tokensToday: 0 },
+    { ...spending(), spentDollars: 0, feeDollars: 0, estimatedDollars: 0, tokensToday: 0 },
   ],
 ])("every number stands in a record that it links to, %s", async (_, recorded, spent) => {
   site.content.records = recorded;
