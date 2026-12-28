@@ -28,6 +28,7 @@ const CHANGED: ConsoleData = {
     ],
     more: true,
   },
+  requests: [{ subject: "Bob", detail: "Stored, one request", at: "2026-12-17T17:12:00.000Z" }],
   diagnostics: {
     sources: [
       {
@@ -109,9 +110,14 @@ test("each look has a picture of its own, which a screen reader skips", () => {
 
 test("nothing stands in for a line that has nothing to say", () => {
   const nothing = { lookChange: null, testAlarm: null, pingedAt: null };
-  const page = drawn({ ...CHANGED, ...nothing, submissions: { list: [], more: false } });
+  const page = drawn({
+    ...CHANGED,
+    ...nothing,
+    submissions: { list: [], more: false },
+    requests: [],
+  });
   expect(count(page, /role="status"><\/p>/g)).toBe(2);
-  expect(page).not.toMatch(/Last changed|last ping|Older submissions/);
+  expect(page).not.toMatch(/Last changed|last ping|Older submissions|Requests without a message/);
   expect(page).toContain("No submissions.");
 });
 

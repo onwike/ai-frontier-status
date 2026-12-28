@@ -19,22 +19,37 @@ export const reading = () => ({ SUBMISSIONS, SUBMISSIONS_PRIVATE_KEY: keys.priva
 interface Stored {
   id: string;
   at: string;
+  /** Null for a request without a message. */
   content?: unknown;
   envelope?: string;
   standIn?: string;
   stage?: string;
+  count?: number;
+  note?: string | null;
 }
 
-/** Stores submissions as the contact Worker does. */
+/** Stores requests with their messages as the contact Worker does. */
 export async function store(...all: readonly Stored[]): Promise<void> {
   const statements = await Promise.all(
     all.map(
-      async ({ id, at, content = MESSAGE, standIn = "Dave", stage = "Delivered", ...rest }) => {
+      async ({
+        id,
+        at,
+        content = MESSAGE,
+        standIn = "Dave",
+        stage = "Delivered",
+        count = 1,
+        note = null,
+        ...rest
+      }) => {
+        const request = SUBMISSIONS.prepare(
+          `INSERT INTO requests (id, received_at, stand_in, stage, count, note)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+        ).bind(id, at, standIn, stage, count, note);
+        if (content === null) return [request];
         const envelope = rest.envelope ?? (await seal(content, keys.publicKey));
         return [
-          SUBMISSIONS.prepare(
-            "INSERT INTO requests (id, received_at, stand_in, stage) VALUES (?, ?, ?, ?)",
-          ).bind(id, at, standIn, stage),
+          request,
           SUBMISSIONS.prepare(
             "INSERT INTO submissions (id, received_at, envelope) VALUES (?, ?, ?)",
           ).bind(id, at, envelope),

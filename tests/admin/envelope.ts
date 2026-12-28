@@ -1,9 +1,15 @@
-/** The tables of the contact Worker, as far as the admin uses them. */
+/** The tables and the view of the contact Worker, as far as the admin uses them. */
 export const TABLES = [
-  "CREATE TABLE requests (id TEXT PRIMARY KEY, received_at TEXT, stand_in TEXT, stage TEXT)",
+  `CREATE TABLE requests (
+    id TEXT PRIMARY KEY, received_at TEXT, stand_in TEXT, stage TEXT,
+    count INTEGER NOT NULL DEFAULT 1, note TEXT
+  )`,
   `CREATE TABLE submissions (
     id TEXT PRIMARY KEY REFERENCES requests (id), received_at TEXT, envelope TEXT
   )`,
+  `CREATE VIEW console_requests AS
+    SELECT id, stand_in AS name, stage, count, note, received_at AS at
+    FROM requests WHERE id NOT IN (SELECT id FROM submissions)`,
 ];
 
 const RSA = { name: "RSA-OAEP", hash: "SHA-256" };

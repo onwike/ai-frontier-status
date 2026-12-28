@@ -448,6 +448,7 @@ export const BUSY: ConsoleData = {
   contactBudget: 9,
   pingedAt: now,
   submissions: { list: [submission], more: true },
+  requests: [],
   diagnostics: {
     sources: [
       { subject: "https://status.example.com/feed.json", detail: "Refused: HTTP 503", at: now },
@@ -495,6 +496,7 @@ export const CONSOLE: Readonly<Record<string, ConsoleData>> = {
     contactBudget: null,
     pingedAt: null,
     submissions: { list: [], more: false },
+    requests: [],
     diagnostics: {
       sources: [],
       alarms: [],

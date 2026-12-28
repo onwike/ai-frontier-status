@@ -22,8 +22,8 @@ interface Statement {
 export interface Console extends Pages {
   /** Runs a statement in the database behind the console. */
   query: (statement: string, ...values: string[]) => Promise<unknown[]>;
-  /** Puts these messages in the place of all others, the newest one first. */
-  receive: (...messages: Partial<typeof MESSAGE>[]) => Promise<void>;
+  /** Puts these messages in the place of all others, the newest one first. Null is a request without one. */
+  receive: (...messages: (Partial<typeof MESSAGE> | null)[]) => Promise<void>;
 }
 
 /** Opens the console in Chrome behind an open door, with a database and a store on this computer. */
@@ -72,11 +72,14 @@ export async function openConsole(): Promise<Console> {
         messages.map(async (message, index) => {
           const id = `m${String(index)}`;
           const time = new Date(READER.now.getTime() - (index + 1) * 60_000).toISOString();
+          const request = row(
+            "INSERT INTO requests (id, received_at, stand_in, stage) VALUES (?, ?, 'Dave', 'Delivered')",
+            id,
+            time,
+          );
+          if (message === null) return [request];
           const envelope = await seal({ ...MESSAGE, ...message }, publicKey);
-          return [
-            row("INSERT INTO requests VALUES (?, ?, 'Dave', 'Delivered')", id, time),
-            row("INSERT INTO submissions VALUES (?, ?, ?)", id, time, envelope),
-          ];
+          return [request, row("INSERT INTO submissions VALUES (?, ?, ?)", id, time, envelope)];
         }),
       );
       const clear = [row("DELETE FROM submissions"), row("DELETE FROM requests")];

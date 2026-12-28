@@ -50,10 +50,11 @@ const TO_ORBIT = [{ who: OWNER, name: "look", new: '"orbit"' }];
 test("a scan finds no fault at any width in either theme", async () => {
   await site.query("INSERT INTO settings VALUES ('monthly-limit', '25', '2026-12-17')");
 
-  await site.receive({}, SAM, ...Array.from({ length: 49 }, () => ({})));
+  await site.receive({}, SAM, null, ...Array.from({ length: 49 }, () => ({})));
   const { page, problems } = await site.visit({ reducedMotion: "reduce" });
   await look(page, "Orbit").check();
   await page.getByText(CONFIRMED).waitFor();
+  expect(await page.locator("#submissions tbody tr").count()).toBe(1);
   expect(await page.locator("#diagnostics tbody tr").count()).toBe(4);
   expect([...(await scan(page)), ...problems]).toEqual([]);
 });

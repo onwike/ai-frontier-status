@@ -164,6 +164,80 @@ describe("older messages", () => {
   });
 });
 
+describe("the requests without a message", () => {
+  const TABLE = "Requests without a message Time ";
+
+  test("stand below the messages, the newest first, with every column as it's stored", async () => {
+    await store(
+      { id: "a", at: minutes(3), content: null, standIn: "Bob", stage: "Any stage", count: 2 },
+      { id: "b", at: minutes(2), content: null, note: "any note" },
+      { id: "c", at: minutes(2), content: null, standIn: "Amber" },
+      { id: "d", at: minutes(1) },
+    );
+    const [messages, requests] = wordsOf(await section()).split(TABLE);
+    expect(messages).toMatch(/^Contact submissions Platform engineering role .* Jordan Lee $/);
+    expect(requests).toBe(
+      "Amber Delivered, one request Dec 17, 6:29 PM " +
+        "Dave Delivered, one request, any note Dec 17, 6:29 PM " +
+        "Bob Any stage, two requests Dec 17, 6:28 PM",
+    );
+  });
+
+  test("get a line for each message that is deleted", async () => {
+    await store({ id: "a", at: minutes(1) });
+    await send(token, "/submissions/delete", { id: "a" }, {}, { ...ENV, ...reading() });
+    expect(wordsOf(await section())).toBe(
+      `Contact submissions No submissions. ${TABLE}Dave Delivered, one request Dec 17, 6:30 PM`,
+    );
+  });
+
+  test("have lines for the newest 50", async () => {
+    const names = Array.from({ length: 51 }, (_, index) => `Name ${String(index)}`);
+    await store(
+      ...names.map((standIn, index) => ({
+        id: standIn,
+        at: minutes(index),
+        content: null,
+        standIn,
+      })),
+    );
+    expect(wordsOf(await section()).match(/Name \d+/g)).toEqual(names.slice(0, 50));
+  });
+
+  test("are beside the newest messages alone", async () => {
+    await store(
+      { id: "a", at: minutes(3) },
+      { id: "b", at: minutes(2) },
+      { id: "c", at: minutes(1), content: null },
+    );
+    const older = wordsOf(await section(undefined, "/?before=b"));
+    expect(older).toContain("Platform engineering role");
+    expect(older).not.toContain(TABLE);
+  });
+
+  test("leave the messages as they are when nobody can read them, and the log says why", async () => {
+    const log = listen();
+    await store({ id: "a", at: minutes(1) }, { id: "b", at: minutes(2), content: null });
+    await submitted("DROP VIEW console_requests");
+    const words = wordsOf(await section());
+    expect(words).toContain("Platform engineering role");
+    expect(words).not.toContain(TABLE);
+    expect(log).toEqual([
+      expect.stringMatching(/^The requests without a message can't be read\. .*console_requests/),
+    ]);
+  });
+
+  test("stay text", async () => {
+    const text = '<b onclick="hit()">Any\u202e text\u2066</b>';
+    await store({ id: "a", at: minutes(1), content: null, standIn: text, stage: text, note: text });
+    const plain = '<b onclick="hit()">Any text</b>';
+    expect(wordsOf(await section())).toBe(
+      `Contact submissions No submissions. ${TABLE}` +
+        `${plain} ${plain}, one request, ${plain} Dec 17, 6:30 PM`,
+    );
+  });
+});
+
 describe("a message goes for good", () => {
   const remove = (who: string | null, fields: Record<string, string>, env = ENV) =>
     send(who, "/submissions/delete", fields, {}, { ...env, ...reading() });
