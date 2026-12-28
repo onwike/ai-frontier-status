@@ -63,7 +63,7 @@ describe("the report of a build", () => {
   });
 
   test.each(CHECKS)("needs the check %s to have passed", (check) => {
-    for (const conclusion of ["failure", "cancelled", null]) {
+    for (const conclusion of ["failure", "cancelled", "skipped", null]) {
       const check_runs = results.checks.check_runs.map((run) =>
         run.name === check ? { ...run, conclusion } : run,
       );

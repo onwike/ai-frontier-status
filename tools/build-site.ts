@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
-import { copyFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import { relative } from "node:path";
 import { build } from "esbuild";
+import type { BuildReport } from "../src/pages/engineering-data.ts";
+import { git } from "./gates/git.ts";
 
 /** The files that a browser loads with a page, by the name of its look. */
 type Parts = Readonly<Record<string, Record<string, string>>>;
@@ -39,11 +41,15 @@ const HEADERS = `/assets/*
   X-Content-Type-Options: nosniff
 `;
 
-/** Writes the assets of every look of the public site, with the report of the build when there is one. */
+/** Writes the assets of every look of the public site, with the report of this commit when there is one. */
 export async function buildSite(folder: string, report?: string): Promise<void> {
   await buildAssets(folder, SITE);
   await writeFile(`${folder}/_headers`, HEADERS);
-  if (report !== undefined && existsSync(report)) await copyFile(report, `${folder}/build.json`);
+  if (report === undefined || !existsSync(report)) return;
+  const { commit } = JSON.parse(await readFile(report, "utf8")) as BuildReport;
+  const head = git(".", ["rev-parse", "HEAD"]).toString().trim();
+  if (commit !== head) throw new Error(`${report} is about commit ${commit}, and this is ${head}.`);
+  await copyFile(report, `${folder}/build.json`);
 }
 
 /** Writes the assets of the operations console. */

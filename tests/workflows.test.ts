@@ -116,6 +116,24 @@ test("CI reports on each push to dev and main once all its checks have passed", 
   expect(report?.needs).toEqual(Object.keys(checks));
 });
 
+describe("the report of a build", () => {
+  const ci = files.find(({ name }) => name === "ci.yml")?.workflow;
+  const { steps = [] } = ci?.jobs["report"] ?? {};
+
+  test("reads the checks of its commit once the gates are done", () => {
+    expect(steps.map(({ run }) => run)).toContainEqual(
+      expect.stringMatching(/gh run watch "\$gates" .*--exit-status\n.*\/check-runs/),
+    );
+  });
+
+  test("goes to the place where the site build looks for one", () => {
+    const kept = steps.find(({ uses }) => uses?.startsWith("actions/upload-artifact@"))?.with;
+    expect(kept).toEqual({ name: "build", path: "dist/build.json" });
+    const command = readFileSync(join(import.meta.dirname, "../tools/bin/build-site.ts"), "utf8");
+    expect(command).toContain('buildSite("dist/site", "dist/build.json")');
+  });
+});
+
 test("every check in the report of a build comes from a workflow", () => {
   const jobs = files.flatMap(({ workflow }) => Object.values(workflow.jobs));
   expect(jobs.map(({ name }) => name)).toEqual(expect.arrayContaining(CHECKS));
