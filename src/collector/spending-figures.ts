@@ -21,6 +21,7 @@ export async function spendingData(db: D1Database, now: Date): Promise<SpendingD
     computedAt: now.toISOString(),
     month: monthOf(now),
     spentDollars: spent === null ? null : inDollars(spent),
+    estimatedDollars: 0,
     tokensToday: tokens ?? 0,
   };
 }
