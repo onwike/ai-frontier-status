@@ -88,12 +88,7 @@ const count = (source: string, day: number, nanos: number) =>
     .run();
 
 const setCentsAside = (cents: number, now: Date) =>
-  setAside(
-    DB,
-    "openai",
-    { setting: "real-requests", capped: false, highestCost: cents * CENT },
-    now,
-  );
+  setAside(DB, "openai", { setting: "real-requests", highestCost: cents * CENT }, now);
 const spent = async () => {
   const [sum] = await rows<{ nanos: number }>("SELECT sum(nanos) AS nanos FROM spending");
   return (sum?.nanos ?? NaN) / CENT;

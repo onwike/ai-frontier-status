@@ -46,9 +46,6 @@ const env: Env = {
   DB,
   SNAPSHOTS,
   PAGES,
-  AI: {
-    run: () => Promise.reject(new Error("No model answers in tests.")),
-  },
   SQL: logsWith(entry({ cron: POLL_CRON, runs: 288, ms: 325 })).logs,
   WORKERS,
   RESEND_API_KEY: "test-key",

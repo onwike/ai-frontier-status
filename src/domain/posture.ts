@@ -1,19 +1,11 @@
 import { cascades } from "./cascade.ts";
 import type { Catalog } from "./catalog.ts";
-import { officialStates, ratedComponents, trustedFeeds, type Polls } from "./official.ts";
+import { ratedComponents, trustedFeeds, type Polls } from "./official.ts";
 import { isTrouble, type State, type Trouble } from "./state.ts";
 
 export interface Named {
   name: string;
   state: State;
-}
-
-/** What a summary may speak about: the providers, or the components of one provider. */
-export interface Posture {
-  kind: "provider" | "component";
-  items: readonly Named[];
-  /** The platforms in trouble that the headline doesn't name. */
-  platforms: readonly Named[];
 }
 
 /** From the state that counts least to the one that counts most. */
@@ -81,49 +73,20 @@ export function spreadOf(reaches: readonly Reach[]): Reach | null {
   return widest && widest.providers.length > 0 ? widest : null;
 }
 
-/** The platforms in trouble that the headline doesn't name. */
-function othersOf(reaches: readonly Reach[]): Named[] {
-  const named = spreadOf(reaches)?.platform;
-  return reaches
-    .filter(({ platform }) => platform !== named)
-    .map(({ platform: { name, state } }) => ({ name, state }));
-}
-
-/** The board's posture under "board", and each provider's under its id. One without items has none. */
-export function postures(catalog: Catalog, polls: Polls, now: Date): Map<string, Posture> {
-  const board = boardPosture(catalog, officialStates(catalog, polls, now));
-  const providers = catalog.providers.map(
-    (provider) => [provider.id, providerPosture(catalog, provider, polls, now)] as const,
-  );
-  return new Map(
-    [["board", board] as const, ...providers].filter(([, { items }]) => items.length > 0),
-  );
-}
-
-/** The posture of all providers together. */
-export function boardPosture(catalog: Catalog, states: ReadonlyMap<string, State>): Posture {
-  const rated = providerStates(catalog, states);
-  return {
-    kind: "provider",
-    items: catalog.providers.map(({ id, name }) => ({ name, state: rated.get(id) ?? "Unknown" })),
-    platforms: othersOf(reachesOf(catalog, states)),
-  };
-}
-
 /** The components that a provider's status pages list. One that several products share counts once. */
-export function providerPosture(
+export function componentsOf(
   { pages }: Catalog,
   { products }: Catalog["providers"][number],
   polls: Polls,
   now: Date,
-): Posture {
+): Named[] {
   const components = new Map<string, Named>();
   for (const product of products) {
     for (const { id, name, page, state } of ratedComponents(product, pages, polls, now)) {
       if (state !== "Not listed") components.set(`${page ?? product.page} ${id}`, { name, state });
     }
   }
-  return { kind: "component", items: [...components.values()], platforms: [] };
+  return [...components.values()];
 }
 
 /** This many names fit in a sentence. Beyond it, the sentence counts. */

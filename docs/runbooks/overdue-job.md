@@ -6,7 +6,7 @@ A scheduled job has gone longer without finishing a run than [its limit](../../s
 
 1. The collector's logs in the Cloudflare dashboard: the last run of that job, and the error it ended with.
 2. The collector's cron triggers in the dashboard, against `triggers` in [wrangler.collector.jsonc](../../wrangler.collector.jsonc).
-3. [Cloudflare's status page](https://www.cloudflarestatus.com), for trouble with Workers, D1, KV, R2 or Workers AI.
+3. [Cloudflare's status page](https://www.cloudflarestatus.com), for trouble with Workers, D1, KV or R2.
 
 ## What to do
 

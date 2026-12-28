@@ -2,7 +2,6 @@
 export const JOBS = {
   poll: 15,
   probes: 15,
-  summaries: 15,
   spending: 3 * 60,
   "real-requests": 3 * 60,
   "processor-time": 3 * 60,
@@ -15,12 +14,8 @@ export type Job = keyof typeof JOBS;
 /** The jobs that read the logs. The board works without them, so an overdue one holds no ping back. */
 export const LOG_JOBS: readonly Job[] = ["log-scan", "processor-time"];
 
-/** Notes when a job finished, the outside check took a ping, or every summary had its answer. */
-export async function finishJob(
-  db: D1Database,
-  job: Job | "ping" | "answers",
-  now: Date,
-): Promise<void> {
+/** Notes when a job finished or the outside check took a ping. */
+export async function finishJob(db: D1Database, job: Job | "ping", now: Date): Promise<void> {
   await db
     .prepare(
       `INSERT INTO jobs (name, watched_from, finished_at) VALUES (?1, ?2, ?2)

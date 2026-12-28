@@ -5,13 +5,12 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": false,
   "preview_urls": false,
-  // The poll runs every 5 minutes, the probes, the watchdog and the summaries 1, 2 and 3 minutes after it, the bills, the real requests and the processor time once an hour, the clean-up once a day, and the log scan twice a day over the same 24 hours.
+  // The poll runs every 5 minutes, the probes and the watchdog 1 and 2 minutes after it, the bills, the real requests and the processor time once an hour, the clean-up once a day, and the log scan twice a day over the same 24 hours.
   "triggers": {
     "crons": [
       "*/5 * * * *",
       "1-59/5 * * * *",
       "2-59/5 * * * *",
-      "3-59/5 * * * *",
       "4 * * * *",
       "9 * * * *",
       "19 * * * *",
@@ -24,7 +23,6 @@
   ],
   "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "ai-frontier-status-snapshots" }],
   "kv_namespaces": [{ "binding": "PAGES" }],
-  "ai": { "binding": "AI" },
   "analytics": { "binding": "SQL" },
   // The names of the board's Workers.
   "vars": {
@@ -50,7 +48,6 @@
         { "binding": "SNAPSHOTS", "bucket_name": "ai-frontier-status-snapshots-preview" },
       ],
       "kv_namespaces": [{ "binding": "PAGES", "id": "501f98e70b5d4ea68f428c505aafe33b" }],
-      "ai": { "binding": "AI" },
       "analytics": { "binding": "SQL" },
       "vars": {
         "WORKERS": {

@@ -8,7 +8,6 @@ const CENT = DOLLAR / 100;
 const costs = () => rows("SELECT day, source, nanos, tokens FROM costs ORDER BY day, source");
 const call = (cents: number): PaidCall => ({
   setting: "real-requests",
-  capped: false,
   highestCost: cents * CENT,
 });
 const reserve = (source: string, cents: number, at = NOON) => setAside(DB, source, call(cents), at);

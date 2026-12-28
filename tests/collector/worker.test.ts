@@ -30,7 +30,6 @@ const env = {
   DB,
   SNAPSHOTS,
   PAGES,
-  AI: { run: () => Promise.reject(new Error("No model answers in tests.")) },
   SQL: logsWith().logs,
   WORKERS,
   RESEND_API_KEY: "test-key",

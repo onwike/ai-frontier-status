@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { inWords, providerPosture, providerStates } from "../../src/domain/posture.ts";
+import { componentsOf, inWords, providerStates } from "../../src/domain/posture.ts";
 import type { State } from "../../src/domain/state.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { FEED, NOW, pollsWith, withComponents } from "./polls.ts";
@@ -33,7 +33,7 @@ describe("the components of a provider", () => {
   const componentsIn = (id: string, polls = pollsWith(), now = NOW) => {
     const provider = SEED_CATALOG.providers.find((candidate) => candidate.id === id);
     if (!provider) throw new Error(`The catalog has no ${id}.`);
-    return providerPosture(SEED_CATALOG, provider, polls, now).items;
+    return componentsOf(SEED_CATALOG, provider, polls, now);
   };
 
   test("are those that its status page lists", () => {
