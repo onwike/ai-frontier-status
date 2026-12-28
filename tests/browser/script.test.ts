@@ -1,7 +1,7 @@
 import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest";
 import { READER } from "../pages/sample.ts";
-import { dataFor } from "../pages/scenarios.ts";
+import { dataFor, overcome } from "../pages/scenarios.ts";
 import { fileOf, type Part } from "../wording/lines.ts";
 import { openSite, type Site } from "./visit.ts";
 
@@ -355,11 +355,111 @@ describe("the last cascade", () => {
       const bar = document.querySelector(".bar")?.getBoundingClientRect().bottom ?? 0;
       return top >= bar && bottom <= innerHeight;
     });
+  /** Holds the replay at a time, and tells who shows by then: by a dot and a name, and in the list. */
+  const namesAt = (page: Page, ms: number) =>
+    block(page).evaluate((part, time) => {
+      for (const step of part.getAnimations({ subtree: true })) {
+        step.pause();
+        step.currentTime = time;
+      }
+      const kinds = ["circle", "text", "li"].map((kind) => [...part.querySelectorAll(kind)]);
+      return [...part.querySelectorAll(".spread-name")].flatMap(({ textContent }, index) => {
+        const shown = new Set(kinds.map((all) => getComputedStyle(all[index] ?? part).opacity));
+        if (shown.size > 1) return [`${textContent} in part`];
+        return shown.has("1") ? [textContent] : [];
+      });
+    }, ms);
+  const steps = (page: Page) =>
+    block(page).evaluate((part) => part.getAnimations({ subtree: true }).length);
+  const ALL = ["Cloudflare", "OpenAI and Perplexity", "SpaceXSI"];
+  const TOLD =
+    "Dec 14, 1:10 PM to 1:30 PM. 1:10 PM Cloudflare. 1:15 PM OpenAI and Perplexity. 1:20 PM SpaceXSI. All three went degraded within 10 minutes of Cloudflare.";
 
   test("is where the key leads without a script", async () => {
     const { page } = await site.visit({ javaScriptEnabled: false });
     await key(page).click();
     expect(await isInView(page)).toBe(true);
+  });
+
+  test("plays its names in about five seconds, the platform first, and is whole again at the end", async () => {
+    const { page, problems } = await site.visit();
+    const line = page.locator(".spread-reach");
+    const reach = () => line.evaluate((one) => parseFloat(getComputedStyle(one).strokeDasharray));
+    await key(page).click();
+    expect(await isInView(page)).toBe(true);
+    expect(await namesAt(page, 0)).toEqual([]);
+    expect(await namesAt(page, 400)).toEqual(ALL.slice(0, 1));
+    expect(await namesAt(page, 2_300)).toEqual(ALL.slice(0, 1));
+    expect(await reach()).toBeCloseTo(0.5);
+    expect(await namesAt(page, 2_700)).toEqual(ALL.slice(0, 2));
+    expect(await namesAt(page, 4_600)).toEqual(ALL.slice(0, 2));
+    expect(await namesAt(page, 5_000)).toEqual(ALL);
+    expect(await reach()).toBeNaN();
+    expect(problems).toEqual([]);
+  });
+
+  test("plays the platform first when a provider was in trouble in the same minute", async () => {
+    site.content.data = { ...dataFor("quiet"), cascade: overcome(READER.now, { openai: 0 }) };
+    const { page } = await site.visit();
+    await key(page).click();
+    expect(await namesAt(page, 4_600)).toEqual(["Cloudflare"]);
+    expect(await namesAt(page, 5_000)).toEqual(["Cloudflare", "OpenAI"]);
+  });
+
+  test("plays again with every press, by mouse or keyboard, and tells it once each time", async () => {
+    const { page } = await site.visit();
+    expect(await steps(page)).toBe(0);
+    await key(page).click();
+    await heard(page).toBe(TOLD);
+    const count = await steps(page);
+    await namesAt(page, 2_700);
+    await hush(page);
+    await key(page).press("Enter");
+    await heard(page).toBe(TOLD);
+    expect(await focused(page)).toBe("Replay the last cascade");
+    expect(await steps(page)).toBe(count);
+    expect(await namesAt(page, 400)).toEqual(ALL.slice(0, 1));
+
+    await hush(page);
+    await block(page).evaluate((part) => {
+      for (const step of part.getAnimations({ subtree: true })) step.finish();
+    });
+    await pass(page, 1);
+    expect(await page.locator("[data-status]").textContent()).toBe("");
+    expect(await namesAt(page, 0)).toEqual(ALL);
+  });
+
+  test("stands still for a reader who wants less motion, and once the motion is paused", async () => {
+    const { page } = await site.visit({ reducedMotion: "reduce" });
+    await key(page).click();
+    expect(await isInView(page)).toBe(true);
+    await heard(page).toBe(TOLD);
+    expect(await steps(page)).toBe(0);
+
+    const { page: other } = await site.visit();
+    await key(other).click();
+    expect(await steps(other)).toBeGreaterThan(0);
+    await button(other, "Pause motion").click();
+    expect(await steps(other)).toBe(0);
+    expect(await namesAt(other, 0)).toEqual(ALL);
+  });
+
+  test("goes on playing while the page brings itself up to date, until there is trouble", async () => {
+    const { page } = await site.visit();
+    await key(page).click();
+    expect(await namesAt(page, 400)).toEqual(ALL.slice(0, 1));
+    const later = (seconds: number) => new Date(READER.now.getTime() + seconds * 1000);
+    site.content.data = dataFor("replay", later(61));
+    await pass(page, 61);
+    await page.getByText("1:32 PM EST").waitFor();
+    expect(await namesAt(page, 2_700)).toEqual(ALL.slice(0, 2));
+
+    site.content.data = dataFor("cascade", later(122));
+    await pass(page, 61);
+    await key(page).waitFor({ state: "detached" });
+    expect(await textOf(page, "#spread .meta")).toBe("1:10 PM to 1:30 PM");
+    expect(await steps(page)).toBe(0);
+    expect(await namesAt(page, 0)).toEqual(ALL);
   });
 });
 
@@ -538,6 +638,11 @@ test("the script says what tests/wording/script.txt says", async () => {
   await button(detail, "Earlier check").click();
   const check = await said("[data-status]", detail);
 
+  site.content.data = dataFor("replay");
+  const { page: calm } = await site.visit();
+  await calm.getByRole("link", { name: "Replay the last cascade" }).click();
+  const cascade = await said("[data-status]", calm);
+
   const notice = () => textOf(page, "[data-lost]");
   await page.context().setOffline(true);
   await pass(page, 111);
@@ -548,6 +653,7 @@ test("the script says what tests/wording/script.txt says", async () => {
   const parts: Part[] = [
     ["A search for “nobody”, “muse”, “cohere” and nothing", found],
     ["A step to an earlier bar of the history, and to an earlier probe check", [bar, check]],
+    ["A press on “Replay the last cascade”", [cascade]],
     ["A page that has lost its connection", lost],
     ["A page that lost its connection a day ago", [await notice()]],
   ];
