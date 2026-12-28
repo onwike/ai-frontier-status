@@ -60,9 +60,20 @@ describe.each(files)("$name", ({ text, workflow }) => {
 
   test("checks out this repository alone", () => {
     for (const { uses, with: inputs, run } of jobs.flatMap((job) => job.steps)) {
-      if (uses?.startsWith("actions/checkout@")) expect(inputs).not.toHaveProperty("repository");
-      expect(run ?? "").not.toMatch(/\bclone\b/);
+      if (uses?.startsWith("actions/checkout@")) {
+        expect(inputs).not.toHaveProperty("repository");
+        expect(inputs).not.toHaveProperty("submodules");
+      }
+      expect(run ?? "").not.toMatch(/\b(clone|submodule|curl|wget)\b/);
     }
+  });
+
+  test("installs only what the lockfile names", () => {
+    const commands = jobs
+      .flatMap(({ steps }) => steps)
+      .flatMap(({ run }) => [...(run ?? "").matchAll(/\bnp[mx] (\S+)/g)])
+      .map(([, command]) => command);
+    expect(["ci", "run", "test", "audit", "wrangler"]).toEqual(expect.arrayContaining(commands));
   });
 
   test("puts no pull request text or run input into a script", () => {
