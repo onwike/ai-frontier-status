@@ -1,6 +1,6 @@
 # Slow job
 
-A job of the collector needs more processor time than [the budget](../../src/domain/reliability.ts) allows. The alarm names the job. The collector measures its jobs once an hour and takes the 99th percentile of the last 24 hours, so the alarm can stay open for up to a day after the job is fast again.
+A job of the collector needs more processor time than [the budget](../../src/domain/reliability.ts) allows. You'll find the job in the alarm's email. The collector measures its jobs once an hour and takes the 99th percentile of the last 24 hours, so the alarm can stay open for up to a day after the job is fast again.
 
 ## What to check
 

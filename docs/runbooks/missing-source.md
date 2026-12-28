@@ -1,6 +1,6 @@
 # Missing source
 
-The last poll that finished has no entry for a feed that the polls before it asked. The alarm names the feed's address, and it clears once a poll has an entry for the feed again.
+The last poll that finished has no entry for a feed that the polls before it asked. The alarm clears once a poll has an entry for the feed again. You'll find the provider or platform in the alarm's email, and the feed's address in the operations console, under **Diagnostics**.
 
 ## What to check
 
