@@ -168,14 +168,14 @@ describe("the diagnostics", () => {
   test("have a table for each kind of trouble, with the time or the lack of one", () => {
     const at = CHANGED.toISOString();
     const { note, tables } = shown({
-      sources: [{ subject: "https://a.example.com", detail: "refused: HTTP 503", at: null }],
+      sources: [{ subject: "https://a.example.com", detail: "Refused: HTTP 503", at: null }],
       fallbacks: [{ subject: "Chart", detail: "", at }],
     });
     expect(note).toBe("");
     expect(tables).toEqual([
       {
         columns: ["Failed source", "Last reading"],
-        rows: [{ subject: "https://a.example.com", detail: "refused: HTTP 503", when: "No data" }],
+        rows: [{ subject: "https://a.example.com", detail: "Refused: HTTP 503", when: "No data" }],
       },
       {
         columns: ["Look fallback", "Time"],
