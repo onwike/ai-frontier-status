@@ -14,6 +14,7 @@ import { STALE_AFTER_MINUTES } from "../domain/freshness.ts";
 import { SLOT_MS } from "../pages/data.ts";
 import {
   ENGINEERING_KEY,
+  type Accuracy,
   type EngineeringData,
   type Reliability,
 } from "../pages/engineering-data.ts";
@@ -22,13 +23,14 @@ import { accuracyOf } from "./accuracy.ts";
 import { feedsOf } from "./gather.ts";
 import { lastProcessorTime } from "./processor-time.ts";
 import { lastRuns } from "./runs.ts";
+import { gapsOf, lastReadTimes, withLastReadings, type Gap } from "./sources.ts";
 
 const MINUTE_MS = 60_000;
 const WINDOW_MS = WINDOW_DAYS * 24 * 60 * MINUTE_MS;
 
 /**
  * Writes the board's records about itself into their entry. The figures of 30 days change once an hour,
- * the alarms and the last runs every time.
+ * the last readings, the alarms and the last runs every time.
  */
 export async function publishEngineering(
   db: D1Database,
@@ -40,12 +42,17 @@ export async function publishEngineering(
     reliability: await reliabilityOf(db, catalog, now),
     accuracy: await accuracyOf(db, catalog, now),
   };
+  const readAt = await lastReadTimes(db);
   const processor = await lastProcessorTime(db, now);
   const data: EngineeringData = {
-    reliability: { ...reliability, alarms: await lastAlarms(db, now) },
+    reliability: {
+      ...reliability,
+      sources: withLastReadings(reliability, catalog, readAt, now),
+      alarms: await lastAlarms(db, now),
+    },
     accuracy,
     ...(processor && { processor }),
-    runs: await lastRuns(db, catalog, now),
+    runs: await lastRuns(db, catalog, readAt, now),
   };
   await pages.put(ENGINEERING_KEY, JSON.stringify(data));
 }
@@ -54,7 +61,7 @@ export async function publishEngineering(
 async function figuresOfThisHour(
   pages: KVNamespace,
   now: Date,
-): Promise<Omit<EngineeringData, "runs"> | null> {
+): Promise<{ reliability: Required<Reliability>; accuracy: Accuracy } | null> {
   try {
     const last = await pages.get<EngineeringData>(ENGINEERING_KEY, "json");
     if (last === null) return null;
@@ -62,13 +69,16 @@ async function figuresOfThisHour(
     const isOfThisHour = [reliability, accuracy].every(
       ({ computedAt }) => hourOf(computedAt) === hourOf(now.toISOString()),
     );
-    // An entry from before a deploy can lack the readings.
-    return isOfThisHour && "readings" in reliability ? { reliability, accuracy } : null;
+    return isOfThisHour && isWhole(reliability) ? { reliability, accuracy } : null;
   } catch (error) {
     console.error("The last records can't be read.", error);
     return null;
   }
 }
+
+/** Whether an entry has every figure. One from before a deploy can lack the sources. */
+const isWhole = (reliability: Reliability): reliability is Required<Reliability> =>
+  reliability.sources !== undefined;
 
 const hourOf = (time: string): string => time.slice(0, 13);
 const textOf = (ms: number): string => new Date(ms).toISOString();
@@ -77,12 +87,13 @@ async function reliabilityOf(
   db: D1Database,
   catalog: Catalog,
   now: Date,
-): Promise<Omit<Reliability, "alarms">> {
+): Promise<Omit<Reliability, "sources" | "alarms"> & { sources: Gap[] }> {
   const first = await db.prepare("SELECT min(scheduled_at) AS at FROM polls").first<string>("at");
   const window = pollWindow(Date.parse(first ?? now.toISOString()), now.getTime(), SLOT_MS);
   const feeds = feedsOf(catalog).map(({ url }) => url);
   const polls = await pollsIn(db, feeds, window);
   const { expected, late, missed, hours } = pollTiming(polls, window, SLOT_MS);
+  const readings = readingsOf(feeds, polls, window, SLOT_MS);
   const typical = median(
     polls.flatMap(({ startedAt, finishedAt }) =>
       finishedAt === null ? [] : [finishedAt - startedAt],
@@ -109,8 +120,8 @@ async function reliabilityOf(
     },
     hours: hours.map((hour) => ({ ...hour, from: textOf(hour.from) })),
     freshness: freshnessOf(polls, expected),
-    readings: totalOf([...readingsOf(feeds, polls, window, SLOT_MS).values()]),
-    sources: [],
+    readings: totalOf([...readings.values()]),
+    sources: gapsOf(catalog, readings),
   };
 }
 

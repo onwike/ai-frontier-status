@@ -1,14 +1,14 @@
 import { COPY } from "../../pages/copy.ts";
 import { html, type Html } from "../html.ts";
 
-/** The figures behind a chart, for whoever would rather read them. */
+/** The figures behind a chart or a heading, for whoever wants to read them. The label is the id of its name. */
 export const behind = (
   label: string,
-  heads: readonly [string, string],
-  rows: readonly { time: string; value: string | Html }[],
+  heads: readonly string[],
+  rows: readonly (readonly (string | Html)[])[],
 ): Html =>
   html`<details class="behind">
-    <summary>${COPY.table}</summary>
+    <summary aria-describedby="${label}">${COPY.table}</summary>
     <div class="behind-in" role="group" aria-labelledby="${label}" tabindex="0">
       <table>
         <thead>
@@ -18,10 +18,10 @@ export const behind = (
         </thead>
         <tbody>
           ${rows.map(
-            ({ time, value }) =>
+            ([first, ...cells]) =>
               html`<tr>
-                <th scope="row">${time}</th>
-                <td>${value}</td>
+                <th scope="row">${first}</th>
+                ${cells.map((cell) => html`<td>${cell}</td>`)}
               </tr>`,
           )}
         </tbody>

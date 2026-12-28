@@ -59,7 +59,7 @@ export function engineering(page: EngineeringPage, probeWay: ProbeWay): Html {
 
 function pollReliability(part: ReliabilityPart): Html {
   const { reliability: lines } = LINES;
-  const { target, timing, budget, policy, freshness, readings, processor, alarms } = part;
+  const { target, timing, budget, policy, freshness, readings, sources, processor, alarms } = part;
   return html`<div class="section-head">
       <h2>${halves(lines.heading)}</h2>
       <p class="mono">${line(target)}</p>
@@ -85,6 +85,18 @@ function pollReliability(part: ReliabilityPart): Html {
         <h3>${lines.readings}</h3>
         ${readings ? share(readings) : html`<p>${noData}</p>`}
       </div>
+    </div>
+    <div class="block">
+      <h3 id="sources">${lines.sources}</h3>
+      ${
+        sources.length > 0
+          ? behind(
+              "sources",
+              lines.sourceColumns,
+              sources.map(({ name, lastRead, longestGap }) => [name, lastRead, figure(longestGap)]),
+            )
+          : html`<p>${noData}</p>`
+      }
     </div>
     <div class="block">
       <div class="block-head">
@@ -187,7 +199,7 @@ const timingMap = ({ days, cells, dates, summary, rows }: Timing): Html =>
       behind(
         "timing",
         [COPY.columns.time, LINES.reliability.timing],
-        rows.map(({ time, value }) => ({ time, value: figure(value) })),
+        rows.map(({ time, value }) => [time, figure(value)]),
       )
     }`;
 
