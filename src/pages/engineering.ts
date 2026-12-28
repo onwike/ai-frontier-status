@@ -159,10 +159,10 @@ function reliabilityOf(data: Reliability, reader: Reader): ReliabilityPart {
     target: lineOf(lines.target(target), "reliability"),
     timing: polls.expected === 0 ? null : timingOf(data, reader),
     budget:
-      polls.expected === 0
+      budget.allowed === 0
         ? null
         : {
-            share: budget.spent ? 1 : budget.used / Math.max(1, budget.allowed),
+            share: budget.spent ? 1 : budget.used / budget.allowed,
             state: budget.spent ? "Down" : "Degraded",
             line: lineOf(lines.used(counted(budget.used), counted(budget.allowed)), "reliability"),
           },
