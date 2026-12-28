@@ -21,18 +21,28 @@ import { lastRuns } from "./runs.ts";
 const MINUTE_MS = 60_000;
 const WINDOW_MS = WINDOW_DAYS * 24 * 60 * MINUTE_MS;
 
-/** Writes the board's records about itself into their entry. The figures of 30 days change once an hour. */
+/** The page lists no more alarms than this. */
+const MOST_ALARMS = 50;
+
+/**
+ * Writes the board's records about itself into their entry. The figures of 30 days change once an hour,
+ * the alarms and the last runs every time.
+ */
 export async function publishEngineering(
   db: D1Database,
   pages: KVNamespace,
   catalog: Catalog,
   now: Date,
 ): Promise<void> {
-  const figures = (await figuresOfThisHour(pages, now)) ?? {
+  const { reliability, accuracy } = (await figuresOfThisHour(pages, now)) ?? {
     reliability: await reliabilityOf(db, now),
     accuracy: await accuracyOf(db, catalog, now),
   };
-  const data: EngineeringData = { ...figures, runs: await lastRuns(db, catalog, now) };
+  const data: EngineeringData = {
+    reliability: { ...reliability, alarms: await lastAlarms(db, now) },
+    accuracy,
+    runs: await lastRuns(db, catalog, now),
+  };
   await pages.put(ENGINEERING_KEY, JSON.stringify(data));
 }
 
@@ -58,7 +68,7 @@ async function figuresOfThisHour(
 const hourOf = (time: string): string => time.slice(0, 13);
 const textOf = (ms: number): string => new Date(ms).toISOString();
 
-async function reliabilityOf(db: D1Database, now: Date): Promise<Reliability> {
+async function reliabilityOf(db: D1Database, now: Date): Promise<Omit<Reliability, "alarms">> {
   const first = await db.prepare("SELECT min(scheduled_at) AS at FROM polls").first<string>("at");
   const window = pollWindow(Date.parse(first ?? now.toISOString()), now.getTime(), SLOT_MS);
   const polls = await pollsIn(db, window);
@@ -89,7 +99,6 @@ async function reliabilityOf(db: D1Database, now: Date): Promise<Reliability> {
     },
     hours: hours.map((hour) => ({ ...hour, from: textOf(hour.from) })),
     freshness: freshnessOf(polls, expected),
-    alarms: await lastAlarms(db, new Date(now.getTime() - WINDOW_MS)),
   };
 }
 
@@ -139,14 +148,15 @@ function freshnessOf(polls: readonly PollRow[], expected: number): Reliability["
   };
 }
 
-/** The alarms that were open at some time since then, the newest first. */
-async function lastAlarms(db: D1Database, since: Date): Promise<Reliability["alarms"]> {
+/** The alarms of the last 30 days on the board's own health, as in the email. */
+async function lastAlarms(db: D1Database, now: Date): Promise<Reliability["alarms"]> {
   const { results } = await db
     .prepare(
       `SELECT kind, subject, raised_at AS raisedAt, cleared_at AS clearedAt FROM alarms
-       WHERE cleared_at IS NULL OR cleared_at >= ? ORDER BY raised_at DESC, kind, subject`,
+       WHERE kind <> 'missing component' AND (cleared_at IS NULL OR cleared_at >= ?)
+       ORDER BY cleared_at IS NOT NULL, raised_at DESC, kind, subject LIMIT ?`,
     )
-    .bind(since.toISOString())
+    .bind(textOf(now.getTime() - WINDOW_MS), MOST_ALARMS)
     .all<Reliability["alarms"][number]>();
   return results;
 }

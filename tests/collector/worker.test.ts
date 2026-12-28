@@ -12,6 +12,7 @@ import {
 } from "../../src/collector/schedule.ts";
 import { feedsOf } from "../../src/collector/gather.ts";
 import { historiesOf } from "../../src/collector/notices.ts";
+import type { EngineeringData } from "../../src/pages/engineering-data.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import adminConfig from "../../wrangler.admin.jsonc?raw";
 import config from "../../wrangler.collector.jsonc?raw";
@@ -199,6 +200,20 @@ test("the watchdog pings the outside check until a job is overdue", async () => 
   vi.setSystemTime(NOW.getTime() + 16 * 60_000);
   await run(WATCHDOG_CRON);
   expect(asked).toEqual([PING_URL]);
+});
+
+test("the watchdog shows an alarm among the records at once, also while no email goes out", async () => {
+  vi.setSystemTime(NOW.getTime() - 16 * 60_000);
+  await run(WATCHDOG_CRON);
+  vi.setSystemTime(NOW);
+  refused = MAIL_URL;
+  await expect(run(WATCHDOG_CRON)).rejects.toThrow("The mail service answered HTTP 500.");
+  const records = await PAGES.get<EngineeringData>("engineering", "json");
+  expect(records?.reliability.alarms.map(({ subject }) => subject)).toEqual([
+    "poll",
+    "probes",
+    "summaries",
+  ]);
 });
 
 test("a ping or a digest that fails fails the run, and a failed digest holds the ping back", async () => {

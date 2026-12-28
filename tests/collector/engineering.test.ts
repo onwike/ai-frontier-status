@@ -1,10 +1,13 @@
 import { describe, expect, test, vi } from "vitest";
 import { publishEngineering } from "../../src/collector/engineering.ts";
 import { feedsOf } from "../../src/collector/gather.ts";
-import { finishJob } from "../../src/collector/jobs.ts";
+import { finishJob, JOBS } from "../../src/collector/jobs.ts";
+import { historiesOf } from "../../src/collector/notices.ts";
 import { expireRows } from "../../src/collector/retention.ts";
 import { noteFreshness, saveGathers, startPoll } from "../../src/collector/store.ts";
 import type { Notice } from "../../src/domain/feeds/notices.ts";
+import { alarmsOf } from "../../src/pages/alarms.ts";
+import { COPY } from "../../src/pages/copy.ts";
 import type { EngineeringData } from "../../src/pages/engineering-data.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { DB, PAGES, rows } from "./database.ts";
@@ -126,16 +129,32 @@ describe("the reliability figures", () => {
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();
   });
+});
 
-  test("the alarms are those that were open within the 30 days, the newest first", async () => {
-    const raise = DB.prepare(
-      "INSERT INTO alarms (kind, subject, raised_at, cleared_at) VALUES (?, ?, ?, ?)",
+describe("the alarms", () => {
+  type Row = [kind: string, subject: string, raised: number, cleared: number | null];
+  const raise = (...alarms: Row[]) =>
+    DB.batch(
+      alarms.map(([kind, subject, raised, cleared]) =>
+        DB.prepare(
+          "INSERT INTO alarms (kind, subject, raised_at, cleared_at) VALUES (?, ?, ?, ?)",
+        ).bind(kind, subject, iso(raised), cleared === null ? null : iso(cleared)),
+      ),
     );
-    await DB.batch([
-      raise.bind("overdue job", "poll", iso(-40 * DAY), iso(-39 * DAY)),
-      raise.bind("overdue job", "poll", iso(-35 * DAY), iso(-29 * DAY)),
-      raise.bind("stale source", "https://status.example.com/", iso(-60), null),
+  const alarms = async (now: Date) =>
+    (await reliability(now)).alarms.map(({ subject, raisedAt, clearedAt }) => [
+      subject,
+      raisedAt,
+      clearedAt,
     ]);
+
+  test("are those that were open within the 30 days, except for missing components", async () => {
+    await raise(
+      ["overdue job", "poll", -40 * DAY, -39 * DAY],
+      ["overdue job", "poll", -35 * DAY, -29 * DAY],
+      ["missing component", "API (1) on openai", -60, null],
+      ["stale source", "https://status.example.com/", -60, null],
+    );
     expect((await reliability(at(0))).alarms).toEqual([
       {
         kind: "stale source",
@@ -150,6 +169,47 @@ describe("the reliability figures", () => {
         clearedAt: iso(-29 * DAY),
       },
     ]);
+  });
+
+  test("end after 50, the open ones first and then the newest", async () => {
+    const over = Array.from({ length: 60 }, (_, index): Row => [
+      "overdue job",
+      "probes",
+      index - 100,
+      index - 99,
+    ]);
+    await raise(["overdue job", "poll", -9 * DAY, null], ...over, [
+      "overdue job",
+      "summaries",
+      -2 * DAY,
+      null,
+    ]);
+    const shown = await alarms(at(0));
+    expect(shown.slice(0, 3)).toEqual([
+      ["summaries", iso(-2 * DAY), null],
+      ["poll", iso(-9 * DAY), null],
+      ["probes", iso(-41), iso(-40)],
+    ]);
+    expect(shown).toHaveLength(50);
+  });
+
+  test("have a name on the page, whatever the watchdog finds", () => {
+    expect(Object.keys(COPY.engineering.reliability.jobs)).toEqual(Object.keys(JOBS));
+    const feeds = [...feedsOf(SEED_CATALOG), ...historiesOf(SEED_CATALOG)];
+    const names = [...SEED_CATALOG.providers, ...SEED_CATALOG.platforms].map(({ name }) => name);
+    for (const { url: subject } of feeds) {
+      const alarm = { kind: "stale source", subject, raisedAt: iso(0), clearedAt: null };
+      const [shown] = alarmsOf([alarm], SEED_CATALOG, { now: at(1), zone: "UTC" });
+      expect(names).toContain(shown?.subject);
+    }
+  });
+
+  test("stand in the entry from the next run on, and so does their end", async () => {
+    await published(at(60));
+    await raise(["overdue job", "poll", 62, null]);
+    expect(await alarms(at(63))).toEqual([["poll", iso(62), null]]);
+    await DB.prepare("UPDATE alarms SET cleared_at = ?").bind(iso(67)).run();
+    expect(await alarms(at(68))).toEqual([["poll", iso(62), iso(67)]]);
   });
 });
 

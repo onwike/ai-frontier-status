@@ -109,14 +109,22 @@ export default {
 
 /** The outside check gets its ping only while every job runs on time and the digest goes out. */
 async function runWatchdog(
-  { DB, RESEND_API_KEY: apiKey, CONTACT_TO: recipient, PING_URL }: Env,
-  { fetch, now }: GatherOptions,
+  { DB, PAGES, RESEND_API_KEY: apiKey, CONTACT_TO: recipient, PING_URL }: Env,
+  options: GatherOptions,
 ): Promise<void> {
+  const { fetch, now } = options;
   const onTime = await watch(DB, SEED_CATALOG, now());
-  await sendDigest(DB, { fetch, apiKey, recipient }, now());
-  if (!onTime) return;
-  const response = await fetch(PING_URL, { signal: AbortSignal.timeout(10_000) });
+  try {
+    await sendDigest(DB, { fetch, apiKey, recipient }, now());
+    if (onTime) await ping(DB, PING_URL, options);
+  } finally {
+    await publishEngineering(DB, PAGES, SEED_CATALOG, now());
+  }
+}
+
+async function ping(db: D1Database, url: string, { fetch, now }: GatherOptions): Promise<void> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   await response.body?.cancel();
   if (!response.ok) throw new Error(`The outside check answered HTTP ${String(response.status)}.`);
-  await finishJob(DB, "ping", now());
+  await finishJob(db, "ping", now());
 }

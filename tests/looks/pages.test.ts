@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { Records } from "../../src/pages/engineering-data.ts";
+import type { Records, Reliability } from "../../src/pages/engineering-data.ts";
 import { noRecords, records } from "../pages/records.ts";
 import { scenarios } from "../pages/scenarios.ts";
 import { BOTH, count, drawn } from "./drawn.ts";
@@ -73,6 +73,7 @@ describe.each(BOTH)("in the look %s", (look) => {
       "polls on time, 30 days 99.6% polls run 8,638 typical poll 1.8 s missed polls 2",
       "Poll reliability, last 30 days. Target: 99.5% of polls on time",
       "Poll timing by hour On time Late Missed",
+      "Alarms, last 30 days Alarm Raised Cleared Stale source Google Cloud Dec 17, 12:52 PM Not yet Overdue job Summarizer Dec 4, 4:17 AM Dec 4, 4:27 AM",
       "Error budget, last 30 days 28 of 43 used, counting missed polls A 99.5% target allows 43 late polls a month. Past that limit, feature work stops until reliability recovers.",
       "All release code must clear these five gates. UT Unit 1,103 passed IT Workers 212 passed E2E Browser 94 passed A11Y Accessibility 0 issues LH Lighthouse 97 to 100 GO Deploy Live",
       "Check Result What it proves Unit tests 1,103 passed Test-driven development: every status rule starts as a failing test.",
@@ -115,6 +116,21 @@ describe.each(BOTH)("in the look %s", (look) => {
     expect(count(calm?.[0] ?? "", /<path/g)).toBe(1);
   });
 
+  test("a calm month has no alarms, and an alarm about something unknown has its kind alone", () => {
+    const { reliability, ...rest } = records();
+    const wordsWith = (alarms: Reliability["alarms"]) =>
+      wordsOf(
+        drawn(look, "/engineering", "quiet", {
+          ...rest,
+          reliability: { ...reliability, alarms },
+        }),
+      );
+    expect(wordsWith([])).toContain("Alarms, last 30 days No alarms.");
+    const [alarm] = reliability.alarms;
+    const unknown = alarm && { ...alarm, subject: "https://status.example.com/" };
+    expect(wordsWith(unknown ? [unknown] : [])).toContain("Cleared Stale source Dec 17, 12:52 PM");
+  });
+
   test("a new board has no data yet, and one without records shows how it works", () => {
     const wordsWith = (recorded: Partial<Records>) =>
       wordsOf(drawn(look, "/engineering", "quiet", recorded));
@@ -123,7 +139,7 @@ describe.each(BOTH)("in the look %s", (look) => {
     expect(before).toContain(
       "Poll timing by hour No data Error budget, last 30 days No data A 99.5%",
     );
-    expect(before).toContain("Alarms, last 30 days No alarms in 30 days.");
+    expect(before).toContain("Alarms, last 30 days No data");
     expect(before).toContain("Poller Every 5 minutes No data Selected");
     const without = wordsWith({});
     expect(without).not.toMatch(/polls run|Poll reliability|Accuracy|No data|gates/);

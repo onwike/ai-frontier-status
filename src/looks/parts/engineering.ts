@@ -1,3 +1,4 @@
+import type { Alarm } from "../../pages/alarms.ts";
 import { COPY } from "../../pages/copy.ts";
 import type { EngineeringPage, ReliabilityPart, Timing } from "../../pages/engineering.ts";
 import { html, type Html } from "../html.ts";
@@ -81,21 +82,20 @@ function pollReliability(part: ReliabilityPart): Html {
     </div>
     <div class="block">
       <h3>${lines.alarms}</h3>
-      ${
-        alarms.length === 0
-          ? html`<p>${lines.noAlarms}</p>`
-          : table(
-              lines.alarms,
-              lines.alarmColumns,
-              alarms.map(({ kind, subject, raised, cleared }) => [
-                html`${kind}<span class="meta">${subject}</span>`,
-                raised,
-                cleared,
-              ]),
-            )
-      }
+      ${alarms?.length ? alarmTable(alarms) : html`<p>${alarms ? lines.noAlarms : noData}</p>`}
     </div>`;
 }
+
+const alarmTable = (alarms: readonly Alarm[]): Html =>
+  table(
+    LINES.reliability.alarms,
+    LINES.reliability.alarmColumns,
+    alarms.map(({ kind, subject, raised, cleared }) => [
+      html`${kind}<span class="meta">${subject}</span>`,
+      raised,
+      cleared,
+    ]),
+  );
 
 /** What can happen to a poll, from the best to the worst, and the state that lends each its colour. */
 const OUTCOMES = [

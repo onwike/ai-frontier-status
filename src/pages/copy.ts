@@ -201,8 +201,16 @@ export const COPY = {
       fresh: (share: string) => `[${share}] of minutes with every source under 15 minutes old`,
       alarms: "Alarms, last 30 days",
       alarmColumns: ["Alarm", "Raised", "Cleared"],
-      open: "Open",
-      noAlarms: "No alarms in 30 days.",
+      open: "Not yet",
+      noAlarms: "No alarms.",
+      jobs: {
+        poll: "Poller",
+        probes: "Probes",
+        summaries: "Summarizer",
+        spending: "Spending",
+        "real-requests": "Real-request probes",
+        "clean-up": "Clean-up",
+      },
     },
     gates: {
       name: "Tests and gates",

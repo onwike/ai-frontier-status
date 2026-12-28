@@ -73,21 +73,13 @@ describe("the reliability of the polls", () => {
     expect(budgetOf(0, 1)).toBeNull();
   });
 
-  test("the alarms say when each was raised and cleared", () => {
-    expect(reliability().alarms).toEqual([
-      {
-        kind: "Stale source",
-        subject: "https://status.cloud.google.com/incidents.json",
-        raised: "Dec 17, 12:52 PM",
-        cleared: "Open",
-      },
-      {
-        kind: "Overdue job",
-        subject: "summaries",
-        raised: "Dec 4, 4:17 AM",
-        cleared: "Dec 4, 4:27 AM",
-      },
-    ]);
+  test("a board without a poll or an alarm has no data on alarms", () => {
+    const { reliability: known, ...others } = noRecords();
+    const { alarms } = records().reliability;
+    expect(reliability(noRecords()).alarms).toBeNull();
+    expect(reliability({ ...others, reliability: { ...known, alarms } }).alarms).toHaveLength(2);
+    const calm = { ...records().reliability, alarms: [] };
+    expect(reliability({ ...others, reliability: calm }).alarms).toEqual([]);
   });
 });
 
@@ -281,7 +273,7 @@ describe("a new board", () => {
       "No data",
       "0",
     ]);
-    expect(reliability).toMatchObject({ timing: null, budget: null, freshness: null, alarms: [] });
+    expect(reliability).toMatchObject({ timing: null, budget: null, freshness: null });
     expect(accuracy?.stats[0]?.value).toBe("No data");
     expect(runOf("poller", page(noRecords()))).toEqual({ state: null, text: "No data" });
   });
