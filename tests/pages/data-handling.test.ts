@@ -145,6 +145,15 @@ describe("where the earlier figures come from", () => {
   });
 });
 
+test("the share of real requests has its definition once there are any", () => {
+  const request = { at: "2026-12-17T18:09:00.000Z", ms: 812, asked: 24, answered: 23 };
+  const line =
+    "Real requests answered is the share of valid requests that got an answer over 24 hours.";
+  expect(linesOf("figures", sectionsOf({ requests: { openai: request } }))).toContain(line);
+  expect(linesOf("figures", sectionsOf({ requests: {} }))).not.toContain(line);
+  expect(linesOf("figures")).not.toContain(line);
+});
+
 test("the page says what the contact pipeline shows, and from when on", () => {
   expect(linesOf("contact-pipeline").split("\n")).toEqual([
     "The public pipeline stays hidden until the first request reaches the server.",
