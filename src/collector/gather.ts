@@ -36,6 +36,8 @@ export const bearer = (key: string) => ({ authorization: `Bearer ${key}` });
 /** The number of answers that a Worker can wait for at a time. */
 export const AT_ONCE = 6;
 export const TIMEOUT_MS = 10_000;
+/** Several times the longest answer of any source. */
+const MOST_MEGABYTES = 8;
 export const HEADERS = {
   "user-agent": "ai-frontier-status (+https://github.com/onwike/ai-frontier-status)",
 };
@@ -81,7 +83,7 @@ export async function ask<T>(
       cache: "no-store",
       signal,
     });
-    body = await response.text();
+    body = await textOf(response);
     if (!response.ok) {
       return {
         url,
@@ -102,4 +104,19 @@ export async function ask<T>(
     }
     return { url, at: now(), outcome: "unreachable", detail: "The connection failed." };
   }
+}
+
+/** The whole text of an answer. One that is too long is no answer, and the rest of it stays unread. */
+async function textOf(response: Response): Promise<string> {
+  const body: ReadableStream<Uint8Array> | null = response.body;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of body ?? []) {
+    size += chunk.byteLength;
+    if (size > MOST_MEGABYTES * 1024 * 1024) {
+      throw new ShapeError(`The answer is longer than ${String(MOST_MEGABYTES)} MB.`);
+    }
+    chunks.push(chunk);
+  }
+  return new Response(new Blob(chunks)).text();
 }
