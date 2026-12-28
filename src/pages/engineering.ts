@@ -62,6 +62,7 @@ export interface ReliabilityPart {
   budget: Share | null;
   policy: Line;
   freshness: Share | null;
+  readings: Share | null;
   processor: { budget: Line; jobs: readonly { name: string; time: Figure }[] } | null;
   alarms: Folded<Alarm> | null;
 }
@@ -177,7 +178,7 @@ function reliabilityOf(
   catalog: Catalog,
   reader: Reader,
 ): ReliabilityPart {
-  const { errorBudget: budget, freshness, polls } = data;
+  const { errorBudget: budget, freshness, readings, polls } = data;
   const target = `${String(data.targetPercent)}%`;
   const { reliability: lines } = LINES;
   return {
@@ -192,14 +193,8 @@ function reliabilityOf(
             line: lineOf(lines.used(counted(budget.used), counted(budget.allowed)), "reliability"),
           },
     policy: lineOf(lines.policy(target, counted(budget.allowedInFullWindow)), "reliability"),
-    freshness:
-      freshness.percent === null
-        ? null
-        : {
-            share: freshness.percent / 100,
-            state: "Operational",
-            line: lineOf(lines.fresh(inPercent(freshness.percent, 2)), "reliability"),
-          },
+    freshness: shareOf(freshness.percent, lines.fresh),
+    readings: shareOf(readings?.percent ?? null, lines.read),
     processor: processor ? processorOf(processor) : null,
     alarms:
       polls.expected === 0 && data.alarms.length === 0
@@ -225,6 +220,16 @@ function foldedAlarms(alarms: readonly Alarm[]): Folded<Alarm> {
   const open = alarms.filter(({ cleared }) => cleared === LINES.reliability.open);
   return folded(alarms, Math.max(MOST_ALARMS, open.length));
 }
+
+/** The share that went well, or null while there is none. */
+const shareOf = (percent: number | null, words: (share: string) => string): Share | null =>
+  percent === null
+    ? null
+    : {
+        share: percent / 100,
+        state: "Operational",
+        line: lineOf(words(inPercent(percent, 2)), "reliability"),
+      };
 
 function timingOf({ window, hours, polls }: Reliability, reader: Reader): Timing {
   const troubled = new Map(hours.map((hour) => [Date.parse(hour.from), hour]));

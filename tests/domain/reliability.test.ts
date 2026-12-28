@@ -5,6 +5,7 @@ import {
   percentOf,
   pollTiming,
   pollWindow,
+  readingsOf,
   TARGET_PERCENT,
 } from "../../src/domain/reliability.ts";
 
@@ -104,6 +105,74 @@ describe("the error budget", () => {
         const share = percentOf(expected - used, expected, 1) ?? 0;
         expect(errorBudget(expected, used).spent).toBe(share < TARGET_PERCENT);
       }
+    }
+  });
+});
+
+describe("the readings of the feeds", () => {
+  /**
+   * The readings expected of two feeds, and those that came. Each mark stands for a poll: "r" for a
+   * reading, "x" for an answer that was none, "-" for no entry and " " for a poll that never ran.
+   */
+  const counts = (...marks: [one: string, other: string]) => {
+    const [{ length }] = marks;
+    const ran = polls(length).flatMap(({ scheduledAt }, index) => {
+      const entries = marks.map((all, feed) => [`feed ${String(feed)}`, all[index]] as const);
+      if (entries.some(([, mark]) => mark === " ")) return [];
+      const unread = entries.filter(([, mark]) => mark !== "r");
+      return {
+        scheduledAt,
+        unread: Object.fromEntries(
+          unread.map(([feed, mark]) => [feed, mark === "x" ? "timeout" : null]),
+        ),
+      };
+    });
+    const found = readingsOf(["feed 0", "feed 1"], ran, during(length), EVERY);
+    return [...found.values()].map(({ expected, read }) => [expected, read]);
+  };
+
+  test("each poll expects one of every feed, and only a good one counts", () => {
+    expect(counts("rrrr", "rx-r")).toEqual([
+      [4, 4],
+      [4, 2],
+    ]);
+  });
+
+  test("a poll that never ran or has no entry expects them too", () => {
+    expect(counts("r rr", "r rx")).toEqual([
+      [4, 3],
+      [4, 2],
+    ]);
+    expect(counts("-rrr", "-rrr")).toEqual([
+      [4, 3],
+      [4, 3],
+    ]);
+  });
+
+  test("a feed counts from its first entry on, and from the start when the first poll has one", () => {
+    expect(counts("rrrr", "--xr")).toEqual([
+      [4, 4],
+      [2, 1],
+    ]);
+    expect(counts("  rr", "  xr")).toEqual([
+      [4, 2],
+      [4, 1],
+    ]);
+    expect(counts("rr", "--")).toEqual([
+      [2, 2],
+      [0, 0],
+    ]);
+  });
+
+  test("the same holds for whatever happens to a feed over five polls", () => {
+    const patterns = (length: number): string[] =>
+      length === 0
+        ? [""]
+        : patterns(length - 1).flatMap((rest) => ["r", "x", "-", " "].map((mark) => rest + mark));
+    for (const marks of patterns(5).filter((all) => all.trim() !== "")) {
+      const own = marks.replace(/^[ -]*-[ -]*/, "");
+      const [, found] = counts(marks.replace(/[x-]/g, "r"), marks);
+      expect(found, `"${marks}"`).toEqual([own.length, own.split("r").length - 1]);
     }
   });
 });

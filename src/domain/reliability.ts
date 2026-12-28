@@ -71,6 +71,35 @@ function outcomeOf(poll: PollTimes | undefined): "on time" | "late" | "missed" {
   return poll.startedAt - poll.scheduledAt <= ON_TIME_MS ? "on time" : "late";
 }
 
+/** When a poll was due, and the feeds that it has no good reading of. */
+export interface PollReadings extends Pick<PollTimes, "scheduledAt"> {
+  /** The outcome for each of these feeds, or null without an entry. */
+  unread: Readonly<Record<string, string | null>>;
+}
+
+/**
+ * The readings expected of each feed within the window, and those that came. A poll that never ran
+ * expects them too. A feed counts from its first entry on, and from the start when the first poll has one.
+ */
+export function readingsOf(
+  feeds: readonly string[],
+  polls: readonly PollReadings[],
+  { from, to }: { from: number; to: number },
+  every: number,
+): Map<string, { expected: number; read: number }> {
+  const isAsked = ({ unread }: PollReadings, feed: string) => unread[feed] !== null;
+  // A poll without any entry is like one that never ran.
+  const ran = polls.filter((poll) => feeds.some((feed) => isAsked(poll, feed)));
+  return new Map(
+    feeds.map((feed) => {
+      const first = ran.findIndex((poll) => isAsked(poll, feed));
+      const start = first === 0 ? from : (ran[first]?.scheduledAt ?? to);
+      const read = ran.filter(({ unread }) => unread[feed] === undefined);
+      return [feed, { expected: (to - start) / every, read: read.length }];
+    }),
+  );
+}
+
 /**
  * How many late and missed polls the target allows, and whether there were more. The budget starts
  * once the polls are enough to allow one.
