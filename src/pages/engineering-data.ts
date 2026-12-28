@@ -46,7 +46,7 @@ export interface Reliability extends Computed {
     freshMinutes: number;
     percent: number | null;
   };
-  /** The board's own alarms, the newest first. */
+  /** The board's own alarms up to the last run, the open ones first and then the newest. */
   alarms: { kind: string; subject: string; raisedAt: string; clearedAt: string | null }[];
 }
 

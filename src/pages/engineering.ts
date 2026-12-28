@@ -2,10 +2,11 @@ import type { Catalog } from "../domain/catalog.ts";
 import { inWords } from "../domain/posture.ts";
 import { isUpToDate, WINDOW_DAYS } from "../domain/reliability.ts";
 import type { ReportedState } from "../domain/state.ts";
+import { alarmsOf, type Alarm } from "./alarms.ts";
 import { COPY } from "./copy.ts";
 import type { Accuracy, BuildReport, Records, Reliability, Run } from "./engineering-data.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "./figures.ts";
-import { capitalized, listed } from "./sentences.ts";
+import { listed } from "./sentences.ts";
 import { dateAndTimeOf, sinceOf, type Reader } from "./time.ts";
 
 const LINES = COPY.engineering;
@@ -49,7 +50,7 @@ export interface ReliabilityPart {
   budget: Share | null;
   policy: Line;
   freshness: Share | null;
-  alarms: readonly { kind: string; subject: string; raised: string; cleared: string }[];
+  alarms: readonly Alarm[] | null;
 }
 
 /** The worst that happened to the polls of each hour, one column for each of the reader's days. */
@@ -129,7 +130,7 @@ export function engineeringPage(
   const accuracy = upToDate(figures.accuracy, reader);
   return {
     stats: reliability ? statsOf(reliability) : [],
-    reliability: reliability ? reliabilityOf(reliability, reader) : null,
+    reliability: reliability ? reliabilityOf(reliability, catalog, reader) : null,
     gates: build ? gatesOf(build) : null,
     stages: stagesOf(runs?.parts ?? {}, catalog, reader),
     rules: LINES.handling.rules.map(({ title, text }) => ({
@@ -157,7 +158,7 @@ function statsOf({ polls, targetPercent }: Reliability): Stat[] {
   ];
 }
 
-function reliabilityOf(data: Reliability, reader: Reader): ReliabilityPart {
+function reliabilityOf(data: Reliability, catalog: Catalog, reader: Reader): ReliabilityPart {
   const { errorBudget: budget, freshness, polls } = data;
   const target = `${String(data.targetPercent)}%`;
   const { reliability: lines } = LINES;
@@ -181,12 +182,10 @@ function reliabilityOf(data: Reliability, reader: Reader): ReliabilityPart {
             state: "Operational",
             line: lineOf(lines.fresh(inPercent(freshness.percent, 2)), "reliability"),
           },
-    alarms: data.alarms.map(({ kind, subject, raisedAt, clearedAt }) => ({
-      kind: capitalized(kind),
-      subject,
-      raised: dateAndTimeOf(new Date(raisedAt), reader),
-      cleared: clearedAt === null ? lines.open : dateAndTimeOf(new Date(clearedAt), reader),
-    })),
+    alarms:
+      polls.expected === 0 && data.alarms.length === 0
+        ? null
+        : alarmsOf(data.alarms, catalog, reader),
   };
 }
 
