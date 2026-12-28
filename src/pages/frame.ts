@@ -62,19 +62,14 @@ export const PAGES: readonly {
   href: string;
   name: string;
   code: string;
-  places: readonly ("bar" | "search" | "foot" | "documents")[];
+  places: readonly ("bar" | "foot" | "documents")[];
 }[] = [
   { href: "/", name: COPY.liveBoard.name, code: "LB", places: ["bar"] },
-  { href: "/providers", name: COPY.providers.name, code: "PR", places: ["bar", "search"] },
-  {
-    href: "/engineering",
-    name: COPY.engineering.name,
-    code: "EN",
-    places: ["bar", "search", "foot"],
-  },
-  { href: "/data", name: COPY.data.name, code: "DH", places: ["search", "documents"] },
-  { href: "/about", name: COPY.about.name, code: "AB", places: ["bar", "search", "foot"] },
-  { href: "/contact", name: COPY.contact.name, code: "CT", places: ["bar", "search", "foot"] },
+  { href: "/providers", name: COPY.providers.name, code: "PR", places: ["bar"] },
+  { href: "/engineering", name: COPY.engineering.name, code: "EN", places: ["bar", "foot"] },
+  { href: "/data", name: COPY.data.name, code: "DH", places: ["documents"] },
+  { href: "/about", name: COPY.about.name, code: "AB", places: ["bar", "foot"] },
+  { href: "/contact", name: COPY.contact.name, code: "CT", places: ["bar", "foot"] },
 ];
 
 const linked = (place: (typeof PAGES)[number]["places"][number]) =>
@@ -105,11 +100,11 @@ export function frameOf(
   };
 }
 
-/** Every page of the site for the search, first the providers and the pages with a place in it. */
+/** Every page of the site for the search. The Live board comes after the other pages about the site. */
 function everyPage(data: PageData, reader: Reader): Frame["search"] {
   const { providers, platforms } = data.catalog;
   const board = boardAt(data, reader.now);
-  const pages = [...linked("search"), ...PAGES.filter(({ places }) => !places.includes("search"))];
+  const pages = [...PAGES.slice(1), ...PAGES.slice(0, 1)];
   const entry = (path: string, code: string, name: string, state: State = "Unknown") => ({
     href: `/${path}`,
     code,

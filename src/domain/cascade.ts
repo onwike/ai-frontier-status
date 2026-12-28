@@ -1,7 +1,7 @@
 import type { Catalog } from "./catalog.ts";
 import type { State } from "./state.ts";
 
-export interface Cascade {
+interface Cascade {
   /** The part or product in trouble, such as "aws/us-east-1". */
   cause: string;
   state: "Degraded" | "Down";
