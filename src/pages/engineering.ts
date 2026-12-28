@@ -50,7 +50,11 @@ export interface Share {
 export interface EngineeringPage {
   stats: readonly Stat[];
   reliability: ReliabilityPart | null;
-  gates: { heading: readonly [string, string]; all: readonly Gate[] } | null;
+  gates: {
+    heading: readonly [string, string];
+    all: readonly Gate[];
+    coverage: readonly { name: string; target: Line; share: Share }[];
+  } | null;
   stages: readonly Stage[];
   rules: readonly { title: string; text: Line }[];
   accuracy: AccuracyPart | null;
@@ -319,7 +323,7 @@ function gatesOf({ tests, accessibility, lighthouse }: BuildReport) {
     { ...lines.accessibility, result: found(lines.issues(counted(accessibility.issues))) },
     { ...lines.lighthouse, result: found(scores) },
   ];
-  return { heading: lines.heading(inWords(all.length)), all };
+  return { heading: lines.heading(inWords(all.length)), all, coverage: [] };
 }
 
 const STAGES: readonly [keyof typeof LINES.flow.stages, readonly PartName[]][] = [
