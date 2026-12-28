@@ -108,6 +108,12 @@ export const COPY = {
         },
       },
     },
+    requests: {
+      heading: "Real requests, every hour",
+      last: (time: string) => `Last result, ${time}`,
+      none: "No answer",
+      answered: "Real requests answered over 24 hours",
+    },
     incidents: { index: "Last 30 days", heading: "Incidents" },
   },
   textPage: { kicker: "Document", index: "On this page" },
@@ -161,6 +167,8 @@ export const COPY = {
         "Nominal response is the median probe response time over the window shown.",
         "Every chart and figure carries the time it covers, in the viewer’s time zone.",
       ],
+      requests:
+        "Real requests answered is the share of valid requests that got an answer over 24 hours.",
       origin: (date: string, others: string) =>
         `The board’s own polls began on ${date}. Earlier figures come from version one of the board${others && `, and those for ${others} begin with the first poll`}.`,
     },

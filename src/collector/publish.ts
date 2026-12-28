@@ -35,15 +35,17 @@ export async function pageData(db: D1Database, catalog: Catalog, now: Date): Pro
     ...catalog.providers.flatMap(({ id, products }) => [id, ...idsUnder(id, products)]),
     ...catalog.platforms.flatMap(({ id, parts }) => [id, ...idsUnder(id, parts)]),
   ];
+  const settings = await currentSettings(db);
   const polledAt = await lastPoll(db);
   return {
     catalog,
     polledAt,
     began: await beginning(db, catalog, polledAt, now),
     readings: await namedReadings(db, catalog),
-    summaries: await checkedSummaries(db),
+    summaries: settings.summaries ? await checkedSummaries(db) : {},
     slots: await lastDay(db, references, now),
     probes: await probeRecords(db, now),
+    requests: settings["real-requests"] ? await requestRecords(db, catalog, now) : {},
     hours: await finishedHours(db, references, now),
     days: await finishedDays(db, catalog, now),
     ...(await lastIncidents(db, catalog, now)),
@@ -121,9 +123,8 @@ async function namedReadings(db: D1Database, catalog: Catalog): Promise<PageData
   );
 }
 
-/** The summaries that passed their check, as long as their switch is on. */
+/** The summaries that passed their check. */
 async function checkedSummaries(db: D1Database): Promise<PageData["summaries"]> {
-  if (!(await currentSettings(db)).summaries) return {};
   const { results } = await db
     .prepare("SELECT subject, posture, text FROM summaries WHERE text IS NOT NULL")
     .all<{ subject: string; posture: string; text: string }>();
@@ -193,6 +194,27 @@ async function probeRecords(db: D1Database, now: Date): Promise<PageData["probes
       const last = probes ? { at: probes.at.toISOString(), results: probes.results } : null;
       return [reference, { latest: last, asked, answered }];
     }),
+  );
+}
+
+/** The real requests of the last 24 hours with a known outcome. */
+async function requestRecords(
+  db: D1Database,
+  { providers }: Catalog,
+  now: Date,
+): Promise<NonNullable<PageData["requests"]>> {
+  // Beside max(), SQLite takes the other columns from the row with the latest hour.
+  const { results } = await db
+    .prepare(
+      `SELECT provider, max(hour), sent_at AS at, iif(answered, answered_ms, NULL) AS ms,
+         count(*) AS asked, sum(answered) AS answered
+       FROM real_requests WHERE provider IN (SELECT value FROM json_each(?)) AND hour >= ?
+       AND answered IS NOT NULL GROUP BY provider`,
+    )
+    .bind(JSON.stringify(providers.map(({ id }) => id)), daysBefore(now, 1))
+    .all<{ provider: string; at: string; ms: number | null; asked: number; answered: number }>();
+  return Object.fromEntries(
+    results.map(({ provider, at, ms, asked, answered }) => [provider, { at, ms, asked, answered }]),
   );
 }
 

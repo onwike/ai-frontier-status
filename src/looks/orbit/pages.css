@@ -357,7 +357,7 @@ a.name:hover {
   content: "− ";
 }
 
-/* The status page beside the probe */
+/* The status page beside the board's own checks */
 .official h2 span {
   color: inherit;
 }
@@ -446,6 +446,7 @@ a.name:hover {
   font-size: 13px;
   line-height: 1.4;
   color: var(--muted);
+  text-wrap: pretty;
 }
 .figures-row dd {
   margin: 0;
