@@ -1,6 +1,6 @@
 # Missing component
 
-A status page that lists all of its components no longer lists one that the catalog names, so the product or platform behind it can show Not listed. You'll find the component's name, its id and the page in the operations console, under **Diagnostics**.
+A component in the catalog is gone from a status page that lists all of its components, so the product or platform behind it can show Not listed. You'll find the component's name, its id and the page in the operations console, under **Diagnostics**.
 
 ## What to check
 

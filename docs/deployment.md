@@ -12,7 +12,7 @@ This guide leads from a Cloudflare account to a running board, and from there to
 
 ## What you need
 
-- Git, OpenSSL, Google Chrome, and Node.js in the version that `package.json` names under `engines`
+- Git, OpenSSL, Google Chrome, and Node.js in the version under `engines` in `package.json`
 - A Cloudflare account with the [Workers Paid plan](https://dash.cloudflare.com/?to=/:account/workers/plans), [R2](https://dash.cloudflare.com/?to=/:account/r2/overview) and a [Zero Trust team](https://developers.cloudflare.com/cloudflare-one/setup/)
 - A Worker named `ai-frontier-status-contact` in this account. The site calls it under this name in `wrangler.site.jsonc`, so it has to exist before the site's first deploy.
 - A [Resend](https://resend.com) account, which sends the emails
@@ -142,7 +142,7 @@ This guide leads from a Cloudflare account to a running board, and from there to
       --command "SELECT name, finished_at FROM jobs"
     ```
 
-    The rows `poll` and `ping` hold a time from the last few minutes, in UTC.
+    In the rows `poll` and `ping`, you'll see a time from the last few minutes, in UTC.
 
 ## Console behind Cloudflare Access
 
@@ -190,7 +190,7 @@ This guide leads from a Cloudflare account to a running board, and from there to
     node tools/bin/smoke-test.ts https://ai-frontier-status.YOUR-SUBDOMAIN.workers.dev
     ```
 
-    Each line starts with `ok:`. Under a line with `failed:`, the next line gives the reason.
+    Each line starts with `ok:`. If a line starts with `failed:` instead, you'll find the reason on the next line.
 
 30. Open `/engineering` on the site and select **How it works**. The poller, the probes and the storage show their last run and `succeeded`.
 
@@ -278,7 +278,7 @@ The workflow [Deploy](../.github/workflows/deploy.yml) waits until the workflows
 
     gh prints the address of the repository.
 
-43. Store at least one word for Gates, such as the name of a private project. The command says what to type and hides your typing.
+43. Store at least one word for Gates, such as the name of a private project. The command prints what to type and hides your typing.
 
     ```sh
     node tools/bin/hash-values.ts | gh secret set TERM_GATE_HASHES
@@ -405,7 +405,7 @@ The workflow [Deploy](../.github/workflows/deploy.yml) waits until the workflows
     npx wrangler rollback VERSION-ID --config wrangler.site.jsonc --env=""
     ```
 
-    Wrangler prints that this version `has been deployed to 100% of traffic`. The other Workers roll back with their own Wrangler files. The database stays as it is. Each version holds its own secrets, so store a renewed key again if the version is older.
+    Wrangler prints that this version `has been deployed to 100% of traffic`. The other Workers roll back with their own Wrangler files. The database stays as it is. Each version has its own secrets, so store a renewed key again if the version is older.
 
 65. Run the smoke test again.
 
@@ -425,7 +425,7 @@ These steps renew `RESEND_API_KEY`, `CLOUDFLARE_API_TOKEN` and the optional keys
 
 ## Optional keys
 
-With an API key, the collector sends the provider one real request an hour, once the console holds a **Monthly limit** and **Real-request probes** is on. With a billing key and its id, the collector reads what the board spends there. Take the keys and the id of a provider from the same project, workspace or team. Each name leads to the page that gives its value. Store each value under its name:
+With an API key, the collector sends the provider one real request an hour, once you've set a **Monthly limit** in the console and **Real-request probes** is on. With a billing key and its id, the collector reads what the board spends there. Take the keys and the id of a provider from the same project, workspace or team. Each name is a link to the page where you'll find its value. Store each value under its name:
 
 ```sh
 npx wrangler secret put OPENAI_API_KEY --config wrangler.collector.jsonc --env=""
