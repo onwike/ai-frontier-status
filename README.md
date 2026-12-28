@@ -52,7 +52,7 @@ The [deployment guide](docs/deployment.md) leads from a Cloudflare account to a 
 
 ## Use the running board
 
-| Address                         | What it gives                                                |
+| Address                         | What you get                                                 |
 | ------------------------------- | ------------------------------------------------------------ |
 | `/badge.svg`                    | The board's state as a picture for other pages               |
 | `/api/status`                   | The board's state and the time of the last poll as JSON      |
