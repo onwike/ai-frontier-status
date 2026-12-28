@@ -30,6 +30,12 @@ export function changeOf(data: PageData, reference: string, state: State): Date 
   return dateFrom(open?.openedAt);
 }
 
+/** The same by the provider's own status page, where that gives a time, or else by the board. */
+export function ownChangeOf(data: PageData, reference: string, state: State): Date | null {
+  const noticed = changeOf(data, reference, state);
+  return noticed && (dateFrom(data.changed?.[reference]) ?? noticed);
+}
+
 const dateFrom = (text: string | undefined): Date | null =>
   text === undefined ? null : new Date(text);
 

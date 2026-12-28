@@ -82,11 +82,18 @@ export function noticesOn(
  * When an incident began, or ended if it's over, by the notices on it. That time lies after the last
  * reading before the change and not after the poll that noticed it. Null without such a time.
  */
-export const ownChange: (
-  incident: { openedAt: string; closedAt: string | null },
+export function ownChange(
+  { openedAt, closedAt }: { openedAt: string; closedAt: string | null },
   notices: readonly Notice[],
   lastRead: string | null,
-) => string | null = () => null;
+): string | null {
+  if (lastRead === null) return null;
+  const times = notices.flatMap(({ startedAt, endedAt }) => {
+    const at = closedAt === null ? startedAt : endedAt;
+    return at !== null && at > lastRead && at <= (closedAt ?? openedAt) ? [at] : [];
+  });
+  return times.toSorted().at(closedAt === null ? 0 : -1) ?? null;
+}
 
 /** The time between two moments. Without one of them it's not a number. */
 const apart = (one: string | null, other: string | null): number =>

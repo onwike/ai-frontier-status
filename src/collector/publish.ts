@@ -1,6 +1,6 @@
 import { lastCascade, type RatedIncident } from "../domain/cascade.ts";
 import type { Catalog } from "../domain/catalog.ts";
-import { componentsBehind, noticesOn } from "../domain/notices.ts";
+import { componentsBehind, noticesOn, ownChange, type PageNotice } from "../domain/notices.ts";
 import type { State } from "../domain/state.ts";
 import {
   BOARD_KEY,
@@ -221,7 +221,7 @@ async function lastIncidents(
   db: D1Database,
   catalog: Catalog,
   now: Date,
-): Promise<Pick<PageData, "incidents" | "notices">> {
+): Promise<Pick<PageData, "incidents" | "notices" | "changed">> {
   const { results } = await db
     .prepare(
       `SELECT reference, opened_at AS openedAt, closed_at AS closedAt, worst FROM incidents
@@ -241,7 +241,42 @@ async function lastIncidents(
     });
     return { ...incident, told: { title: told.title, notices: keys } };
   });
-  return { incidents, notices };
+  return { incidents, notices, changed: await ownChanges(db, catalog, results, all) };
+}
+
+/** When each provider and product last changed, by the notices on the last one of its incidents. */
+async function ownChanges(
+  db: D1Database,
+  { pages, providers }: Catalog,
+  incidents: PageData["incidents"],
+  notices: readonly PageNotice[],
+): Promise<Record<string, string>> {
+  const components = componentsBehind({ providers, platforms: [] });
+  const last = new Map(incidents.toReversed().map((incident) => [incident.reference, incident]));
+  const changes = [...last.values()].flatMap((incident) => {
+    const told = noticesOn(incident, components.get(incident.reference) ?? [], notices);
+    if (told === null) return [];
+    const feeds = told.notices.flatMap(({ page }) => pages[page]?.feeds ?? []);
+    return [{ incident, told: told.notices, urls: feeds.map(({ url }) => url) }];
+  });
+  const { results } = await db
+    .prepare(
+      `SELECT value ->> 'reference' AS reference,
+         (SELECT gathered_at FROM gathers
+          WHERE scheduled_at < coalesce(change.value ->> 'closedAt', change.value ->> 'openedAt')
+            AND outcome = 'read' AND url IN (SELECT value FROM json_each(change.value, '$.urls'))
+          ORDER BY scheduled_at DESC LIMIT 1) AS lastRead
+       FROM json_each(?) AS change`,
+    )
+    .bind(JSON.stringify(changes.map(({ incident, urls }) => ({ ...incident, urls }))))
+    .all<{ reference: string; lastRead: string | null }>();
+  const reads = new Map(results.map(({ reference, lastRead }) => [reference, lastRead]));
+  return Object.fromEntries(
+    changes.flatMap(({ incident, told }) => {
+      const at = ownChange(incident, told, reads.get(incident.reference) ?? null);
+      return at === null ? [] : [[incident.reference, at]];
+    }),
+  );
 }
 
 async function lastEnds(db: D1Database): Promise<PageData["ended"]> {
