@@ -4,7 +4,7 @@ import { TestRunner, type RunnerTestCase } from "vitest";
 import type { Scanned } from "../../tools/build-report.ts";
 import { layoutFaults } from "./layout.ts";
 
-const WIDTHS = [320, 390, 768, 1024, 1280];
+export const WIDTHS = [320, 390, 768, 1024, 1280];
 const THEMES = ["light", "dark"] as const;
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
@@ -12,18 +12,19 @@ const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-pra
 const SPACING = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important;
   word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }`;
 
-/** The contrast of a text can't be read off a pattern behind it, so the page goes without one. */
-const PLAIN = "body { background-image: none !important; }";
+/** The contrast of a text can't be read off a pattern behind it, so the page and its sheets go without one. */
+const PLAIN = ":is(body, .sheet) { background-image: none !important; }";
+const PATTERNS = ["bgGradient", "bgImage"];
 
-/** What a scan finds on a page at any width in either theme, with all of its parts open. */
-export async function scan(page: Page): Promise<string[]> {
+/** What a scan finds on a page at these widths in either theme, with all of its parts open. */
+export async function scan(page: Page, widths: readonly number[] = WIDTHS): Promise<string[]> {
   const faults: string[] = [];
   await adopt(page, PLAIN);
   await page.evaluate(() => {
     for (const part of document.querySelectorAll("details")) part.open = true;
   });
   await page.evaluate(axe.source);
-  for (const width of WIDTHS) {
+  for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     // The bar covers whatever has scrolled below it.
     await page.evaluate(() => {
@@ -47,16 +48,28 @@ const adopt = (page: Page, rules: string): Promise<void> =>
   }, rules);
 
 async function violations(page: Page): Promise<string[]> {
-  const found = await page.evaluate(async (values) => {
+  const { violations, incomplete } = await page.evaluate(async (values) => {
     const { axe: scanner } = window as unknown as { axe: typeof axe };
-    return (await scanner.run(document, { runOnly: { type: "tag", values } })).violations;
+    // A dimmed code only repeats the name beside it.
+    const place = { exclude: [[".dim .tile"]] };
+    return scanner.run(place, { runOnly: { type: "tag", values } });
   }, RULES);
-  const issues = found.flatMap(({ id, help, nodes }) =>
+  const untold = incomplete.map((result) => ({
+    ...result,
+    nodes: result.nodes.filter(isOnPattern),
+  }));
+  const issues = [...violations, ...untold].flatMap(({ id, help, nodes }) =>
     nodes.map(({ html }) => `${id}: ${help}: ${html.slice(0, 160)}`),
   );
   noteScan(issues.length);
   return issues;
 }
+
+/** Whether the scanner couldn't tell the contrast of a text because of a pattern behind it. */
+const isOnPattern = ({ any }: axe.NodeResult): boolean =>
+  any.some(({ data }) =>
+    PATTERNS.includes((data as { messageKey?: string } | null)?.messageKey ?? ""),
+  );
 
 /** Adds a scan to those of the running test, for the report of the build. */
 function noteScan(found: number): void {
