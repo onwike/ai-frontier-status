@@ -9,6 +9,10 @@ import { READER, sample } from "./sample.ts";
 
 const sectionsOf = (more: Partial<PageData>) => dataHandling(sample({ more }), READER).sections;
 const SECTIONS = sectionsOf({});
+/** The page once a provider has answered real requests */
+const ASKED = sectionsOf({
+  requests: { openai: { at: "2026-12-17T18:09:00.000Z", ms: 812, asked: 24, answered: 23 } },
+});
 const listsOf = (sections: typeof SECTIONS) => (sections[0]?.lists ?? []).map(({ terms }) => terms);
 const [FEEDS = [], PAGES = [], NEEDS = [], PROBED = []] = listsOf(SECTIONS);
 const { pages, providers, platforms } = SEED_CATALOG;
@@ -148,10 +152,9 @@ describe("where the earlier figures come from", () => {
 });
 
 test("the share of real requests has its definition once there are any", () => {
-  const request = { at: "2026-12-17T18:09:00.000Z", ms: 812, asked: 24, answered: 23 };
   const line =
-    "Real requests answered is the share of valid requests that got an answer over 24 hours.";
-  expect(linesOf("figures", sectionsOf({ requests: { openai: request } }))).toContain(line);
+    "“Real requests answered” is the share of valid requests that got an answer over 24 hours.";
+  expect(linesOf("figures", ASKED)).toContain(line);
   expect(linesOf("figures", sectionsOf({ requests: {} }))).not.toContain(line);
   expect(linesOf("figures")).not.toContain(line);
 });
@@ -160,5 +163,16 @@ test("the page says what the contact pipeline shows, and from when on", () => {
   expect(linesOf("contact-pipeline").split("\n")).toEqual([
     "The public pipeline stays hidden until the first request reaches the server.",
     "The pipeline shows only the stages and their timings, so names, addresses and message content stay private.",
+  ]);
+});
+
+test("a line about a figure starts with the figure's name in quotation marks", () => {
+  const rules = linesOf("figures", ASKED).split("\n");
+  expect(rules.flatMap((rule) => /^“(.+?)” /.exec(rule)?.[1] ?? [])).toEqual([
+    "Availability",
+    "Availability",
+    "Probe checks answered",
+    "Nominal response",
+    "Real requests answered",
   ]);
 });
