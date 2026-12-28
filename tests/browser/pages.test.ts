@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, t
 import type { PageData } from "../../src/pages/data.ts";
 import { at, READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
+import { layoutFaults } from "./layout.ts";
 import { scan, spacingFaults } from "./scan.ts";
 import { openSite, type Site } from "./visit.ts";
 
@@ -215,6 +216,22 @@ describe("the page of a provider", () => {
     );
     expect(styles.length).toBeGreaterThan(3);
     expect(new Set(styles).size).toBe(1);
+  });
+
+  test("keeps a long address in the title of an incident on a phone", async () => {
+    const address = "https://api.example.com/v1/organizations/usage/completions?bucket_width=1h";
+    const title = `Errors at ${address}`;
+    const steps = [{ at: at(9).toISOString(), text: "Investigating." }];
+    const one = { reference: "openai/chatgpt", openedAt: at(9).toISOString(), closedAt: null };
+    site.content.data = {
+      ...dataFor("quiet"),
+      incidents: [{ ...one, worst: "Degraded", told: { title, notices: ["first", "second"] } }],
+      notices: { first: { title, steps }, second: { title, steps } },
+    };
+    const phone = { viewport: { width: 320, height: 800 }, reducedMotion: "reduce" } as const;
+    const { page } = await site.visit({ path: "/openai", ...phone });
+    expect(await page.locator(".incident").getByText(address).count()).toBe(3);
+    expect(await layoutFaults(page)).toEqual([]);
   });
 
   test("shows everything without the script", async () => {
