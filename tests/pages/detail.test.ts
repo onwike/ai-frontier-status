@@ -168,12 +168,24 @@ describe("the page of a provider", () => {
     ]);
   });
 
-  test("shows the probe of the product that stands for it, if there is one", () => {
+  test("shows the probe of the product that stands for it", () => {
     expect(provider("openai").probe).toMatchObject({
+      heading: "Probe, every 5 minutes",
       product: { name: "API", href: "/openai/api" },
       result: "Reachability",
     });
-    expect(provider("meta").probe).toBeNull();
+  });
+
+  test("shows limited public access beside the official status", () => {
+    const { probe, products } = provider("meta");
+    const restricted = { heading: "Probe", result: "Restricted", figures: [], chart: null };
+    const own = { name: "Meta Model API", href: "/meta/model-api" };
+    expect(probe).toEqual({ ...restricted, product: own });
+    expect(products.map((product) => product.probe)).toEqual([
+      "Probe: restricted",
+      "Probe: restricted",
+    ]);
+    expect(product("meta/muse").probe).toEqual({ ...restricted, product: null });
   });
 
   test("shows how it answered the real requests of the last 24 hours, if there were any", () => {

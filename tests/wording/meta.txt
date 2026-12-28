@@ -31,6 +31,7 @@ Meta Model API
 Operational
 Developer platform
 Developers build apps and agents on models that take or produce text, images, video and speech.
+Probe: restricted
 Components
 Meta Model API | Operational
 Models | Operational
@@ -38,11 +39,28 @@ Muse
 Not listed
 Personal agent
 It sends emails and books trips for people who message it in its own app or in WhatsApp.
+Probe: restricted
 Depends on
 WhatsApp | Unknown
+Official status and probe
 Official status page
+Primary
 Meta Model API | Operational
 Models | Operational
+Probe
+Secondary
+Meta Model API | LIM | Restricted
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
 Last 30 days
 Incidents
 No incidents in 30 days.
@@ -69,23 +87,19 @@ No incidents in 30 days.
   Meta Model API  [2 unchanged]
 - Operational
 + Degraded
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - Meta Model API | Operational
 + Meta Model API | Degraded
-  Official status page  [8 unchanged]
+  Primary  [11 unchanged]
 - Meta Model API | Operational
 + Meta Model API | Degraded
-  Incidents  [3 unchanged]
+  Incidents  [17 unchanged]
 - No incidents in 30 days.
 + Degraded performance | Meta Model API · Dec 17, 1:15 PM · Ongoing, 16 min
 
 # /meta when real requests have gone out
 
-  WhatsApp | Unknown  [40 unchanged]
-+ Official status
-  Official status page  [1 unchanged]
-+ Primary
-  Models | Operational  [2 unchanged]
+  Meta Model API | LIM | Restricted  [50 unchanged]
 + Real requests, every hour
 + Secondary
 + Last result, Dec 16, 11:09 PM | No answer
@@ -122,9 +136,25 @@ PX | Perplexity, operational
 ME | Meta, operational
 [orbit] 100.00% | Official availability, 30 days
 [orbit] No incidents in 30 days.
+Official status and probe
 Official status page
+Primary
 Meta Model API | Operational
 Models | Operational
+Probe
+Secondary
+LIM | Restricted
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
 Last 30 days
 Incidents
 No incidents in 30 days.
@@ -160,6 +190,24 @@ PX | Perplexity, operational
 ME | Meta, operational
 [orbit] No data | Official availability, 30 days
 [orbit] No data
+Official status and probe
+Official status page
+Primary
+Muse | Not listed
+Probe
+Secondary
+LIM | Restricted
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
 Last 30 days
 Incidents
 No data

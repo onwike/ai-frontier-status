@@ -95,6 +95,7 @@ ME
 Meta
 Operational
 100.00% | 24 h availability
+Restricted
 screen reader: Last 24 hours in 15-minute steps: operational throughout.
 24 h ago | now
 screen reader: Details for Meta
@@ -318,7 +319,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + screen reader: Last 24 hours in 15-minute steps: degraded since 1:15 PM.
   24 h ago | now  [1 unchanged]
 + Changed 1:15 PM today
-  No provider reports an issue.  [11 unchanged]
+  No provider reports an issue.  [12 unchanged]
 + How the degradation spread
 + 1:10 PM to 1:30 PM
 + Cloudflare | 1:10 PM | OpenAI and Perplexity | 1:15 PM | SpaceXSI | 1:20 PM
@@ -424,7 +425,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + screen reader: Last 24 hours in 15-minute steps: degraded since 1:15 PM.
   24 h ago | now  [1 unchanged]
 + Changed 1:15 PM today
-  No provider reports an issue.  [11 unchanged]
+  No provider reports an issue.  [12 unchanged]
 + How the degradation spread
 + 1:10 PM to 1:20 PM
 + Cloudflare | 1:10 PM | OpenAI and Perplexity | 1:15 PM
@@ -507,7 +508,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   screen reader: Probe response time, last 24 hours: nominal 300 ms, highest 310 ms, latest 290 ms.  [2 unchanged]
 - screen reader: Last 24 hours in 15-minute steps: operational throughout.
 + screen reader: Last 24 hours in 15-minute steps: degraded.
-  Cohere | CO  [27 unchanged]
+  Cohere | CO  [28 unchanged]
 - screen reader: Perplexity, operational. Shows what it runs on.
 + screen reader: Perplexity, degraded. Shows what it runs on.
   Azure | AZ  [6 unchanged]
@@ -564,7 +565,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + screen reader: Last 24 hours in 15-minute steps: degraded since 1:15 PM.
   24 h ago | now  [1 unchanged]
 + Changed 1:15 PM today
-  No provider reports an issue.  [21 unchanged]
+  No provider reports an issue.  [22 unchanged]
 + How the degradation spread
 + 1:10 PM to 1:20 PM
 + Google Cloud | 1:10 PM | Cohere | 1:15 PM
@@ -665,7 +666,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + screen reader: Last 24 hours in 15-minute steps: degraded since 1:15 PM.
   24 h ago | now  [1 unchanged]
 + Changed 1:15 PM today
-  No provider reports an issue.  [11 unchanged]
+  No provider reports an issue.  [12 unchanged]
 + How the outage spread
 + 1:10 PM to 1:20 PM
 + Cloudflare | 1:10 PM | Perplexity | 1:15 PM
@@ -760,7 +761,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + screen reader: Last 24 hours in 15-minute steps: degraded since 1:15 PM.
   24 h ago | now  [1 unchanged]
 + Changed 1:15 PM today
-  No provider reports an issue.  [11 unchanged]
+  No provider reports an issue.  [12 unchanged]
 + How the outage spread
 + 1:10 PM to 1:20 PM
 + Cloudflare | 1:10 PM | OpenAI and Perplexity | 1:15 PM
@@ -858,7 +859,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + screen reader: Last 24 hours in 15-minute steps: down since 1:15 PM.
   24 h ago | now  [1 unchanged]
 + Changed 1:15 PM today
-  No provider reports an issue.  [11 unchanged]
+  No provider reports an issue.  [12 unchanged]
 + How the outage spread
 + 1:10 PM to 1:20 PM
 + Cloudflare | 1:10 PM | OpenAI, SpaceXSI and Perplexity | 1:15 PM
@@ -965,7 +966,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + screen reader: Last 24 hours in 15-minute steps: degraded since 1:15 PM.
   24 h ago | now  [1 unchanged]
 + Changed 1:15 PM today
-  No provider reports an issue.  [11 unchanged]
+  No provider reports an issue.  [12 unchanged]
 + How the degradation spread
 + 1:10 PM to 1:20 PM
 + Cloudflare | 1:10 PM | OpenAI, SpaceXSI and Perplexity | 1:15 PM
@@ -1031,7 +1032,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   0 | Unknown  [14 unchanged]
 - Search providers and pages
 + Search providers and pages | Replay the last cascade
-  No provider reports an issue.  [85 unchanged]
+  No provider reports an issue.  [86 unchanged]
 + How the degradation spread
 + Dec 14, 1:10 PM to 1:30 PM
 + Cloudflare | 1:10 PM | OpenAI and Perplexity | 1:15 PM | SpaceXSI | 1:20 PM
@@ -1045,7 +1046,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   0 | Unknown  [14 unchanged]
 - Search providers and pages
 + Search providers and pages | Replay the last cascade
-  No provider reports an issue.  [85 unchanged]
+  No provider reports an issue.  [86 unchanged]
 + How the degradation spread
 + Dec 14, 1:10 PM to 1:30 PM
 + Cloudflare | 1:10 PM | OpenAI and Perplexity | 1:15 PM | SpaceXSI | 1:20 PM
@@ -1056,7 +1057,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # / when Cloudflare and WorkOS are down and no provider is
 
-  Azure | AZ  [122 unchanged]
+  Azure | AZ  [123 unchanged]
 - screen reader: Cloudflare, operational. Shows which providers run on it.
 + screen reader: Cloudflare, down since 1:10 PM. Shows which providers run on it.
   Oracle Cloud | OC  [7 unchanged]
@@ -1128,9 +1129,10 @@ Dec 16, 2026, 2:00 PM | 100.00%
   Meta  [14 unchanged]
 - Operational
 - 100.00% | 24 h availability
-- screen reader: Last 24 hours in 15-minute steps: operational throughout.
 + Degraded
 + 98.86% | 24 h availability
+  Restricted  [1 unchanged]
+- screen reader: Last 24 hours in 15-minute steps: operational throughout.
 + screen reader: Last 24 hours in 15-minute steps: degraded since 1:15 PM.
   24 h ago | now  [1 unchanged]
 + Changed 1:15 PM today
@@ -1249,9 +1251,10 @@ Dec 16, 2026, 2:00 PM | 100.00%
   Meta  [4 unchanged]
 - Operational
 - 100.00% | 24 h availability
-- screen reader: Last 24 hours in 15-minute steps: operational throughout.
 + Degraded
 + 98.86% | 24 h availability
+  Restricted  [1 unchanged]
+- screen reader: Last 24 hours in 15-minute steps: operational throughout.
 + screen reader: Last 24 hours in 15-minute steps: degraded since 1:15 PM.
   24 h ago | now  [1 unchanged]
 + Changed 1:15 PM today
@@ -1346,7 +1349,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   screen reader: Probe response time, last 24 hours: nominal 300 ms, highest 310 ms, latest 290 ms.  [3 unchanged]
 - screen reader: Last 24 hours in 15-minute steps: operational throughout.
 + screen reader: Last 24 hours in 15-minute steps: no reading.
-  SpaceXSI | SX  [43 unchanged]
+  SpaceXSI | SX  [44 unchanged]
 - screen reader: DeepSeek, operational. Shows what it runs on.
 + screen reader: DeepSeek, unknown. Shows what it runs on.
   Details | Clear  [47 unchanged]
@@ -1371,7 +1374,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 + screen reader: Last 24 hours in 15-minute steps: operational since 9:40 AM.
   24 h ago | now  [1 unchanged]
 + Changed 9:40 AM today
-  without a connection: No connection since {time}. The states are from that time.  [234 unchanged]
+  without a connection: No connection since {time}. The states are from that time.  [235 unchanged]
 - 100.00% | 99.83% | 99.67% | 99.50%
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 + 100% | 95% | 91% | 86%
@@ -1404,7 +1407,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
   screen reader: Probe response time, last 24 hours: nominal 300 ms, highest 310 ms, latest 290 ms.  [3 unchanged]
 - screen reader: Last 24 hours in 15-minute steps: operational throughout.
 + screen reader: Last 24 hours in 15-minute steps: not listed.
-  Cohere | CO  [27 unchanged]
+  Cohere | CO  [28 unchanged]
 - screen reader: Perplexity, operational. Shows what it runs on.
 + screen reader: Perplexity, not listed. Shows what it runs on.
   Details | Clear  [53 unchanged]
@@ -1415,7 +1418,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # / when the latest reading of one region is an hour old
 
-  Cloudflare | CF  [124 unchanged]
+  Cloudflare | CF  [125 unchanged]
 - screen reader: AWS, operational. Shows which providers run on it.
 + screen reader: AWS, unknown. Last reading 62 min ago. Shows which providers run on it.
   Details | Clear  [63 unchanged]
@@ -1746,9 +1749,10 @@ Dec 16, 2026, 2:00 PM | 100.00%
   Meta  [5 unchanged]
 - Operational
 - 100.00% | 24 h availability
-- screen reader: Last 24 hours in 15-minute steps: operational throughout.
 + Unknown
 + No data | 24 h availability
+  Restricted  [1 unchanged]
+- screen reader: Last 24 hours in 15-minute steps: operational throughout.
 + screen reader: Last 24 hours in 15-minute steps: no reading.
   screen reader: Providers  [7 unchanged]
 - screen reader: OpenAI, operational. Shows what it runs on.
@@ -1897,7 +1901,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # /?range=7d
 
-  100.00% | 99.83% | 99.67% | 99.50%  [264 unchanged]
+  100.00% | 99.83% | 99.67% | 99.50%  [265 unchanged]
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
 + screen reader: Availability across all providers, last 7 days: 100.00% throughout.
@@ -1915,7 +1919,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # /?range=7d when Cloudflare is degraded, and so are OpenAI, Perplexity and SpaceXSI after it
 
-  24 hours | 7 days | 30 days | 12 months  [266 unchanged]
+  24 hours | 7 days | 30 days | 12 months  [267 unchanged]
 - 62.50% | Dec 17, 2026, 1:31 PM
 + 82.44% | Dec 17, 2026, 1:31 PM
   without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
@@ -1939,7 +1943,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # /?range=7d when no poll has finished yet
 
-  100.00% | 99.83% | 99.67% | 99.50%  [249 unchanged]
+  100.00% | 99.83% | 99.67% | 99.50%  [250 unchanged]
 - screen reader: Availability across all providers, last 24 hours: no data.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
 + screen reader: Availability across all providers, last 7 days: no data.
@@ -1957,7 +1961,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # /?range=30d
 
-  100.00% | 99.83% | 99.67% | 99.50%  [264 unchanged]
+  100.00% | 99.83% | 99.67% | 99.50%  [265 unchanged]
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
 + screen reader: Availability across all providers, last 30 days: 100.00% throughout.
@@ -1975,7 +1979,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # /?range=30d when Cloudflare is degraded, and so are OpenAI, Perplexity and SpaceXSI after it
 
-  24 hours | 7 days | 30 days | 12 months  [266 unchanged]
+  24 hours | 7 days | 30 days | 12 months  [267 unchanged]
 - 62.50% | Dec 17, 2026, 1:31 PM
 + 98.59% | Dec 17, 2026, 1:31 PM
   without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
@@ -1999,7 +2003,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # /?range=30d when the board began two days ago
 
-  100.00% | 99.83% | 99.67% | 99.50%  [264 unchanged]
+  100.00% | 99.83% | 99.67% | 99.50%  [265 unchanged]
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
 + screen reader: Availability across all providers, last 30 days: lowest 100.00% at Dec 15, 2026, 7:00 AM, latest 100.00%.
@@ -2019,7 +2023,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # /?range=30d when no poll has finished yet
 
-  100.00% | 99.83% | 99.67% | 99.50%  [249 unchanged]
+  100.00% | 99.83% | 99.67% | 99.50%  [250 unchanged]
 - screen reader: Availability across all providers, last 24 hours: no data.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
 + screen reader: Availability across all providers, last 30 days: no data.
@@ -2037,7 +2041,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # /?range=1y
 
-  100.00% | 99.83% | 99.67% | 99.50%  [264 unchanged]
+  100.00% | 99.83% | 99.67% | 99.50%  [265 unchanged]
 - screen reader: Availability across all providers, last 24 hours: 100.00% throughout.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
 + screen reader: Availability across all providers, last 12 months: 100.00% throughout.
@@ -2055,7 +2059,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # /?range=1y when Cloudflare is degraded, and so are OpenAI, Perplexity and SpaceXSI after it
 
-  24 hours | 7 days | 30 days | 12 months  [266 unchanged]
+  24 hours | 7 days | 30 days | 12 months  [267 unchanged]
 - 62.50% | Dec 17, 2026, 1:31 PM
 + 99.50% | Dec 17, 2026, 1:31 PM
   without a connection: No connection since {time}. The states are from that time.  [6 unchanged]
@@ -2079,7 +2083,7 @@ Dec 16, 2026, 2:00 PM | 100.00%
 
 # /?range=1y when no poll has finished yet
 
-  100.00% | 99.83% | 99.67% | 99.50%  [249 unchanged]
+  100.00% | 99.83% | 99.67% | 99.50%  [250 unchanged]
 - screen reader: Availability across all providers, last 24 hours: no data.
 - 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
 + screen reader: Availability across all providers, last 12 months: no data.
