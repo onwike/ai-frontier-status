@@ -92,16 +92,22 @@ describe("the page of a provider", () => {
     expect([states.get("AWS"), states.get("WorkOS")]).toEqual(["Degraded", "Degraded"]);
   });
 
-  test("names every component in trouble, and both where it has two", () => {
-    const readings = Object.entries(QUIET.readings).map(([url, { states, ...reading }]) => {
-      const five = states.map(
-        ([id], index) => [id, index < 5 ? "Degraded" : "Operational"] as [string, ReportedState],
-      );
-      return [url, { ...reading, states: five }] as const;
-    });
-    const data = { ...QUIET, readings: Object.fromEntries(readings) };
-    expect(provider("openai", data).status).toBe(
-      "Conversations, Login, ChatGPT Work, Codex in ChatGPT Desktop and Compliance API report degraded performance. 24 of 29 components report normal operation.",
+  test("names three components in trouble, counts more of them, and names both where it has two", () => {
+    const statusWith = (count: number) => {
+      const readings = Object.entries(QUIET.readings).map(([url, { states, ...reading }]) => {
+        const first = states.map(
+          ([id], index) =>
+            [id, index < count ? "Degraded" : "Operational"] as [string, ReportedState],
+        );
+        return [url, { ...reading, states: first }] as const;
+      });
+      return provider("openai", { ...QUIET, readings: Object.fromEntries(readings) }).status;
+    };
+    expect(statusWith(3)).toBe(
+      "Conversations, Login and ChatGPT Work report degraded performance. 26 of 29 components report normal operation.",
+    );
+    expect(statusWith(14)).toBe(
+      "14 of 29 components report degraded performance. 15 of 29 components report normal operation.",
     );
     expect(provider("meta").status).toBe("Meta Model API and Models report normal operation.");
   });

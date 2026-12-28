@@ -82,18 +82,20 @@ export function issueCount(states: readonly State[]): string {
 /** The state of a provider, a product or a platform, by the components that its status page lists. */
 export function providerStatus(state: State, components: readonly Subject[]): string {
   const listed = components.filter((item) => item.state !== "Not listed");
-  const all = (wanted: State) => namesOf(listed.filter((item) => item.state === wanted));
-  const [down, normal] = [all("Down"), listed.filter((item) => item.state === "Operational")];
+  const all = (wanted: State) => listed.filter((item) => item.state === wanted);
+  const [down, normal] = [all("Down"), all("Operational")];
   if (listed.every((item) => item.state === "Unknown")) {
     const ages = listed.flatMap(({ ageMinutes }) => ageMinutes ?? []);
     return ages.length === 0 ? state : `The latest reading is ${minutesOld(Math.min(...ages))}.`;
   }
   return sentences([
-    clause(down, IS_DOWN),
+    namedOrCounted(down, listed.length, IS_DOWN),
     // Two components can share a name, and then the worse state of the two counts.
-    clause(
-      all("Degraded").filter((name) => !down.includes(name)),
+    namedOrCounted(
+      all("Degraded"),
+      listed.length,
       SAYS.Degraded,
+      down.length > MOST_NAMES ? [] : namesOf(down),
     ),
     ...agesOf(listed),
     normal.length === listed.length && normal.length <= 2
@@ -171,6 +173,20 @@ function componentsIn(state: State, components: readonly Named[], says: Forms): 
     ? counted(those.length, components.length, says)
     : clause(namesOf(those), says);
 }
+
+/** Components by name, without the names already said, or by number once there are more than three. */
+const namedOrCounted = (
+  components: readonly Named[],
+  total: number,
+  says: Forms,
+  said: readonly string[] = [],
+): string =>
+  components.length > MOST_NAMES
+    ? counted(components.length, total, says)
+    : clause(
+        namesOf(components).filter((name) => !said.includes(name)),
+        says,
+      );
 
 const counted = (count: number, total: number, says: Forms): string =>
   count === 0 ? "" : `${shareOf(count, total)} components ${plural(count, says)}`;

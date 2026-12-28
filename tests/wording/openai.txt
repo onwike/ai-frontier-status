@@ -396,7 +396,7 @@ Operational
 
   OpenAI  [12 unchanged]
 - All 29 components report normal operation.
-+ Conversations, Login, ChatGPT Work and Codex in ChatGPT Desktop are down. Compliance API, Search, File uploads and Voice mode report degraded performance. 21 of 29 components report normal operation.
++ Four of 29 components are down. Four of 29 components report degraded performance. 21 of 29 components report normal operation.
 + dots is at risk while ChatGPT reports an outage.
   screen reader: Providers  [3 unchanged]
 - OA | OpenAI, operational
