@@ -30,6 +30,6 @@ export async function poll(
   const states = new Map<string, State>([...official, ...providerStates(catalog, official)]);
   await finishPoll(db, scheduledAt, states, now);
   await saveFigures(db, [...states.keys()], scheduledAt);
-  await saveSnapshot(snapshots, scheduledAt, gathers, states);
   await readHistories(db, catalog, options);
+  await saveSnapshot(snapshots, scheduledAt, gathers, states);
 }
