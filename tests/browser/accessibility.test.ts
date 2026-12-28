@@ -87,6 +87,24 @@ test("the page stays where it is while the focus goes through the bar", async ()
   expect(new Set(places)).toEqual(new Set([900]));
 });
 
+test("a click into the text keeps the place of a reader who goes on with the keys", async () => {
+  const { page } = await site.visit({ path: "/data" });
+  const text = page.locator("main p").last();
+  await text.click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press("Tab");
+  const isBehind = await page.locator(":focus").evaluate((focused) => {
+    const last = [...document.querySelectorAll("main p")].at(-1);
+    return last !== undefined && Boolean(last.compareDocumentPosition(focused) & 4);
+  });
+  expect(isBehind).toBe(true);
+});
+
+test("the skip link leads into the text", async () => {
+  const { page } = await site.visit({ path: "/data" });
+  for (const key of ["Tab", "Enter", "Tab"]) await page.keyboard.press(key);
+  expect(await page.locator("main :focus").count()).toBe(1);
+});
+
 test("the bar covers nothing that has the focus", async () => {
   const { page } = await site.visit({ path: "/openai", reducedMotion: "reduce" });
   const covered = await page.evaluate(() => {

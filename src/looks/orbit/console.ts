@@ -49,7 +49,7 @@ export function operationsConsole(page: ConsolePage, site: string): Html {
         ${themeKeys}
       </div>
     </header>
-    <main id="content" tabindex="-1">
+    <main id="content">
       <div class="wrap console">
         <nav class="console-menu" aria-label="${WORDS.menu}">
           <ul>
@@ -70,9 +70,9 @@ const logo = html`<svg width="28" height="28" viewBox="0 0 28 28" fill="none" ar
 </svg>`;
 
 const section = ({ id, heading, key, content }: Section): Html =>
-  html`<section id="${id}" class="card console-section" aria-labelledby="${id}-name" tabindex="-1">
+  html`<section id="${id}" class="card console-section" aria-labelledby="${id}-name">
     <div class="console-head">
-      <h2 id="${id}-name">${heading}</h2>
+      <h2 id="${id}-name" tabindex="-1">${heading}</h2>
       ${key}
     </div>
     ${content}

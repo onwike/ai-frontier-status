@@ -34,9 +34,6 @@ button {
 button:enabled {
   cursor: pointer;
 }
-main {
-  outline: none;
-}
 [hidden],
 :root:not(.js) .scripted {
   display: none !important;
