@@ -49,10 +49,10 @@ export const linesOf = (markup: string): string[] =>
     })
     .filter((line) => line !== "");
 
-/** The rows behind a chart. The first one stands for all that differ from it in time and figures alone. */
+/** The rows behind a line. The first one stands for all that differ from it in time and figures alone. */
 function oneRowOfAKind(table: string): string {
   const ROW = /<tr>.*?<\/tr>/g;
-  const kindOf = (row: string) => row.replace(/<th.*?<\/th>|\d/g, "");
+  const kindOf = (row: string) => row.replace(/<th[^>]*>[^<]*\d[^<]*<\/th>|\d/g, "");
   const kinds = Map.groupBy(table.match(ROW) ?? [], kindOf);
   return table.replace(ROW, (row) => {
     const [first, ...others] = kinds.get(kindOf(row)) ?? [];

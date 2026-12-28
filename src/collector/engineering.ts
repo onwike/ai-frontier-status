@@ -110,6 +110,7 @@ async function reliabilityOf(
     hours: hours.map((hour) => ({ ...hour, from: textOf(hour.from) })),
     freshness: freshnessOf(polls, expected),
     readings: totalOf([...readingsOf(feeds, polls, window, SLOT_MS).values()]),
+    sources: [],
   };
 }
 

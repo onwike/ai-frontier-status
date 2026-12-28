@@ -34,6 +34,22 @@ Freshness, last 30 days
 99.94% of minutes with every source under 15 minutes old
 Readings, last 30 days
 99.95% of expected readings arrived
+Sources, last 30 days
+Show as a table
+Source | Last reading | Longest gap
+Google Cloud | 12:35 PM | 56 min
+DeepSeek | 1:30 PM | 15 min
+Meta | 1:30 PM | 15 min
+OpenAI | 1:30 PM | 10 min
+Anthropic | 1:30 PM | 10 min
+SpaceXSI | 1:30 PM | 10 min
+Cohere | 1:30 PM | 10 min
+Perplexity | 1:30 PM | 10 min
+Azure | 1:30 PM | 10 min
+AWS | 1:30 PM | 10 min
+Oracle Cloud | 1:30 PM | 10 min
+Cloudflare | 1:30 PM | 10 min
+WorkOS | 1:30 PM | 10 min
 Processor time
 Budget: 1,000 ms
 Processor time
@@ -176,6 +192,23 @@ AI tokens used today. | 48,210
   Readings, last 30 days  [1 unchanged]
 - 99.95% of expected readings arrived
 + No data
+  Sources, last 30 days  [1 unchanged]
+- Show as a table
+- Source | Last reading | Longest gap
+- Google Cloud | 12:35 PM | 56 min
+- DeepSeek | 1:30 PM | 15 min
+- Meta | 1:30 PM | 15 min
+- OpenAI | 1:30 PM | 10 min
+- Anthropic | 1:30 PM | 10 min
+- SpaceXSI | 1:30 PM | 10 min
+- Cohere | 1:30 PM | 10 min
+- Perplexity | 1:30 PM | 10 min
+- Azure | 1:30 PM | 10 min
+- AWS | 1:30 PM | 10 min
+- Oracle Cloud | 1:30 PM | 10 min
+- Cloudflare | 1:30 PM | 10 min
+- WorkOS | 1:30 PM | 10 min
++ No data
   Processor time  [1 unchanged]
 - Budget: 1,000 ms
 - Processor time
@@ -256,7 +289,7 @@ AI tokens used today. | 48,210
 - Time | Poll timing by hour
 - Nov 21, 2:00 AM | 2 late, 0 missed
 - [11 more like it]
-  Alarms, last 30 days  [21 unchanged]
+  Alarms, last 30 days  [37 unchanged]
 - Alarms, last 30 days
 - Alarm | Raised | Cleared
 - Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
@@ -268,7 +301,7 @@ AI tokens used today. | 48,210
   Error budget, last 30 days  [28 unchanged]
 - 28 of 43 used, counting missed polls
 + 50 of 43 used, counting missed polls
-  Alarm | Raised | Cleared  [21 unchanged]
+  Alarm | Raised | Cleared  [37 unchanged]
 - Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
 - Overdue job | Summarizer | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
 + Missing source | Raised: Dec 17, 12:52 PM | Cleared: Not yet
