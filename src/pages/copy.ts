@@ -487,6 +487,7 @@ export const COPY = {
       name: "Cost Center",
       heading: ["Cost Center:", "this month’s spend."],
       spent: "Spent this month",
+      estimate: "Estimate",
       tokens: "AI tokens used today.",
     },
   },
