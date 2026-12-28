@@ -97,6 +97,7 @@ test.each([
   [9, "nine"],
   [10, "10"],
   [12, "12"],
+  [1234, "1,234"],
 ])("%s is written %s", (count, text) => {
   expect(inWords(count)).toBe(text);
 });

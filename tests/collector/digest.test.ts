@@ -6,22 +6,8 @@ import { DAILY_BUDGET } from "../../src/domain/sends.ts";
 import { DIGEST_HOURS } from "../../src/domain/settings.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { DB, rows, setting } from "./database.ts";
+import { mailbox } from "./mailbox.ts";
 
-interface Sent {
-  key: string | null;
-  body: { to: string[]; subject: string; text: string };
-}
-
-/** A mail service that answers with the given statuses in turn, then with 200. */
-function mailbox(...statuses: number[]) {
-  const sent: Sent[] = [];
-  const fetch = (_url: string, init: RequestInit) => {
-    const key = new Headers(init.headers).get("idempotency-key");
-    sent.push({ key, body: JSON.parse(init.body as string) as Sent["body"] });
-    return Promise.resolve(new Response("{}", { status: statuses.shift() ?? 200 }));
-  };
-  return { sent, mail: { fetch, apiKey: "test-key", recipient: "owner@example.com" } };
-}
 /** A time in New York on a day of December 2026, five hours behind UTC. */
 const newYork = (day: number, hour: number, minute = 2) =>
   new Date(Date.UTC(2026, 11, day, hour + 5, minute));

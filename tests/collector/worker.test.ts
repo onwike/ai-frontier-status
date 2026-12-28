@@ -273,6 +273,27 @@ test("a ping or a digest that fails fails the run, and a failed digest holds the
   expect(asked).toEqual([MAIL_URL]);
 });
 
+test("the watchdog emails what the log scan found, and a failed send leaves the ping alone", async () => {
+  await run(LOG_SCAN_CRON, NOW, { ...env, SQL: logsWith(logged()).logs });
+  refused = MAIL_URL;
+  await expect(run(WATCHDOG_CRON)).rejects.toThrow("The mail service answered HTTP 500.");
+  expect(asked).toEqual([PING_URL, MAIL_URL]);
+  expect(await finished()).toEqual([{ name: "log-scan" }, { name: "ping" }]);
+  refused = null;
+  vi.setSystemTime(NOW.getTime() + 16 * 60_000);
+  await run(WATCHDOG_CRON);
+  expect(asked).toEqual([PING_URL, MAIL_URL, MAIL_URL]);
+});
+
+test("the email with what the log scan found goes out although the ping fails", async () => {
+  await run(LOG_SCAN_CRON, NOW, { ...env, SQL: logsWith(logged()).logs });
+  refused = PING_URL;
+  await expect(run(WATCHDOG_CRON)).rejects.toThrow("The outside check answered HTTP 500.");
+  expect(asked).toEqual([PING_URL, MAIL_URL]);
+  await expect(run(WATCHDOG_CRON)).rejects.toThrow("The outside check answered HTTP 500.");
+  expect(asked).toEqual([PING_URL, MAIL_URL, PING_URL]);
+});
+
 test("a schedule without a job fails", async () => {
   await expect(run("0 0 * * *")).rejects.toThrow("No job runs on 0 0 * * *.");
 });
