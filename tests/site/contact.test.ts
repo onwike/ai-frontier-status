@@ -81,7 +81,15 @@ describe("the page about contact", () => {
     await PAGES.put(SETTINGS_KEY, JSON.stringify({ look: "orbit" }));
     expect(await styled()).toBe("two");
     expect(await styled({ "Page-Style": "/assets/one.css" })).toBe("one");
-    expect(received.map(({ headers }) => headers.get("Look"))).toEqual(["chart", "orbit", "chart"]);
+    vi.spyOn(console, "warn").mockReturnValue();
+    await PAGES.put(SETTINGS_KEY, JSON.stringify({ look: "unknown" }));
+    expect(await styled()).toBe("one");
+    expect(received.map(({ headers }) => headers.get("Look"))).toEqual([
+      "chart",
+      "orbit",
+      "chart",
+      "chart",
+    ]);
   });
 
   test("hands a message on as it came", async () => {
