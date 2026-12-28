@@ -133,7 +133,7 @@ export const consolePage = (data: ConsoleData, reader: Reader, isOlder = false):
     limit: data.settings["monthly-limit"],
     range: LIMIT_RANGE,
   },
-  switches: (["summaries", "real-requests", "alarm-emails"] as const).map((id) => ({
+  switches: (["real-requests", "alarm-emails"] as const).map((id) => ({
     id,
     ...WORDS.switches[id],
     on: data.settings[id],
@@ -216,7 +216,7 @@ function emailOf(
 /** One table for each kind of entry that there is. */
 function diagnosticsOf({ diagnostics }: ConsoleData, reader: Reader): ConsolePage["diagnostics"] {
   const { none, columns } = WORDS.diagnostics;
-  const tables = (["sources", "alarms", "summaries", "fallbacks", "logs", "realRequests"] as const)
+  const tables = (["sources", "alarms", "fallbacks", "logs", "realRequests"] as const)
     .filter((kind) => diagnostics[kind].length > 0)
     .map((kind) => tableOf(columns[kind], diagnostics[kind], reader));
   return { note: tables.length === 0 ? none : "", tables };

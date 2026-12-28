@@ -352,7 +352,7 @@ const coverageOf = (coverage: BuildReport["coverage"]): Covered[] =>
 
 const STAGES: readonly [keyof typeof LINES.flow.stages, readonly PartName[]][] = [
   ["sources", ["sources", "probes"]],
-  ["workers", ["poller", "summarizer", "logs"]],
+  ["workers", ["poller", "logs"]],
   ["storage", ["database", "snapshots", "cache"]],
   ["out", ["site", "admin", "email"]],
   ["watchdog", ["switch"]],

@@ -1,5 +1,5 @@
 import { STALE_AFTER_MINUTES } from "../domain/freshness.ts";
-import { inWords, MOST_NAMES, type Named, type Posture, type Reach } from "../domain/posture.ts";
+import { inWords, MOST_NAMES, type Named, type Reach } from "../domain/posture.ts";
 import { isTrouble, type State, type Trouble } from "../domain/state.ts";
 import { ageText } from "./time.ts";
 
@@ -105,19 +105,6 @@ export function providerStatus(state: State, components: readonly Subject[]): st
   ]).join(" ");
 }
 
-/** What a summary has to say: a sentence for each state in trouble, and one for all the others. */
-export function factsOf({ kind, items, platforms }: Posture): string[] {
-  const normal = items.filter((item) => item.state === "Operational").length;
-  const others = normal === 1 ? `The other ${kind}` : `All other ${kind}s`;
-  return sentences([
-    ...(kind === "provider"
-      ? troubleOf(items)
-      : [componentsIn("Down", items, IS_DOWN), componentsIn("Degraded", items, SAYS.Degraded)]),
-    ...troubleOf(platforms),
-    normal === 0 || normal === items.length ? "" : `${others} ${plural(normal, SAYS.Operational)}`,
-  ]);
-}
-
 /** Which products are at risk, and from what. */
 export function riskLine(
   products: readonly string[],
@@ -158,22 +145,6 @@ const agesOf = (items: readonly Subject[]): string[] =>
       ? [`${name}’s latest reading is ${minutesOld(ageMinutes)}`]
       : [],
   );
-
-/** Providers or platforms in trouble, a clause for each state. */
-const troubleOf = (items: readonly Named[]): string[] =>
-  (["Down", "Degraded"] as const).map((state) =>
-    clause(namesOf(items.filter((item) => item.state === state)), SAYS[state]),
-  );
-
-/** Components in one state by name, or counted where the names don't fit or two in trouble share one. */
-function componentsIn(state: State, components: readonly Named[], says: Forms): string {
-  const those = components.filter((item) => item.state === state);
-  const troubled = components.filter((item) => item.state !== "Operational");
-  const isShared = ({ name }: Named) => troubled.filter((item) => item.name === name).length > 1;
-  return those.length > MOST_NAMES || those.some(isShared)
-    ? counted(those.length, components.length, says)
-    : clause(namesOf(those), says);
-}
 
 /** Components by name, without the names already said, or by number once there are more than three. */
 const namedOrCounted = (

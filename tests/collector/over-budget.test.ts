@@ -10,7 +10,6 @@ import {
   PROBE_CRON,
   PROCESSOR_TIME_CRON,
   REAL_REQUEST_CRON,
-  SUMMARY_CRON,
   WATCHDOG_CRON,
 } from "../../src/collector/schedule.ts";
 import { TOKEN_PRICES } from "../../src/domain/prices.ts";
@@ -30,13 +29,11 @@ const EVERY_JOB = [
   PROBE_CRON,
   WATCHDOG_CRON,
   BILLS_CRON,
-  SUMMARY_CRON,
   REAL_REQUEST_CRON,
   PROCESSOR_TIME_CRON,
   DAILY_CRON,
   LOG_SCAN_CRON,
 ];
-const EVERY_PAID_CALL = new Set(["Workers AI", ...MODEL_URLS]);
 
 /** The calls that cost money, in the order in which they went out. */
 const paid: string[] = [];
@@ -49,13 +46,6 @@ const env: Env = {
   DB,
   SNAPSHOTS,
   PAGES,
-  AI: {
-    run: async () => {
-      paid.push("Workers AI");
-      await meanwhile();
-      return {};
-    },
-  },
   SQL: logsWith(entry({ cron: POLL_CRON, runs: 288, ms: 325 })).logs,
   WORKERS,
   RESEND_API_KEY: "test-key",
@@ -89,10 +79,7 @@ async function answer(url: string, { method }: RequestInit): Promise<Response> {
       ? new Response(null, { status: 503 })
       : new Response(bill(billedCents));
   }
-  const saved = savedAnswer(url) ?? "{}";
-  // An outage at OpenAI gives the summaries something to say.
-  const isOpenAi = url === "https://status.openai.com/api/v2/components.json";
-  return new Response(isOpenAi ? saved.replaceAll('"operational"', '"major_outage"') : saved);
+  return new Response(savedAnswer(url) ?? "{}");
 }
 
 beforeEach(() => {
@@ -141,7 +128,7 @@ test.each([
 ])("no real request goes out on a deployment with the settings %j", async (settings) => {
   for (const [name, value] of Object.entries(settings)) await setting(name, value);
   await runEveryJob(NOON);
-  expect(new Set(paid)).toEqual(new Set(["Workers AI"]));
+  expect(paid).toEqual([]);
 });
 
 describe("With a limit of 5 dollars", () => {
@@ -152,10 +139,9 @@ describe("With a limit of 5 dollars", () => {
     await readBill(0);
   });
 
-  test("every paid call goes out while there is room, and each real request once", async () => {
+  test("every real request goes out once while there is room", async () => {
     await runEveryJob(NOON);
-    expect(new Set(paid)).toEqual(EVERY_PAID_CALL);
-    expect(paid.filter((call) => call !== "Workers AI").toSorted()).toEqual(MODEL_URLS.toSorted());
+    expect(paid.toSorted()).toEqual(MODEL_URLS.toSorted());
   });
 
   const tomorrow = new Date("2026-12-28T12:00:01Z");
@@ -184,20 +170,11 @@ describe("With a limit of 5 dollars", () => {
   test("the room for one more call goes to one call, however many runs overlap", async () => {
     await spend("2026-12-03", 499.99);
     const nextHour = new Date(NOON.getTime() + 3_600_000);
-    await Promise.all([
-      run(SUMMARY_CRON),
-      run(REAL_REQUEST_CRON),
-      run(REAL_REQUEST_CRON, nextHour),
-      run(SUMMARY_CRON),
-    ]);
+    await Promise.all([run(REAL_REQUEST_CRON), run(REAL_REQUEST_CRON, nextHour)]);
     expect(paid).toEqual(["https://api.cohere.com/v2/chat"]);
   });
 
   test("a switch that goes off during a run holds back every call that is still to come", async () => {
-    meanwhile = () => setting("summaries", false);
-    await run(SUMMARY_CRON);
-    expect(paid).toEqual(["Workers AI"]);
-    paid.length = 0;
     meanwhile = () => setting("real-requests", false);
     await run(REAL_REQUEST_CRON);
     expect(paid.length).toBeGreaterThan(0);
@@ -211,7 +188,7 @@ describe("With a limit of 5 dollars", () => {
       expect(paid).toEqual([]);
     }
     await runEveryJob(new Date("2027-01-01T00:00:00Z"));
-    expect(new Set(paid)).toEqual(EVERY_PAID_CALL);
+    expect(paid.toSorted()).toEqual(MODEL_URLS.toSorted());
   });
 
   test("a model without a price gets no request", async () => {

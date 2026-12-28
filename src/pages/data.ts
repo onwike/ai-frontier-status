@@ -5,7 +5,7 @@ import type { Catalog } from "../domain/catalog.ts";
 import type { Step } from "../domain/feeds/notices.ts";
 import type { FeedReading } from "../domain/feeds/reading.ts";
 import type { Polls } from "../domain/official.ts";
-import { postures, providerPosture, type Named } from "../domain/posture.ts";
+import { componentsOf, type Named } from "../domain/posture.ts";
 import type { Probe, ProbeClass } from "../domain/probes.ts";
 import type { ReportedState, State } from "../domain/state.ts";
 
@@ -41,8 +41,6 @@ export interface PageData {
   began?: { at: string; first: readonly string[] } | null;
   /** The last good reading of each feed, with the components that the catalog names. */
   readings: Record<string, Reading>;
-  /** The checked summary of the board and of each provider, with the posture it was written for. */
-  summaries: Record<string, { posture: string; text: string }>;
   /** The slots of the last 24 hours, from `since` on. */
   slots: {
     since: string;
@@ -116,7 +114,6 @@ export const noData = (catalog: Catalog, now: Date): PageData => ({
   catalog,
   polledAt: null,
   readings: {},
-  summaries: {},
   slots: { since: now.toISOString(), states: {}, responses: {} },
   probes: {},
   hours: {},
@@ -139,17 +136,7 @@ export const componentsAt = (
   data: PageData,
   provider: PageData["catalog"]["providers"][number],
   now: Date,
-): readonly Named[] => providerPosture(data.catalog, provider, pollsOf(data), now).items;
-
-/** The summaries that hold at the given time: each one was written for exactly the current states. */
-export function summariesAt(data: PageData, now: Date): Map<string, string> {
-  return new Map(
-    [...postures(data.catalog, pollsOf(data), now)].flatMap(([subject, posture]) => {
-      const summary = data.summaries[subject];
-      return summary?.posture === JSON.stringify(posture) ? [[subject, summary.text] as const] : [];
-    }),
-  );
-}
+): readonly Named[] => componentsOf(data.catalog, provider, pollsOf(data), now);
 
 /** The states of the last 24 hours. */
 export function historyOf({ slots }: PageData, reference: string): History {

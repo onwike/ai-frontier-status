@@ -314,7 +314,6 @@ export const COPY = {
       jobs: {
         poll: "Poller",
         probes: "Probes",
-        summaries: "Summarizer",
         spending: "Spending",
         "real-requests": "Real-request probes",
         "clean-up": "Clean-up",
@@ -397,11 +396,6 @@ export const COPY = {
           name: "Poller",
           note: "Every 5 minutes",
           text: "A scheduled Worker reads every feed, runs the probes, applies the status rules and writes the result. Readings older than 15 minutes turn Unknown.",
-        },
-        summarizer: {
-          name: "Summarizer",
-          note: "Workers AI",
-          text: "Writes the status summary for the board and for each provider.",
         },
         logs: {
           name: "Log scan",
@@ -575,10 +569,6 @@ export const COPY = {
       switches: "Spending switches",
     },
     switches: {
-      summaries: {
-        name: "AI summaries",
-        text: "Workers AI writes the status summary for the board and for each provider.",
-      },
       "real-requests": {
         name: "Real-request probes",
         text: "Sends one minimal real request to each provider. Off until the Cost Center kill-switches pass and the owner turns it on.",
@@ -625,7 +615,6 @@ export const COPY = {
       columns: {
         sources: ["Failed source", "Last reading"],
         alarms: ["Open alarm", "Raised"],
-        summaries: ["Missing summary", "Last try"],
         fallbacks: ["Look fallback", "Time"],
         logs: ["Log entry", "Time"],
         realRequests: ["Last real request", "Time"],
@@ -634,9 +623,7 @@ export const COPY = {
       answer: (ms: number, tokens: number | null) =>
         `${ms.toLocaleString("en-US")} ms${tokens === null ? "" : `, ${tokens.toLocaleString("en-US")} tokens`}`,
       /** What the storage calls by an id, besides the jobs and the providers. */
-      names: { board: "Live board", "workers-ai": "Workers AI" },
-      /** What was wrong with a summary, for the words that the storage has for it. */
-      objections: { "not its facts": "Wrong or missing facts", unsafe: "Failed safety check" },
+      names: { "workers-ai": "Workers AI" },
     },
   },
 } as const;

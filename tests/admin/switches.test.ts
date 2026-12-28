@@ -26,7 +26,9 @@ async function shown(name: string): Promise<{ on: string | undefined; locked: bo
 }
 const isOn = async (name: string) => (await shown(name)).on;
 
-describe.each(["summaries", "alarm-emails"])("the switch for %s", (name) => {
+describe("the switch for alarm emails", () => {
+  const name = "alarm-emails";
+
   test("goes off and on again, with a row in the audit each time", async () => {
     expect(await isOn(name)).toBe("true");
     const response = await send(token, `/${name}`, { on: "false" });

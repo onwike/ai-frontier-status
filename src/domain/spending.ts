@@ -6,8 +6,6 @@ const DAY_MS = 86_400_000;
 export interface Activity {
   /** Whether its switch is on. */
   on: boolean;
-  /** Whether a cap of its own bounds it, so that it also runs while no monthly limit is set. */
-  capped: boolean;
   /** The most that one call can cost. */
   highestCost: number;
 }
@@ -20,10 +18,8 @@ export interface Budget {
 }
 
 /** Whether a call that costs money may go out. */
-export function mayRun({ on, capped, highestCost }: Activity, { limit, spent }: Budget): boolean {
-  if (!on) return false;
-  if (limit === null) return capped;
-  return spent !== null && spent + highestCost <= limit;
+export function mayRun({ on, highestCost }: Activity, { limit, spent }: Budget): boolean {
+  return on && limit !== null && spent !== null && spent + highestCost <= limit;
 }
 
 /** Whether a bill whose amounts reach up to the given time still tells what its source costs. */

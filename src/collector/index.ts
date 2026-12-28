@@ -17,7 +17,6 @@ import {
   PROBE_CRON,
   PROCESSOR_TIME_CRON,
   REAL_REQUEST_CRON,
-  SUMMARY_CRON,
   WATCHDOG_CRON,
 } from "./schedule.ts";
 import { probeAll } from "./probe.ts";
@@ -26,7 +25,6 @@ import { sendRealRequests, type ModelSecrets } from "./real-requests.ts";
 import { expireRows } from "./retention.ts";
 import { expireSnapshots } from "./snapshots.ts";
 import { publishSpending } from "./spending-figures.ts";
-import { summarize, type Models } from "./summarize.ts";
 import { sendTestAlarm } from "./test-alarm.ts";
 import { watch } from "./watchdog.ts";
 
@@ -35,7 +33,6 @@ export interface Env extends BillSecrets, ModelSecrets {
   SNAPSHOTS: R2Bucket;
   /** Holds the entries that the public site reads. */
   PAGES: KVNamespace;
-  AI: Models;
   /** Reads the logs of the account's Workers. */
   SQL: AnalyticsSQLBinding;
   WORKERS: Workers;
@@ -68,12 +65,6 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
   [PROBE_CRON]: [
     "probes",
     published(({ DB }, scheduledAt, options) => probeAll(DB, SEED_CATALOG, scheduledAt, options)),
-  ],
-  [SUMMARY_CRON]: [
-    "summaries",
-    published(async ({ DB, AI }, _, { now }) => {
-      if (await summarize(DB, AI, SEED_CATALOG, now())) await finishJob(DB, "answers", now());
-    }),
   ],
   [BILLS_CRON]: ["spending", published((env, _, options) => readBills(env.DB, env, options))],
   [REAL_REQUEST_CRON]: [

@@ -38,7 +38,6 @@ const CHANGED: ConsoleData = {
       },
     ],
     alarms: [{ subject: "Poller", detail: "Overdue job", at: "2026-12-17T18:25:00.000Z" }],
-    summaries: [],
     fallbacks: [{ subject: "Chart", detail: "", at: null }],
     logs: [
       {
@@ -147,7 +146,6 @@ test("a switch says what it is, whether it's on, and what a click on it asks for
     return [[address, isOn, asksFor, form.includes(" disabled")]];
   });
   expect(switches).toEqual([
-    ["summaries", "true", "false", false],
     ["real-requests", "false", "true", true],
     ["alarm-emails", "false", "true", false],
   ]);
@@ -160,8 +158,8 @@ test("a switch shows a lock while it's locked", () => {
       content.includes("<svg"),
     );
   };
-  expect(locks(null)).toEqual([false, true, false]);
-  expect(locks(25)).toEqual([false, false, false]);
+  expect(locks(null)).toEqual([true, false]);
+  expect(locks(25)).toEqual([false, false]);
 });
 
 test("the bar shows the part of the day's emails that has gone out", () => {

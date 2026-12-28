@@ -11,7 +11,7 @@ import { currentSettings, settingsIn } from "./settings.ts";
 /** A call that costs money. */
 export interface PaidCall extends Omit<Activity, "on"> {
   /** The name of its switch. */
-  setting: "summaries" | "real-requests";
+  setting: "real-requests";
 }
 
 /** The money set aside for one call. */
@@ -39,8 +39,7 @@ export async function setAside(
     .prepare(
       `INSERT INTO costs (day, source, nanos, tokens)
        SELECT ?1, ?2, ?3, 0
-       WHERE ?4 IS NULL
-         OR (SELECT coalesce(sum(nanos), 0) FROM spending WHERE day >= ?5) + ?3 <= ?4
+       WHERE (SELECT coalesce(sum(nanos), 0) FROM spending WHERE day >= ?5) + ?3 <= ?4
        ON CONFLICT (day, source) DO UPDATE SET nanos = nanos + excluded.nanos`,
     )
     .bind(held.day, source, held.nanos, budget.limit, monthOf(at))

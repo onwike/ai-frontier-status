@@ -4,7 +4,7 @@ This guide leads from a Cloudflare account to a running board, and from there to
 
 | Part        | Worker                         | Wrangler file              | Bindings                                                                                  |
 | ----------- | ------------------------------ | -------------------------- | ----------------------------------------------------------------------------------------- |
-| Collector   | `ai-frontier-status-collector` | `wrangler.collector.jsonc` | `DB` (D1), `SNAPSHOTS` (R2), `PAGES` (KV), `AI` (Workers AI), `SQL` (Workers Logs)        |
+| Collector   | `ai-frontier-status-collector` | `wrangler.collector.jsonc` | `DB` (D1), `SNAPSHOTS` (R2), `PAGES` (KV), `SQL` (Workers Logs)                           |
 | Console     | `ai-frontier-status-admin`     | `wrangler.admin.jsonc`     | `DB` (D1), `SUBMISSIONS` (D1), `PAGES` (KV), `COLLECTOR` (`ai-frontier-status-collector`) |
 | Public site | `ai-frontier-status`           | `wrangler.site.jsonc`      | `PAGES` (KV), `SNAPSHOTS` (R2), `CONTACT` (`ai-frontier-status-contact`)                  |
 
@@ -133,7 +133,7 @@ This guide leads from a Cloudflare account to a running board, and from there to
     npx wrangler deploy --config wrangler.collector.jsonc --env=""
     ```
 
-    Wrangler prints nine lines that start with `schedule:`.
+    Wrangler prints eight lines that start with `schedule:`.
 
 18. Wait 20 minutes, then read when each job last finished.
 

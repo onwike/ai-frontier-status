@@ -127,7 +127,6 @@ export async function sendRealRequests(
     const now = options.now();
     const call: PaidCall = {
       setting: "real-requests",
-      capped: false,
       highestCost: highestCost(model, MOST_TOKENS),
     };
     const money = await setAside(db, provider, call, now);

@@ -56,7 +56,6 @@ Processor time
 Job | 99th percentile, 24 hours
 Poller | 99th percentile, 24 hours: 325 ms
 Probes | 99th percentile, 24 hours: 96 ms
-Summarizer | 99th percentile, 24 hours: 71 ms
 Spending | 99th percentile, 24 hours: 41 ms
 Real-request probes | 99th percentile, 24 hours: 36 ms
 Watchdog | 99th percentile, 24 hours: 33 ms
@@ -67,7 +66,7 @@ Alarms, last 30 days
 Alarms, last 30 days
 Alarm | Raised | Cleared
 Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
-Overdue job | Summarizer | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
+Overdue job | Probes | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
 All release code must clear these five gates.
 UT | Unit | 1,103 passed
 IT | Workers | 212 passed
@@ -103,10 +102,6 @@ Poller | Every 5 minutes
 1:30 PM · succeeded
 Selected | Poller
 A scheduled Worker reads every feed, runs the probes, applies the status rules and writes the result. Readings older than 15 minutes turn Unknown.
-Summarizer | Workers AI
-1:28 PM · succeeded
-Selected | Summarizer
-Writes the status summary for the board and for each provider.
 Log scan | Daily
 6:44 AM · succeeded
 Selected | Log scan
@@ -229,7 +224,6 @@ AI tokens used today. | 48,210
 - Job | 99th percentile, 24 hours
 - Poller | 99th percentile, 24 hours: 325 ms
 - Probes | 99th percentile, 24 hours: 96 ms
-- Summarizer | 99th percentile, 24 hours: 71 ms
 - Spending | 99th percentile, 24 hours: 41 ms
 - Real-request probes | 99th percentile, 24 hours: 36 ms
 - Watchdog | 99th percentile, 24 hours: 33 ms
@@ -241,7 +235,7 @@ AI tokens used today. | 48,210
 - Alarms, last 30 days
 - Alarm | Raised | Cleared
 - Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
-- Overdue job | Summarizer | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
+- Overdue job | Probes | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
 + No data
   Official status pages | 8 providers, 6 platforms  [23 unchanged]
 - 1:30 PM · succeeded
@@ -251,9 +245,6 @@ AI tokens used today. | 48,210
 + No data
   Poller | Every 5 minutes  [4 unchanged]
 - 1:30 PM · succeeded
-+ No data
-  Summarizer | Workers AI  [3 unchanged]
-- 1:28 PM · succeeded
 + No data
   Log scan | Daily  [3 unchanged]
 - 6:44 AM · succeeded
@@ -313,13 +304,13 @@ AI tokens used today. | 48,210
 - Time | Poll timing by hour
 - Nov 21, 2:00 AM | 2 late, 0 missed
 - [11 more like it]
-  Alarms, last 30 days  [37 unchanged]
+  Alarms, last 30 days  [36 unchanged]
 - Alarms, last 30 days
 - Alarm | Raised | Cleared
 - Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
-- Overdue job | Summarizer | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
+- Overdue job | Probes | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
 + No alarms.
-  Probe agreement with official status | 99.96%  [86 unchanged]
+  Probe agreement with official status | 99.96%  [82 unchanged]
 - Cascades flagged | 3
 - Cascades the platform confirmed | 1
 + Cascades flagged | 0
@@ -345,9 +336,9 @@ AI tokens used today. | 48,210
   Error budget, last 30 days  [28 unchanged]
 - 28 of 43 used, counting missed polls
 + 50 of 43 used, counting missed polls
-  Alarm | Raised | Cleared  [37 unchanged]
+  Alarm | Raised | Cleared  [36 unchanged]
 - Stale source | Google Cloud | Raised: Dec 17, 12:52 PM | Cleared: Not yet
-- Overdue job | Summarizer | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
+- Overdue job | Probes | Raised: Dec 4, 4:17 AM | Cleared: Dec 4, 4:27 AM
 + Missing source | Raised: Dec 17, 12:52 PM | Cleared: Not yet
 + Missing component | Raised: Dec 17, 12:52 PM | Cleared: Not yet
   A11Y | Accessibility | 0 issues  [5 unchanged]
@@ -359,8 +350,6 @@ AI tokens used today. | 48,210
   Poller | Every 5 minutes  [18 unchanged]
 - 1:30 PM · succeeded
 + 1:30 PM · overdue
-  Summarizer | Workers AI  [3 unchanged]
-- 1:28 PM · succeeded
   Email | Alarms and contact, via Resend  [27 unchanged]
 - 8:02 AM · succeeded
   Unknown states, last 30 days  [31 unchanged]
@@ -398,9 +387,6 @@ Each probe sends a lightweight request to a public endpoint and flags any disagr
 Poller | Every 5 minutes
 Selected | Poller
 A scheduled Worker reads every feed, runs the probes, applies the status rules and writes the result. Readings older than 15 minutes turn Unknown.
-Summarizer | Workers AI
-Selected | Summarizer
-Writes the status summary for the board and for each provider.
 Log scan | Daily
 Selected | Log scan
 A scheduled Worker reads the previous day’s logs and emails a short report when something new appears.

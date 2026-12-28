@@ -4,15 +4,6 @@ import { DOLLAR } from "./spending.ts";
 /** A price list, and the day it was last read. */
 const priceList = (url: string): Evidence => ({ url, checked: "2026-12-27" });
 
-/** Dollars for 1,000 neurons of Workers AI past the free ones. */
-export const NEURON_PRICE: { dollars: number; source: Evidence } = {
-  dollars: 0.011,
-  source: priceList("https://developers.cloudflare.com/workers-ai/platform/pricing/"),
-};
-
-export const costOfNeurons = (neurons: number): number =>
-  Math.round((neurons * NEURON_PRICE.dollars * DOLLAR) / 1_000);
-
 /** The tokens that a model read and wrote. */
 export interface Tokens {
   in: number;

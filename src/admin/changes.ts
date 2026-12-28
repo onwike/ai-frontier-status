@@ -12,7 +12,7 @@ type Change = (form: FormData, hand: Hand, env: Env) => Promise<boolean>;
 
 /** Turns a switch on or off, unless it's locked. */
 const turn =
-  (name: "summaries" | "real-requests" | "alarm-emails"): Change =>
+  (name: "real-requests" | "alarm-emails"): Change =>
   async (form, hand, { DB }) => {
     const on = form.get("on");
     if (on !== "true" && on !== "false") return false;
@@ -30,7 +30,6 @@ export const CHANGES: Readonly<Record<string, Change>> = {
     await publishSettings(env);
     return true;
   },
-  "/summaries": turn("summaries"),
   "/real-requests": turn("real-requests"),
   "/alarm-emails": turn("alarm-emails"),
   "/monthly-limit": async (form, hand, { DB }) => {
