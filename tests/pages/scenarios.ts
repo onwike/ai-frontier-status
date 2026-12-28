@@ -154,6 +154,20 @@ export const scenarios: Readonly<Record<string, (now: Date) => PageData>> = {
         now,
       ),
     ),
+  blackout: (now) =>
+    lively(
+      sample(
+        {
+          trouble: {
+            "cloudflare/network": ["Down", before(now, 20)],
+            "openai/chatgpt": ["Down", before(now, 15)],
+            "perplexity/perplexity": ["Degraded", before(now, 15)],
+            "spacexsi/api": ["Down", before(now, 15)],
+          },
+        },
+        now,
+      ),
+    ),
   outage: (now) =>
     lively(
       sample(

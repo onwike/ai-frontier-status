@@ -189,6 +189,22 @@ export const SITUATIONS: readonly Situation[] = [
       "perplexity/perplexity": degraded(),
     },
   }),
+  on(["/"], "Cloudflare is down, and so are OpenAI, Perplexity and SpaceXSI after it", {
+    trouble: {
+      "cloudflare/network": down(),
+      "openai/chatgpt": down(at(13, 15)),
+      "perplexity/agent-api": down(at(13, 15)),
+      "spacexsi/api": down(at(13, 15)),
+    },
+  }),
+  on(["/"], "Cloudflare and Perplexity are degraded, and OpenAI and SpaceXSI are down", {
+    trouble: {
+      "cloudflare/network": degraded(at(13, 10)),
+      "openai/chatgpt": down(at(13, 15)),
+      "perplexity/perplexity": degraded(),
+      "spacexsi/api": down(at(13, 15)),
+    },
+  }),
   on(["/", "/openai", "/openai/chatgpt"], "Cloudflare and WorkOS are down and no provider is", {
     trouble: {
       "cloudflare/network": down(),
