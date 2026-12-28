@@ -86,18 +86,19 @@ export async function finishPoll(
   now: Date,
 ): Promise<void> {
   const at = scheduledAt.toISOString();
-  const current =
-    "NOT EXISTS (SELECT 1 FROM polls WHERE scheduled_at > ?1 AND finished_at IS NOT NULL)";
   const open = db.prepare(
-    `INSERT INTO incidents (reference, opened_at, worst) SELECT ?2, ?1, ?3 WHERE ${current}
+    `INSERT INTO incidents (reference, opened_at, worst) SELECT ?2, ?1, ?3
+     WHERE NOT EXISTS (SELECT 1 FROM polls WHERE scheduled_at > ?1 AND finished_at IS NOT NULL)
      ON CONFLICT (reference) WHERE closed_at IS NULL
      DO UPDATE SET worst = excluded.worst WHERE excluded.worst = 'Down'`,
   );
   const close = db.prepare(
-    `UPDATE incidents SET closed_at = ?1 WHERE reference = ?2 AND closed_at IS NULL AND ${current}`,
+    `UPDATE incidents SET closed_at = ?1 WHERE reference = ?2 AND closed_at IS NULL
+     AND NOT EXISTS (SELECT 1 FROM polls WHERE scheduled_at > ?1 AND finished_at IS NOT NULL)`,
   );
   const retire = db.prepare(
-    `UPDATE incidents SET closed_at = ?1 WHERE closed_at IS NULL AND ${current}
+    `UPDATE incidents SET closed_at = ?1 WHERE closed_at IS NULL
+     AND NOT EXISTS (SELECT 1 FROM polls WHERE scheduled_at > ?1 AND finished_at IS NOT NULL)
      AND reference NOT IN (SELECT value FROM json_each(?2))`,
   );
   const record = db.prepare("INSERT INTO states (scheduled_at, reference, state) VALUES (?, ?, ?)");

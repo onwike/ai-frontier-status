@@ -8,13 +8,13 @@ export async function expireRows(db: D1Database, now: Date): Promise<void> {
   const before = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
   const poll = before(KEEP_DAYS);
   const record = before(KEEP_RECORD_DAYS);
+  const day = record.slice(0, 10);
   await db.batch([
-    ...["hours", "real_requests"].map((table) =>
-      db.prepare(`DELETE FROM ${table} WHERE hour < ?`).bind(poll),
-    ),
-    ...["states", "probes", "gathers"].map((table) =>
-      db.prepare(`DELETE FROM ${table} WHERE scheduled_at < ?`).bind(poll),
-    ),
+    db.prepare("DELETE FROM hours WHERE hour < ?").bind(poll),
+    db.prepare("DELETE FROM real_requests WHERE hour < ?").bind(poll),
+    db.prepare("DELETE FROM states WHERE scheduled_at < ?").bind(poll),
+    db.prepare("DELETE FROM probes WHERE scheduled_at < ?").bind(poll),
+    db.prepare("DELETE FROM gathers WHERE scheduled_at < ?").bind(poll),
     db.prepare("DELETE FROM findings WHERE last_at < ?").bind(poll),
     db.prepare("DELETE FROM polls WHERE scheduled_at < ?").bind(record),
     db.prepare("DELETE FROM alarms WHERE cleared_at < ?").bind(record),
@@ -25,8 +25,9 @@ export async function expireRows(db: D1Database, now: Date): Promise<void> {
          AND day NOT IN (SELECT digest FROM alarms WHERE digest IS NOT NULL)`,
       )
       .bind(record),
-    ...["sends", "neurons", "costs", "bill_days"].map((table) =>
-      db.prepare(`DELETE FROM ${table} WHERE day < ?`).bind(record.slice(0, 10)),
-    ),
+    db.prepare("DELETE FROM sends WHERE day < ?").bind(day),
+    db.prepare("DELETE FROM neurons WHERE day < ?").bind(day),
+    db.prepare("DELETE FROM costs WHERE day < ?").bind(day),
+    db.prepare("DELETE FROM bill_days WHERE day < ?").bind(day),
   ]);
 }
