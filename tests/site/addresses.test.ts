@@ -32,9 +32,9 @@ const ASSETS = {
   },
 } as unknown as Fetcher;
 
-const visit = (path: string, origin = ORIGIN) =>
+const visit = (path: string, origin = ORIGIN, method = "GET") =>
   site.fetch(
-    new Request(`${origin}${path}`) as never,
+    new Request(`${origin}${path}`, { method }) as never,
     { PAGES, ASSETS, ORIGIN, ROBOTS },
     createExecutionContext(),
   );
@@ -156,15 +156,20 @@ const NOTHING = "default-src 'none'";
 /** Chrome shows an XML file with styles and pictures that it adds. */
 const XML_VIEW = `${NOTHING}; style-src 'unsafe-inline'; img-src data:`;
 
-test.each([
-  ["/robots.txt", "text/plain; charset=utf-8", NOTHING],
-  ["/sitemap.xml", "application/xml; charset=utf-8", XML_VIEW],
-  ["/badge.svg", "image/svg+xml", NOTHING],
-  ["/api/incidents", "application/json", NOTHING],
-])("%s comes with the headers of a file that anyone may read", async (path, type, policy) => {
+/** The files beside the pages, each with its type, its policy and how long a copy counts. */
+const BESIDE = [
+  ["/robots.txt", "text/plain; charset=utf-8", NOTHING, "public, max-age=60"],
+  ["/sitemap.xml", "application/xml; charset=utf-8", XML_VIEW, "public, max-age=60"],
+  ["/badge.svg", "image/svg+xml", NOTHING, "public, max-age=60"],
+  ["/api/incidents", "application/json", NOTHING, "public, max-age=60"],
+  ["/api/status", "application/json", NOTHING, "no-store"],
+] as const;
+
+test.each(BESIDE)("%s comes with the headers of a file that anyone may read", async (...file) => {
+  const [path, type, policy, copies] = file;
   expect(Object.fromEntries((await visit(path)).headers)).toEqual({
     "content-type": type,
-    "cache-control": "public, max-age=60",
+    "cache-control": copies,
     "content-security-policy": policy,
     "access-control-allow-origin": "*",
     "strict-transport-security": "max-age=31536000; includeSubDomains",
@@ -173,6 +178,15 @@ test.each([
     "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
     "cross-origin-opener-policy": "same-origin",
   });
+});
+
+test.each(BESIDE)("%s can be read, and nothing else", async (path) => {
+  const [read, head] = [await visit(path), await visit(path, ORIGIN, "HEAD")];
+  expect([head.status, [...head.headers]]).toEqual([200, [...read.headers]]);
+  for (const method of ["POST", "OPTIONS"]) {
+    const { status, headers } = await visit(path, ORIGIN, method);
+    expect([method, status, headers.get("Allow")]).toEqual([method, 405, "GET, HEAD"]);
+  }
 });
 
 test("the files beside the pages need no look and no assets", async () => {
@@ -187,7 +201,7 @@ test("the files beside the pages need no look and no assets", async () => {
       createExecutionContext(),
     );
   await expect(visitWithout("/")).rejects.toThrow("No assets");
-  for (const path of ["/robots.txt", "/sitemap.xml", "/badge.svg", "/api/incidents"]) {
+  for (const [path] of BESIDE) {
     expect([path, (await visitWithout(path)).status]).toEqual([path, 200]);
   }
 });
@@ -217,6 +231,30 @@ describe("the badge", () => {
     expect(await nameOnBadge()).toBe("AI Frontier Status: Operational");
     vi.setSystemTime(READER.now.getTime() + 15 * 60_000);
     expect(await nameOnBadge()).toBe("AI Frontier Status: Unknown");
+  });
+});
+
+describe("the status", () => {
+  const POLLED = "2026-12-17T18:30:39.000Z";
+  /** What a check from outside gets this long after the last poll. */
+  const statusAfter = async (ms: number) => {
+    vi.setSystemTime(Date.parse(POLLED) + ms);
+    const answer = await visit("/api/status");
+    return [answer.status, await answer.text()];
+  };
+  const text = (state: string, age_seconds: number, fresh: boolean) =>
+    JSON.stringify({ state, polled_at: POLLED, age_seconds, fresh });
+
+  test("holds the state of the board, and the last poll with its age", async () => {
+    expect(await statusAfter(41_900)).toEqual([200, text("operational", 41, true)]);
+    await PAGES.put(BOARD_KEY, JSON.stringify(dataFor("outage")));
+    expect(await statusAfter(41_900)).toEqual([200, text("down", 41, true)]);
+  });
+
+  test("answers 503 once the last poll is more than 15 minutes old", async () => {
+    expect(await statusAfter(15 * 60_000)).toEqual([200, text("operational", 900, true)]);
+    expect(await statusAfter(15 * 60_000 + 1)).toEqual([503, text("unknown", 900, false)]);
+    expect(await statusAfter(24 * 60 * 60_000)).toEqual([503, text("unknown", 86_400, false)]);
   });
 });
 
@@ -261,6 +299,15 @@ describe.each([
   test("the badge is Unknown, and the sitemap still lists the pages", async () => {
     expect(await read("/badge.svg")).toContain("AI Frontier Status: Unknown");
     expect(await listed()).toContain(`${ORIGIN}/openai/api`);
+  });
+
+  test("the status answers 503 without a poll", async () => {
+    const answer = await visit("/api/status");
+    expect([answer.status, await answer.text()]).toEqual([
+      503,
+      '{"state":"unknown","polled_at":null,"age_seconds":null,"fresh":false}',
+    ]);
+    expect(answer.headers.get("Cache-Control")).toBe("no-store");
   });
 
   test("the incidents answer 503, and nobody keeps the answer", async () => {

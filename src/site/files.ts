@@ -4,7 +4,8 @@ import { boardAt, type PageData } from "../pages/data.ts";
 import { incidentData } from "../pages/incident-data.ts";
 import { boardState } from "../pages/live-board.ts";
 import { pathsOf } from "../pages/paths.ts";
-import { FILE_HEADERS, SITEMAP_HEADERS } from "./headers.ts";
+import { statusData } from "../pages/status-data.ts";
+import { FILE_HEADERS, MOMENT_HEADERS, SITEMAP_HEADERS } from "./headers.ts";
 
 /** What a file is written from. */
 interface Source {
@@ -20,6 +21,8 @@ interface File {
   headers: Readonly<Record<string, string>>;
   /** The text, or null while the page data has nothing for it. */
   write: (from: Source) => string | null;
+  /** The status that comes with the text, when it isn't always 200. */
+  status?: (from: Source) => number;
 }
 
 /** What stands beside the pages, for search engines and other sites. */
@@ -49,6 +52,12 @@ const FILES: Readonly<Record<string, File>> = {
     write: ({ data, entity }) =>
       data.polledAt === null ? null : JSON.stringify(incidentData(data, entity)),
   },
+  "/api/status": {
+    type: "application/json",
+    headers: MOMENT_HEADERS,
+    write: ({ data, now }) => JSON.stringify(statusData(data, now)),
+    status: ({ data, now }) => (statusData(data, now).fresh ? 200 : 503),
+  },
 };
 
 /** What writes the file at an address from the page data, or null when there is no such file. */
@@ -62,8 +71,9 @@ export function fileAt(
   const headers = { ...file.headers, "Content-Type": file.type };
   const entity = searchParams.get("entity") || undefined;
   return (data) => {
-    const text = file.write({ data, origin, now, entity });
-    if (text !== null) return new Response(text, { headers });
+    const from = { data, origin, now, entity };
+    const text = file.write(from);
+    if (text !== null) return new Response(text, { status: file.status?.(from) ?? 200, headers });
     return new Response(null, {
       status: 503,
       headers: { ...headers, "Cache-Control": "no-store" },
