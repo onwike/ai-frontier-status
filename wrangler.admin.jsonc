@@ -14,7 +14,6 @@
     "run_worker_first": true,
   },
   "vars": { "SITE": "https://ai-frontier-status.onwike.workers.dev" },
-  // At 20 past, no message of the day before is still on its way, so the job emails those that wait.
   "triggers": { "crons": ["20 * * * *"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "ai-frontier-status" },
@@ -28,15 +27,7 @@
       "entrypoint": "Alarms",
     },
   ],
-  "secrets": {
-    "required": [
-      "TEAM_DOMAIN",
-      "POLICY_AUD",
-      "SUBMISSIONS_PRIVATE_KEY",
-      "RESEND_API_KEY",
-      "CONTACT_TO",
-    ],
-  },
+  "secrets": { "required": ["TEAM_DOMAIN", "POLICY_AUD", "SUBMISSIONS_PRIVATE_KEY"] },
   // The log holds the Worker's own messages.
   "observability": { "logs": { "enabled": true, "invocation_logs": false } },
   "env": {

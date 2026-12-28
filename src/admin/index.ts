@@ -10,7 +10,6 @@ import { CHANGES } from "./changes.ts";
 import { readConsole } from "./content.ts";
 import type { Env } from "./env.ts";
 import { HEADERS } from "./headers.ts";
-import { sendHeld } from "./held.ts";
 import { publishSettings } from "./settings.ts";
 
 export default {
@@ -28,7 +27,6 @@ export default {
   async scheduled(_, env) {
     // Settings that the public Worker's store has lost come back here.
     await publishSettings(env);
-    await sendHeld(env, (address, init) => fetch(address, init), new Date());
   },
 } satisfies ExportedHandler<Env>;
 
