@@ -508,16 +508,7 @@ export const COPY = {
     },
     stack: {
       heading: "Stack",
-      list: [
-        "Cloudflare Workers",
-        "D1",
-        "R2",
-        "KV",
-        "Workers AI",
-        "Resend",
-        "healthchecks.io",
-        "GitHub Actions",
-      ],
+      list: ["Cloudflare Workers", "D1", "R2", "KV", "Resend", "healthchecks.io", "GitHub Actions"],
     },
   },
   contact: {
