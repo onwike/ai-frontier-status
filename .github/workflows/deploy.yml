@@ -68,7 +68,7 @@ jobs:
           npx wrangler d1 migrations apply DB --remote --config wrangler.collector.jsonc --env "$TARGET"
           # A new site reads what an older collector wrote, and the console calls the collector.
           for worker in site collector admin; do
-            npx wrangler deploy --config "wrangler.$worker.jsonc" --env "$TARGET"
+            npx wrangler deploy --config "wrangler.$worker.jsonc" --env "$TARGET" --tag "${GITHUB_SHA::7}"
           done
       - name: Check the deployed site
         env:
