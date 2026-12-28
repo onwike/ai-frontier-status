@@ -302,6 +302,12 @@ a.name:hover {
   margin-top: 6px;
   font: 12px/1.5 var(--mono);
 }
+.product-text {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--text2);
+  text-wrap: pretty;
+}
 .product-probe {
   margin-top: 12px;
   padding: 10px 12px;
