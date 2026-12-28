@@ -56,7 +56,7 @@ Azure | Operational
 WorkOS | Operational
 Claude Code
 Operational
-CLI and SDK
+Coding agent
 Developers describe a feature or a bug in plain language to an agent that writes and checks the code.
 Components
 Claude Code | Operational
@@ -475,7 +475,7 @@ Providers
 Anthropic
 /
 Claude Code
-CLI and SDK · last poll 41 s ago
+Coding agent · last poll 41 s ago
 Claude Code
 Developers describe a feature or a bug in plain language to an agent that writes and checks the code.
 Claude Code reports normal operation.

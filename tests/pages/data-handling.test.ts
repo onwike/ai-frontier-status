@@ -173,7 +173,7 @@ test("the share of real requests has its definition once there are any", () => {
 test("the page says what the contact pipeline shows, and from when on", () => {
   expect(linesOf("contact-pipeline").split("\n")).toEqual([
     "The public pipeline stays hidden until the first request reaches the server.",
-    "The pipeline shows only the stages and their timings, so names, addresses and message content stay private.",
+    "The pipeline shows only the stages and the time of each request, so names, addresses and message content stay private.",
   ]);
 });
 

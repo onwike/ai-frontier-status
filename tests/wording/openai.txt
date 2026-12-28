@@ -84,7 +84,7 @@ Oracle Cloud | Operational
 Cloudflare | Operational
 dots
 Operational
-Inside ChatGPT
+Cloud agent
 People give ongoing work to an agent that runs in the cloud and comes back with results or questions.
 Components
 Dots | Operational
@@ -676,7 +676,7 @@ Oracle Cloud | Unknown
 Cloudflare | Unknown
 dots
 Unknown
-Inside ChatGPT
+Cloud agent
 People give ongoing work to an agent that runs in the cloud and comes back with results or questions.
 Components
 Dots | Unknown
@@ -1182,7 +1182,7 @@ Providers
 OpenAI
 /
 dots
-Inside ChatGPT · last poll 41 s ago
+Cloud agent · last poll 41 s ago
 dots
 People give ongoing work to an agent that runs in the cloud and comes back with results or questions.
 Dots reports normal operation.

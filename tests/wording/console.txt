@@ -53,7 +53,7 @@ Spending switches
 Real-request probes
 Sends one minimal real request to each provider. Off until the Cost Center kill-switches pass and the owner turns it on.
 Alarm emails
-Emails the site owner one daily digest when a source goes missing, the data goes stale or the poller misses a run.
+Emails the site owner one daily digest when a source goes missing, the data goes stale or a scheduled job stops running.
 Email and alerts
 Send a test alarm
 Test alarm at 1:31 PM: Sent.
@@ -152,7 +152,7 @@ Spending switches
 Real-request probes
 Sends one minimal real request to each provider. Off until the Cost Center kill-switches pass and the owner turns it on.
 Alarm emails
-Emails the site owner one daily digest when a source goes missing, the data goes stale or the poller misses a run.
+Emails the site owner one daily digest when a source goes missing, the data goes stale or a scheduled job stops running.
 Email and alerts
 Send a test alarm
 All alarms go out as one daily digest. Once the day’s sends pass 100, every other message waits and goes out the next day as one combined email.
