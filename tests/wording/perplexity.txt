@@ -5,7 +5,7 @@ description: Live status for Perplexity: components, dependencies and incidents.
 shared link, title: AI Frontier Status: Perplexity
 shared link, description: Live status for Perplexity: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Perplexity. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -147,7 +147,7 @@ description: Live status for Perplexity / Perplexity: components, dependencies a
 shared link, title: AI Frontier Status: Perplexity / Perplexity
 shared link, description: Live status for Perplexity / Perplexity: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Perplexity / Perplexity. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -224,7 +224,7 @@ description: Live status for Perplexity / Agent API: components, dependencies an
 shared link, title: AI Frontier Status: Perplexity / Agent API
 shared link, description: Live status for Perplexity / Agent API: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Perplexity / Agent API. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /

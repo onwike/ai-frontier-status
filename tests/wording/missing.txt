@@ -2,7 +2,7 @@
 
 AI Frontier Status: Page not found
 description: Search providers and pages, or start from the Live board.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 Page not found
 Search providers and pages, or start from the Live board.
 Live board | Search providers and pages

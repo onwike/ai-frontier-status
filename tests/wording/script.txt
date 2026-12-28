@@ -16,9 +16,9 @@ Dec 14, 1:10 PM to 1:30 PM. 1:10 PM Cloudflare. 1:15 PM OpenAI and Perplexity. 1
 
 # A page that has lost its connection
 
-This page lost its connection at 1:31 PM and shows the states from then.
+No connection since 1:31 PM. The states are from that time.
 Last poll 2 min ago
 
 # A page that lost its connection a day ago
 
-This page lost its connection at Dec 17, 1:31 PM and shows the states from then.
+No connection since Dec 17, 1:31 PM. The states are from that time.

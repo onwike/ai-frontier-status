@@ -5,7 +5,7 @@ description: Live status for OpenAI: components, dependencies and incidents.
 shared link, title: AI Frontier Status: OpenAI
 shared link, description: Live status for OpenAI: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: OpenAI. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -524,7 +524,7 @@ description: Live status for OpenAI: components, dependencies and incidents.
 shared link, title: AI Frontier Status: OpenAI
 shared link, description: Live status for OpenAI: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: OpenAI. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -595,7 +595,7 @@ description: Live status for OpenAI: components, dependencies and incidents.
 shared link, title: AI Frontier Status: OpenAI
 shared link, description: Live status for OpenAI: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: OpenAI. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -759,7 +759,7 @@ description: Live status for OpenAI / ChatGPT: components, dependencies and inci
 shared link, title: AI Frontier Status: OpenAI / ChatGPT
 shared link, description: Live status for OpenAI / ChatGPT: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: OpenAI / ChatGPT. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -899,7 +899,7 @@ description: Live status for OpenAI / API: components, dependencies and incident
 shared link, title: AI Frontier Status: OpenAI / API
 shared link, description: Live status for OpenAI / API: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: OpenAI / API. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -1166,7 +1166,7 @@ description: Live status for OpenAI / dots: components, dependencies and inciden
 shared link, title: AI Frontier Status: OpenAI / dots
 shared link, description: Live status for OpenAI / dots: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: OpenAI / dots. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /

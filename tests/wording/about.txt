@@ -5,7 +5,7 @@ description: One view of every frontier AI provider, and the platforms beneath t
 shared link, title: AI Frontier Status: About
 shared link, description: One view of every frontier AI provider, and the platforms beneath them.
 shared link, picture: AI Frontier Status: About. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 About
 One view of every frontier AI provider, and the platforms beneath them.
 I’m Jane Doe, and I build and run this board.

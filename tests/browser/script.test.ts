@@ -84,7 +84,7 @@ describe("an open page", () => {
     await page.context().setOffline(true);
     await pass(page, 61);
     await notice.waitFor();
-    const line = "This page lost its connection at 1:31 PM and shows the states from then.";
+    const line = "No connection since 1:31 PM. The states are from that time.";
     expect(await notice.innerText()).toBe(line);
     await heard(page).toBe(line);
     expect(await textOf(page, "[data-polled]")).toMatch(/^Last poll 10\d s ago$/);
@@ -201,7 +201,7 @@ describe("the history", () => {
         const { top, bottom, height } = line.getBoundingClientRect();
         return height > 0 && top > 0 && bottom < innerHeight;
       });
-    const line = "This page lost its connection at 1:31 PM and shows the states from then.";
+    const line = "No connection since 1:31 PM. The states are from that time.";
 
     await page.context().setOffline(true);
     await page.getByRole("link", { name: "7 days" }).click();

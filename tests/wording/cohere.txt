@@ -5,7 +5,7 @@ description: Live status for Cohere: components, dependencies and incidents.
 shared link, title: AI Frontier Status: Cohere
 shared link, description: Live status for Cohere: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Cohere. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -201,7 +201,7 @@ description: Live status for Cohere / Command: components, dependencies and inci
 shared link, title: AI Frontier Status: Cohere / Command
 shared link, description: Live status for Cohere / Command: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Cohere / Command. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -286,7 +286,7 @@ description: Live status for Cohere / Embed: components, dependencies and incide
 shared link, title: AI Frontier Status: Cohere / Embed
 shared link, description: Live status for Cohere / Embed: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Cohere / Embed. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -369,7 +369,7 @@ description: Live status for Cohere / Rerank: components, dependencies and incid
 shared link, title: AI Frontier Status: Cohere / Rerank
 shared link, description: Live status for Cohere / Rerank: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Cohere / Rerank. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /

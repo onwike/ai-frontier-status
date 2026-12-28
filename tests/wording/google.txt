@@ -5,7 +5,7 @@ description: Live status for Google Gemini: components, dependencies and inciden
 shared link, title: AI Frontier Status: Google Gemini
 shared link, description: Live status for Google Gemini: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Google Gemini. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -150,7 +150,7 @@ description: Live status for Google Gemini / Gemini API: components, dependencie
 shared link, title: AI Frontier Status: Google Gemini / Gemini API
 shared link, description: Live status for Google Gemini / Gemini API: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Google Gemini / Gemini API. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
@@ -224,7 +224,7 @@ description: Live status for Google Gemini / Gemini platform: components, depend
 shared link, title: AI Frontier Status: Google Gemini / Gemini platform
 shared link, description: Live status for Google Gemini / Gemini platform: components, dependencies and incidents.
 shared link, picture: AI Frontier Status: Google Gemini / Gemini platform. An independent status board for frontier AI providers.
-without a connection: This page lost its connection at {time} and shows the states from then.
+without a connection: No connection since {time}. The states are from that time.
 screen reader: Breadcrumb
 Providers
 /
