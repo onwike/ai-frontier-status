@@ -7,6 +7,7 @@ import { liveBoard } from "../../src/pages/live-board.ts";
 import { MOVED } from "../../src/pages/moved.ts";
 import { SETTINGS_KEY } from "../../src/site/content.ts";
 import site from "../../src/site/index.ts";
+import SIGNALS from "../fixtures/content-signals.txt?raw";
 import EARLIER from "../fixtures/earlier-addresses.json" with { type: "json" };
 import { at, READER, sample } from "../pages/sample.ts";
 import { dataFor, scenarios } from "../pages/scenarios.ts";
@@ -144,9 +145,9 @@ test("the sitemap follows the catalog of the page data", async () => {
   expect(pages).not.toContain(`${ORIGIN}/cohere`);
 });
 
-test("robots.txt lets search engines in and names the sitemap", async () => {
+test("robots.txt explains the content signals, lets search engines in and names the sitemap", async () => {
   expect(await read("/robots.txt")).toBe(
-    "User-agent: *\nAllow: /\n\nSitemap: https://status.example.com/sitemap.xml\n",
+    `${SIGNALS}\nUser-agent: *\nAllow: /\n\nSitemap: https://status.example.com/sitemap.xml\n`,
   );
 });
 
