@@ -229,7 +229,7 @@ describe("the last runs", () => {
       platforms: 6,
     });
     const { cache, ...others } = parts;
-    expect(cache).toEqual({ succeededAt: iso(1), limitMinutes: 15, off: false });
+    expect(cache).toEqual({ succeededAt: iso(1), limitMinutes: 15 });
     expect(new Set(Object.values(others).map(({ succeededAt }) => succeededAt))).toEqual(
       new Set([null]),
     );
@@ -247,7 +247,6 @@ describe("the last runs", () => {
       [iso(5, 3), iso(5, 3), iso(6), iso(7), iso(8), iso(9)].map((succeededAt) => ({
         succeededAt,
         limitMinutes: 15,
-        off: false,
       })),
     );
   });
@@ -283,30 +282,28 @@ describe("the last runs", () => {
         .run();
     const email = async () => (await parts(at(0))).email;
     await digest(-3, 0, null);
-    expect(await email()).toEqual({
-      succeededAt: iso(-3 * DAY),
-      limitMinutes: 26 * 60,
-      off: false,
-    });
+    expect(await email()).toEqual({ succeededAt: iso(-3 * DAY), limitMinutes: 26 * 60 });
     await digest(-2, 0, null);
     await alarmIn(-2);
-    expect((await email()).succeededAt).toBe(iso(-3 * DAY));
+    expect((await email())?.succeededAt).toBe(iso(-3 * DAY));
     // The send failed, and the alarm went on to the next digest.
     await digest(-1, 0, null);
     await alarmIn(-1);
     await digest(-2, 1, null);
-    expect((await email()).succeededAt).toBe(iso(-3 * DAY));
+    expect((await email())?.succeededAt).toBe(iso(-3 * DAY));
     await digest(-1, 1, iso(-DAY, 1));
-    expect((await email()).succeededAt).toBe(iso(-DAY));
+    expect((await email())?.succeededAt).toBe(iso(-DAY));
   });
 
-  test("a setting can switch the summaries and the alarm emails off", async () => {
+  test("a part that's switched off isn't among them", async () => {
+    const SWITCHED = ["summarizer", "email"];
+    const among = async () => Object.keys(await parts(at(0))).filter((id) => SWITCHED.includes(id));
+    expect(await among()).toEqual(SWITCHED);
     const set = DB.prepare("INSERT OR REPLACE INTO settings VALUES (?, ?, '')");
     await DB.batch([set.bind("summaries", "false"), set.bind("alarm-emails", "true")]);
-    const off = Object.entries(await parts(at(0))).filter(([, run]) => run.off);
-    expect(off.map(([part]) => part)).toEqual(["summarizer"]);
+    expect(await among()).toEqual(["email"]);
     await set.bind("alarm-emails", "false").run();
-    expect((await parts(at(0))).email.off).toBe(true);
+    expect(await among()).toEqual([]);
   });
 });
 

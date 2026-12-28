@@ -288,9 +288,8 @@ function stagesOf(
   }));
 }
 
-function runOf({ succeededAt, limitMinutes, off }: Run, reader: Reader) {
+function runOf({ succeededAt, limitMinutes }: Run, reader: Reader) {
   const { flow: lines } = LINES;
-  if (off) return { state: null, text: lines.off };
   if (succeededAt === null) return { state: null, text: COPY.noData };
   const at = new Date(succeededAt);
   const isOverdue = reader.now.getTime() - at.getTime() > limitMinutes * MINUTE_MS;

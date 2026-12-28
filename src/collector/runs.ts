@@ -11,15 +11,14 @@ import { currentSettings } from "./settings.ts";
 /** The digest closes once a day, and a day can have 25 hours. */
 const DIGEST_LIMIT_MINUTES = 26 * 60;
 
-/** Each part's last run that succeeded. */
+/** The last run that succeeded of each part, except for a part that's switched off. */
 export async function lastRuns(db: D1Database, catalog: Catalog, now: Date): Promise<Runs> {
   const { probes, answers, poll, ping, digest } = await finishedRuns(db);
   const settings = await currentSettings(db);
   const polled = await lastPoll(db);
-  const run = (succeededAt: string | null, limitMinutes: number, isOff = false): Run => ({
+  const run = (succeededAt: string | null, limitMinutes: number): Run => ({
     succeededAt,
     limitMinutes,
-    off: isOff,
   });
   return {
     computedAt: now.toISOString(),
@@ -32,11 +31,11 @@ export async function lastRuns(db: D1Database, catalog: Catalog, now: Date): Pro
       sources: run(await lastFullReading(db, catalog), STALE_AFTER_MINUTES),
       probes: run(probes, JOBS.probes),
       poller: run(polled, JOBS.poll),
-      summarizer: run(answers, JOBS.summaries, !settings.summaries),
+      ...(settings.summaries && { summarizer: run(answers, JOBS.summaries) }),
       database: run(polled, JOBS.poll),
       snapshots: run(poll, JOBS.poll),
       cache: run(now.toISOString(), JOBS.poll),
-      email: run(digest, DIGEST_LIMIT_MINUTES, !settings["alarm-emails"]),
+      ...(settings["alarm-emails"] && { email: run(digest, DIGEST_LIMIT_MINUTES) }),
       switch: run(ping, JOBS.poll),
     },
   };
