@@ -165,7 +165,7 @@ const email = ({
   sent,
   limit,
   line,
-  budgets,
+  classes,
   lastPing,
 }: ConsolePage["email"]): Html =>
   html`<p class="confirmation" role="status">${testAlarm}</p>
@@ -201,15 +201,13 @@ const email = ({
         </tr>
       </thead>
       <tbody>
-        ${budgets.map(({ budget, classes }) =>
-          classes.map(
-            ({ name, sent: count }, index) =>
-              html`<tr>
-                <th scope="row">${name}</th>
-                <td>${count}</td>
-                ${index === 0 && html`<td ${classes.length > 1 && html`rowspan="${classes.length}"`}>${budget}</td>`}
-              </tr>`,
-          ),
+        ${classes.map(
+          ({ name, sent: count, budget }) =>
+            html`<tr>
+              <th scope="row">${name}</th>
+              <td>${count}</td>
+              <td>${budget}</td>
+            </tr>`,
         )}
       </tbody>
     </table>

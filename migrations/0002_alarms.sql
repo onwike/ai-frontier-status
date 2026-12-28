@@ -27,7 +27,7 @@ CREATE UNIQUE INDEX one_open_alarm ON alarms (kind, subject) WHERE cleared_at IS
 -- Every Worker that sends email takes its slot here. Days are UTC, like the mail service's quota.
 CREATE TABLE sends (
   day TEXT NOT NULL,
-  class TEXT NOT NULL CHECK (class IN ('alarm', 'catalog', 'log scan', 'held contact', 'contact')),
+  class TEXT NOT NULL,
   count INTEGER NOT NULL,
   PRIMARY KEY (day, class)
 ) STRICT;
