@@ -222,7 +222,7 @@ describe("the board's records about itself", () => {
 describe("the report of the build", () => {
   afterEach(() => built.delete("/build.json"));
 
-  test("has an address of its own, and the engineering page shows it", async () => {
+  test("stands on the engineering page and at an address of its own", async () => {
     built.set("/build.json", build());
     const response = await visit("/engineering/build.json");
     expect(response.headers.get("Content-Type")).toBe("application/json");

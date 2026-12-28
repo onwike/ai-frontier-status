@@ -263,7 +263,7 @@
   font-weight: 600;
   color: var(--text);
 }
-.records .mono {
+.records .figure {
   white-space: nowrap;
 }
 .records .meta {

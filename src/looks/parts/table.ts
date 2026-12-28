@@ -5,7 +5,7 @@ import { html, type Html } from "../html.ts";
 export const behind = (
   label: string,
   heads: readonly [string, string],
-  rows: readonly { time: string; value: string }[],
+  rows: readonly { time: string; value: string | Html }[],
 ): Html =>
   html`<details class="behind">
     <summary>${COPY.table}</summary>

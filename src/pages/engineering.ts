@@ -4,7 +4,14 @@ import { isUpToDate, WINDOW_DAYS } from "../domain/reliability.ts";
 import type { ReportedState } from "../domain/state.ts";
 import { alarmsOf, type Alarm } from "./alarms.ts";
 import { COPY } from "./copy.ts";
-import type { Accuracy, BuildReport, Records, Reliability, Run } from "./engineering-data.ts";
+import {
+  recordAt,
+  type Accuracy,
+  type BuildReport,
+  type Records,
+  type Reliability,
+  type Run,
+} from "./engineering-data.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "./figures.ts";
 import { listed } from "./sentences.ts";
 import { dateAndTimeOf, sinceOf, type Reader } from "./time.ts";
@@ -41,7 +48,7 @@ export interface EngineeringPage {
   gates: { heading: readonly [string, string]; all: readonly Gate[] } | null;
   stages: readonly Stage[];
   rules: readonly { title: string; text: Line }[];
-  accuracy: { stats: readonly Stat[]; cascades: readonly (readonly string[])[] } | null;
+  accuracy: { stats: readonly Stat[]; cascades: readonly (readonly (string | Figure)[])[] } | null;
 }
 
 export interface ReliabilityPart {
@@ -62,7 +69,7 @@ export interface Timing {
   /** What the picture shows, for a screen reader. */
   summary: string;
   /** The hours with a late or a missed poll. */
-  rows: readonly { time: string; value: string }[];
+  rows: readonly { time: string; value: Figure }[];
 }
 
 type Outcome = "onTime" | "late" | "missed";
@@ -92,8 +99,6 @@ export interface Part {
 }
 
 type PartName = keyof typeof LINES.flow.parts;
-
-const recordAt = (name: keyof Records): string => `/engineering/${name}.json`;
 
 /** A line whose figures stand in brackets. Without a record, they're text like the rest. */
 const lineOf = (text: string, record: keyof Records | null): Line =>
@@ -221,7 +226,10 @@ function timingOf({ window, hours, polls }: Reliability, reader: Reader): Timing
     summary: LINES.reliability.timingSummary(counted(polls.late), counted(polls.missed)),
     rows: hours.map(({ from: hour, late, missed }) => ({
       time: dateAndTimeOf(new Date(hour), reader),
-      value: LINES.reliability.troubled(counted(late), counted(missed)),
+      value: {
+        text: LINES.reliability.troubled(counted(late), counted(missed)),
+        source: recordAt("reliability"),
+      },
     })),
   };
 }
@@ -301,7 +309,7 @@ function accuracyOf({ probes, cascades }: Accuracy, reader: Reader) {
       statOf(lines.disagreements, counted(disagreements), "accuracy"),
     ],
     cascades: cascades.list.map(({ startedAt, platform, providers, confirmed }) => [
-      dateAndTimeOf(new Date(startedAt), reader),
+      { text: dateAndTimeOf(new Date(startedAt), reader), source: recordAt("accuracy") },
       platform,
       listed(providers),
       said(confirmed),

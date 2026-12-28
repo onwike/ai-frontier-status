@@ -9,6 +9,8 @@ export interface Records extends EngineeringData {
   build: BuildReport;
 }
 
+export const recordAt = (name: keyof Records): string => `/engineering/${name}.json`;
+
 /** What the board records about itself. */
 export interface EngineeringData {
   reliability: Reliability;
