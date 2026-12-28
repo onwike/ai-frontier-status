@@ -3,6 +3,7 @@ import {
   componentsBehind,
   isConfirmed,
   noticesOn,
+  ownChange,
   type PageNotice,
 } from "../../src/domain/notices.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
@@ -110,6 +111,43 @@ describe("The components behind a reference", () => {
   test("name the page of a component that is read from another feed", () => {
     const pages = new Set((components.get("aws/us-east-1") ?? []).map(({ page }) => page));
     expect([...pages]).toEqual(["aws-us-east-1", "aws-us-east-1-ec2"]);
+  });
+});
+
+describe("The time that notices give for a change", () => {
+  /** The poll of 10:05 noticed the change, and the last reading before it is from 10:00. */
+  const timeOf = (change: "begin" | "end", notices: PageNotice[], lastRead: string | null) => {
+    const [openedAt, closedAt] =
+      change === "begin" ? [at("10:05"), null] : [at("08:00"), at("10:05")];
+    return ownChange({ openedAt, closedAt }, notices, lastRead);
+  };
+
+  test.each<[string, "begin" | "end", PageNotice[], string | null]>([
+    ["began between the two", "begin", [notice("a", "10:03", null)], "10:03"],
+    ["began with the poll", "begin", [notice("a", "10:05", null)], "10:05"],
+    ["began with the reading", "begin", [notice("a", "10:00", null)], null],
+    ["began before the reading", "begin", [notice("a", "09:58", null)], null],
+    ["began after the poll", "begin", [notice("a", "10:06", null)], null],
+    [
+      "began one after the other",
+      "begin",
+      [notice("a", "09:58", null), notice("b", "10:02", null), notice("c", "10:04", null)],
+      "10:02",
+    ],
+    ["ended between the two", "end", [notice("a", "08:00", "10:03")], "10:03"],
+    [
+      "ended one after the other",
+      "end",
+      [notice("a", "08:00", "10:04"), notice("b", "08:10", "10:01")],
+      "10:04",
+    ],
+    ["ended before the reading", "end", [notice("a", "08:00", "09:59")], null],
+    ["ended after the poll", "end", [notice("a", "08:00", "10:06")], null],
+    ["began when the incident ended", "end", [notice("a", "10:03", null)], null],
+    ["don’t exist", "begin", [], null],
+  ])("notices that %s", (_, change, notices, expected) => {
+    expect(timeOf(change, notices, at("10:00"))).toBe(expected && at(expected));
+    expect(timeOf(change, notices, null)).toBeNull();
   });
 });
 

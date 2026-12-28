@@ -475,6 +475,28 @@ test("trouble starts when its incident opened, whatever the readings say after t
   });
 });
 
+test("a row has the provider's own time of a change, and the strip and the timeline keep the poll's", () => {
+  const data = { ...CASCADE, changed: { openai: at(13, 13, 20).toISOString() } };
+  expect(rowOf(data, "openai")).toMatchObject({
+    change: "Changed 1:13 PM today",
+    quartersLabel: "Last 24 hours in 15-minute steps: degraded since 1:15 PM.",
+  });
+  expect(rowOf(data, "spacexsi").change).toBe("Changed 1:15 PM today");
+  expect(board(data).timeline).toEqual(board(CASCADE).timeline);
+});
+
+test.each([
+  ["the day before", at(0), at(-1, 58), "Changed Dec 16, 11:58 PM"],
+  ["the year before", at(-350 * 24), at(-350 * 24 - 1, 58), "Changed Dec 31, 2025, 11:58 PM"],
+])("the provider's own time can lie in %s", (_, noticed, own, line) => {
+  const data = {
+    ...QUIET,
+    ended: { openai: noticed.toISOString() },
+    changed: { openai: own.toISOString() },
+  };
+  expect(rowOf(data, "openai").change).toBe(line);
+});
+
 test("a platform in trouble that reaches no provider stays out of the sentences", () => {
   const data = sample({ trouble: { "cloudflare/network": ["Degraded", at(13, 10)] } });
   expect(board(data)).toMatchObject({
@@ -655,7 +677,7 @@ test("only an open incident dates trouble", () => {
   const data = sample({ trouble: { "openai/api": ["Degraded", at(13, 5)] } });
   const closedAt = at(13, 10).toISOString();
   const incidents = data.incidents.map((incident) => ({ ...incident, closedAt }));
-  expect(rowOf({ ...data, incidents }, "openai")).toMatchObject({
+  expect(rowOf({ ...data, incidents, changed: { openai: closedAt } }, "openai")).toMatchObject({
     state: "Degraded",
     change: "",
     quartersLabel: "Last 24 hours in 15-minute steps: degraded.",

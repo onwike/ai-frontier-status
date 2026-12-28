@@ -57,6 +57,8 @@ export interface PageData {
   notices: Record<string, { title: string; steps: readonly Step[] }>;
   /** When the last incident of each reference ended. */
   ended: Record<string, string>;
+  /** When providers and products last changed by their own status pages, where these say so. */
+  changed?: Record<string, string>;
   /** The last cascade on record that is over, if there is one. */
   cascade?: PastCascade;
 }

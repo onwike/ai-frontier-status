@@ -3,7 +3,7 @@ import { readHistories } from "../../src/collector/notices.ts";
 import { pageData } from "../../src/collector/publish.ts";
 import { expireRows } from "../../src/collector/retention.ts";
 import { watch } from "../../src/collector/watchdog.ts";
-import { finishPoll, startPoll } from "../../src/collector/store.ts";
+import { finishPoll, saveGathers, startPoll } from "../../src/collector/store.ts";
 import type { Catalog } from "../../src/domain/catalog.ts";
 import type { State } from "../../src/domain/state.ts";
 import { DB, rows } from "./database.ts";
@@ -12,7 +12,7 @@ const named = { url: "https://example.com/", checked: "2026-12-27" };
 const page = (name: string) => ({
   url: `https://${name}.example.com/`,
   namedBy: named,
-  feeds: [],
+  feeds: [{ format: "statuspage" as const, url: `https://${name}.example.com/summary.json` }],
   history: { format: "statuspage" as const, url: `https://${name}.example.com/incidents.json` },
 });
 const CATALOG: Catalog = {
@@ -37,7 +37,16 @@ const CATALOG: Catalog = {
       },
     ],
   })),
-  platforms: [],
+  platforms: [
+    {
+      id: "cloud",
+      name: "Cloud",
+      code: "CL",
+      parts: [
+        { id: "east", name: "East", page: "acme", components: [{ id: "acme-1", name: "API" }] },
+      ],
+    },
+  ],
 };
 const [ACME, OTHER] = [
   "https://acme.example.com/incidents.json",
@@ -187,6 +196,73 @@ test("a notice that is still open gives an open incident its title", async () =>
   await read(at(1), { [ACME]: [incident("1", at(1), null)] });
   const { incidents } = await pageData(DB, CATALOG, at(1));
   expect(incidents.map(({ told }) => told?.title)).toEqual(["Title 1"]);
+});
+
+describe("The last change", () => {
+  /**
+   * A finished poll in which Acme's API and the platform on the same page have the given state. The
+   * other status page can always be read.
+   */
+  async function polled(now: Date, state: State, isRead = true): Promise<void> {
+    const feed = { url: "https://acme.example.com/summary.json", at: now };
+    const other = { url: "https://other.example.com/summary.json", at: now };
+    const reading = { states: new Map(), unnamed: "Operational" as const };
+    await startPoll(DB, now, now);
+    await saveGathers(DB, now, [
+      isRead ? { ...feed, outcome: "read", reading } : { ...feed, outcome: "timeout", detail: "" },
+      { ...other, outcome: "read", reading },
+    ]);
+    const states = ["acme", "acme/api", "cloud", "cloud/east"].map((one) => [one, state] as const);
+    await finishPoll(DB, now, new Map(states), now);
+  }
+  const changed = async () => (await pageData(DB, CATALOG, at(14))).changed;
+  const both = (time: Date) => ({ acme: time.toISOString(), "acme/api": time.toISOString() });
+
+  test("of a provider and a product has the time that their status page gives", async () => {
+    await polled(at(13, 10), "Operational");
+    await polled(at(13, 15), "Degraded");
+    expect(await changed()).toEqual({});
+    await read(at(13, 15), { [ACME]: [incident("1", at(13, 13), null)] });
+    expect(await changed()).toEqual(both(at(13, 13)));
+  });
+
+  test("back to normal has the end that the status page gives", async () => {
+    await polled(at(13, 10), "Operational");
+    await polled(at(13, 15), "Degraded");
+    await polled(at(13, 40), "Degraded");
+    await polled(at(13, 45), "Operational");
+    const withEnd = async (end: Date | null) => {
+      await read(at(13, 50), { [ACME]: [incident("1", at(13, 13), end)] });
+      return changed();
+    };
+    expect(await withEnd(null)).toEqual({});
+    expect(await withEnd(at(13, 38))).toEqual({});
+    expect(await withEnd(at(13, 42))).toEqual(both(at(13, 42)));
+    expect(await withEnd(at(13, 48))).toEqual({});
+  });
+
+  test("lies after the last good reading before it", async () => {
+    await polled(at(12, 55), "Operational");
+    await polled(at(13), "Operational");
+    await polled(at(13, 5), "Operational", false);
+    await polled(at(13, 10), "Operational", false);
+    await polled(at(13, 15), "Degraded");
+    await read(at(13, 15), { [ACME]: [incident("1", at(13, 3), null)] });
+    expect(await changed()).toEqual(both(at(13, 3)));
+    await read(at(13, 20), { [ACME]: [incident("1", at(12, 59), null)] });
+    expect(await changed()).toEqual({});
+  });
+
+  test("is the one of the latest incident", async () => {
+    await polled(at(13), "Operational");
+    await polled(at(13, 5), "Degraded");
+    await polled(at(13, 10), "Operational");
+    await polled(at(13, 15), "Down");
+    await read(at(13, 15), {
+      [ACME]: [incident("1", at(13, 4), at(13, 8)), incident("2", at(13, 12), null)],
+    });
+    expect(await changed()).toEqual(both(at(13, 12)));
+  });
 });
 
 test("a history that nobody could read for 25 hours raises an alarm until it's read again", async () => {
