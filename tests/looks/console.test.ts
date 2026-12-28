@@ -46,6 +46,13 @@ const CHANGED: ConsoleData = {
         at: "2026-12-17T11:09:46.792Z",
       },
     ],
+    realRequests: [
+      {
+        subject: "OpenAI, gpt-6-luna",
+        detail: "640 ms, 52 tokens",
+        at: "2026-12-17T18:09:00.000Z",
+      },
+    ],
   },
 };
 const drawn = (data = CHANGED, isOlder = false) =>

@@ -1,10 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import type { Gather } from "../../src/collector/gather.ts";
 import { scanLogs } from "../../src/collector/log-scan.ts";
+import { sendRealRequests, type ModelSecrets } from "../../src/collector/real-requests.ts";
 import { saveGathers, startPoll } from "../../src/collector/store.ts";
 import { FALLBACKS_KEY } from "../../src/site/content.ts";
-import { DB, PAGES } from "../collector/database.ts";
+import { DB, PAGES, setting } from "../collector/database.ts";
 import { entry, logsWith, WORKERS } from "../collector/logs.ts";
+import { sampleAnswer } from "../collector/model-apis.ts";
 import { compact, expectWholeMarkup, wordsOf } from "../looks/markup.ts";
 import { PAYLOADS } from "../pages/messages.ts";
 import { makeKey, NOW, publishKeys, tokenOf } from "./access.ts";
@@ -176,6 +178,72 @@ describe("what the log scan found", () => {
     const tagsOf = (row = "") => row.match(/<[^>]+>/g);
     for (const row of others) expect(tagsOf(row)).toEqual(tagsOf(plain));
     expect(wordsOf(table)).not.toMatch(/[a-z]\.com|[a-z]@[a-z]|:\/\/|555-0100|\u202e|\0/);
+  });
+});
+
+describe("the last real request to each provider", () => {
+  const TABLE = "Diagnostics Last real request Time ";
+  const OPENAI: ModelSecrets = { OPENAI_API_KEY: "openai-key" };
+  const BOTH: ModelSecrets = { ...OPENAI, ANTHROPIC_API_KEY: "anthropic-key" };
+  /** The request of an hour, which goes out nine minutes into it. */
+  const save = DB.prepare(
+    `INSERT INTO real_requests (hour, sent_at, provider, model, answered_ms, tokens, nanos, problem)
+     VALUES ('2026-12-17T' || ?1 || ':00:00.000Z', '2026-12-17T' || ?1 || ':09:00.000Z', 'openai',
+       ?2, ?3, ?4, ?5, ?6)`,
+  );
+
+  /** Sends the requests of an hour. OpenAI refuses its key, and the others answer after 640 ms. */
+  async function send(hour: string, keys: ModelSecrets): Promise<void> {
+    await setting("real-requests", true);
+    await setting("monthly-limit", 5);
+    const at = new Date(`2026-12-17T${hour}:09:00.000Z`);
+    let now = at;
+    const fetch = (url: string) => {
+      if (url.includes("openai")) return Promise.resolve(new Response("{}", { status: 401 }));
+      now = new Date(at.getTime() + 640);
+      return Promise.resolve(new Response(sampleAnswer(url)));
+    };
+    await sendRealRequests(DB, keys, at, { fetch, now: () => now });
+  }
+
+  test("shows the time and the tokens of its answer, or why none came, wherever there's a key", async () => {
+    await send("18", BOTH);
+    expect(await read()).toBe(
+      `${TABLE}Anthropic, claude-haiku-5-5 640 ms, 2,598 tokens Dec 17, 6:09 PM ` +
+        "OpenAI, gpt-6-luna Refused: HTTP 401 Dec 17, 6:09 PM",
+    );
+  });
+
+  test("is the newest of each provider, even when their hours differ", async () => {
+    await send("17", BOTH);
+    await send("18", OPENAI);
+    expect(await read()).toBe(
+      `${TABLE}Anthropic, claude-haiku-5-5 640 ms, 2,598 tokens Dec 17, 5:09 PM ` +
+        "OpenAI, gpt-6-luna Refused: HTTP 401 Dec 17, 6:09 PM",
+    );
+  });
+
+  test("says when an answer came without a text", async () => {
+    await save.bind("18", "gpt-6-luna", 640, 292, 131_600, "no text").run();
+    expect(await read()).toBe(`${TABLE}OpenAI, gpt-6-luna No text Dec 17, 6:09 PM`);
+  });
+
+  test("stays until the next one is over", async () => {
+    await DB.batch([
+      save.bind("16", "first", 640, 52, 11_600, null),
+      save.bind("17", "second", 1_240, null, 228_000, null),
+      save.bind("18", "third", null, null, null, null),
+    ]);
+    expect(await read()).toBe(`${TABLE}OpenAI, second 1,240 ms Dec 17, 5:09 PM`);
+  });
+
+  test("stays text, whatever its reason holds", async () => {
+    const reason = `malformed: <img src="x" onerror="hit()"> isn't a list.`;
+    await save.bind("18", "<b>model</b>", null, null, 228_000, reason).run();
+    expect(await read()).toBe(
+      `${TABLE}OpenAI, <b>model</b> ` +
+        `Malformed: <img src="x" onerror="hit()"> isn’t a list. Dec 17, 6:09 PM`,
+    );
   });
 });
 

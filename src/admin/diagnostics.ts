@@ -57,7 +57,7 @@ export async function readDiagnostics(
     readFallbacks(PAGES, daysBefore(now, 7)),
     readFindings(DB, daysBefore(now, 7)),
   ]);
-  return { sources, alarms, summaries, fallbacks, logs };
+  return { sources, alarms, summaries, fallbacks, logs, realRequests: [] };
 }
 
 const daysBefore = (now: Date, days: number) =>
