@@ -277,6 +277,16 @@ describe("the status by components", () => {
     expect(providerStatus("Down", [...components("Operational"), ...both])).toBe(expected);
   });
 
+  test.each([
+    [119, "The latest reading is 119 minutes old."],
+    [120, "The latest reading is 2 h old."],
+    [200, "The latest reading is 3 h 20 min old."],
+    [10_080, "The latest reading is 7 d old."],
+  ])("after %i minutes: %s", (ageMinutes, expected) => {
+    const [quiet] = components("Unknown").map((component) => ({ ...component, ageMinutes }));
+    expect(providerStatus("Unknown", quiet ? [quiet] : [])).toBe(expected);
+  });
+
   test.each<[string, State[], State[]]>([
     [
       "Login is down. Four of six components report degraded performance.",
@@ -306,7 +316,7 @@ describe("the status by components", () => {
         "Unknown",
         [first, second].flatMap((component) => component ?? []),
       ),
-    ).toBe("The latest reading is 1,440 minutes old.");
+    ).toBe("The latest reading is 1 d old.");
   });
 
   test("is the state alone without a listed component or a reading", () => {

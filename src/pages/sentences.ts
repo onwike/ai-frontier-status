@@ -1,6 +1,7 @@
 import { STALE_AFTER_MINUTES } from "../domain/freshness.ts";
 import { inWords, MOST_NAMES, type Named, type Posture, type Reach } from "../domain/posture.ts";
 import { isTrouble, type State, type Trouble } from "../domain/state.ts";
+import { ageText } from "./time.ts";
 
 /** A provider or a component as the sentences speak of it. */
 export interface Subject extends Named {
@@ -201,7 +202,8 @@ function shareOf(part: number, total: number): string {
   return total === 2 ? "Both" : `All ${inWords(total)}`;
 }
 
-const minutesOld = (count: number): string => `${count.toLocaleString("en-US")} minutes old`;
+/** "22 minutes old", and "3 h 20 min old" from two hours on */
+const minutesOld = (count: number): string => `${ageText(count, "minutes")} old`;
 
 export const plural = (count: number, [one, many]: Forms): string => (count === 1 ? one : many);
 

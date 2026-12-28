@@ -1049,7 +1049,7 @@ Operational
 
   Developers call models from their own software to generate text, images, audio and video or to run agents.  [15 unchanged]
 - All 14 components report normal operation.
-+ The latest reading is 3,692 minutes old.
++ The latest reading is 2 d 13 h old.
   [chart] 100.00% | Official availability, 30 days  [1 unchanged]
 - [chart] No incidents in 30 days.
 + [chart] No reading since Dec 15.
