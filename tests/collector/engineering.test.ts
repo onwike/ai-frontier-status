@@ -13,7 +13,7 @@ import { alarmsOf } from "../../src/pages/alarms.ts";
 import { COPY } from "../../src/pages/copy.ts";
 import type { EngineeringData } from "../../src/pages/engineering-data.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-import { DB, PAGES, rows } from "./database.ts";
+import { DB, PAGES, rows, setting } from "./database.ts";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60;
@@ -198,13 +198,13 @@ describe("the alarms", () => {
     ]);
     await raise(["overdue job", "poll", -9 * DAY, null], ...over, [
       "overdue job",
-      "summaries",
+      "spending",
       -2 * DAY,
       null,
     ]);
     const shown = await alarms(at(0));
     expect(shown.slice(0, 3)).toEqual([
-      ["summaries", iso(-2 * DAY), null],
+      ["spending", iso(-2 * DAY), null],
       ["poll", iso(-9 * DAY), null],
       ["probes", iso(-41), iso(-40)],
     ]);
@@ -262,18 +262,10 @@ describe("the last runs", () => {
       [5, 0, 3],
       [10, 0, null],
     ]);
-    await jobs(["poll", 6], ["probes", 7], ["answers", 8], ["ping", 9], ["log-scan", 10]);
-    const {
-      poller,
-      database,
-      snapshots,
-      probes,
-      summarizer,
-      switch: ping,
-      logs,
-    } = await parts(at(11));
-    expect([poller, database, snapshots, probes, summarizer, ping]).toEqual(
-      [iso(5, 3), iso(5, 3), iso(6), iso(7), iso(8), iso(9)].map((succeededAt) => ({
+    await jobs(["poll", 6], ["probes", 7], ["ping", 9], ["log-scan", 10]);
+    const { poller, database, snapshots, probes, switch: ping, logs } = await parts(at(11));
+    expect([poller, database, snapshots, probes, ping]).toEqual(
+      [iso(5, 3), iso(5, 3), iso(6), iso(7), iso(9)].map((succeededAt) => ({
         succeededAt,
         limitMinutes: 15,
       })),
@@ -326,14 +318,12 @@ describe("the last runs", () => {
   });
 
   test("a part that's switched off isn't among them", async () => {
-    const SWITCHED = ["summarizer", "email"];
-    const among = async () => Object.keys(await parts(at(0))).filter((id) => SWITCHED.includes(id));
-    expect(await among()).toEqual(SWITCHED);
-    const set = DB.prepare("INSERT OR REPLACE INTO settings VALUES (?, ?, '')");
-    await DB.batch([set.bind("summaries", "false"), set.bind("alarm-emails", "true")]);
-    expect(await among()).toEqual(["email"]);
-    await set.bind("alarm-emails", "false").run();
-    expect(await among()).toEqual([]);
+    const among = async () => Object.keys(await parts(at(0)));
+    expect(await among()).toContain("email");
+    await setting("alarm-emails", true);
+    expect(await among()).toContain("email");
+    await setting("alarm-emails", false);
+    expect(await among()).not.toContain("email");
   });
 });
 

@@ -142,7 +142,7 @@ describe("a message", () => {
     await messages(page).last().locator("summary").click();
     await messages(page).last().getByRole("button", { name: REMOVE }).click();
     await expect.poll(() => messages(page).count()).toBe(50);
-    expect(await page.getByRole("switch").count()).toBe(3);
+    expect(await page.getByRole("switch").count()).toBe(2);
     await older.click();
     await expect.poll(() => messages(page).count()).toBe(1);
     await page.getByRole("link", { name: "Contact submissions" }).click();
@@ -205,19 +205,19 @@ describe("a message", () => {
 });
 
 describe("a switch", () => {
-  const summaries = (page: Page) => page.getByRole("switch", { name: "AI summaries" });
-  const isOn = (page: Page) => summaries(page).getAttribute("aria-checked");
-  const OFF = [{ who: OWNER, name: "summaries", new: "false" }];
+  const emails = (page: Page) => page.getByRole("switch", { name: "Alarm emails" });
+  const isOn = (page: Page) => emails(page).getAttribute("aria-checked");
+  const OFF = [{ who: OWNER, name: "alarm-emails", new: "false" }];
 
   test("turns in place", async () => {
     const { page, problems } = await site.visit();
     await page.evaluate(() => void Object.assign(window, { marked: true }));
     expect(await isOn(page)).toBe("true");
-    await summaries(page).press("Space");
+    await emails(page).press("Space");
     await expect.poll(() => isOn(page)).toBe("false");
     expect(await changes()).toEqual(OFF);
-    expect(await summaries(page).evaluate((key) => key === document.activeElement)).toBe(true);
-    await summaries(page).press("Space");
+    expect(await emails(page).evaluate((key) => key === document.activeElement)).toBe(true);
+    await emails(page).press("Space");
     await expect.poll(() => isOn(page)).toBe("true");
     expect(await page.evaluate(() => "marked" in window)).toBe(true);
     expect(problems).toEqual([]);
@@ -225,9 +225,9 @@ describe("a switch", () => {
 
   test("turns without a script", async () => {
     const { page } = await site.visit({ javaScriptEnabled: false });
-    await summaries(page).click();
+    await emails(page).click();
     await expect.poll(() => isOn(page)).toBe("false");
-    expect(new URL(page.url()).hash).toBe("#summaries");
+    expect(new URL(page.url()).hash).toBe("#alarm-emails");
     expect(await changes()).toEqual(OFF);
   });
 
@@ -297,7 +297,7 @@ describe("the monthly limit", () => {
     const { page } = await site.visit();
     await limit(page).fill("30");
     await site.query("UPDATE settings SET value = '40' WHERE name = 'monthly-limit'");
-    await page.getByRole("switch", { name: "AI summaries" }).click();
+    await page.getByRole("switch", { name: "Alarm emails" }).click();
     await expect.poll(() => limit(page).inputValue()).toBe("40");
   });
 

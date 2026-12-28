@@ -81,7 +81,7 @@ export function records(now = READER.now): EngineeringData {
         },
         {
           kind: "overdue job",
-          subject: "summaries",
+          subject: "probes",
           raisedAt: text(at(4, 17).getTime() - 13 * DAY),
           clearedAt: text(at(4, 27).getTime() - 13 * DAY),
         },
@@ -142,7 +142,6 @@ export function records(now = READER.now): EngineeringData {
       jobs: [
         { name: "poll", runs: 288, ms: 325 },
         { name: "probes", runs: 288, ms: 96 },
-        { name: "summaries", runs: 288, ms: 71 },
         { name: "spending", runs: 24, ms: 41 },
         { name: "real-requests", runs: 24, ms: 36 },
         { name: "watchdog", runs: 288, ms: 33 },
@@ -162,7 +161,6 @@ export function records(now = READER.now): EngineeringData {
         sources: run(0),
         probes: run(-4),
         poller: run(0),
-        summarizer: run(-2),
         logs: { ...run(0), succeededAt: text(at(6, 44).getTime() + 5_000), limitMinutes: 25 * 60 },
         database: run(0),
         snapshots: run(0),
@@ -237,7 +235,6 @@ export function noRecords(now = READER.now): EngineeringData {
         sources: never,
         probes: never,
         poller: never,
-        summarizer: never,
         logs: never,
         database: never,
         snapshots: never,

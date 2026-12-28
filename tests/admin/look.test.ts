@@ -87,7 +87,7 @@ test("the console confirms a look once the public site's store has it", async ()
 });
 
 test("the public site's store gets the look alone", async () => {
-  await send(token, "/summaries", { on: "false" });
+  await send(token, "/alarm-emails", { on: "false" });
   await choose("orbit");
   expect(await PAGES.get("settings")).toBe('{"look":"orbit"}');
 });

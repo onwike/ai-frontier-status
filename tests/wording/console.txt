@@ -50,8 +50,6 @@ Spent this month | $4.20
 Monthly limit
 $ | Save
 Spending switches
-AI summaries
-Workers AI writes the status summary for the board and for each provider.
 Real-request probes
 Sends one minimal real request to each provider. Off until the Cost Center kill-switches pass and the owner turns it on.
 Alarm emails
@@ -96,13 +94,6 @@ Dec 17, 1:31 PM
 Open alarm | Raised
 Poller
 Overdue job
-Dec 17, 1:31 PM
-Missing summary | Last try
-Live board
-Wrong or missing facts
-Dec 17, 1:31 PM
-Workers AI
-Failed safety check
 Dec 17, 1:31 PM
 Look fallback | Time
 Chart | No data
@@ -151,8 +142,6 @@ Spent this month | No data
 Monthly limit
 $ | Save
 Spending switches
-AI summaries
-Workers AI writes the status summary for the board and for each provider.
 Real-request probes
 Sends one minimal real request to each provider. Off until the Cost Center kill-switches pass and the owner turns it on.
 Alarm emails
@@ -213,7 +202,7 @@ No entries.
 - Delete the message from Jordan Lee
 - Older submissions
 + Delete the message from Dave
-  Send a test alarm  [20 unchanged]
+  Send a test alarm  [18 unchanged]
 - Test alarm at 1:31 PM: Sent.
 + Test alarm Dec 16 at 2:05 PM: Sent.
   Log scan | 0 | 1  [28 unchanged]
@@ -222,19 +211,19 @@ No entries.
 
 # The console when the mail service refuses the test alarm
 
-  Send a test alarm  [58 unchanged]
+  Send a test alarm  [56 unchanged]
 - Test alarm at 1:31 PM: Sent.
 + Test alarm at 1:31 PM: The mail service answered HTTP 503.
 
 # The console when the budget has no room for the test alarm
 
-  Send a test alarm  [58 unchanged]
+  Send a test alarm  [56 unchanged]
 - Test alarm at 1:31 PM: Sent.
 + Test alarm at 1:31 PM: The budget for emails is spent.
 
 # The console when the test alarm fails
 
-  Send a test alarm  [58 unchanged]
+  Send a test alarm  [56 unchanged]
 - Test alarm at 1:31 PM: Sent.
 + Test alarm at 1:31 PM: Failed.
 

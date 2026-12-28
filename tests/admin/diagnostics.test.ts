@@ -104,23 +104,6 @@ test("an alarm shows while it's open", async () => {
   );
 });
 
-test("a summary that is missing shows the reason for a day after the last try", async () => {
-  await fill(
-    `INSERT INTO summaries (subject, posture, text, objection, written_at) VALUES
-     ('board', '{}', NULL, 'not its facts', '2026-12-17T18:03:00.000Z'),
-     ('spacexsi', '{}', NULL, 'unsafe', '2026-12-17T18:02:00.000Z'),
-     ('google', '{}', NULL, 'no answer', '2026-12-16T18:32:00.000Z'),
-     ('anthropic', '{}', NULL, 'no answer', '2026-12-16T18:30:00.000Z'),
-     ('openai', '{}', 'Every component reports normal operation.', NULL, '2026-12-17T18:03:00.000Z')`,
-  );
-  expect(await read()).toBe(
-    "Diagnostics Missing summary Last try " +
-      "Live board Wrong or missing facts Dec 17, 6:03 PM " +
-      "SpaceXSI Failed safety check Dec 17, 6:02 PM " +
-      "Google Gemini No answer Dec 16, 6:32 PM",
-  );
-});
-
 test("each time that the site fell back to its default look has a line for a week", async () => {
   const times = [
     "2026-12-17T18:12:00.000Z",

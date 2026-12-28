@@ -43,18 +43,15 @@ describe("money for a paid call", () => {
     expect(await rows("SELECT sum(nanos) AS spent FROM costs")).toEqual([{ spent: 100 * CENT }]);
   });
 
-  test.each([
-    ["real-requests", false],
-    ["summaries", true],
-  ] as const)("needs the switch %s to be on at that moment", async (name, byDefault) => {
+  test("needs its switch to be on at that moment", async () => {
     const mayGo = async (value: unknown) => {
-      await setting(name, value);
-      return (await setAside(DB, "acme", { ...call(1), setting: name }, NOON)) !== null;
+      await setting("real-requests", value);
+      return (await reserve("acme", 1)) !== null;
     };
     expect(await mayGo(true)).toBe(true);
     expect(await mayGo(false)).toBe(false);
     expect(await mayGo("off")).toBe(false);
-    expect(await mayGo(undefined)).toBe(byDefault);
+    expect(await mayGo(undefined)).toBe(false);
   });
 
   test("counts for the whole month and no longer", async () => {

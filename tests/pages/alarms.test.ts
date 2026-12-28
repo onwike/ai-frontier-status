@@ -27,7 +27,7 @@ test("each alarm has the site's name for its subject, and says when it was raise
     },
     {
       kind: "Overdue job",
-      subject: "Summarizer",
+      subject: "Probes",
       raised: { text: "Dec 4, 4:17 AM", source },
       cleared: "Dec 4, 4:27 AM",
     },

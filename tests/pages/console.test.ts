@@ -90,13 +90,12 @@ test("each switch shows its setting, and the one for real requests is locked wit
       ({ id, name, on, locked }) => ({ id, name, on, locked }),
     );
   expect(switches({})).toEqual([
-    { id: "summaries", name: "AI summaries", on: true, locked: false },
     { id: "real-requests", name: "Real-request probes", on: false, locked: true },
     { id: "alarm-emails", name: "Alarm emails", on: true, locked: false },
   ]);
-  const ons = switches({ summaries: false, "alarm-emails": false }).map(({ on }) => on);
-  expect(ons).toEqual([false, false, false]);
-  const [, open] = switches({ "monthly-limit": 25, "real-requests": true });
+  const ons = switches({ "alarm-emails": false }).map(({ on }) => on);
+  expect(ons).toEqual([false, false]);
+  const [open] = switches({ "monthly-limit": 25, "real-requests": true });
   expect(open).toMatchObject({ id: "real-requests", on: true, locked: false });
 });
 

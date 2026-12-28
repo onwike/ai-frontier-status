@@ -145,7 +145,6 @@ function over(...times: readonly (readonly [from: Date, to: Date])[]): Changes {
 }
 
 const { reliability, accuracy, runs } = records();
-delete runs.parts.summarizer;
 delete runs.parts.email;
 
 /** The Live board with the other ranges of its history chart. */
@@ -495,14 +494,7 @@ export const BUSY: ConsoleData = {
       { subject: "https://status.example.com/feed.json", detail: "Refused: HTTP 503", at: now },
     ],
     alarms: [{ subject: COPY.engineering.reliability.jobs.poll, detail: "Overdue job", at: now }],
-    summaries: [
-      {
-        subject: diagnostics.names.board,
-        detail: diagnostics.objections["not its facts"],
-        at: now,
-      },
-      { subject: diagnostics.names["workers-ai"], detail: diagnostics.objections.unsafe, at: now },
-    ],
+    summaries: [],
     fallbacks: [{ subject: "Chart", detail: "", at: null }],
     logs: [
       {

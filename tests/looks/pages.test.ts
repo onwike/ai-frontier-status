@@ -64,7 +64,7 @@ describe.each(BOTH)("in the look %s", (look) => {
   test("the time of each job has figures of one width and leads to its record", () => {
     const times =
       /<span class="mono"><a class="figure" href="\/engineering\/processor\.json">\d+ ms</g;
-    expect(count(drawn(look, "/engineering"), times)).toBe(9);
+    expect(count(drawn(look, "/engineering"), times)).toBe(8);
   });
 
   test("the timing of the polls is one picture", () => {

@@ -10,13 +10,13 @@ const read = (config: string, env?: string) =>
 /** Each binding of a Worker with the name or the id of what it leads to. */
 function bindingsOf(config: string, env?: string): Record<string, unknown> {
   const { d1_databases, r2_buckets, kv_namespaces, services, vars, ...others } = read(config, env);
-  const { ai, analytics, version_metadata } = others;
+  const { analytics, version_metadata } = others;
   return Object.fromEntries([
     ...d1_databases.map(({ binding, database_name }) => [binding, database_name]),
     ...r2_buckets.map(({ binding, bucket_name }) => [binding, bucket_name]),
     ...kv_namespaces.map(({ binding, id }) => [binding, id]),
     ...(services ?? []).map(({ binding, service }) => [binding, service]),
-    ...[ai, analytics, version_metadata].flatMap((one) =>
+    ...[analytics, version_metadata].flatMap((one) =>
       one === undefined ? [] : [[one.binding, null]],
     ),
     ...Object.entries(vars),
