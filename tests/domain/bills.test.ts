@@ -1,22 +1,12 @@
 import { describe, expect, test } from "vitest";
-import {
-  readAnthropicCosts,
-  readCloudflareUsage,
-  readOpenAiCosts,
-  readSpaceXsiUsage,
-} from "../../src/domain/bills.ts";
+import { readAnthropicCosts, readOpenAiCosts, readSpaceXsiUsage } from "../../src/domain/bills.ts";
 import { ShapeError } from "../../src/domain/shape.ts";
 import anthropic from "../fixtures/bills/anthropic.json" with { type: "json" };
-import cloudflare from "../fixtures/bills/cloudflare.json" with { type: "json" };
 import openai from "../fixtures/bills/openai.json" with { type: "json" };
 import spacexsi from "../fixtures/bills/spacexsi.json" with { type: "json" };
 
 /** A sample answer with some of its fields changed. */
 const answer = (sample: object, changes: object = {}) => JSON.stringify({ ...sample, ...changes });
-
-/** Cloudflare's sample row, as if it stood for the given service. */
-const usage = (changes: object) =>
-  answer(cloudflare, { result: [{ ...cloudflare.result[0], ...changes }] });
 
 /** A day of OpenAI's costs with the given amounts. */
 const costs = (...amounts: object[]) =>
@@ -54,13 +44,6 @@ describe("The sample answers of the documentation", () => {
       ["2025-10-06", 0],
       ["2025-10-07", 0],
     ]);
-  });
-
-  test("Cloudflare bills every service in dollars, and only Workers AI counts", () => {
-    expect([...readCloudflareUsage(answer(cloudflare)).days]).toEqual([]);
-    for (const name of [{ ServiceName: "Workers AI" }, { ServiceFamilyName: "Workers AI" }]) {
-      expect([...readCloudflareUsage(usage(name)).days]).toEqual([["2025-02-01", 750_000_000]]);
-    }
   });
 });
 
@@ -101,12 +84,6 @@ describe("A bill is turned down", () => {
       answer(anthropic, { has_more: false, data_refreshed_at: null }),
     ],
     ["holds only a part", readSpaceXsiUsage, answer(spacexsi, { limitReached: true })],
-    ["reports a failure", readCloudflareUsage, answer(cloudflare, { success: false })],
-    [
-      "has a service in another currency",
-      readCloudflareUsage,
-      usage({ ServiceName: "Workers AI", BillingCurrency: "EUR" }),
-    ],
   ])("when it %s", (_, read, body) => {
     expect(() => read(body)).toThrow(ShapeError);
   });

@@ -109,12 +109,12 @@ test("a problem that the collector describes comes with the apostrophes of the p
   await fill(
     `INSERT INTO bills (source, watched_from, problem) VALUES
      ('anthropic', '2026-12-01', 'malformed: data[0] isn''t an object.'),
-     ('workers-ai', '2026-12-01', 'unreachable: The connection failed.')`,
+     ('spacexsi', '2026-12-01', 'unreachable: The connection failed.')`,
   );
   expect(await read()).toBe(
     "Diagnostics Failed source Last reading " +
       "Anthropic bill Malformed: data[0] isn’t an object. No data " +
-      "Workers AI bill Unreachable: The connection failed. No data",
+      "SpaceXSI bill Unreachable: The connection failed. No data",
   );
 });
 

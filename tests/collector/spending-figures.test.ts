@@ -86,7 +86,7 @@ test("the cost begins anew with the month, and the tokens with the day (UTC)", a
   await count(2, new Date("2026-12-31T12:00:00Z"));
   await cost("openai", "2026-12-30", 100, 500);
   await cost("openai", "2026-12-31", 100, 30);
-  await cost("workers-ai", "2026-12-31", 100, 1_200);
+  await cost("google", "2026-12-31", 100, 1_200);
   expect(await spendingData(DB, new Date("2026-12-31T23:59:59.999Z"))).toMatchObject({
     month: "2026-12",
     spentDollars: 3.1,
