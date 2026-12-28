@@ -5,6 +5,7 @@ import worker, { type Env } from "../../src/collector/index.ts";
 import {
   BILLS_CRON,
   DAILY_CRON,
+  LOG_SCAN_CRON,
   POLL_CRON,
   PROBE_CRON,
   REAL_REQUEST_CRON,
@@ -15,6 +16,7 @@ import { TOKEN_PRICES } from "../../src/domain/prices.ts";
 import { DOLLAR } from "../../src/domain/spending.ts";
 import { savedAnswer } from "./answers.ts";
 import { DB, PAGES, rows, setting, SNAPSHOTS } from "./database.ts";
+import { logsWith, WORKERS } from "./logs.ts";
 import { MODEL_KEYS, MODEL_URLS, sampleAnswer } from "./model-apis.ts";
 
 // Every test here runs the whole schedule.
@@ -30,6 +32,7 @@ const EVERY_JOB = [
   SUMMARY_CRON,
   REAL_REQUEST_CRON,
   DAILY_CRON,
+  LOG_SCAN_CRON,
 ];
 const EVERY_PAID_CALL = new Set(["Workers AI", ...MODEL_URLS]);
 
@@ -51,6 +54,8 @@ const env: Env = {
       return {};
     },
   },
+  SQL: logsWith().logs,
+  WORKERS,
   RESEND_API_KEY: "test-key",
   CONTACT_TO: "owner@example.com",
   PING_URL: "https://ping.example.com/check",

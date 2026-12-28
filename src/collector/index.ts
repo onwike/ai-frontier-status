@@ -5,6 +5,7 @@ import { sendDigest } from "./digest.ts";
 import { publishEngineering } from "./engineering.ts";
 import type { GatherOptions } from "./gather.ts";
 import { finishJob, type Job } from "./jobs.ts";
+import type { Workers } from "./log-scan.ts";
 import { poll } from "./poll.ts";
 import {
   BILLS_CRON,
@@ -31,6 +32,9 @@ export interface Env extends BillSecrets, ModelSecrets {
   /** Holds the entries that the public site reads. */
   PAGES: KVNamespace;
   AI: Models;
+  /** Reads the logs of the account's Workers. */
+  SQL: AnalyticsSQLBinding;
+  WORKERS: Workers;
   RESEND_API_KEY: string;
   /** Who gets the alarm digest. */
   CONTACT_TO: string;

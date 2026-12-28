@@ -4,6 +4,7 @@ import * as entry from "../../src/collector/index.ts";
 import {
   BILLS_CRON,
   DAILY_CRON,
+  LOG_SCAN_CRON,
   POLL_CRON,
   PROBE_CRON,
   REAL_REQUEST_CRON,
@@ -18,6 +19,7 @@ import adminConfig from "../../wrangler.admin.jsonc?raw";
 import config from "../../wrangler.collector.jsonc?raw";
 import { savedAnswer } from "./answers.ts";
 import { DB, PAGES, rows, setting, SNAPSHOTS } from "./database.ts";
+import { entry as logged, logsWith, WORKERS } from "./logs.ts";
 
 const PING_URL = "https://ping.example.com/check";
 const MAIL_URL = "https://api.resend.com/emails";
@@ -26,6 +28,8 @@ const env = {
   SNAPSHOTS,
   PAGES,
   AI: { run: () => Promise.reject(new Error("No model answers in tests.")) },
+  SQL: logsWith().logs,
+  WORKERS,
   RESEND_API_KEY: "test-key",
   CONTACT_TO: "owner@example.com",
   PING_URL,
@@ -74,6 +78,7 @@ test("the configuration schedules every job, names the secrets and keeps the Wor
     BILLS_CRON,
     REAL_REQUEST_CRON,
     DAILY_CRON,
+    LOG_SCAN_CRON,
   ]);
   expect(config).toContain('"required": ["RESEND_API_KEY", "CONTACT_TO", "PING_URL"]');
   expect(config).toContain('"workers_dev": false');
@@ -191,6 +196,45 @@ test("the clean-up clears out what is past its time", async () => {
     `quiet/${daysBefore(1)}.json.gz`,
   ]);
   expect(await finished()).toEqual([{ name: "clean-up" }]);
+});
+
+test("the log scan saves what the Workers logged under its scheduled time", async () => {
+  const { asked, logs } = logsWith(logged());
+  await run(LOG_SCAN_CRON, new Date("2026-12-27T11:14:00.000Z"), { ...env, SQL: logs });
+  expect(asked[0]?.params).toMatchObject({
+    to: "2026-12-27T11:00:00.000Z",
+    collector: WORKERS.collector,
+  });
+  expect(await rows("SELECT message FROM findings")).toEqual([
+    { message: "There is no page data yet." },
+  ]);
+  expect(await finished()).toEqual([{ name: "log-scan" }]);
+});
+
+test("the log scan of a day gets through although its first run fails", async () => {
+  const [minutes = "", hour = ""] = LOG_SCAN_CRON.split(" ");
+  const away = { query: () => Promise.reject(new Error("The logs are away.")) };
+  const answers = [away as unknown as AnalyticsSQLBinding, logsWith(logged()).logs];
+  for (const minute of minutes.split(",")) {
+    const at = new Date(`2026-12-27T${hour}:${minute}:00.000Z`);
+    await run(LOG_SCAN_CRON, at, { ...env, SQL: answers.shift() ?? env.SQL }).catch(() => null);
+  }
+  expect(await rows("SELECT count FROM findings")).toEqual([{ count: 3 }]);
+  expect(await finished()).toEqual([{ name: "log-scan" }]);
+});
+
+test("the log scan isn't finished without its binding", async () => {
+  const unbound = { ...env, SQL: undefined as unknown as AnalyticsSQLBinding };
+  await expect(run(LOG_SCAN_CRON, NOW, unbound)).rejects.toThrow(TypeError);
+  expect(await finished()).toEqual([]);
+});
+
+test("what the Workers logged reaches no page", async () => {
+  await run(LOG_SCAN_CRON, NOW, { ...env, SQL: logsWith(logged()).logs });
+  for (const cron of [POLL_CRON, PROBE_CRON, SUMMARY_CRON, BILLS_CRON]) await run(cron);
+  const { keys } = await PAGES.list();
+  expect(keys.map(({ name }) => name)).toEqual(["board", "engineering", "spending"]);
+  for (const { name } of keys) expect(await PAGES.get(name)).not.toMatch(/no page data/i);
 });
 
 test("the watchdog pings the outside check until a job is overdue", async () => {
