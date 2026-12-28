@@ -18,7 +18,7 @@ flowchart LR
   schedules[Eight schedules] --> collector[Collector]
   pages[Official status pages] --> collector
   endpoints[Provider endpoints] --> collector
-  logs[Workers Logs] --> collector
+  analytics[Analytics SQL] --> collector
   collector --> d1[(D1)]
   collector --> r2[(R2)]
   collector --> kv[(KV)]
