@@ -744,6 +744,14 @@ Unknown
 WorkOS | Directory Sync
 Unknown
 
+# /openai when real requests have gone out
+
+  [95 more like it]  [139 unchanged]
++ Real requests, every hour
++ Secondary
++ Last result, 1:09 PM | 812 ms
++ Real requests answered over 24 hours | 95.83%
+
 # /openai/chatgpt
 
 AI Frontier Status: OpenAI / ChatGPT
