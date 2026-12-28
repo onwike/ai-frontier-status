@@ -1,5 +1,6 @@
 import { createScheduledController } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { AT_ONCE } from "../../src/collector/gather.ts";
 import worker, { type Env } from "../../src/collector/index.ts";
 import {
   BILLS_CRON,
@@ -36,15 +37,18 @@ const EVERY_PAID_CALL = new Set(["Workers AI", ...MODEL_URLS]);
 const paid: string[] = [];
 /** What OpenAI's bill for December 1 says, or null while it can't be read. */
 let billedCents: number | null;
+/** What happens while a paid call runs. */
+let meanwhile: () => Promise<unknown>;
 
 const env: Env = {
   DB,
   SNAPSHOTS,
   PAGES,
   AI: {
-    run: () => {
+    run: async () => {
       paid.push("Workers AI");
-      return Promise.resolve({});
+      await meanwhile();
+      return {};
     },
   },
   RESEND_API_KEY: "test-key",
@@ -66,10 +70,11 @@ const bill = (cents: number) =>
     ],
   });
 
-function answer(url: string, { method }: RequestInit): Response {
+async function answer(url: string, { method }: RequestInit): Promise<Response> {
   // The probes ask some of the same addresses, without a key and for free.
   if (method === "POST" && MODEL_URLS.includes(url)) {
     paid.push(url);
+    await meanwhile();
     return new Response(sampleAnswer(url));
   }
   if (url.startsWith("https://api.openai.com/v1/organization/costs")) {
@@ -86,8 +91,9 @@ function answer(url: string, { method }: RequestInit): Response {
 beforeEach(() => {
   paid.length = 0;
   billedCents = 0;
+  meanwhile = () => Promise.resolve();
   vi.useFakeTimers({ toFake: ["Date"], now: NOON });
-  vi.stubGlobal("fetch", (url: string, init: RequestInit) => Promise.resolve(answer(url, init)));
+  vi.stubGlobal("fetch", answer);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -148,12 +154,12 @@ describe("With a limit of 5 dollars", () => {
   const tomorrow = new Date("2026-12-28T12:00:01Z");
   const dropBill = () => DB.prepare("DELETE FROM bills").run();
   test.each<[string, number | null, () => Promise<unknown>, Date?]>([
-    ["calls have reached it", 5, () => spend("2026-12-03", 499.5)],
+    ["calls have left less than any call can cost", 5, () => spend("2026-12-03", 499.995)],
     ["a bill has reached it", 5, () => readBill(500)],
     [
       "a bill and calls have reached it together",
       5,
-      () => Promise.all([readBill(300), spend("2026-12-03", 199.5)]),
+      () => Promise.all([readBill(300), spend("2026-12-03", 199.995)]),
     ],
     ["it is down to nothing", 0, () => setting("monthly-limit", 0)],
     ["it isn't an amount", 0, () => setting("monthly-limit", "5")],
@@ -168,8 +174,8 @@ describe("With a limit of 5 dollars", () => {
     expect(await shown()).toBe(spent);
   });
 
-  test("one more call goes out for the last cent, however many runs overlap", async () => {
-    await spend("2026-12-03", 499);
+  test("the room for one more call goes to one call, however many runs overlap", async () => {
+    await spend("2026-12-03", 499.99);
     const nextHour = new Date(NOON.getTime() + 3_600_000);
     await Promise.all([
       run(SUMMARY_CRON),
@@ -177,11 +183,22 @@ describe("With a limit of 5 dollars", () => {
       run(REAL_REQUEST_CRON, nextHour),
       run(SUMMARY_CRON),
     ]);
-    expect(paid).toHaveLength(1);
+    expect(paid).toEqual(["https://api.cohere.com/v2/chat"]);
+  });
+
+  test("a switch that goes off during a run holds back every call that is still to come", async () => {
+    meanwhile = () => setting("summaries", false);
+    await run(SUMMARY_CRON);
+    expect(paid).toEqual(["Workers AI"]);
+    paid.length = 0;
+    meanwhile = () => setting("real-requests", false);
+    await run(REAL_REQUEST_CRON);
+    expect(paid.length).toBeGreaterThan(0);
+    expect(MODEL_URLS.slice(AT_ONCE).filter((url) => paid.includes(url))).toEqual([]);
   });
 
   test("the limit holds over midnight, and a new month (UTC) starts from nothing", async () => {
-    await spend("2026-12-03", 499.5);
+    await spend("2026-12-03", 499.995);
     for (const time of ["30T23:59:59.999Z", "31T00:00:00Z", "31T23:59:59.999Z"]) {
       await runEveryJob(new Date(`2026-12-${time}`));
       expect(paid).toEqual([]);

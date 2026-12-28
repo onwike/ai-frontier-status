@@ -85,7 +85,12 @@ const count = (source: string, day: number, nanos: number) =>
     .run();
 
 const setCentsAside = (cents: number, now: Date) =>
-  setAside(DB, "openai", { on: true, capped: false, highestCost: cents * CENT }, now);
+  setAside(
+    DB,
+    "openai",
+    { setting: "real-requests", capped: false, highestCost: cents * CENT },
+    now,
+  );
 const spent = async () => {
   const [sum] = await rows<{ nanos: number }>("SELECT sum(nanos) AS nanos FROM spending");
   return (sum?.nanos ?? NaN) / CENT;
@@ -222,6 +227,7 @@ describe("A day on a bill", () => {
   });
 
   test("never hides a call that started after the bill was read", async () => {
+    await setting("real-requests", true);
     await setting("monthly-limit", 1);
     const first = await setCentsAside(10, at(27, 11));
     if (first === null) throw new Error("There was room.");
@@ -253,7 +259,10 @@ describe("A day on a bill", () => {
 });
 
 describe("A bill that can't be read", () => {
-  beforeEach(() => setting("monthly-limit", 1));
+  beforeEach(async () => {
+    await setting("real-requests", true);
+    await setting("monthly-limit", 1);
+  });
 
   test("leaves its last amounts for a day, and then no paid call goes out until it is back", async () => {
     await read(at(26, 12), OPENAI, costs({ 25: 40 }));

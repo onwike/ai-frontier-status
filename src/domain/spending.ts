@@ -1,9 +1,6 @@
 /** The board counts money in billionths of a dollar, so sums stay whole. */
 export const DOLLAR = 1_000_000_000;
 
-/** Every paid call stops once less than a cent of the monthly limit is left. */
-const LAST_CENT = DOLLAR / 100;
-
 const DAY_MS = 86_400_000;
 
 export interface Activity {
@@ -26,16 +23,12 @@ export interface Budget {
 export function mayRun({ on, capped, highestCost }: Activity, { limit, spent }: Budget): boolean {
   if (!on) return false;
   if (limit === null) return capped;
-  return spent !== null && spent <= ceilingFor(limit, highestCost);
+  return spent !== null && spent + highestCost <= limit;
 }
 
 /** Whether a bill whose amounts reach up to the given time still tells what its source costs. */
 export const isCurrent = (asOf: string | null, now: Date): boolean =>
   asOf !== null && now.getTime() - Date.parse(asOf) <= DAY_MS;
-
-/** The most that the month may have cost before such a call. */
-export const ceilingFor = (limit: number, highestCost: number): number =>
-  limit - Math.max(highestCost, LAST_CENT);
 
 /** Reads the monthly limit from its setting in dollars. Anything but an amount is a limit of zero. */
 export function limitFrom(setting: unknown): number | null {

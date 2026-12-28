@@ -290,7 +290,7 @@ describe("the cost", () => {
   });
 
   test("stays within the monthly limit once there is one", async () => {
-    await spend(4.995);
+    await spend(4.999);
     await setting("monthly-limit", 5);
     const { ai, asked } = models(OUTAGE);
     await run(1, ai);

@@ -1,15 +1,22 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { setAside, settle } from "../../src/collector/spending.ts";
+import { setAside, settle, type PaidCall } from "../../src/collector/spending.ts";
 import { DOLLAR } from "../../src/domain/spending.ts";
 import { DB, rows, setting } from "./database.ts";
 
 const NOON = new Date("2026-12-27T12:00:00Z");
 const CENT = DOLLAR / 100;
 const costs = () => rows("SELECT day, source, nanos, tokens FROM costs ORDER BY day, source");
-const reserve = (source: string, cents: number, at = NOON) =>
-  setAside(DB, source, { on: true, capped: false, highestCost: cents * CENT }, at);
+const call = (cents: number): PaidCall => ({
+  setting: "real-requests",
+  capped: false,
+  highestCost: cents * CENT,
+});
+const reserve = (source: string, cents: number, at = NOON) => setAside(DB, source, call(cents), at);
 
-beforeEach(() => setting("monthly-limit", 1));
+beforeEach(async () => {
+  await setting("real-requests", true);
+  await setting("monthly-limit", 1);
+});
 
 describe("money for a paid call", () => {
   test("is set aside at its highest, and what the call cost takes its place", async () => {
@@ -29,11 +36,25 @@ describe("money for a paid call", () => {
     ]);
   });
 
-  test("stays within the limit when many calls start at once", async () => {
+  test("goes up to the limit and no further when many calls start at once", async () => {
     const sources = Array.from({ length: 24 }, (_, index) => `source ${String(index % 5)}`);
-    const held = await Promise.all(sources.map((source) => reserve(source, 9)));
-    expect(held.filter((money) => money !== null)).toHaveLength(11);
-    expect(await rows("SELECT sum(nanos) AS spent FROM costs")).toEqual([{ spent: 99 * CENT }]);
+    const held = await Promise.all(sources.map((source) => reserve(source, 10)));
+    expect(held.filter((money) => money !== null)).toHaveLength(10);
+    expect(await rows("SELECT sum(nanos) AS spent FROM costs")).toEqual([{ spent: 100 * CENT }]);
+  });
+
+  test.each([
+    ["real-requests", false],
+    ["summaries", true],
+  ] as const)("needs the switch %s to be on at that moment", async (name, byDefault) => {
+    const mayGo = async (value: unknown) => {
+      await setting(name, value);
+      return (await setAside(DB, "acme", { ...call(1), setting: name }, NOON)) !== null;
+    };
+    expect(await mayGo(true)).toBe(true);
+    expect(await mayGo(false)).toBe(false);
+    expect(await mayGo("off")).toBe(false);
+    expect(await mayGo(undefined)).toBe(byDefault);
   });
 
   test("counts for the whole month and no longer", async () => {

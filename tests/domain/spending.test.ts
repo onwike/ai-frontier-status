@@ -30,12 +30,12 @@ describe("A paid call goes out", () => {
     expect(mayRun(call({ capped: true }), { limit: DOLLAR, spent: DOLLAR })).toBe(false);
   });
 
-  test("only while the limit has room for its highest cost, and for a cent at least", () => {
+  test("only while the limit has room for its highest cost", () => {
     const amounts = [0, 1, CENT - 1, CENT, CENT + 1, 2 * CENT, DOLLAR - CENT, DOLLAR];
     for (const limit of amounts) {
       for (const spent of amounts) {
         for (const highestCost of amounts) {
-          const fits = spent + Math.max(highestCost, CENT) <= limit;
+          const fits = spent + highestCost <= limit;
           expect(mayRun(call({ highestCost }), { limit, spent })).toBe(fits);
         }
       }
