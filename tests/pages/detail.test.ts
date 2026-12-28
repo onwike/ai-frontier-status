@@ -309,7 +309,7 @@ describe("the page of a platform", () => {
     expect(platform("workos")).toMatchObject({
       status: "Both components report normal operation.",
       dependencies: {
-        text: "OpenAI uses it for directory sync. Anthropic and SpaceXSI use it for single sign-on.",
+        text: "OpenAI uses it for directory sync. Anthropic uses it for single sign-on.",
       },
     });
   });

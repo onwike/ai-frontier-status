@@ -22,7 +22,7 @@ describe("the map", () => {
       // The bend lies on the same side of the middle as both ends, or square to them.
       return Math.min(sx * bx + sy * by, ex * bx + ey * by);
     });
-    expect(sides).toHaveLength(22);
+    expect(sides).toHaveLength(21);
     expect(Math.min(...sides)).toBeGreaterThan(-100);
   });
 
@@ -71,5 +71,5 @@ test("a platform is a square and a provider a circle, on either side of the wire
   const corners = (path: string) =>
     [...drawn("orbit", path).matchAll(/height="40" rx="(\d+)"/g)].map(([, corner]) => corner);
   expect(corners("/cohere")).toEqual(["20", "12"]);
-  expect(corners("/platforms/workos")).toEqual(["12", "20", "20", "20"]);
+  expect(corners("/platforms/workos")).toEqual(["12", "20", "20"]);
 });

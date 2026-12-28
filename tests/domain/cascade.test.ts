@@ -194,23 +194,12 @@ describe("Cascades", () => {
   });
 
   test.each([
-    [
-      "sso",
-      "5ns7gvd8lhw9",
-      ["anthropic/claude-api", "anthropic/claude-ai", "spacexsi/grok", "spacexsi/api"],
-      "4 mapped services",
-    ],
+    ["sso", "5ns7gvd8lhw9", ["anthropic/claude-api", "anthropic/claude-ai"], "2 mapped services"],
     [
       "directory-sync",
       "403ts209pj59",
-      [
-        "openai/chatgpt",
-        "anthropic/claude-api",
-        "anthropic/claude-ai",
-        "spacexsi/grok",
-        "spacexsi/api",
-      ],
-      "5 mapped services",
+      ["openai/chatgpt", "anthropic/claude-api", "anthropic/claude-ai"],
+      "3 mapped services",
     ],
   ])(
     "WorkOS's %s puts at risk the products that use it, and no other",
