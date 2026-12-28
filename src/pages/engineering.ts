@@ -375,12 +375,15 @@ function accuracyOf({ probes, cascades, unknown }: Accuracy, reader: Reader): Ac
       statOf(lines.confirmed, counted(cascades.confirmed), "accuracy"),
       statOf(lines.disagreements, counted(disagreements), "accuracy"),
     ],
-    cascades: cascades.list.map(({ startedAt, platform, providers, confirmed }) => [
-      { text: dateAndTimeOf(new Date(startedAt), reader), source: recordAt("accuracy") },
-      platform,
-      listed(providers),
-      said(confirmed),
-    ]),
+    cascades:
+      unknown?.states === 0 && cascades.list.length === 0
+        ? null
+        : cascades.list.map(({ startedAt, platform, providers, confirmed }) => [
+            { text: dateAndTimeOf(new Date(startedAt), reader), source: recordAt("accuracy") },
+            platform,
+            listed(providers),
+            said(confirmed),
+          ]),
     unknown: unknown ? unknownOf(unknown) : null,
   };
 }

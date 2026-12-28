@@ -215,17 +215,18 @@ function scores({ stats: all, cascades, unknown }: AccuracyPart): Html {
       <h2>${halves(lines.heading)}</h2>
     </div>
     <div class="block">${stats(all)}</div>
-    ${
-      cascades !== null &&
-      cascades.length > 0 &&
-      html`<div class="block">
-        ${table(
-          lines.cascades,
-          lines.cascadeColumns,
-          cascades.map((cells) => cells.map(figure)),
-        )}
-      </div>`
-    }
+    <div class="block">
+      <h3>${lines.cascades}</h3>
+      ${
+        cascades?.length
+          ? table(
+              lines.cascades,
+              lines.cascadeColumns,
+              cascades.map((cells) => cells.map(figure)),
+            )
+          : html`<p>${cascades ? lines.noCascades : noData}</p>`
+      }
+    </div>
     <div class="block">
       <div class="block-head">
         <h3 id="unknown">${lines.unknown}</h3>
