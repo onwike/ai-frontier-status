@@ -584,6 +584,7 @@ export const COPY = {
         summaries: ["Missing summary", "Last try"],
         fallbacks: ["Look fallback", "Time"],
         logs: ["Log entry", "Time"],
+        realRequests: ["", ""],
       },
       /** What the storage calls by an id, besides the jobs and the providers. */
       names: { board: "Live board", "workers-ai": "Workers AI" },

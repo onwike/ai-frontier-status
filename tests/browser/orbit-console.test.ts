@@ -26,6 +26,12 @@ beforeAll(async () => {
     `D1_ERROR: ${"unbroken".repeat(36)}`,
     at,
   );
+  await site.query(
+    `INSERT INTO real_requests (provider, hour, model, sent_at, nanos, problem)
+     VALUES ('perplexity', ?1, 'perplexity/hydra-1-flash', ?1, 1, ?2)`,
+    at,
+    "unreachable: The connection failed.",
+  );
 });
 beforeEach(async () => {
   await site.query("DELETE FROM settings");
@@ -48,7 +54,7 @@ test("a scan finds no fault at any width in either theme", async () => {
   const { page, problems } = await site.visit({ reducedMotion: "reduce" });
   await look(page, "Orbit").check();
   await page.getByText(CONFIRMED).waitFor();
-  expect(await page.locator("#diagnostics tbody tr").count()).toBe(3);
+  expect(await page.locator("#diagnostics tbody tr").count()).toBe(4);
   expect([...(await scan(page)), ...problems]).toEqual([]);
 });
 

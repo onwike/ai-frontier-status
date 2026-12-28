@@ -16,7 +16,14 @@ const ORBIT: ConsoleData = {
   contactBudget: 9,
   pingedAt: null,
   submissions: { list: [], more: false },
-  diagnostics: { sources: [], alarms: [], summaries: [], fallbacks: [], logs: [] },
+  diagnostics: {
+    sources: [],
+    alarms: [],
+    summaries: [],
+    fallbacks: [],
+    logs: [],
+    realRequests: [],
+  },
 };
 const seenAfter = (seconds: number, data = ORBIT) =>
   consolePage(data, { now: new Date(CHANGED.getTime() + seconds * 1000), zone: ZONE });
@@ -171,12 +178,13 @@ describe("the diagnostics", () => {
   const shown = (diagnostics: Partial<ConsoleData["diagnostics"]>) =>
     seenAfter(0, { ...ORBIT, diagnostics: { ...NOTHING, ...diagnostics } }).diagnostics;
 
-  test("have a table for each kind of trouble, with the time or the lack of one", () => {
+  test("have a table for each kind of entry, with the time or the lack of one", () => {
     const at = CHANGED.toISOString();
     const { note, tables } = shown({
       sources: [{ subject: "https://a.example.com", detail: "Refused: HTTP 503", at: null }],
       fallbacks: [{ subject: "Chart", detail: "", at }],
       logs: [{ subject: "HTTP 500", detail: "error in ai-frontier-status, one time", at }],
+      realRequests: [{ subject: "OpenAI, gpt-6-luna", detail: "640 ms, 52 tokens", at }],
     });
     expect(note).toBe("");
     expect(tables).toEqual([
@@ -196,6 +204,12 @@ describe("the diagnostics", () => {
             detail: "error in ai-frontier-status, one time",
             when: "Dec 25, 8:40 PM",
           },
+        ],
+      },
+      {
+        columns: ["Last real request", "Time"],
+        rows: [
+          { subject: "OpenAI, gpt-6-luna", detail: "640 ms, 52 tokens", when: "Dec 25, 8:40 PM" },
         ],
       },
     ]);

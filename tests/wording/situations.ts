@@ -474,6 +474,7 @@ export const BUSY: ConsoleData = {
         at: now,
       },
     ],
+    realRequests: [],
   },
 };
 
@@ -491,7 +492,14 @@ export const CONSOLE: Readonly<Record<string, ConsoleData>> = {
     contactBudget: null,
     pingedAt: null,
     submissions: { list: [], more: false },
-    diagnostics: { sources: [], alarms: [], summaries: [], fallbacks: [], logs: [] },
+    diagnostics: {
+      sources: [],
+      alarms: [],
+      summaries: [],
+      fallbacks: [],
+      logs: [],
+      realRequests: [],
+    },
   },
   "the new look and the test alarm are a day old, and one message can’t be opened": {
     ...BUSY,
