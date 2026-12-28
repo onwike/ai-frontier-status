@@ -3,7 +3,7 @@ import type { Detail } from "../../pages/detail.ts";
 import type { ProbeCard, ProbeChart } from "../../pages/probe-card.ts";
 import { html, type Html } from "../html.ts";
 import { ICONS } from "../icons.ts";
-import { linePath, tenth } from "../marks.ts";
+import { areaPath, linePath, tenth } from "../marks.ts";
 import { behind } from "./table.ts";
 
 const { probe: LINES } = COPY.detail;
@@ -45,6 +45,7 @@ function drawing({ points, top, axis, ticks, label }: ProbeChart): Html {
   const x = (index: number) => (index + 0.5) * width;
   const y = (ms: number) => HEIGHT - (ms / top) * HEIGHT;
   const last = points.at(-1);
+  const medians = points.map(({ median }) => median);
   const place = html`x="${tenth(WIDTH - width)}" width="${tenth(width)}" height="${HEIGHT}"`;
   const read = points.map(({ time, value, slow }) =>
     [time, value, slow === null ? "" : "degraded"].join("|"),
@@ -63,14 +64,8 @@ function drawing({ points, top, axis, ticks, label }: ProbeChart): Html {
       >
         <rect class="cursor" ${place} />
         ${points.map(({ slow }, index) => slow !== null && html`<path class="slow" d="M${tenth(x(index))} ${HEIGHT}V${tenth(y(slow))}" />`)}
-        <path
-          class="calm"
-          d="${linePath(
-            points.map(({ median }) => median),
-            x,
-            y,
-          )}"
-        />
+        <path class="area" d="${areaPath(medians, x, y, HEIGHT)}" />
+        <path class="calm" d="${linePath(medians, x, y)}" />
         <rect class="cursor-line" ${place} />
       </svg>
       <div class="probe-ticks mono" aria-hidden="true">

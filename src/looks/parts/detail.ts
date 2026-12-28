@@ -27,6 +27,9 @@ export function sections(page: Detail, diagram: Diagram): Html {
     </div>`;
 }
 
+const lastPoll = ({ at, ago }: NonNullable<Detail["polled"]>): Html =>
+  html` · last poll <span data-ago="${at}">${ago}</span>`;
+
 /** The head of such a page. A look adds the drawing of the last 30 days. */
 export const head = (
   { trail, kind, polled, name, state, status, risk, change }: Detail,
@@ -45,9 +48,7 @@ export const head = (
           <li><span aria-current="page">${name}</span></li>
         </ol>
       </nav>
-      <p class="kicker">
-        ${kind}${polled && html` · last poll <span data-ago="${polled.at}">${polled.ago}</span>`}
-      </p>
+      <p class="kicker">${kind}${polled && lastPoll(polled)}</p>
       <h1 id="name">${name}</h1>
       <p class="status">
         <span class="marked ${stateClass(state)}">${glyph(state)} ${status}</span>

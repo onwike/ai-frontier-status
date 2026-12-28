@@ -52,6 +52,38 @@ test.each([
   expect(await spacingFaults(page)).toEqual([]);
 });
 
+/** Pages, parts of them, and what the design gives these parts. */
+const DESIGN: Record<string, [path: string, part: string, property: string, value: string][]> = {
+  chart: [
+    ["/", ".platforms-columns .column", "text-transform", "none"],
+    ["/openai", "[role=tab]", "justify-content", "center"],
+    ["/deepseek", ".dependencies .sheet-head", "border-bottom-width", "0px"],
+    ["/data", ".passage-in", "font-size", "16px"],
+    ["/about", "h1", "font-size", "50px"],
+    ["/about", ".passage-in", "line-height", "28.05px"],
+  ],
+  orbit: [
+    ["/", ".plot svg", "background-position-y", "33.33%, 66.67%, 100%"],
+    ["/openai", ".status", "font-size", "22px"],
+    ["/openai", ".status .marked", "display", "flex"],
+    ["/openai", ".official h2 span", "color", "rgb(10, 14, 22)"],
+    ["/openai", ".halves", "align-items", "normal"],
+    ["/openai", ".probe-plot svg", "background-position-y", "50%"],
+    ["/openai", ".probe-plot .area", "opacity", "0.1"],
+    ["/about", "h1 span", "color", "rgb(47, 68, 192)"],
+    ["/about", ".page-keys .key", "min-height", "44px"],
+  ],
+};
+
+test.each(DESIGN[inject("look")] ?? [])("on %s, %s has the %s %s", async (path, ...design) => {
+  const [part, property, value] = design;
+  const { page } = await site.visit({ path });
+  const shown = page.locator(part).first();
+  expect(
+    await shown.evaluate((one, name) => getComputedStyle(one).getPropertyValue(name), property),
+  ).toBe(value);
+});
+
 describe("the page of a provider", () => {
   test("goes round the probe results with the arrow keys, and keeps the open one", async () => {
     const { page } = await site.visit({ path: "/openai" });

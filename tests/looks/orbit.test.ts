@@ -84,3 +84,7 @@ test("a product's line says how it does, and below what it is and depends on", (
     expect(words).toContain(line);
   }
 });
+
+test("the words of a provider's page start right beside the live dot", () => {
+  expect(drawn("orbit", "/openai")).toContain('<p class="kicker">Provider · last poll <span');
+});
