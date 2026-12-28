@@ -139,7 +139,11 @@ describe("the other pages", () => {
     ["/providers", "Providers", "8 providers and 19 products"],
     ["/anthropic", "Anthropic", "All four components report normal operation."],
     ["/openai/api", "OpenAI / API", "All 14 components report normal operation."],
-    ["/platforms/aws", "AWS", "Both components report normal operation."],
+    [
+      "/platforms/aws",
+      "AWS",
+      "US East (N. Virginia) and US West (Oregon) report normal operation.",
+    ],
     ["/engineering", "Engineering", "Every state on the board comes from an official status page."],
     ["/data", "Data handling", "Any reading older than 15 minutes shows as Unknown."],
     ["/about", "About", "I built this board to read every one of those official pages"],
@@ -263,7 +267,7 @@ describe("the time zone", () => {
 });
 
 describe("when something can't be read", () => {
-  const ALL_UNKNOWN = "have no reading from the last 15 minutes.";
+  const ALL_UNKNOWN = /No provider\s+<span[^>]*>reports normal operation\.</;
 
   test.each([
     ["missing", null],
@@ -276,12 +280,12 @@ describe("when something can't be read", () => {
     else await PAGES.put(BOARD_KEY, value);
     const response = await visit();
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain(ALL_UNKNOWN);
+    expect(await response.text()).toMatch(ALL_UNKNOWN);
   });
 
   test("a reading that has gone stale is Unknown too", async () => {
     vi.setSystemTime(READER.now.getTime() + 16 * 60_000);
-    expect(await read()).toContain(ALL_UNKNOWN);
+    expect(await read()).toMatch(ALL_UNKNOWN);
   });
 
   test.each([
@@ -323,7 +327,7 @@ describe("when something can't be read", () => {
     const away = { get: () => Promise.reject(new Error("The store is away.")) };
     const response = await visit("/", undefined, away as unknown as KVNamespace);
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain(ALL_UNKNOWN);
+    expect(await response.text()).toMatch(ALL_UNKNOWN);
     expect(lines).toHaveBeenCalledTimes(3);
   });
 });

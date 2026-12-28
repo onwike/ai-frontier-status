@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { postures } from "../../src/domain/posture.ts";
 import type { PageData } from "../../src/pages/data.ts";
 import { liveBoard } from "../../src/pages/live-board.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
@@ -42,14 +41,16 @@ const CASCADE = sample({
 });
 const OUTAGE = sample({ trouble: { "cohere/command": ["Down", at(13, 5)] } });
 const STALE = sample({ silent: { deepseek: at(13, 9, 30) } });
+const ALL_NORMAL =
+  "OpenAI, Anthropic, Google Gemini, SpaceXSI, DeepSeek, Cohere, Perplexity and Meta report normal operation.";
 
 describe("Everything works", () => {
-  const { time, headline, overview, counts, issues, timeline } = board(QUIET);
+  const { time, headline, counts, issues, timeline } = board(QUIET);
 
-  test("the headline says so, and nothing follows it", () => {
+  test("the headline says so, and the overview names every provider", () => {
     expect(headline.lead).toBe("All eight");
     expect(markOf(QUIET)).toEqual(["providers report normal operation.", "Operational"]);
-    expect(overview).toEqual([]);
+    expect(overviewOf(QUIET)).toBe(ALL_NORMAL);
     expect(timeline).toBeNull();
   });
 
@@ -233,9 +234,7 @@ describe("The headline about a platform", () => {
       },
     });
     expect(headlineOf(data)).toBe("Seven of eight providers report normal operation.");
-    expect(overviewOf(data)).toMatch(
-      /^OpenAI reports an outage\. Cloudflare reports degraded performance\. Anthropic, /,
-    );
+    expect(overviewOf(data)).toMatch(/^OpenAI reports an outage\. Anthropic, /);
     expect(markOf(data)).toEqual(["OpenAI reports an outage.", "Down"]);
     expect(board(data).timeline).toBeNull();
   });
@@ -254,7 +253,9 @@ describe("The headline about a platform", () => {
     expect(headlineOf(data)).toBe(
       "Oracle Cloud and two providers that depend on it report degraded performance.",
     );
-    expect(overviewOf(data)).toMatch(/ Azure reports degraded performance\. /);
+    expect(overviewOf(data)).toBe(
+      "Anthropic and Perplexity report outages. OpenAI and SpaceXSI report degraded performance. Google Gemini, DeepSeek, Cohere and Meta report normal operation.",
+    );
   });
 
   test("leaves out a provider whose trouble is elsewhere", () => {
@@ -317,11 +318,11 @@ test("trouble starts when its incident opened, whatever the readings say after t
   });
 });
 
-test("a platform in trouble that reaches no provider is named all the same", () => {
+test("a platform in trouble that reaches no provider stays out of the sentences", () => {
   const data = sample({ trouble: { "cloudflare/network": ["Degraded", at(13, 10)] } });
   expect(board(data)).toMatchObject({
     headline: { lead: "All eight", marked: "providers report normal operation.", mark: true },
-    overview: [{ text: "Cloudflare reports degraded performance.", mark: false }],
+    overview: [{ text: ALL_NORMAL, mark: false }],
     tone: "Operational",
     timeline: null,
   });
@@ -355,10 +356,17 @@ describe("A status page goes quiet", () => {
     });
   });
 
-  test("a long silence counts in hours and days", () => {
+  test("a long silence has its age in minutes, and in days on the row", () => {
     const data = sample({ silent: { deepseek: at(-60) } });
-    expect(markOf(data)).toEqual(["DeepSeek’s latest reading is 3 d 1 h old.", "Unknown"]);
+    expect(markOf(data)).toEqual(["DeepSeek’s latest reading is 4,412 minutes old.", "Unknown"]);
     expect(rowOf(data, "deepseek").change).toBe("Last reading 3 d 1 h ago");
+  });
+
+  test("each provider has the age of its own reading", () => {
+    const data = sample({ silent: { deepseek: at(13, 9, 30), meta: at(13) } });
+    expect(overviewOf(data)).toMatch(
+      /^DeepSeek’s latest reading is 22 minutes old\. Meta’s latest reading is 32 minutes old\. OpenAI, /,
+    );
   });
 });
 
@@ -415,20 +423,6 @@ test("trouble that has lasted for more than a day goes back to its incident", ()
   });
 });
 
-test("a checked summary takes the place of the overview", () => {
-  const polls = new Map(
-    Object.entries(OUTAGE.readings).map(([url, { readAt, states, unnamed }]) => [
-      url,
-      { readAt: new Date(readAt), reading: { states: new Map(states), unnamed } },
-    ]),
-  );
-  const posture = JSON.stringify(postures(SEED_CATALOG, polls, READER.now).get("board"));
-  const text = "Seven providers report normal operation. Cohere is down.";
-  const data = { ...OUTAGE, summaries: { board: { posture, text } } };
-  expect(overviewOf(data)).toBe(text);
-  expect(markOf(data)).toEqual(["Cohere is down.", "Down"]);
-});
-
 describe("The probe beside a provider", () => {
   const challenge = { status: 403, headers: { "cf-mitigated": "challenge" } };
 
@@ -483,7 +477,8 @@ test("a board without any data shows every provider as Unknown", () => {
   };
   const { counts, timeline } = board(empty);
   expect(counts.map(({ count }) => count)).toEqual([0, 0, 0, 8]);
-  expect(overviewOf(empty)).toMatch(/have no reading from the last 15 minutes\.$/);
+  expect(overviewOf(empty)).toBe("");
+  expect(markOf(empty)).toEqual(["reports normal operation.", "Unknown"]);
   expect(timeline).toBeNull();
   expect(rowOf(empty, "openai")).toMatchObject({
     change: "",
