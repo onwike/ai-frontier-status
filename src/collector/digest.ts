@@ -5,6 +5,8 @@ import { currentSettings } from "./settings.ts";
 import type { Alarm } from "./watchdog.ts";
 
 const TIME_ZONE = "America/New_York";
+/** The folder with a page for each kind of alarm. */
+const RUNBOOKS = "https://github.com/onwike/ai-frontier-status/blob/main/docs/runbooks";
 
 type Row = Alarm & { raised_at: string; cleared_at: string | null };
 
@@ -76,7 +78,8 @@ export function digestEmail(day: string, alarms: readonly Row[]): Email {
   const count = `${inWords(alarms.length)} alarm${alarms.length === 1 ? "" : "s"}`;
   const lines = alarms.map(({ kind, subject, raised_at, cleared_at }) => {
     const end = cleared_at === null ? "still open" : `cleared ${inNewYork(cleared_at)}`;
-    return `${kind}: ${subject}\nRaised ${inNewYork(raised_at)}, ${end}`;
+    const runbook = `${RUNBOOKS}/${kind.replaceAll(" ", "-")}.md`;
+    return `${kind}: ${subject}\nRaised ${inNewYork(raised_at)}, ${end}\nRunbook: ${runbook}`;
   });
   return { subject: `${ALARM_PREFIX}${count}, ${day}`, text: lines.join("\n\n") };
 }
