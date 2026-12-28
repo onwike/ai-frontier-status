@@ -203,6 +203,8 @@ export const COPY = {
         `A [${share}] target allows [${allowed} late polls] a month. Past that limit, feature work stops until reliability recovers.`,
       freshness: "Freshness, last 30 days",
       fresh: (share: string) => `[${share}] of minutes with every source under 15 minutes old`,
+      readings: "Readings, last 30 days",
+      read: (share: string) => `[${share}] of expected readings arrived`,
       processor: {
         heading: "Processor time",
         budget: (time: string) => `Budget: [${time}]`,

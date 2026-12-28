@@ -167,8 +167,12 @@
 }
 .blocks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
   gap: 20px;
+}
+@media (min-width: 960px) {
+  .blocks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .block .meter {
   height: 10px;
