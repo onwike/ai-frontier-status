@@ -82,6 +82,12 @@ describe("the page of a provider", () => {
     expect(product("openai/chatgpt", data)).toMatchObject({
       risk: "ChatGPT is at risk while AWS and WorkOS report degraded performance.",
     });
+    const regions = sample({
+      trouble: { "aws/us-east-1": ["Degraded", at(13)], "aws/us-west-2": ["Degraded", at(13)] },
+    });
+    expect(provider("perplexity", regions).risk).toBe(
+      "Perplexity and Agent API are at risk while AWS reports degraded performance.",
+    );
     const [chat] = provider("openai", data).products;
     const states = new Map(chat?.dependsOn.map(({ name, state }) => [name, state]));
     expect([states.get("AWS"), states.get("WorkOS")]).toEqual(["Degraded", "Degraded"]);
@@ -169,6 +175,23 @@ describe("the page of a provider", () => {
       entries: [],
     });
     expect(provider("meta").dependencies).toBeNull();
+  });
+
+  test("shows the state of the part that a row names", () => {
+    const rowOf = (page: Detail) => page.dependencies?.entries.at(-1);
+    const signOn = sample({ trouble: { "workos/sso": ["Down", at(13)] } });
+    const row = { name: "WorkOS", note: "Directory Sync" };
+    expect(rowOf(provider("openai", signOn))).toMatchObject({ ...row, state: "Operational" });
+    expect(rowOf(product("openai/chatgpt", signOn))).toMatchObject({
+      ...row,
+      state: "Operational",
+    });
+    expect(rowOf(provider("anthropic", signOn))).toMatchObject({
+      note: "Single sign-on and Directory Sync",
+      state: "Degraded",
+    });
+    const directory = sample({ trouble: { "workos/directory-sync": ["Down", at(13)] } });
+    expect(rowOf(provider("openai", directory))).toMatchObject({ ...row, state: "Down" });
   });
 
   test("marks its own place among the providers", () => {

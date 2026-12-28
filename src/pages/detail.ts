@@ -276,6 +276,8 @@ function dependenciesOf(
     from: { code, platform: false },
     entries: entriesOf(board, shown).map((entry, index) => ({
       ...entry,
+      // The note names a part, and the state is that of the part.
+      state: board.platforms.get(shown[index]?.reference ?? "") ?? entry.state,
       code: codeOf(data, entry.name, shown[index]),
       note: partsOf(data, shown[index]),
       atRisk: false,
