@@ -36,12 +36,17 @@ const answer = (status: number, headers: Record<string, string> = {}): Response 
   new Response(null, { status, headers: { ...HEADERS, ...headers } });
 
 async function page({ searchParams }: URL, reader: Reader, env: Env): Promise<Response> {
+  const before = searchParams.get("before");
   const [data, { console: files }] = await Promise.all([
-    readConsole(env, searchParams.get("before"), reader.now),
+    readConsole(env, before, reader.now),
     readAssets(env.ASSETS),
   ]);
   if (files === undefined) throw new Error("The build has no files for the console.");
-  const shown = consolePage(data, reader);
+  const isOlder = before !== null;
+  if (isOlder && data.submissions?.list.length === 0) {
+    return answer(303, { Location: "/#submissions" });
+  }
+  const shown = consolePage(data, reader, isOlder);
   const text = document(shown, files, { origin: "", path: "" }, operationsConsole(shown, env.SITE));
   return new Response(text, { headers: HEADERS });
 }
