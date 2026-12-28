@@ -83,6 +83,12 @@ describe("the reply", () => {
     );
   });
 
+  test("goes to an address of 254 characters, which is the longest there is", () => {
+    const longest = `${"a".repeat(64)}@${"b.".repeat(89)}example.com`;
+    expect(longest).toHaveLength(254);
+    expect(replyTo(longest)).toBe(`mailto:${longest}?subject=Re%3A%20Hello`);
+  });
+
   test.each([
     "",
     "jane",

@@ -29,12 +29,15 @@ describe("a test alarm", () => {
   /** A collector whose mail goes to a mail service with the given answer. */
   function collector(status: number) {
     const sent: string[] = [];
+    const signals: (AbortSignal | null | undefined)[] = [];
     const fetch = (_url: string, init: RequestInit) => {
       sent.push(init.body as string);
+      signals.push(init.signal);
       return Promise.resolve(new Response("{}", { status }));
     };
     const mail = { fetch, apiKey: "test-key", recipient: OWNER };
-    return { sent, COLLECTOR: { sendTestAlarm: () => sendTestAlarm(DB, mail, new Date()) } };
+    const COLLECTOR = { sendTestAlarm: () => sendTestAlarm(DB, mail, new Date()) };
+    return { sent, signals, COLLECTOR };
   }
 
   test("arrives with the prefix of the alarms, and the console and the audit have it", async () => {
@@ -75,6 +78,22 @@ describe("a test alarm", () => {
     expect(await read()).toContain("Test alarm at 6:31 PM: Failed.");
     expect(await rows("SELECT new FROM audit")).toEqual([{ new: '"Failed."' }]);
     expect(log).toEqual([expect.stringContaining(reason)]);
+  });
+
+  test("leaves the log quiet when the mail service answers", async () => {
+    const log = listen();
+    for (const status of [200, 401, 500]) {
+      await send(token, "/test-alarm", {}, {}, { ...ENV, ...collector(status) });
+    }
+    expect(log).toEqual([]);
+  });
+
+  test("gives the mail service ten seconds", async () => {
+    const limit = vi.spyOn(AbortSignal, "timeout");
+    const { signals, COLLECTOR } = collector(200);
+    await send(token, "/test-alarm", {}, {}, { ...ENV, COLLECTOR });
+    expect(limit).toHaveBeenCalledExactlyOnceWith(10_000);
+    expect(signals).toEqual([limit.mock.results[0]?.value]);
   });
 
   test("goes out only for somebody with a valid token", async () => {
