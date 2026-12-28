@@ -1,9 +1,9 @@
-import type { Rated } from "../domain/posture.ts";
+import type { State } from "../domain/state.ts";
 import { COPY } from "../pages/copy.ts";
 import { html, type Html } from "./html.ts";
 
 /** The colour behind each state, and the width of its word in pixels. */
-const STATES: Readonly<Record<Rated, { colour: string; width: number }>> = {
+const STATES: Readonly<Record<State, { colour: string; width: number }>> = {
   Operational: { colour: "#0a7552", width: 64 },
   Degraded: { colour: "#985600", width: 54 },
   Down: { colour: "#a3123f", width: 32 },
@@ -14,7 +14,7 @@ const NAME_WIDTH = 99;
 const PADDING = 7;
 
 /** The site's name and the state of the board, small enough for a README. */
-export function badge(state: Rated): Html {
+export function badge(state: State): Html {
   const { colour, width } = STATES[state];
   const left = NAME_WIDTH + 2 * PADDING;
   const right = width + 2 * PADDING;

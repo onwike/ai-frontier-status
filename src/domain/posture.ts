@@ -3,11 +3,9 @@ import type { Catalog } from "./catalog.ts";
 import { officialStates, ratedComponents, trustedFeeds, type Polls } from "./official.ts";
 import { isTrouble, type State, type Trouble } from "./state.ts";
 
-export type Rated = State;
-
 export interface Named {
   name: string;
-  state: Rated;
+  state: State;
 }
 
 /** What a summary may speak about: the providers, or the components of one provider. */
@@ -18,14 +16,18 @@ export interface Posture {
   platforms: readonly Named[];
 }
 
-/** From the best state to the worst. */
-const RANK: readonly Rated[] = ["Operational", "Unknown", "Degraded", "Down"];
+/** From the state that counts least to the one that counts most. */
+const RANK: readonly State[] = ["Not listed", "Operational", "Unknown", "Degraded", "Down"];
+
+/** The state that counts most, or Unknown when there is none. */
+export const worst = (states: readonly State[]): State =>
+  RANK[Math.max(...states.map((state) => RANK.indexOf(state)))] ?? "Unknown";
 
 /** The state of each provider: the worst one among the products that a status page speaks for. */
 export function providerStates(
   { pages, providers }: Catalog,
   states: ReadonlyMap<string, State>,
-): Map<string, Rated> {
+): Map<string, State> {
   return new Map(
     providers.map(({ id, products }) => {
       const spokenFor = products.filter(({ page }) => trustedFeeds(pages[page]).length > 0);
@@ -124,12 +126,6 @@ export function providerPosture(
     }
   }
   return { kind: "component", items: [...components.values()], platforms: [] };
-}
-
-function worst(states: readonly State[]): Rated {
-  const rated = states.filter((state) => state !== "Not listed");
-  if (rated.length === 0) return "Unknown";
-  return RANK[Math.max(...rated.map((state) => RANK.indexOf(state)))] ?? "Unknown";
 }
 
 /** This many names fit in a sentence. Beyond it, the sentence counts. */

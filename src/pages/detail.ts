@@ -87,11 +87,7 @@ export function providerPage(data: PageData, reader: Reader, id: string): Detail
     ...headOf(data, reader, { reference: id, name, state, tracked: products, incidents }),
     trail: [PROVIDERS],
     kind: LINES.provider,
-    status: providerStatus(
-      // A provider reads Unknown while its status page lists none of its components.
-      components.length === 0 ? "Not listed" : state,
-      withAge(components, ageOf(data, products, reader)),
-    ),
+    status: providerStatus(state, withAge(components, ageOf(data, products, reader))),
     risk: riskLine(
       entries.filter(({ atRisk }) => atRisk).map((entry) => entry.name),
       causesOf(data, board, references),

@@ -3,7 +3,7 @@ import { inWords, MOST_NAMES, type Named, type Posture, type Reach } from "../do
 import { isTrouble, type State, type Trouble } from "../domain/state.ts";
 
 /** A provider or a component as the sentences speak of it. */
-export interface Subject extends Component {
+export interface Subject extends Named {
   /** The age of its latest reading, once the reading is too old. */
   ageMinutes: number | null;
 }
@@ -12,11 +12,6 @@ export interface Subject extends Component {
 export interface Headline {
   lead: string;
   marked: string;
-}
-
-interface Component {
-  name: string;
-  state: State;
 }
 
 type Forms = readonly [one: string, many: string];
@@ -166,11 +161,10 @@ const troubleOf = (items: readonly Named[]): string[] =>
   );
 
 /** Components in one state by name, or counted where the names don't fit or two in trouble share one. */
-function componentsIn(state: State, components: readonly Component[], says: Forms): string {
+function componentsIn(state: State, components: readonly Named[], says: Forms): string {
   const those = components.filter((item) => item.state === state);
   const troubled = components.filter((item) => item.state !== "Operational");
-  const isShared = ({ name }: Component) =>
-    troubled.filter((item) => item.name === name).length > 1;
+  const isShared = ({ name }: Named) => troubled.filter((item) => item.name === name).length > 1;
   return those.length > MOST_NAMES || those.some(isShared)
     ? counted(those.length, components.length, says)
     : clause(namesOf(those), says);

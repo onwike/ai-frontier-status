@@ -1,5 +1,5 @@
 import type { Board } from "../domain/board.ts";
-import { spreadOf, type Rated } from "../domain/posture.ts";
+import { spreadOf, worst } from "../domain/posture.ts";
 import { isTrouble, type ReportedState, type State } from "../domain/state.ts";
 import { COPY } from "./copy.ts";
 import { boardAt, type PageData } from "./data.ts";
@@ -26,8 +26,8 @@ export interface LiveBoard {
   /** The sentences under the headline. */
   overview: readonly { text: string; mark: boolean }[];
   /** The state that colours the marked words, which are the ones that name the status. */
-  tone: Rated;
-  counts: readonly { state: Rated; count: number }[];
+  tone: State;
+  counts: readonly { state: State; count: number }[];
   /** What the filter for issues says once it's on. */
   issues: string;
   providers: readonly ProviderRow[];
@@ -47,7 +47,7 @@ export interface ProviderRow {
   id: string;
   code: string;
   name: string;
-  state: Rated;
+  state: State;
   change: string;
   /** The worst state in each quarter of an hour, or null without a reading. */
   quarters: readonly (ReportedState | null)[];
@@ -98,7 +98,8 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
   });
   const spread = spreadOf(board.reaches);
   const states = subjects.map(({ state }) => state);
-  const tone = spread?.platform.state ?? boardState(board);
+  // The headline about a platform marks the words "report degraded performance".
+  const tone = spread ? "Degraded" : boardState(board);
   const told = overview(subjects);
   const marked =
     spread !== null || tone === "Operational" ? -1 : told.findIndex(({ state }) => state === tone);
@@ -107,7 +108,7 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
     headline: { ...headline(subjects, spread), mark: marked === -1 },
     overview: told.map(({ text }, index) => ({ text, mark: index === marked })),
     tone,
-    counts: ORDER.map((state) => ({ state, count: states.filter((one) => one === state).length })),
+    counts: countsOf(states),
     issues: issueCount(states),
     providers: catalog.providers.map((provider) => providerRow(data, board, provider, reader)),
     platforms: catalog.platforms.map((platform) => platformRow(data, board, platform, reader)),
@@ -117,19 +118,17 @@ export function liveBoard(data: PageData, reader: Reader, range: Range): LiveBoa
 }
 
 /** The state of the whole board: the worst one of a provider or of a platform that reaches one. */
-export const boardState = ({ reaches, providers }: Board): Rated =>
-  worstOf([
+export const boardState = ({ reaches, providers }: Board): State =>
+  worst([
     ...providers.values(),
     ...reaches.filter((reach) => reach.providers.length > 0).map(({ platform }) => platform.state),
   ]);
 
-/** The order in which the board counts the states. */
-const ORDER: readonly Rated[] = ["Operational", "Degraded", "Down", "Unknown"];
-/** From the state that colours the board last to the one that colours it first. */
-const WEIGHT: readonly Rated[] = ["Operational", "Unknown", "Degraded", "Down"];
-
-const worstOf = (states: readonly Rated[]): Rated =>
-  WEIGHT[Math.max(...states.map((state) => WEIGHT.indexOf(state)))] ?? "Unknown";
+/** How many providers are in each state. Not listed is there only while one of them is. */
+const countsOf = (states: readonly State[]): LiveBoard["counts"] =>
+  (["Operational", "Degraded", "Down", "Unknown", "Not listed"] as const)
+    .map((state) => ({ state, count: states.filter((one) => one === state).length }))
+    .filter(({ state, count }) => state !== "Not listed" || count > 0);
 
 type Provider = PageData["catalog"]["providers"][number];
 type Platform = PageData["catalog"]["platforms"][number];
@@ -181,7 +180,7 @@ function platformsOf({ catalog }: PageData, links: readonly Link[]): Platform[] 
 function dayText(
   data: PageData,
   provider: Provider,
-  state: Rated,
+  state: State,
   since: Date | null,
   reader: Reader,
 ): string {
