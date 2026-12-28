@@ -406,7 +406,7 @@ h2 {
   min-width: 40px;
   min-height: 38px;
   padding: 0 10px;
-  border: 1px solid var(--field-line);
+  border: 1px solid var(--on-field2);
   border-radius: 6px;
   background: transparent;
   color: var(--on-field);
@@ -423,7 +423,7 @@ h2 {
 .bar-keys {
   flex: none;
   display: inline-flex;
-  border: 1px solid var(--field-line);
+  border: 1px solid var(--on-field2);
   border-radius: 6px;
 }
 .bar-keys .bar-key {
