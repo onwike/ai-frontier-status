@@ -91,6 +91,13 @@ Failed source | Last reading
 https://status.example.com/feed.json
 Refused: HTTP 503
 Dec 17, 1:31 PM
+Failed source | Time
+https://status.example.com/feed.json
+Refused: HTTP 503, two times
+Dec 17, 1:31 PM
+https://status.example.com/feed.json
+Timeout: 10000 ms, one time
+Dec 17, 1:31 PM
 Open alarm | Raised
 Poller
 Overdue job

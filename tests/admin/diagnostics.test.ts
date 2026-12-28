@@ -33,22 +33,23 @@ async function section(env = ENV): Promise<string> {
 const read = async (env = ENV) => wordsOf(await section(env));
 const fill = (statement: string) => DB.prepare(statement).run();
 
-/** Saves what a poll got from its feeds: a good reading with the status 200, and a refusal with any other. */
+/** Saves what a poll got from its feeds: a good reading with 200, nothing with 0, else a refusal. */
 async function poll(time: string, answers: Readonly<Record<string, number>>): Promise<void> {
-  const at = new Date(`2026-12-17T${time}Z`);
+  const at = new Date(`2026-12-${time}Z`);
   const good = { outcome: "read", reading: { states: new Map(), unnamed: "Operational" } } as const;
   await startPoll(DB, at, at);
-  const gathers = Object.entries(answers).map(([url, status]): Gather =>
-    status === 200
-      ? { url, at, ...good }
-      : { url, at, outcome: "refused", status, detail: `HTTP ${String(status)}` },
-  );
+  const lost = { outcome: "unreachable", detail: "The connection failed." } as const;
+  const gathers = Object.entries(answers).map(([url, status]): Gather => {
+    if (status === 0) return { url, at, ...lost };
+    if (status === 200) return { url, at, ...good };
+    return { url, at, outcome: "refused", status, detail: `HTTP ${String(status)}` };
+  });
   await saveGathers(DB, at, gathers);
 }
 
 test("a source whose last gathering failed shows how, and when it last gave a reading", async () => {
-  await poll("18:20:00", { "https://a.example.com": 200, "https://b.example.com": 500 });
-  await poll("18:25:00", {
+  await poll("17T18:20:00", { "https://a.example.com": 200, "https://b.example.com": 500 });
+  await poll("17T18:25:00", {
     "https://a.example.com": 503,
     "https://b.example.com": 200,
     "https://c.example.com": 404,
@@ -69,8 +70,39 @@ test("a source whose last gathering failed shows how, and when it last gave a re
       "https://a.example.com Refused: HTTP 503 Dec 17, 6:20 PM " +
       "https://c.example.com Refused: HTTP 404 No data " +
       "https://status.openai.com/api/v2/incidents.json Timeout: 10000 ms Dec 16, 6:25 PM " +
-      "OpenAI bill Refused: HTTP 401 Dec 17, 4:04 PM",
+      "OpenAI bill Refused: HTTP 401 Dec 17, 4:04 PM " +
+      "Failed source Time " +
+      "https://a.example.com Refused: HTTP 503, one time Dec 17, 6:25 PM " +
+      "https://c.example.com Refused: HTTP 404, one time Dec 17, 6:25 PM " +
+      "https://b.example.com Refused: HTTP 500, one time Dec 17, 6:20 PM",
   );
+});
+
+describe("the sources that failed in the last seven days", () => {
+  const url = "https://a.example.com";
+
+  test("have a line for each reason, with how often and when last, also once they're back", async () => {
+    await poll("10T18:25:00", { [url]: 500 });
+    await poll("10T18:35:00", { [url]: 503 });
+    await poll("16T11:00:00", { [url]: 503 });
+    await poll("17T10:00:00", { [url]: 404 });
+    await poll("17T10:05:00", { [url]: 503 });
+    await poll("17T10:10:00", { [url]: 0 });
+    await poll("17T10:15:00", { [url]: 200 });
+    expect(await read()).toBe(
+      "Diagnostics Failed source Time " +
+        "https://a.example.com Unreachable: The connection failed, one time Dec 17, 10:10 AM " +
+        "https://a.example.com Refused: HTTP 503, three times Dec 17, 10:05 AM " +
+        "https://a.example.com Refused: HTTP 404, one time Dec 17, 10:00 AM",
+    );
+  });
+
+  test("have 50 lines at most", async () => {
+    const urls = Array.from({ length: 51 }, (_, index) => `${url}/${String(index)}`);
+    await poll("17T10:00:00", Object.fromEntries(urls.map((one) => [one, 500])));
+    await poll("17T10:05:00", Object.fromEntries(urls.map((one) => [one, 200])));
+    expect((await read()).match(/HTTP 500, one time/g)).toHaveLength(50);
+  });
 });
 
 test("a problem that the collector describes comes with the apostrophes of the pages", async () => {
@@ -239,6 +271,6 @@ test("a store that is away leaves the rest of the console as it is", async () =>
 });
 
 test("the section says when nothing is wrong", async () => {
-  await poll("18:25:00", { "https://a.example.com": 200 });
+  await poll("17T18:25:00", { "https://a.example.com": 200 });
   expect(await read()).toBe("Diagnostics No entries.");
 });
