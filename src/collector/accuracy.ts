@@ -15,7 +15,7 @@ export async function accuracyOf(db: D1Database, catalog: Catalog, now: Date): P
   return {
     window: { days: WINDOW_DAYS, from, to: now.toISOString() },
     computedAt: now.toISOString(),
-    probes: await probesSince(db, from),
+    probes: await probesSince(db, catalog, from),
     cascades: {
       flagged: cascades.length,
       confirmed: cascades.filter(({ confirmed }) => confirmed).length,
@@ -24,14 +24,23 @@ export async function accuracyOf(db: D1Database, catalog: Catalog, now: Date): P
   };
 }
 
-async function probesSince(db: D1Database, from: string): Promise<Accuracy["probes"]> {
+async function probesSince(
+  db: D1Database,
+  catalog: Catalog,
+  from: string,
+): Promise<Accuracy["probes"]> {
+  const products = catalog.providers.flatMap(({ id: provider, products }) =>
+    products.map(({ id }) => `${provider}/${id}`),
+  );
   const counts = await db
     .prepare(
-      `SELECT coalesce(sum(compared), 0) AS compared, coalesce(sum(agreed), 0) AS agreed,
-         (SELECT count(*) FROM disagreements WHERE started_at >= ?1) AS disagreements
-       FROM probe_days WHERE day >= substr(?1, 1, 10)`,
+      `WITH products AS (SELECT value FROM json_each(?1))
+       SELECT coalesce(sum(compared), 0) AS compared, coalesce(sum(agreed), 0) AS agreed,
+         (SELECT count(*) FROM disagreements
+          WHERE reference IN products AND started_at >= ?2) AS disagreements
+       FROM probe_days WHERE reference IN products AND day >= substr(?2, 1, 10)`,
     )
-    .bind(from)
+    .bind(JSON.stringify(products), from)
     .first<Omit<Accuracy["probes"], "agreementPercent">>();
   const { compared, agreed, disagreements } = counts ?? {
     compared: 0,
