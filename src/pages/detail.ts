@@ -21,7 +21,7 @@ import {
 } from "./products.ts";
 import { listed, providerStatus, riskLine, type Subject } from "./sentences.ts";
 import { agoOf, type Reader } from "./time.ts";
-import { ageOf, changeOf, changeText } from "./trouble.ts";
+import { ageOf, changeText, ownChangeOf } from "./trouble.ts";
 
 const { detail: LINES } = COPY;
 
@@ -243,7 +243,7 @@ function headOf(
     change:
       state === "Unknown"
         ? ""
-        : changeText(data, tracked, state, changeOf(data, reference, state), reader),
+        : changeText(data, tracked, state, ownChangeOf(data, reference, state), reader),
     month: monthOf(data, reference, incidents, reader),
   };
 }
