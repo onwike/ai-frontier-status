@@ -20,6 +20,8 @@ beforeEach(() => {
   site.content.now = READER.now;
   site.content.records = records();
   site.content.spending = spending();
+  site.content.contact = () =>
+    new Response("<p>One request</p>", { headers: { "Content-Type": "text/html" } });
 });
 afterEach(() => site.leave());
 afterAll(() => site.close());
@@ -137,6 +139,20 @@ test.each(TABS)(
     expect([...(await scan(page)), ...problems]).toEqual([]);
   },
 );
+
+test("a scan finds no fault while the box that leads to the contact pipeline is picked", async () => {
+  const { page, problems } = await visit();
+  await open(page, flow.name);
+  await page.locator("#part-email").click();
+  const link = page.getByRole("link", { name: "Contact pipeline" });
+  // The scan can't tell a text that has the very color of its box.
+  const [color, box] = await link.evaluate((one) => [
+    getComputedStyle(one).color,
+    getComputedStyle(one.closest(".box") ?? one).backgroundColor,
+  ]);
+  expect(color).not.toBe(box);
+  expect([...(await scan(page)), ...problems]).toEqual([]);
+});
 
 test("a scan finds no fault before the first poll", async () => {
   site.content.records = noRecords();

@@ -429,3 +429,8 @@ When a status page doesn’t list a product, the board shows Not listed with the
 Cost Center: this month’s spend.
 Spent this month | No data
 AI tokens used today. | No data
+
+# /engineering when the contact pipeline has a request to show
+
+  8:02 AM · succeeded  [128 unchanged]
++ Contact pipeline
