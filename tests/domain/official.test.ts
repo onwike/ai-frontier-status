@@ -3,7 +3,7 @@ import type { Catalog } from "../../src/domain/catalog.ts";
 import { STALE_AFTER_MINUTES } from "../../src/domain/freshness.ts";
 import { officialStates, type Polls } from "../../src/domain/official.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
-import { capture, edited, googleIncident } from "./feeds/captures.ts";
+import { capture, deepseekIncidents, edited, googleIncident } from "./feeds/captures.ts";
 import { FEED, NOW, pollsWith, withComponents } from "./polls.ts";
 
 const OPENAI = "statuspage/openai-components.json";
@@ -265,12 +265,16 @@ describe("Official state", () => {
     });
   });
 
+  test("a DeepSeek incident changes the product whose component it names", () => {
+    const body = deepseekIncidents({});
+    expect(statesOf(pollsWith({ [FEED.deepseek]: body }))).toEqual({
+      ...quiet,
+      "deepseek/chat": "Degraded",
+    });
+  });
+
   test("a DeepSeek incident that names no component changes no state", () => {
-    const body = edited(
-      "flashduty/deepseek-all-clear.json",
-      '"ongoing_incidents":[]',
-      '"ongoing_incidents":[{"affected_components":[]}]',
-    );
+    const body = deepseekIncidents({ affected_components: undefined });
     expect(statesOf(pollsWith({ [FEED.deepseek]: body }))).toEqual(quiet);
   });
 });
