@@ -4,7 +4,7 @@ This guide leads from a Cloudflare account to a running board, and from there to
 
 | Part        | Worker                         | Wrangler file              | Bindings                                                                                  |
 | ----------- | ------------------------------ | -------------------------- | ----------------------------------------------------------------------------------------- |
-| Collector   | `ai-frontier-status-collector` | `wrangler.collector.jsonc` | `DB` (D1), `SNAPSHOTS` (R2), `PAGES` (KV), `SQL` (Workers Logs)                           |
+| Collector   | `ai-frontier-status-collector` | `wrangler.collector.jsonc` | `DB` (D1), `SNAPSHOTS` (R2), `PAGES` (KV), `SQL` (Analytics SQL)                          |
 | Console     | `ai-frontier-status-admin`     | `wrangler.admin.jsonc`     | `DB` (D1), `SUBMISSIONS` (D1), `PAGES` (KV), `COLLECTOR` (`ai-frontier-status-collector`) |
 | Public site | `ai-frontier-status`           | `wrangler.site.jsonc`      | `PAGES` (KV), `SNAPSHOTS` (R2), `CONTACT` (`ai-frontier-status-contact`)                  |
 
