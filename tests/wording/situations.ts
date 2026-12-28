@@ -144,7 +144,7 @@ function over(...times: readonly (readonly [from: Date, to: Date])[]): Changes {
   };
 }
 
-const { reliability, runs } = records();
+const { reliability, accuracy, runs } = records();
 delete runs.parts.summarizer;
 delete runs.parts.email;
 
@@ -385,12 +385,13 @@ export const SITUATIONS: readonly Situation[] = [
           hours: [],
           alarms: [],
         },
+        accuracy: { ...accuracy, unknown: { states: 100, unknown: 0, percent: 0, causes: [] } },
       },
     },
   },
   {
     paths: ["/engineering"],
-    when: "the error budget is spent, one part is overdue and two are switched off",
+    when: "the error budget is spent, one part is overdue, two are switched off and three readings failed",
     given: {
       recorded: {
         ...USUAL.recorded,
@@ -403,6 +404,19 @@ export const SITUATIONS: readonly Situation[] = [
             raisedAt: at(12, 52).toISOString(),
             clearedAt: null,
           })),
+        },
+        accuracy: {
+          ...accuracy,
+          unknown: {
+            states: 100,
+            unknown: 3,
+            percent: 3,
+            causes: ["HTTP error", "no connection", "unknown format"].map((cause) => ({
+              cause,
+              states: 1,
+              percent: 1,
+            })),
+          },
         },
         runs: {
           ...runs,
