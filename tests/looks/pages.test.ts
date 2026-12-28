@@ -227,6 +227,13 @@ describe.each(BOTH)("in the look %s", (look) => {
     expect(wires("/platforms/workos")).toEqual([0, 2]);
   });
 
+  test("the probe chart draws its line, and an area only where the look shows one", () => {
+    const page = drawn(look, "/openai", "cascade");
+    expect(count(page, /<path class="calm" d="M/g)).toBe(1);
+    const foot = /<path class="area" d="M[^"]*(V\d+)Z"/.exec(page)?.[1];
+    expect(foot).toBe(look === "orbit" ? "V150" : undefined);
+  });
+
   test("only the latest incident is open", () => {
     const page = drawn(look, "/anthropic/claude-api", "past");
     const incidents = [...page.matchAll(/<li class="incident[^>]*><details( open)?>/g)];

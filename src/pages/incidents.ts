@@ -63,7 +63,7 @@ export function incidentsOf(
         length: to ? length : `Ongoing, ${length}`,
         notices: (told?.notices ?? []).flatMap((key) => {
           const notice = notices[key];
-          if (notice === undefined) return [];
+          if (notice === undefined || notice.steps.length === 0) return [];
           const steps = notice.steps.map(({ at, text }) => ({
             time: laterTime(from, new Date(at), reader),
             text,

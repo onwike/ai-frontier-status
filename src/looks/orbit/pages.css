@@ -318,7 +318,7 @@ a.name:hover {
   font-size: 14px;
 }
 .lines li,
-.rest summary {
+.rest > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -340,16 +340,16 @@ a.name:hover {
 :is(.lines, .rest) .state {
   flex: none;
 }
-.rest summary {
+.rest > summary {
   cursor: pointer;
   font-size: 14px;
   color: var(--accent);
 }
-.rest summary span:first-child::before {
+.rest > summary span:first-child::before {
   content: "+ ";
   font-family: var(--mono);
 }
-.rest[open] summary span:first-child::before {
+.rest[open] > summary span:first-child::before {
   content: "− ";
 }
 
@@ -627,7 +627,7 @@ a.name:hover {
   border-radius: 50%;
   background: var(--back);
 }
-.incidents > .rest summary {
+.incidents > .rest > summary {
   min-height: 48px;
 }
 .needs {

@@ -57,6 +57,7 @@ const DESIGN: Record<string, [path: string, part: string, property: string, valu
   chart: [
     ["/", ".platforms-columns .column", "text-transform", "none"],
     ["/openai", "[role=tab]", "justify-content", "center"],
+    ["/openai", ".incidents", "overflow-x", "clip"],
     ["/deepseek", ".dependencies .sheet-head", "border-bottom-width", "0px"],
     ["/data", ".passage-in", "font-size", "16px"],
     ["/about", "h1", "font-size", "50px"],
@@ -185,6 +186,29 @@ describe("the page of a provider", () => {
     await refresh(2, [{ ...newest, worst: "Down" }, ...data.incidents]);
     expect(await page.locator(".incident").first().textContent()).toContain("Outage");
     expect(await update.isVisible()).toBe(true);
+  });
+
+  test("gives the incidents behind the last line the same look as the ones above it", async () => {
+    const data = dataFor("past");
+    const recent = [13, 14].map((day) => ({
+      reference: "anthropic/claude-ai",
+      openedAt: `2026-12-${String(day)}T12:00:00.000Z`,
+      closedAt: `2026-12-${String(day)}T13:00:00.000Z`,
+      worst: "Degraded" as const,
+    }));
+    site.content.data = { ...data, incidents: [...recent, ...data.incidents] };
+    const { page } = await site.visit({ path: "/anthropic" });
+    await page.getByText("3 more").click();
+    const styles = await page.locator(".incident summary").evaluateAll((heads) =>
+      heads.map((head) => {
+        const title = head.querySelector(".incident-title") ?? head;
+        const { minHeight, padding, borderTopWidth } = getComputedStyle(head);
+        const { content } = getComputedStyle(title, "::before");
+        return [minHeight, padding, borderTopWidth, getComputedStyle(title).color, content].join();
+      }),
+    );
+    expect(styles.length).toBeGreaterThan(3);
+    expect(new Set(styles).size).toBe(1);
   });
 
   test("shows everything without the script", async () => {
