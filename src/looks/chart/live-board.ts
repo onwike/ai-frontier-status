@@ -44,7 +44,7 @@ export function liveBoard(board: LiveBoard): Html {
         </section>
       </div>
     </div>
-    ${board.timeline && timeline(board.timeline)} ${history(board.history)}`;
+    ${board.timeline && timeline(board.timeline, 76)} ${history(board.history)}`;
 }
 
 /** The platforms from top to bottom. Any other one comes last. */
