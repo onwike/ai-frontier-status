@@ -6,15 +6,17 @@ interface Entity {
   name: string;
 }
 
-/** The incidents of the page data as other programs read them, the newest first. */
-export function incidentData({ catalog, polledAt, incidents }: PageData) {
+/** The incidents of the page data, or of one entity, as other programs read them, the newest first. */
+export function incidentData({ catalog, polledAt, incidents }: PageData, only?: string) {
   const entities = entitiesOf(catalog);
   const entries = incidents.flatMap(({ reference, openedAt, closedAt, worst, told }) => {
     const entity = entities.get(reference);
     if (entity === undefined) return [];
+    const entity_id = `${entity.kind}:${reference}`;
+    if (only !== undefined && entity_id !== only) return [];
     return [
       {
-        entity_id: `${entity.kind}:${reference}`,
+        entity_id,
         ...entity,
         title: told?.title || null,
         peak_status: worst.toLowerCase(),

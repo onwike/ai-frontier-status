@@ -52,6 +52,14 @@ export default {
       const headers = { ...FILE_HEADERS, "Content-Type": "application/json" };
       return new Response(JSON.stringify(record, null, 2), { headers });
     }
+    const file = fileAt(url, env.ORIGIN, reader.now);
+    if (file !== null) {
+      const data = await readData(env.PAGES, reader.now);
+      return answered(
+        () => file(data),
+        () => file(noData(SEED_CATALOG, reader.now)),
+      );
+    }
     const [data, records, live, assets] = await Promise.all([
       readData(env.PAGES, reader.now),
       url.pathname === "/engineering" ? readRecords(env.PAGES, env.ASSETS) : {},
@@ -70,9 +78,6 @@ export default {
     if (answer !== null && !isMarkup(answer)) return answer;
     const part = answer && new Html(await answer.text());
     const render = (shown: PageData, recorded: Partial<Records>): Response => {
-      const from = { data: shown, origin: env.ORIGIN, now: reader.now };
-      const file = fileAt(url.pathname, from);
-      if (file !== null) return file;
       const site = { owner: env.OWNER ?? {}, version: env.VERSION };
       const { address, status, draw } = pageAt(url, shown, reader, site.owner, recorded, part);
       const frame = frameOf(shown, reader, site, address);
@@ -83,12 +88,20 @@ export default {
         headers: pageHeaders(env.ROBOTS, answer?.headers),
       });
     };
-    try {
-      return render(data, records);
-    } catch (error) {
-      // The collector is deployed on its own, so for a moment its data can have another form.
-      console.error("The page data can't be shown.", error);
-      return render(noData(SEED_CATALOG, reader.now), {});
-    }
+    return answered(
+      () => render(data, records),
+      () => render(noData(SEED_CATALOG, reader.now), {}),
+    );
   },
 } satisfies ExportedHandler<Env>;
+
+/** The answer with the page data, or the one without any while the data can't be shown. */
+function answered(withData: () => Response, without: () => Response): Response {
+  try {
+    return withData();
+  } catch (error) {
+    // The collector is deployed on its own, so for a moment its data can have another form.
+    console.error("The page data can't be shown.", error);
+    return without();
+  }
+}

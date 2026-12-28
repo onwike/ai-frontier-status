@@ -26,7 +26,12 @@ const LOOKS = {
   chart: { ...FILES, cards: { "/": "/assets/board.png", "/openai": "/assets/openai.png" } },
   orbit: { ...FILES, cards: { "/": "/assets/other.png" } },
 };
-const ASSETS = { fetch: () => Promise.resolve(Response.json(LOOKS)) } as unknown as Fetcher;
+const ASSETS = {
+  fetch: (address: string) => {
+    const isList = address.endsWith("/assets.json");
+    return Promise.resolve(isList ? Response.json(LOOKS) : new Response(null, { status: 404 }));
+  },
+} as unknown as Fetcher;
 
 const visit = (path: string, origin = ORIGIN) =>
   site.fetch(
@@ -57,6 +62,7 @@ beforeEach(async () => {
   await PAGES.put(SETTINGS_KEY, JSON.stringify({ look: "chart" }));
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -107,6 +113,7 @@ describe("a shared link", () => {
 });
 
 test("the sitemap lists every page once, under the address that the page gives as its own", async () => {
+  const errors = vi.spyOn(console, "error");
   const pages = await listed();
   expect(pages).toHaveLength(6 + 8 + 19 + 6);
   expect(new Set(pages).size).toBe(pages.length);
@@ -114,6 +121,7 @@ test("the sitemap lists every page once, under the address that the page gives a
     const response = await visit(address.slice(ORIGIN.length));
     expect([response.status, ownAddresses(await response.text())]).toEqual([200, [address]]);
   }
+  expect(errors).not.toHaveBeenCalledWith("The page data can't be shown.", expect.anything());
 });
 
 test("every page that another page links to is on the sitemap", async () => {
@@ -129,22 +137,39 @@ test("every page that another page links to is on the sitemap", async () => {
   expect([...paths].map((path) => `${ORIGIN}${path}`).sort()).toEqual([...pages].sort());
 });
 
+test("the sitemap follows the catalog of the page data", async () => {
+  const { catalog, ...data } = sample();
+  const providers = catalog.providers.filter(({ id }) => id !== "cohere");
+  await PAGES.put(BOARD_KEY, JSON.stringify({ ...data, catalog: { ...catalog, providers } }));
+  const pages = await listed();
+  expect(pages).toContain(`${ORIGIN}/openai`);
+  expect(pages).not.toContain(`${ORIGIN}/cohere`);
+});
+
 test("robots.txt lets search engines in and names the sitemap", async () => {
   expect(await read("/robots.txt")).toBe(
     "User-agent: *\nAllow: /\n\nSitemap: https://status.example.com/sitemap.xml\n",
   );
 });
 
+test.each(["/robots.txt", "/sitemap.xml"])("%s is the same at every host", async (path) => {
+  expect(await read(path, ELSEWHERE)).toBe(await read(path));
+});
+
+const NOTHING = "default-src 'none'";
+/** Chrome shows an XML file with styles and pictures that it adds. */
+const XML_VIEW = `${NOTHING}; style-src 'unsafe-inline'; img-src data:`;
+
 test.each([
-  ["/robots.txt", "text/plain; charset=utf-8"],
-  ["/sitemap.xml", "application/xml; charset=utf-8"],
-  ["/badge.svg", "image/svg+xml"],
-  ["/api/incidents", "application/json"],
-])("%s comes with the headers of a file that anyone may read", async (path, type) => {
+  ["/robots.txt", "text/plain; charset=utf-8", NOTHING],
+  ["/sitemap.xml", "application/xml; charset=utf-8", XML_VIEW],
+  ["/badge.svg", "image/svg+xml", NOTHING],
+  ["/api/incidents", "application/json", NOTHING],
+])("%s comes with the headers of a file that anyone may read", async (path, type, policy) => {
   expect(Object.fromEntries((await visit(path)).headers)).toEqual({
     "content-type": type,
     "cache-control": "public, max-age=60",
-    "content-security-policy": "default-src 'none'",
+    "content-security-policy": policy,
     "access-control-allow-origin": "*",
     "strict-transport-security": "max-age=31536000; includeSubDomains",
     "x-content-type-options": "nosniff",
@@ -152,6 +177,23 @@ test.each([
     "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
     "cross-origin-opener-policy": "same-origin",
   });
+});
+
+test("the files beside the pages need no look and no assets", async () => {
+  // The site keeps the list of assets, so this copy of it starts without one.
+  vi.resetModules();
+  const { default: fresh } = await import("../../src/site/index.ts");
+  const missing = { fetch: () => Promise.reject(new Error("No assets")) } as unknown as Fetcher;
+  const visitWithout = (path: string) =>
+    fresh.fetch(
+      new Request(`${ORIGIN}${path}`) as never,
+      { PAGES, ASSETS: missing, ORIGIN, ROBOTS },
+      createExecutionContext(),
+    );
+  await expect(visitWithout("/")).rejects.toThrow("No assets");
+  for (const path of ["/robots.txt", "/sitemap.xml", "/badge.svg", "/api/incidents"]) {
+    expect([path, (await visitWithout(path)).status]).toEqual([path, 200]);
+  }
 });
 
 describe("the badge", () => {
@@ -172,13 +214,55 @@ describe("the badge", () => {
   });
 });
 
-test("the incidents come as JSON, the open ones apart from the others", async () => {
-  await PAGES.put(BOARD_KEY, JSON.stringify(dataFor("outage")));
-  const { open, recent } = await (await visit("/api/incidents")).json<Record<string, unknown[]>>();
-  expect(open).toContainEqual(
-    expect.objectContaining({ entity_id: "product:cohere/command", title: "Command unavailable" }),
-  );
-  expect(recent).toEqual([]);
+describe("the incidents", () => {
+  const incidentsAt = async (query = "") =>
+    (await visit(`/api/incidents${query}`)).json<Record<string, unknown[]>>();
+
+  test("come as JSON, the open ones apart from the others", async () => {
+    await PAGES.put(BOARD_KEY, JSON.stringify(dataFor("outage")));
+    const { open, recent } = await incidentsAt();
+    expect(open).toContainEqual(
+      expect.objectContaining({
+        entity_id: "product:cohere/command",
+        title: "Command unavailable",
+      }),
+    );
+    expect(recent).toEqual([]);
+  });
+
+  test("of one entity come alone when the address names it", async () => {
+    await PAGES.put(BOARD_KEY, JSON.stringify(dataFor("cascade")));
+    for (const entity_id of ["platform:cloudflare", "platform:cloudflare/network"]) {
+      const { open_count, open } = await incidentsAt(`?entity=${encodeURIComponent(entity_id)}`);
+      expect([open_count, open]).toEqual([1, [expect.objectContaining({ entity_id })]]);
+    }
+    expect(await incidentsAt("?entity=cloudflare")).toMatchObject({ open_count: 0, open: [] });
+    expect(await incidentsAt("?entity=")).toEqual(await incidentsAt());
+  });
+});
+
+describe.each([
+  ["missing", null],
+  ["of another form", '{"catalog": {}}'],
+])("while the page data is %s", (_, value) => {
+  beforeEach(async () => {
+    vi.spyOn(console, "warn").mockReturnValue();
+    vi.spyOn(console, "error").mockReturnValue();
+    if (value === null) await PAGES.delete(BOARD_KEY);
+    else await PAGES.put(BOARD_KEY, value);
+  });
+
+  test("the badge is Unknown, and the sitemap still lists the pages", async () => {
+    expect(await read("/badge.svg")).toContain("AI Frontier Status: Unknown");
+    expect(await listed()).toContain(`${ORIGIN}/openai/api`);
+  });
+
+  test("the incidents answer 503, and nobody keeps the answer", async () => {
+    const answer = await visit("/api/incidents");
+    expect([answer.status, await answer.text()]).toEqual([503, ""]);
+    expect(answer.headers.get("Cache-Control")).toBe("no-store");
+    expect(answer.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  });
 });
 
 describe("an earlier address", () => {
