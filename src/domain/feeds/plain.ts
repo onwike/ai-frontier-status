@@ -1,15 +1,20 @@
-/** The most characters that one update keeps. */
+import { visible } from "../inert.ts";
+
+/** The most characters that one title or update keeps. */
 const LONGEST = 400;
 
-/** What a status page wrote, on one line and without its markup. A line that is only a heading goes. */
+/**
+ * What a status page wrote, on one line, without its markup or anything that nobody sees. A line that
+ * is only a heading goes.
+ */
 export function plain(markup: string): string {
-  return markup
+  return visible(markup.replace(/[\t\v\f]/g, " "))
     .replace(/^[^\S\n]*(?:#{1,6}[^\S\n].*|\*\*[^*\n]+\*\*:?)[^\S\n]*$/gm, "")
     .replace(/^[^\S\n]*[-*•][^\S\n]+/gm, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/<(https?:[^>]+)>/g, "$1")
     .replace(/\*\*|`|\\(?=[^\w\s])/g, "")
-    .replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}/gu, "")
+    .replace(/\p{Extended_Pictographic}/gu, "")
     .replace(/\s+/g, " ")
     .trim();
 }
