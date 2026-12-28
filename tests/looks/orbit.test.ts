@@ -34,17 +34,16 @@ describe("the map", () => {
     expect(page.indexOf('<path class="wire troubled"')).toBeGreaterThan(last);
   });
 
-  test("leads from the probe to every provider that it asks, and only faintly to a limited one", () => {
+  test("leads from the probe to every provider with an open endpoint", () => {
     const probes = (scenario: string) => {
       const page = drawn("orbit", "/", scenario);
       return [
         count(page, /<path class="probe[^>]*data-from/g),
-        count(page, /<path class="probe limited"/g),
         count(page, /<circle class="packet probing"/g),
       ];
     };
-    expect(probes("quiet")).toEqual([7, 0, 7]);
-    expect(probes("limited")).toEqual([7, 1, 6]);
+    expect(probes("quiet")).toEqual([7, 7]);
+    expect(probes("limited")).toEqual([6, 6]);
   });
 
   test("names its groups", () => {
