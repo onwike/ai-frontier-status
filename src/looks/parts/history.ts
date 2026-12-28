@@ -39,7 +39,11 @@ export function history({ ranges, full, narrow }: HistoryChart): Html {
       </div>
       <div class="plots">
         ${lostNotice} ${plot(full, "full")}${plot(narrow, "narrow")}
-        ${behind("history", [COPY.columns.time, COPY.columns.availability], full.bars)}
+        ${behind(
+          "history",
+          [COPY.columns.time, COPY.columns.availability],
+          full.bars.map(({ time, value }) => [time, value]),
+        )}
       </div>
     </div>
   </section>`;

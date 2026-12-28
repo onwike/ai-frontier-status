@@ -90,7 +90,11 @@ function drawing({ points, top, axis, ticks, label }: ProbeChart, area?: Area): 
         </button>
       </div>
     </figcaption>
-    ${behind("probe", [COPY.columns.time, COPY.liveBoard.nominal], points)}
+    ${behind(
+      "probe",
+      [COPY.columns.time, COPY.liveBoard.nominal],
+      points.map(({ time, value }) => [time, value]),
+    )}
   </figure>`;
 }
 

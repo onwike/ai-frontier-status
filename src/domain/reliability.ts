@@ -89,6 +89,7 @@ export interface FeedReadings {
 /**
  * The readings expected of each feed within the window, and those that came. A poll that never ran
  * expects them too. A feed counts from its first entry on, and from the start when the first poll has one.
+ * The time before its first reading and after its last one is a gap like the time between two.
  */
 export function readingsOf(
   feeds: readonly string[],
@@ -104,8 +105,12 @@ export function readingsOf(
       const first = ran.findIndex((poll) => isAsked(poll, feed));
       const since = first === 0 ? from : (ran[first]?.scheduledAt ?? to);
       const read = ran.filter(({ unread }) => unread[feed] === undefined);
+      // A poll can begin after the next ones.
+      const readAt = read.map(({ startedAt }) => startedAt).toSorted((one, other) => one - other);
+      const times = [since, ...readAt, to];
+      const gaps = times.map((time, index) => time - (times[index - 1] ?? time));
       const expected = (to - since) / every;
-      return [feed, { since, expected, read: read.length, longestGap: 0 }];
+      return [feed, { since, expected, read: read.length, longestGap: Math.max(...gaps) }];
     }),
   );
 }

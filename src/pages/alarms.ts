@@ -32,7 +32,7 @@ export function alarmsOf(
 }
 
 /** The names of the jobs, and those of the status pages by each address that the board reads. */
-function subjectsIn({ pages, providers, platforms }: Catalog): ReadonlyMap<string, string> {
+export function subjectsIn({ pages, providers, platforms }: Catalog): ReadonlyMap<string, string> {
   // A page that a provider shares with a platform goes by the name of the platform.
   const owners = [
     ...providers.map(({ name, products }) => ({ name, items: products })),
@@ -42,7 +42,7 @@ function subjectsIn({ pages, providers, platforms }: Catalog): ReadonlyMap<strin
     items
       .flatMap(({ page, components }) => [page, ...components.flatMap((one) => one.page ?? [])])
       .flatMap((key) => pages[key] ?? [])
-      .flatMap(({ feeds, history }) => [...feeds, ...(history ? [history] : [])])
+      .flatMap((page) => [page, ...page.feeds, ...(page.history ? [page.history] : [])])
       .map(({ url }) => [url, name] as const),
   );
   return new Map([...Object.entries(LINES.jobs), ...addresses]);
