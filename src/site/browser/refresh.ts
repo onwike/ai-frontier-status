@@ -29,13 +29,14 @@ async function load(show: () => void, isAsked = false): Promise<void> {
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     // Another request may have followed, and then its answer counts.
     if (turn !== turns) return;
+    lost = false;
     // A new version of the site has files of its own. A page with a form keeps what stands in it.
     if (filesOf(page).join() !== filesOf(document).join()) {
       if (one("[data-kept]") === null) location.reload();
+      else showAge();
       return;
     }
     answeredAt = Date.now();
-    lost = false;
     morph(document.body, page.body);
     root.dataset.zone = zone;
     show();
