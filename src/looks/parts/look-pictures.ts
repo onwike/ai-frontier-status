@@ -1,3 +1,4 @@
+import type { LookName } from "../../pages/copy.ts";
 import { html, type Html } from "../html.ts";
 
 const picture = (shapes: Html): Html =>
@@ -77,4 +78,4 @@ export const LOOK_PICTURES: Readonly<Record<string, Html>> = {
       </g>
       <circle cx="114" cy="51" r="3" fill="#a3b5ff" />`,
   ),
-};
+} satisfies Record<LookName, Html>;

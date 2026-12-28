@@ -1,4 +1,5 @@
 import budgets from "../config/budgets.json" with { type: "json" };
+import type { LookName } from "../src/pages/copy.ts";
 
 /** What the budgets need from a Lighthouse report. */
 export interface Report {
@@ -17,7 +18,10 @@ export const scoresOf = ({ categories }: Report): Record<string, number> =>
 
 /** What is wrong with a page of this many bytes when its look allows less. */
 export function overweight(bytes: number, look: string): string[] {
-  const { kilobytes }: { kilobytes: Partial<Record<string, number>> } = budgets;
+  const kilobytes: Partial<Record<string, number>> = budgets.kilobytes satisfies Record<
+    LookName,
+    number
+  >;
   const weight = Math.ceil(bytes / 1024);
   const most = kilobytes[look] ?? 0;
   return weight > most
