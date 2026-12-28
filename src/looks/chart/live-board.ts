@@ -10,7 +10,7 @@ import { ROW, WIDTH, wirePath } from "./wires.ts";
 const { liveBoard: LINES } = COPY;
 
 export function liveBoard(board: LiveBoard): Html {
-  const platforms = level(board.platforms, board.providers);
+  const platforms = board.platforms.toSorted((a, b) => place(a) - place(b));
   return html` ${hero(board)}
     <div class="sheet long">
       <div class="long-in">
@@ -47,20 +47,12 @@ export function liveBoard(board: LiveBoard): Html {
     ${board.timeline && timeline(board.timeline)} ${history(board.history)}`;
 }
 
-/** Puts each platform level with the providers that run on it, so that fewer wires cross. */
-function level(
-  platforms: readonly PlatformRow[],
-  providers: readonly ProviderRow[],
-): PlatformRow[] {
-  const rowOf = ({ id }: PlatformRow): number => {
-    const rows = providers.flatMap((provider, row) =>
-      provider.platforms.some((platform) => platform.id === id) ? [row] : [],
-    );
-    return rows.length === 0
-      ? providers.length
-      : rows.reduce((sum, row) => sum + row, 0) / rows.length;
-  };
-  return platforms.toSorted((a, b) => rowOf(a) - rowOf(b));
+/** The platforms from top to bottom. Any other one comes last. */
+const PLATFORMS = ["azure", "workos", "oracle-cloud", "cloudflare", "google-cloud", "aws"];
+
+function place({ id }: PlatformRow): number {
+  const row = PLATFORMS.indexOf(id);
+  return row === -1 ? PLATFORMS.length : row;
 }
 
 const hero = (board: LiveBoard): Html =>
