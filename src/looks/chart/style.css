@@ -805,6 +805,12 @@ h2 {
 .pick .state {
   display: flex;
 }
+/* As wide as the button without making it wider */
+.pick .meta {
+  display: block;
+  width: 0;
+  min-width: 100%;
+}
 .name {
   display: block;
   font-size: 16px;
@@ -1262,6 +1268,7 @@ h2 {
   }
   .platform {
     min-height: 76px;
+    padding-block: 8px;
     padding-left: 20px;
   }
   .chips {

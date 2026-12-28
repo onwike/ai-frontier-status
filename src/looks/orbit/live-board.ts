@@ -95,13 +95,13 @@ function trace({ quarters, label }: Trace): Html {
 }
 
 const platformCard = (platform: PlatformRow): Html => {
-  const { id, code, name, state, stateText, providers, panel } = platform;
+  const { id, code, name, state, stateText, lastReading, providers, panel } = platform;
   return html` <li class="card platform ${stateClass(state)}">
     <div class="card-head">
       <span class="tile mono" aria-hidden="true">${code}</span>
       <h3 class="name">${name}</h3>
     </div>
-    ${stateLine(state, stateText)}
+    ${stateLine(state, stateText)} ${lastReading && html`<p class="meta change">${lastReading}</p>`}
     <p class="chips mono" aria-hidden="true">
       ${providers.map((provider) => html`<span>${provider.code}</span>`)}
     </p>
