@@ -166,7 +166,7 @@ export const COPY = {
         "“Availability” leaves out time without a reading.",
         "“Probe checks answered” counts the probe checks that received a response, over 30 days.",
         "“Nominal response” is the median probe response time over the window shown.",
-        "Every chart and figure carries the time it covers, in the viewer’s time zone.",
+        "Charts and availability figures carry the time they cover, in the viewer’s time zone.",
       ],
       requests:
         "“Real requests answered” is the share of valid requests that got an answer over 24 hours.",
