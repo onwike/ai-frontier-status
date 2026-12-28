@@ -7,7 +7,7 @@ import { listed } from "./sentences.ts";
 import type { Term, TextPage } from "./text-page.ts";
 import { fullDateOf, type Reader } from "./time.ts";
 
-const { name, lead, sources, rules, probes, figures, contact, retention } = COPY.data;
+const { name, lead, sources, rules, probes, requests, figures, contact, retention } = COPY.data;
 const PLATFORMS: Readonly<Record<string, string>> = sources.platforms;
 
 /** Where the data comes from and how the board reads it. */
@@ -29,12 +29,13 @@ export const dataHandling = (data: PageData, reader: Reader): TextPage => ({
     },
     { id: "status-rules", heading: rules.heading, rules: rules.list },
     { id: "probe-classes", heading: probes.heading, rules: probes.list },
+    ...(hasRequests(data) ? [{ id: "real-requests", ...requests }] : []),
     {
       id: "figures",
       heading: figures.heading,
       rules: [
         ...figures.list,
-        ...(Object.keys(data.requests ?? {}).length > 0 ? [figures.requests] : []),
+        ...(hasRequests(data) ? [figures.requests] : []),
         ...originOf(data, reader),
       ],
     },
@@ -42,6 +43,8 @@ export const dataHandling = (data: PageData, reader: Reader): TextPage => ({
     { id: "retention", heading: retention.heading, text: retention.text },
   ],
 });
+
+const hasRequests = ({ requests }: PageData): boolean => Object.keys(requests ?? {}).length > 0;
 
 /** Where the figures from before the board's first poll come from, while the charts hold some. */
 function originOf({ catalog, began }: PageData, reader: Reader): string[] {
