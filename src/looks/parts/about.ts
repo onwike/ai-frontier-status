@@ -16,7 +16,11 @@ export const about = ({ lead, links, me }: AboutPage): Html =>
     </section>
     <div class="sheet about">
       ${me !== "" && passage("me", LINES.me, html`<p>${me}</p>`)}
-      ${passage("problem", LINES.problem.heading, html`<p>${LINES.problem.text}</p>`)}
+      ${passage(
+        "problem",
+        LINES.problem.heading,
+        html`${LINES.problem.text.map((paragraph) => html`<p>${paragraph}</p>`)}`,
+      )}
       ${passage(
         "stack",
         LINES.stack.heading,
