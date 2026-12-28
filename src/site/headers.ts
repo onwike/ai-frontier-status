@@ -54,3 +54,11 @@ export function pageHeaders(robots: string, own = new Headers()): Headers {
   for (const [name, value] of own) headers.set(name, value);
   return headers;
 }
+
+/** An answer of another Worker, with what every answer carries below its own headers. */
+export function withCommon(answer: Response): Response {
+  for (const [name, value] of Object.entries(COMMON)) {
+    if (!answer.headers.has(name)) answer.headers.set(name, value);
+  }
+  return answer;
+}

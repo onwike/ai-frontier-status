@@ -1,3 +1,5 @@
+import { withCommon } from "./headers.ts";
+
 /** Every address that belongs to the contact Worker. */
 export const isContact = (pathname: string): boolean => /^\/contact(\/|$)/.test(pathname);
 
@@ -23,7 +25,8 @@ export async function askContact(
     const answer = await contact?.fetch(asked);
     if (answer !== undefined && answer.status < 500) {
       // Markup goes into a page, so all of it has to be there.
-      return isMarkup(answer) ? new Response(await answer.text(), answer) : answer;
+      const body = isMarkup(answer) ? await answer.text() : answer.body;
+      return withCommon(new Response(body, answer));
     }
     console.error("The contact Worker has no answer.", answer?.status);
   } catch (error) {

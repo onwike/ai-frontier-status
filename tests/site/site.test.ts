@@ -111,7 +111,7 @@ test("the entry file exports the handler alone", () => {
 });
 
 test("the configuration serves an asset by itself and sends every other request to the Worker", () => {
-  expect(config).toContain('"run_worker_first": ["/assets.json"]');
+  expect(config).toContain('"run_worker_first": ["/assets.json", "/build.json"]');
   expect(config).not.toContain("not_found_handling");
 });
 
@@ -483,6 +483,7 @@ test("an address without a page says so", async () => {
   for (const path of [
     "/nowhere",
     "/assets.json",
+    "/build.json",
     "/openai/nothing",
     "/platforms",
     "/contacts",
