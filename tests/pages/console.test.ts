@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { DAILY_BUDGET } from "../../src/domain/sends.ts";
-import { DEFAULTS, DIGEST_HOURS } from "../../src/domain/settings.ts";
+import { DEFAULTS, DIGEST_HOURS, LIMIT_RANGE } from "../../src/domain/settings.ts";
 import { LOOKS } from "../../src/looks/looks.ts";
 import { consolePage, type ConsoleData } from "../../src/pages/console.ts";
 
@@ -9,6 +9,7 @@ const CHANGED = new Date("2026-12-26T01:40:00Z");
 const ORBIT: ConsoleData = {
   settings: { ...DEFAULTS, look: "orbit" },
   lookChange: { at: CHANGED.toISOString(), old: "chart", new: "orbit" },
+  spent: 4.2,
   testAlarm: null,
   sent: { alarm: 1, contact: 4, "test alarm": 2 },
   pingedAt: null,
@@ -51,6 +52,21 @@ describe("the look", () => {
   test("has neither line before its first change", () => {
     const { confirmation, lastChange } = seenAfter(0, { ...ORBIT, lookChange: null }).look;
     expect([confirmation, lastChange]).toEqual(["", ""]);
+  });
+});
+
+describe("the spending", () => {
+  const spending = (spent: number | null, limit: number | null) => {
+    const settings = { ...DEFAULTS, "monthly-limit": limit };
+    return seenAfter(0, { ...ORBIT, settings, spent }).spending;
+  };
+
+  test("is what the month has cost, and the limit with its range", () => {
+    expect(spending(4.2, 25)).toEqual({ spent: "$4.20", limit: 25, range: LIMIT_RANGE });
+  });
+
+  test("has no figure while nobody can tell it, and no limit while none is set", () => {
+    expect(spending(null, null)).toMatchObject({ spent: "No data", limit: null });
   });
 });
 

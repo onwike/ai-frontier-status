@@ -23,7 +23,7 @@ export async function readConsole(
       readSubmissions(env, before),
       readDiagnostics(env),
     ]);
-  return { settings, lookChange, testAlarm, sent, pingedAt, submissions, diagnostics };
+  return { settings, lookChange, spent: null, testAlarm, sent, pingedAt, submissions, diagnostics };
 }
 
 /** How many emails of each class went out on a day of the mail service, which is one of UTC. */

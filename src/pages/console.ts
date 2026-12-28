@@ -1,5 +1,5 @@
 import { DAILY_BUDGET, type SendClass } from "../domain/sends.ts";
-import { DIGEST_HOURS, type Settings } from "../domain/settings.ts";
+import { DIGEST_HOURS, LIMIT_RANGE, type Settings } from "../domain/settings.ts";
 import { COPY } from "./copy.ts";
 import { HOUR_MS, MINUTE_MS } from "./figures.ts";
 import { submissionOf, type ShownSubmission, type Submission } from "./submissions.ts";
@@ -31,6 +31,8 @@ export interface ConsoleData {
   settings: Settings;
   /** The last change of the look, or null before the first one. */
   lookChange: SettingChange | null;
+  /** Dollars since the month began, or null while a bill isn't current. */
+  spent: number | null;
   /** The last test alarm, or null before the first one. */
   testAlarm: TestAlarm | null;
   /** How many emails of each class went out today. */
@@ -59,6 +61,12 @@ export interface ConsolePage {
     items: readonly ShownSubmission[];
     /** The address of the next page, if there is one. */
     older: string | null;
+  };
+  spending: {
+    spent: string;
+    /** In dollars, or null while none is set. */
+    limit: number | null;
+    range: { min: number; max: number };
   };
   switches: readonly Switch[];
   email: {
@@ -107,6 +115,7 @@ export const consolePage = (data: ConsoleData, reader: Reader): ConsolePage => (
   zone: reader.zone,
   look: lookOf(data, reader),
   submissions: submissionsOf(data, reader),
+  spending: { spent: "", limit: null, range: LIMIT_RANGE },
   switches: (["summaries", "real-requests", "alarm-emails"] as const).map((id) => ({
     id,
     ...WORDS.switches[id],
