@@ -28,8 +28,10 @@ const expectEvidence = ({ url, checked }: Evidence): void => {
 };
 
 test("a status page keeps its incidents where its feed is", () => {
-  const kept = Object.entries(pages).flatMap(([key, { url, history }]) =>
-    history ? [[key, new URL(history.url).origin === new URL(url).origin] as const] : [],
+  const kept = Object.entries(pages).flatMap(([key, { feeds, history }]) =>
+    history
+      ? [[key, feeds.some(({ url }) => new URL(url).origin === new URL(history.url).origin)]]
+      : [],
   );
   expect(kept).toEqual(
     [
@@ -39,6 +41,11 @@ test("a status page keeps its incidents where its feed is", () => {
       "spacexsi",
       "cohere",
       "perplexity",
+      "azure",
+      "aws-us-east-1",
+      "aws-us-east-1-ec2",
+      "aws-us-west-2",
+      "aws-us-west-2-ec2",
       "cloudflare",
       "workos",
     ].map((key) => [key, true]),
