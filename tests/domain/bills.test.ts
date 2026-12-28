@@ -37,6 +37,13 @@ describe("The sample answers of the documentation", () => {
     expect(asOf).toBe("2026-10-01T04:02:11.000Z");
   });
 
+  test("Anthropic answers with an empty list and no time while it has no data", () => {
+    const empty = { has_more: false, data: [], data_refreshed_at: null };
+    const { days, asOf } = readAnthropicCosts(answer(anthropic, empty));
+    expect([...days]).toEqual([]);
+    expect(asOf).toBeUndefined();
+  });
+
   test("SpaceXSI bills in dollars, with a series for each group", () => {
     expect([...readSpaceXsiUsage(answer(spacexsi)).days]).toEqual([
       ["2025-10-01", 759_737_250],
@@ -63,6 +70,11 @@ test("the amounts of a day add up to the billionth of a dollar, credits too", ()
   expect([...days]).toEqual([["2026-12-17", 275_000_001]]);
 });
 
+test("a refund brings no day below zero", () => {
+  const amounts = [1, -20].map((value) => ({ value, currency: "usd" }));
+  expect([...readOpenAiCosts(costs(...amounts)).days]).toEqual([["2026-12-17", 0]]);
+});
+
 test("a day without an amount isn't on the bill", () => {
   expect([...readOpenAiCosts(costs()).days]).toEqual([]);
 });
@@ -76,11 +88,17 @@ describe("A bill is turned down", () => {
     ["names no amount", readOpenAiCosts, costs({ currency: "usd" })],
     ["gives its amount as text", readOpenAiCosts, costs({ ...usd, value: "1" })],
     ["is in another currency", readOpenAiCosts, costs({ ...usd, currency: "eur" })],
+    ["names more than the board can count", readOpenAiCosts, costs({ ...usd, value: 1e8 })],
+    [
+      "adds up to more than the board can count",
+      readOpenAiCosts,
+      costs(...Array.from({ length: 4 }, () => ({ ...usd, value: 5e6 }))),
+    ],
     ["has more pages", readAnthropicCosts, answer(anthropic)],
     [
-      "reaches no time",
+      "has amounts that reach no time",
       readAnthropicCosts,
-      answer(anthropic, { has_more: false, data: [], data_refreshed_at: null }),
+      answer(anthropic, { has_more: false, data_refreshed_at: null }),
     ],
     ["holds only a part", readSpaceXsiUsage, answer(spacexsi, { limitReached: true })],
     ["reports a failure", readCloudflareUsage, answer(cloudflare, { success: false })],

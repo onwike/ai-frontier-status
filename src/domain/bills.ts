@@ -25,7 +25,7 @@ export function readOpenAiCosts(body: string): Bill {
   return { days: byDay(amounts.flat()) };
 }
 
-/** Reads Anthropic's `/v1/organizations/analytics/cost`, which gives cents as text. */
+/** Reads Anthropic's `/v1/organizations/analytics/cost`, which gives cents as text, and no time without data. */
 export function readAnthropicCosts(body: string): Bill {
   const { data, has_more, data_refreshed_at } = answerIn(body);
   refuseMorePages(has_more);
@@ -34,7 +34,9 @@ export function readAnthropicCosts(body: string): Bill {
     const cents = Number(text(amount, `${place}.cost.amount`));
     return [dayOf(starting_at, place), nanosOf(cents / 100, currency, `${place}.cost`)];
   });
-  return { days: byDay(amounts), asOf: time(data_refreshed_at, "data_refreshed_at") };
+  const days = byDay(amounts);
+  if (days.size === 0 && data_refreshed_at === null) return { days };
+  return { days, asOf: time(data_refreshed_at, "data_refreshed_at") };
 }
 
 /** Reads the usage of a SpaceXSI team, measured in dollars by the day. */
@@ -78,8 +80,13 @@ function nanosOf(dollars: unknown, currency: unknown, place: string): number {
   return Math.round(number(dollars, place) * DOLLAR);
 }
 
+/** Adds up what each day cost. A refund takes away no more than its own day. */
 function byDay(amounts: readonly Amount[]): Map<string, number> {
   const days = new Map<string, number>();
   for (const [day, nanos] of amounts) days.set(day, (days.get(day) ?? 0) + nanos);
+  for (const [day, nanos] of days) {
+    if (!Number.isSafeInteger(nanos)) throw new ShapeError(`The amount of ${day} is out of range.`);
+    days.set(day, Math.max(0, nanos));
+  }
   return days;
 }

@@ -31,7 +31,7 @@ interface Source {
 }
 
 const DAY_MS = 86_400_000;
-/** The longest month, and the most days that each provider gives out at a time. */
+/** Each reading covers as many days as the longest month has. */
 const DAYS = 31;
 
 const withQuery = (address: string, values: Record<string, string>) =>
@@ -111,8 +111,8 @@ const SOURCES: Readonly<Record<string, Source>> = {
 };
 
 /**
- * Reads every bill that both of its secrets are set for, and drops the others. A failure is noted, and
- * the last good reading stays.
+ * Reads every bill that both of its secrets are set for, and drops the others with their days. A failure
+ * is noted, and the last good reading stays.
  */
 export async function readBills(
   db: D1Database,
@@ -123,34 +123,38 @@ export async function readBills(
     const [key, id] = source.secrets.map((secret) => secrets[secret]);
     return key && id ? [{ name, key, id, ...source }] : [];
   });
-  await db
-    .prepare("DELETE FROM bills WHERE source NOT IN (SELECT value FROM json_each(?))")
-    .bind(JSON.stringify(open.map(({ name }) => name)))
-    .run();
+  await db.batch([
+    db
+      .prepare("DELETE FROM bills WHERE source NOT IN (SELECT value FROM json_each(?))")
+      .bind(JSON.stringify(open.map(({ name }) => name))),
+    db.prepare("DELETE FROM bill_days WHERE source NOT IN (SELECT source FROM bills)"),
+  ]);
   const tomorrow = new Date((Math.floor(options.now().getTime() / DAY_MS) + 1) * DAY_MS);
   const from = new Date(tomorrow.getTime() - DAYS * DAY_MS);
-  await inTurn(open, AT_ONCE, async ({ name, key, id, request, read, shared = false }) => {
+  await inTurn(open, AT_ONCE, async ({ name, key, id, request, read }) => {
     const [url, keyed] = request(key, id, from, tomorrow);
     const answer = await ask(url, read, options, keyed);
     await (answer.outcome === "read"
-      ? saveBill(db, name, shared, answer.reading, answer.at)
+      ? saveBill(db, name, from, answer.reading, answer.at)
       : noteProblem(db, name, `${answer.outcome}: ${answer.detail}`, answer.at));
   });
 }
 
-/** Puts the days that a bill names in the place of the ones it named before. */
+/** Puts the days that a bill names since the given one in the place of those it named before. */
 async function saveBill(
   db: D1Database,
   source: string,
-  shared: boolean,
+  from: Date,
   { days, asOf }: Bill,
   at: Date,
 ): Promise<void> {
   const readAt = at.toISOString();
-  const clear = db.prepare("DELETE FROM bill_days WHERE source = ?").bind(source);
+  const clear = db
+    .prepare("DELETE FROM bill_days WHERE source = ? AND day >= ?")
+    .bind(source, dayOf(from));
   const fill = db
     .prepare(
-      `INSERT INTO bill_days (source, day, nanos, counted)
+      `INSERT OR REPLACE INTO bill_days (source, day, nanos, counted)
        SELECT ?1, value ->> 0, value ->> 1, coalesce(costs.nanos, 0)
        FROM json_each(?2) LEFT JOIN costs ON costs.source = ?1 AND costs.day = value ->> 0`,
     )
@@ -164,7 +168,7 @@ async function saveBill(
        ON CONFLICT (source) DO UPDATE SET as_of = excluded.as_of, problem = NULL`,
     )
     .bind(source, readAt, asOf !== undefined && asOf < readAt ? asOf : readAt);
-  await db.batch([clear, fill, ...(shared ? [cap] : []), note]);
+  await db.batch([clear, fill, ...(SOURCES[source]?.shared === true ? [cap] : []), note]);
 }
 
 async function noteProblem(
