@@ -30,6 +30,7 @@ Products
 Perplexity
 Operational
 Consumer app
+This assistant searches the web for each question and answers with citations and links to the sources.
 Probe: reachable, 300 ms nominal
 Components
 Website | Operational
@@ -40,6 +41,7 @@ Cloudflare | Operational
 Agent API
 Operational
 Developer platform
+Software teams call models from several companies through one interface that can also search the web.
 Probe: reachable, 300 ms nominal
 Components
 API | Operational
@@ -105,7 +107,7 @@ Operational
   Perplexity  [5 unchanged]
 - Operational
 + Not listed
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - Website | Operational
 - App | Operational
 + Website | Not listed
@@ -113,7 +115,7 @@ Operational
   Agent API  [4 unchanged]
 - Operational
 + Not listed
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - API | Operational
 + API | Not listed
   Primary  [6 unchanged]
@@ -127,13 +129,13 @@ Operational
   Perplexity  [12 unchanged]
 - All three components report normal operation.
 + Website reports normal operation.
-  Website | Operational  [20 unchanged]
+  Website | Operational  [21 unchanged]
 - App | Operational
 + App | Not listed
   Agent API  [4 unchanged]
 - Operational
 + Not listed
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - API | Operational
 + API | Not listed
   Website | Operational  [7 unchanged]
@@ -156,6 +158,7 @@ Perplexity
 Perplexity
 Consumer app · last poll 41 s ago
 Perplexity
+This assistant searches the web for each question and answers with citations and links to the sources.
 Website and App report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
@@ -233,6 +236,7 @@ Perplexity
 Agent API
 Developer platform · last poll 41 s ago
 Agent API
+Software teams call models from several companies through one interface that can also search the web.
 API reports normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.

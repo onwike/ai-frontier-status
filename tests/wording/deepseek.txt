@@ -30,6 +30,7 @@ Products
 DeepSeek Chat
 Operational
 Consumer app
+This assistant searches the web and reads people’s files and links to answer their questions.
 Probe: reachable, 300 ms nominal
 Components
 Chat Service | Operational
@@ -40,6 +41,7 @@ Own infrastructure
 DeepSeek API
 Operational
 Developer platform
+Developers connect these hosted models to chatbots and coding tools, with web search and file input.
 Probe: reachable, 300 ms nominal
 Components
 DeepSeek V4 Pro API Service | Operational
@@ -111,7 +113,7 @@ The hosted API and chat app run on in-house infrastructure.
   DeepSeek Chat  [4 unchanged]
 - Operational
 + Unknown
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - Chat Service | Operational
 - File Upload Service | Operational
 - Search Service | Operational
@@ -121,7 +123,7 @@ The hosted API and chat app run on in-house infrastructure.
   DeepSeek API  [3 unchanged]
 - Operational
 + Unknown
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - DeepSeek V4 Pro API Service | Operational
 - DeepSeek V4.1 Flash API Service | Operational
 - Search API Service | Operational
@@ -164,6 +166,7 @@ DeepSeek
 DeepSeek Chat
 Consumer app · last poll 41 s ago
 DeepSeek Chat
+This assistant searches the web and reads people’s files and links to answer their questions.
 All three components report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
@@ -236,6 +239,7 @@ DeepSeek
 DeepSeek API
 Developer platform · last poll 41 s ago
 DeepSeek API
+Developers connect these hosted models to chatbots and coding tools, with web search and file input.
 All four components report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.

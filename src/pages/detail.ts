@@ -33,6 +33,8 @@ export interface Detail {
   kind: string;
   polled: { at: string; ago: string } | null;
   name: string;
+  /** What a product does and how people use it. Empty on any other page. */
+  description: string;
   state: State;
   status: string;
   /** Which products are at risk, and from what. */
@@ -96,6 +98,7 @@ export function providerPage(data: PageData, reader: Reader, id: string): Detail
     ...headOf(data, reader, { reference: id, name, state, tracked: products, incidents }),
     trail: [PROVIDERS],
     kind: LINES.provider,
+    description: "",
     status: providerStatus(state, withAge(components, ageOf(data, products, reader))),
     risk: riskLine(
       entries.filter(({ atRisk }) => atRisk).map((entry) => entry.name),
@@ -138,6 +141,7 @@ export function productPage(
     ...headOf(data, reader, { reference, name, state, tracked: [product], incidents }),
     trail: [PROVIDERS, { href: `/${providerId}`, name: provider.name }],
     kind: product.kind,
+    description: product.description?.text ?? "",
     status: providerStatus(state, withAge(components, ageOf(data, [product], reader))),
     risk: riskLine(atRiskFrom.length > 0 ? [name] : [], causesOf(data, board, [reference])),
     index: providerIndex(data, board, providerId, "true"),
@@ -181,6 +185,7 @@ export function platformPage(data: PageData, reader: Reader, id: string): Detail
     ...headOf(data, reader, { reference: id, name, state, tracked: parts, incidents }),
     trail: [{ href: "/", name: COPY.liveBoard.name }],
     kind: LINES.platform,
+    description: "",
     status: providerStatus(state, components),
     risk: "",
     index: {
