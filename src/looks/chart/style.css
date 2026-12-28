@@ -932,8 +932,17 @@ h2 {
   font-size: 13px;
   color: var(--muted);
 }
-.figure-name {
-  display: none;
+/* The head of the columns shows these names */
+@media not (max-width: 900px) {
+  .figure-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 .unknown .figures b {
   color: var(--muted);
