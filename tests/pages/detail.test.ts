@@ -38,6 +38,7 @@ describe("the page of a provider", () => {
       kind: "Provider",
       polled: { ago: "41 s ago" },
       name: "Anthropic",
+      description: "",
       state: "Operational",
       status: "All four components report normal operation.",
       risk: "",
@@ -153,6 +154,8 @@ describe("the page of a provider", () => {
     const [chat, api, dots] = provider("openai", CASCADE).products;
     expect(chat).toMatchObject({
       name: "ChatGPT",
+      description:
+        "People ask questions and create documents from their own files, on a computer or a phone.",
       href: "/openai/chatgpt",
       state: "Degraded",
       atRisk: false,
@@ -259,6 +262,8 @@ describe("the page of a product", () => {
       ],
       kind: "Developer platform",
       name: "API",
+      description:
+        "Developers call models from their own software to generate text, images, audio and video or to run agents.",
       status: "All 14 components report normal operation.",
       risk: "API is at risk while Cloudflare reports degraded performance.",
       products: [],
@@ -266,6 +271,18 @@ describe("the page of a product", () => {
       dependencies: { text: "Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare." },
     });
     expect(page.index.entries.find(({ current }) => current === "true")?.name).toBe("OpenAI");
+  });
+
+  test("has no description while the catalog has none", () => {
+    const { catalog } = QUIET;
+    const [openai] = catalog.providers;
+    const [chatgpt] = openai?.products ?? [];
+    if (!openai || !chatgpt) throw new Error("ChatGPT is missing.");
+    const { id, name, kind, page, components, dependsOn } = chatgpt;
+    const bare = { ...openai, products: [{ id, name, kind, page, components, dependsOn }] };
+    const data = { ...QUIET, catalog: { ...catalog, providers: [bare] } };
+    expect(product("openai/chatgpt", data)).toMatchObject({ description: "" });
+    expect(provider("openai", data).products).toMatchObject([{ description: "" }]);
   });
 
   test("an outage of ChatGPT puts dots at risk and leaves the API as it is", () => {

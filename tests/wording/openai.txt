@@ -30,6 +30,7 @@ Products
 ChatGPT
 Operational
 Consumer app
+People ask questions and create documents from their own files, on a computer or a phone.
 Probe: reachable, 300 ms nominal
 Components
 Conversations | Operational
@@ -57,6 +58,7 @@ WorkOS | Operational
 API
 Operational
 Developer platform
+Developers call models from their own software to generate text, images, audio and video or to run agents.
 Probe: reachable, 300 ms nominal
 Components
 Responses | Operational
@@ -83,6 +85,7 @@ Cloudflare | Operational
 dots
 Operational
 Inside ChatGPT
+People give ongoing work to an agent that runs in the cloud and comes back with results or questions.
 Components
 Dots | Operational
 Depends on
@@ -200,7 +203,7 @@ Operational
   ChatGPT  [2 unchanged]
 - Operational
 + Degraded
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - Conversations | Operational
 + Conversations | Degraded
   Oracle Cloud | Operational  [19 unchanged]
@@ -209,13 +212,13 @@ Operational
   API  [2 unchanged]
 - Operational
 + Operational | At risk
-  Oracle Cloud | Operational  [23 unchanged]
+  Oracle Cloud | Operational  [24 unchanged]
 - Cloudflare | Operational
 + Cloudflare | Degraded
   dots  [1 unchanged]
 - Operational
 + Operational | At risk
-  Depends on  [4 unchanged]
+  Depends on  [5 unchanged]
 - ChatGPT | Operational
 + ChatGPT | Degraded
   Primary  [3 unchanged]
@@ -255,7 +258,7 @@ Operational
   ChatGPT  [2 unchanged]
 - Operational
 + Degraded
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - Conversations | Operational
 + Conversations | Degraded
   Oracle Cloud | Operational  [19 unchanged]
@@ -264,13 +267,13 @@ Operational
   API  [2 unchanged]
 - Operational
 + Operational | At risk
-  Oracle Cloud | Operational  [23 unchanged]
+  Oracle Cloud | Operational  [24 unchanged]
 - Cloudflare | Operational
 + Cloudflare | Down
   dots  [1 unchanged]
 - Operational
 + Operational | At risk
-  Depends on  [4 unchanged]
+  Depends on  [5 unchanged]
 - ChatGPT | Operational
 + ChatGPT | Degraded
   Primary  [3 unchanged]
@@ -290,7 +293,7 @@ Operational
   ChatGPT  [15 unchanged]
 - Operational
 + Operational | At risk
-  Oracle Cloud | Operational  [23 unchanged]
+  Oracle Cloud | Operational  [24 unchanged]
 - Cloudflare | Operational
 - WorkOS | Operational
 + Cloudflare | Down
@@ -298,10 +301,10 @@ Operational
   API  [1 unchanged]
 - Operational
 + Operational | At risk
-  Oracle Cloud | Operational  [23 unchanged]
+  Oracle Cloud | Operational  [24 unchanged]
 - Cloudflare | Operational
 + Cloudflare | Down
-  Cloudflare | CDN/Cache and Network  [86 unchanged]
+  Cloudflare | CDN/Cache and Network  [87 unchanged]
 - Operational
 + Down
   WorkOS | Directory Sync  [1 unchanged]
@@ -321,7 +324,7 @@ Operational
   [orbit] 100.00% | Official availability, 30 days  [1 unchanged]
 - [orbit] No incidents in 30 days.
 + [orbit] Incidents on Dec 17.
-  Incidents  [126 unchanged]
+  Incidents  [129 unchanged]
 - No incidents in 30 days.
 + Outage | API · Dec 17, 7:05 AM to 9:40 AM · 2 h 35 min
 + Outage | API · Dec 17, 2:15 AM to 2:45 AM · 30 min
@@ -339,7 +342,7 @@ Operational
   [orbit] 100.00% | Official availability, 30 days  [1 unchanged]
 - [orbit] No incidents in 30 days.
 + [orbit] Incident on Dec 3.
-  Incidents  [126 unchanged]
+  Incidents  [129 unchanged]
 - No incidents in 30 days.
 + Outage | API · Dec 3, 6:00 AM to 10:00 AM · 4 h
 
@@ -351,7 +354,7 @@ Operational
   [orbit] 100.00% | Official availability, 30 days  [10 unchanged]
 - [orbit] No incidents in 30 days.
 + [orbit] No incidents since Dec 15.
-  Incidents  [126 unchanged]
+  Incidents  [129 unchanged]
 - No incidents in 30 days.
 + No incidents since Dec 15.
 
@@ -367,7 +370,7 @@ Operational
   ChatGPT  [11 unchanged]
 - Operational
 + Down
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - Conversations | Operational
 - Login | Operational
 - ChatGPT Work | Operational
@@ -376,10 +379,10 @@ Operational
 + Login | Down
 + ChatGPT Work | Degraded
 + Codex in ChatGPT Desktop | Degraded
-  dots  [45 unchanged]
+  dots  [46 unchanged]
 - Operational
 + Operational | At risk
-  Depends on  [4 unchanged]
+  Depends on  [5 unchanged]
 - ChatGPT | Operational
 + ChatGPT | Down
   Primary  [3 unchanged]
@@ -404,7 +407,7 @@ Operational
   ChatGPT  [11 unchanged]
 - Operational
 + Down
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - Conversations | Operational
 - Login | Operational
 - ChatGPT Work | Operational
@@ -423,10 +426,10 @@ Operational
 + File uploads | Degraded
 + Voice mode | Degraded
 + 6 more | Operational
-  dots  [40 unchanged]
+  dots  [41 unchanged]
 - Operational
 + Operational | At risk
-  Depends on  [4 unchanged]
+  Depends on  [5 unchanged]
 - ChatGPT | Operational
 + ChatGPT | Down
   Primary  [3 unchanged]
@@ -451,19 +454,19 @@ Operational
 
 # /openai when its endpoint asks for a sign-in
 
-  Developer platform  [57 unchanged]
+  Developers call models from their own software to generate text, images, audio and video or to run agents.  [59 unchanged]
 - Probe: reachable, 300 ms nominal
 + Probe: authenticated, 300 ms nominal
-  Secondary  [64 unchanged]
+  Secondary  [65 unchanged]
 - API | UP | Reachability
 + API | AUTH | Authenticated
 
 # /openai when OpenAI’s endpoint limits public access
 
-  Developer platform  [57 unchanged]
+  Developers call models from their own software to generate text, images, audio and video or to run agents.  [59 unchanged]
 - Probe: reachable, 300 ms nominal
 + Probe: restricted
-  Secondary  [64 unchanged]
+  Secondary  [65 unchanged]
 - API | UP | Reachability
 - Nominal response | 300 ms
 - slowest check | 310 ms
@@ -485,22 +488,22 @@ Operational
 
 # /openai when OpenAI’s endpoint returns errors
 
-  Developer platform  [57 unchanged]
+  Developers call models from their own software to generate text, images, audio and video or to run agents.  [59 unchanged]
 - Probe: reachable, 300 ms nominal
 + Probe: down
-  Secondary  [64 unchanged]
+  Secondary  [65 unchanged]
 - API | UP | Reachability
 + API | DOWN | Down
 
 # /openai when no response time is on record
 
-  Consumer app  [30 unchanged]
+  People ask questions and create documents from their own files, on a computer or a phone.  [31 unchanged]
 - Probe: reachable, 300 ms nominal
 + Probe: reachable
-  Developer platform  [26 unchanged]
+  Developers call models from their own software to generate text, images, audio and video or to run agents.  [27 unchanged]
 - Probe: reachable, 300 ms nominal
 + Probe: reachable
-  API | UP | Reachability  [65 unchanged]
+  API | UP | Reachability  [66 unchanged]
 - Nominal response | 300 ms
 - slowest check | 310 ms
   Probe checks answered over 30 days | 99.97%  [2 unchanged]
@@ -543,6 +546,7 @@ Products
 ChatGPT
 Operational
 Consumer app
+People ask questions and create documents from their own files, on a computer or a phone.
 Probe: reachable, 300 ms nominal
 Components
 Conversations | Operational
@@ -620,6 +624,7 @@ Products
 ChatGPT
 Unknown
 Consumer app
+People ask questions and create documents from their own files, on a computer or a phone.
 Components
 Conversations | Unknown
 Login | Unknown
@@ -646,6 +651,7 @@ WorkOS | Unknown
 API
 Unknown
 Developer platform
+Developers call models from their own software to generate text, images, audio and video or to run agents.
 Components
 Responses | Unknown
 Chat Completions | Unknown
@@ -671,6 +677,7 @@ Cloudflare | Unknown
 dots
 Unknown
 Inside ChatGPT
+People give ongoing work to an agent that runs in the cloud and comes back with results or questions.
 Components
 Dots | Unknown
 Depends on
@@ -746,7 +753,7 @@ Unknown
 
 # /openai when real requests have gone out
 
-  [95 more like it]  [139 unchanged]
+  [95 more like it]  [142 unchanged]
 + Real requests, every hour
 + Secondary
 + Last result, 1:09 PM | 812 ms
@@ -768,6 +775,7 @@ OpenAI
 ChatGPT
 Consumer app · last poll 41 s ago
 ChatGPT
+People ask questions and create documents from their own files, on a computer or a phone.
 All 14 components report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
@@ -852,7 +860,7 @@ Operational
 
 # /openai/chatgpt when Google Cloud and Cohere are degraded, and so are Azure and Oracle Cloud
 
-  All 14 components report normal operation.  [15 unchanged]
+  All 14 components report normal operation.  [16 unchanged]
 + ChatGPT is at risk while Azure, Google Cloud and Oracle Cloud report degraded performance.
   DS | DeepSeek, operational  [8 unchanged]
 - CO | Cohere, operational
@@ -869,7 +877,7 @@ Operational
 
 # /openai/chatgpt when Cloudflare is down, and Perplexity and Azure are degraded
 
-  All 14 components report normal operation.  [15 unchanged]
+  All 14 components report normal operation.  [16 unchanged]
 + ChatGPT is at risk while Azure reports degraded performance and Cloudflare reports an outage.
   CO | Cohere, operational  [9 unchanged]
 - PX | Perplexity, operational
@@ -883,7 +891,7 @@ Operational
 
 # /openai/chatgpt when Cloudflare and WorkOS are down and no provider is
 
-  All 14 components report normal operation.  [15 unchanged]
+  All 14 components report normal operation.  [16 unchanged]
 + ChatGPT is at risk while Cloudflare and WorkOS report outages.
   Cloudflare | CDN/Cache and Network  [77 unchanged]
 - Operational
@@ -908,6 +916,7 @@ OpenAI
 API
 Developer platform · last poll 41 s ago
 API
+Developers call models from their own software to generate text, images, audio and video or to run agents.
 All 14 components report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
@@ -990,7 +999,7 @@ Operational
 
 # /openai/api when the last 30 days had nine incidents
 
-  [chart] 100.00% | Official availability, 30 days  [16 unchanged]
+  [chart] 100.00% | Official availability, 30 days  [17 unchanged]
 - [chart] No incidents in 30 days.
 + [chart] Dec 9
 + [chart] Incidents on Dec 9, Dec 10, Dec 11, Dec 12, Dec 13, Dec 14, Dec 15, Dec 16 and Dec 17.
@@ -1014,7 +1023,7 @@ Operational
 
 # /openai/api when three days in between had no reading
 
-  [chart] 100.00% | Official availability, 30 days  [16 unchanged]
+  [chart] 100.00% | Official availability, 30 days  [17 unchanged]
 - [chart] No incidents in 30 days.
 + [chart] No reading from Dec 12 to Dec 14.
   [orbit] 100.00% | Official availability, 30 days  [10 unchanged]
@@ -1026,7 +1035,7 @@ Operational
 
 # /openai/api when one day in between had no reading
 
-  [chart] 100.00% | Official availability, 30 days  [16 unchanged]
+  [chart] 100.00% | Official availability, 30 days  [17 unchanged]
 - [chart] No incidents in 30 days.
 + [chart] No reading on Dec 14.
   [orbit] 100.00% | Official availability, 30 days  [10 unchanged]
@@ -1038,7 +1047,7 @@ Operational
 
 # /openai/api when the last three days had no reading
 
-  API  [14 unchanged]
+  Developers call models from their own software to generate text, images, audio and video or to run agents.  [15 unchanged]
 - All 14 components report normal operation.
 + The latest reading is 2 d 13 h old.
   [chart] 100.00% | Official availability, 30 days  [1 unchanged]
@@ -1087,7 +1096,7 @@ Operational
 
 # /openai/api when no response time is on record
 
-  UP | Reachability  [49 unchanged]
+  UP | Reachability  [50 unchanged]
 - Nominal response | 300 ms
 - slowest check | 310 ms
   Probe checks answered over 30 days | 99.97%  [2 unchanged]
@@ -1106,7 +1115,7 @@ Operational
 
 # /openai/api when one check was slow
 
-  Nominal response | 300 ms  [50 unchanged]
+  Nominal response | 300 ms  [51 unchanged]
 - slowest check | 310 ms
 + slowest check | 610 ms
   700 ms | 350 ms | 0 ms  [3 unchanged]
@@ -1122,7 +1131,7 @@ Operational
 
 # /openai/api when three checks were slow and the last one got no response
 
-  Nominal response | 300 ms  [50 unchanged]
+  Nominal response | 300 ms  [51 unchanged]
 - slowest check | 310 ms
 + slowest check | 903 ms
   Probe checks answered over 30 days | 99.97%  [2 unchanged]
@@ -1142,7 +1151,7 @@ Operational
 
 # /openai/api when 12 checks were slow
 
-  Nominal response | 300 ms  [50 unchanged]
+  Nominal response | 300 ms  [51 unchanged]
 - slowest check | 310 ms
 + slowest check | 640 ms
   Probe checks answered over 30 days | 99.97%  [2 unchanged]
@@ -1175,6 +1184,7 @@ OpenAI
 dots
 Inside ChatGPT · last poll 41 s ago
 dots
+People give ongoing work to an agent that runs in the cloud and comes back with results or questions.
 Dots reports normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
@@ -1202,7 +1212,7 @@ Operational
 
 # /openai/dots when Cloudflare is degraded, and so are OpenAI, Perplexity and SpaceXSI after it
 
-  Dots reports normal operation.  [15 unchanged]
+  Dots reports normal operation.  [16 unchanged]
 + dots is at risk while ChatGPT reports degraded performance.
   screen reader: Providers  [3 unchanged]
 - OA | OpenAI, operational

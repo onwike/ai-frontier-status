@@ -30,12 +30,14 @@ Products
 Meta Model API
 Operational
 Developer platform
+Developers build apps and agents on models that take or produce text, images, video and speech.
 Components
 Meta Model API | Operational
 Models | Operational
 Muse
 Not listed
 Personal agent
+It sends emails and books trips for people who message it in its own app or in WhatsApp.
 Depends on
 WhatsApp | Unknown
 Official status page
@@ -67,10 +69,10 @@ No incidents in 30 days.
   Meta Model API  [2 unchanged]
 - Operational
 + Degraded
-  Components  [2 unchanged]
+  Components  [3 unchanged]
 - Meta Model API | Operational
 + Meta Model API | Degraded
-  Official status page  [7 unchanged]
+  Official status page  [8 unchanged]
 - Meta Model API | Operational
 + Meta Model API | Degraded
   Incidents  [3 unchanged]
@@ -79,7 +81,7 @@ No incidents in 30 days.
 
 # /meta when real requests have gone out
 
-  WhatsApp | Unknown  [38 unchanged]
+  WhatsApp | Unknown  [40 unchanged]
 + Official status
   Official status page  [1 unchanged]
 + Primary
@@ -105,6 +107,7 @@ Meta
 Meta Model API
 Developer platform · last poll 41 s ago
 Meta Model API
+Developers build apps and agents on models that take or produce text, images, video and speech.
 Meta Model API and Models report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
@@ -142,6 +145,7 @@ Meta
 Muse
 Personal agent · last poll 41 s ago
 Muse
+It sends emails and books trips for people who message it in its own app or in WhatsApp.
 Not listed
 [chart] No data | Official availability, 30 days
 [chart] No data

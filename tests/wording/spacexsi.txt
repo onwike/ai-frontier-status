@@ -30,6 +30,7 @@ Products
 Grok
 Operational
 Consumer app
+People get answers from live search or make images and video, on the web, iOS, Android or X.
 Probe: reachable, 300 ms nominal
 Components
 grok.com | Operational
@@ -48,6 +49,7 @@ Oracle Cloud | Operational
 SpaceXSI API
 Operational
 Developer platform
+Apps call these models for text, code, images, video and voice, and can search the web in the same request.
 Probe: reachable, 300 ms nominal
 Components
 Chat | Operational
@@ -152,7 +154,7 @@ Operational
   Grok  [2 unchanged]
 - Operational
 + Degraded
-  Components  [3 unchanged]
+  Components  [4 unchanged]
 - grok.com | Operational
 + grok.com | Degraded
   Depends on  [8 unchanged]
@@ -161,7 +163,7 @@ Operational
   SpaceXSI API  [4 unchanged]
 - Operational
 + Operational | At risk
-  Depends on  [9 unchanged]
+  Depends on  [10 unchanged]
 - Cloudflare | Operational
 + Cloudflare | Degraded
   Primary  [6 unchanged]
@@ -190,6 +192,7 @@ SpaceXSI
 Grok
 Consumer app · last poll 41 s ago
 Grok
+People get answers from live search or make images and video, on the web, iOS, Android or X.
 All seven components report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
@@ -277,6 +280,7 @@ SpaceXSI
 SpaceXSI API
 Developer platform · last poll 41 s ago
 SpaceXSI API
+Apps call these models for text, code, images, video and voice, and can search the web in the same request.
 All five components report normal operation.
 [chart] 100.00% | Official availability, 30 days
 [chart] No incidents in 30 days.
