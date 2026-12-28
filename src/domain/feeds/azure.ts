@@ -1,5 +1,5 @@
 import { currentEvents, type ComponentState, type FeedReader } from "./reading.ts";
-import { rssItems } from "./rss.ts";
+import { rssItems, type RssItem } from "./rss.ts";
 
 /** The feed's own name for the services outside any single region. */
 const NON_REGIONAL = "Public Non-Regional";
@@ -10,8 +10,13 @@ const NON_REGIONAL = "Public Non-Regional";
  */
 export const readAzure: FeedReader = (body) =>
   currentEvents(
-    rssItems(body).flatMap((event): ComponentState[] => {
-      const named = event.all("category");
-      return (named.length > 0 ? named : [NON_REGIONAL]).map((name) => [name, "Degraded"]);
-    }),
+    rssItems(body).flatMap((event): ComponentState[] =>
+      placesOf(event).map((name) => [name, "Degraded"]),
+    ),
   );
+
+/** The services and regions of an event. */
+export function placesOf(event: RssItem): string[] {
+  const named = event.all("category");
+  return named.length > 0 ? named : [NON_REGIONAL];
+}
