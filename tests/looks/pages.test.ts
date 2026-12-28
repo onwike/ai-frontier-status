@@ -20,6 +20,7 @@ const PATHS = [
   "/data",
   "/about",
   "/contact",
+  "/privacy",
   "/nowhere",
 ];
 
@@ -48,6 +49,7 @@ describe.each(BOTH)("in the look %s", (look) => {
         OWNER.resume,
         "https://github.com/onwike/ai-frontier-status",
         "/data",
+        "/privacy",
       ]);
       expect(page).not.toMatch(/mailto:|\S@\S/);
     }

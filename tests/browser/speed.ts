@@ -29,6 +29,7 @@ const PATHS = [
   "/data",
   "/about",
   "/contact",
+  "/privacy",
 ];
 /** What Lighthouse opens in each theme: one page of each kind by day, and one of each layout by night. */
 const RUNS = [

@@ -1,0 +1,46 @@
+# /privacy
+
+AI Frontier Status: Privacy policy
+description: The personal data on this site and the companies that receive it.
+shared link, title: AI Frontier Status: Privacy policy
+shared link, description: The personal data on this site and the companies that receive it.
+shared link, picture: AI Frontier Status: Privacy policy. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+Document
+Privacy policy
+The personal data on this site and the companies that receive it.
+screen reader: On this page
+Operator
+Contact messages
+Request pipeline
+Your browser
+Companies that receive data
+Retention
+Your rights
+Do Not Track
+Operator
+Jane Doe
+For anything about your personal data, use the contact form.
+Contact messages
+The contact form asks for a name, an email address, a company, a subject, a reason and a message. The operator uses them to answer the message, on the legal basis of a legitimate interest in answering inquiries.
+The site encrypts each stored message, and only the operator holds the key.
+Request pipeline
+The Contact page shows each request with a made-up first name, the stages it has reached and one time, rounded to a quarter of an hour. The rest of the request stays off that page.
+Your browser
+Your browser keeps the theme you picked, the Pause motion setting and the receipt of a request you sent. The site sets no cookies.
+Companies that receive data
+Cloudflare | Hosts the site, stores the messages and processes each visitor’s IP address and browser details to deliver the pages and the form.
+Resend | Sends each message to the operator as an email.
+Google | Hosts the mailbox that receives the email.
+All three companies are based in the United States and process the data there and in other countries.
+Retention
+A stored message expires after 12 months.
+A deleted message leaves the database backups within 30 days.
+Resend keeps each sent email for 30 days.
+The email stays in the operator’s mailbox until the operator deletes it.
+The site stores a code computed from the sender’s IP address in place of the address, and that code expires within 30 days.
+Your rights
+You can ask for a copy of your data, for a correction or for its deletion, and you can object to its use. Send that request through the contact form with the email address you used before.
+You can also file a complaint with the data protection authority where you live.
+Do Not Track
+The site follows no visitor across other sites, so every browser gets the same pages with or without a Do Not Track signal.

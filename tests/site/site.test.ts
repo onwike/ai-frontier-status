@@ -201,6 +201,7 @@ describe("the other pages", () => {
     ],
     ["/engineering", "Engineering", "Every state on the board comes from an official status page."],
     ["/data", "Data handling", "Any reading older than 15 minutes shows as Unknown."],
+    ["/privacy", "Privacy policy", "The site sets no cookies."],
     ["/about", "About", "I built this board to read every one of those official pages"],
   ])("%s has its own title and content", async (path, title, content) => {
     const response = await visit(path);
@@ -326,6 +327,7 @@ describe("another look", () => {
     "/engineering",
     "/data",
     "/about",
+    "/privacy",
     "/nowhere",
   ])("shows on %s as soon as the settings name it", async (path) => {
     expect(lookOf(await read(path))).toEqual(["two", "two", "two", "two"]);
