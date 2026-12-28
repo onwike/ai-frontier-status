@@ -2,7 +2,7 @@ import { matchesGlob } from "node:path";
 import type { TestModule } from "vitest/node";
 import targets from "../config/coverage.json" with { type: "json" };
 import { percentOf } from "../src/domain/reliability.ts";
-import type { BuildReport, Coverage } from "../src/pages/engineering-data.ts";
+import type { BuildReport, Coverage, RuleChange } from "../src/pages/engineering-data.ts";
 
 declare module "vitest" {
   interface TaskMeta {
@@ -30,6 +30,8 @@ export interface Results {
   coverage: { total: Counted } & Record<string, Counted>;
   /** The scores that Lighthouse gave each page. */
   speed: Record<string, Record<string, number>>;
+  /** What the history says about the changes of the status rules. */
+  rules: RuleChange[];
   /** What GitHub answers about the checks of the commit. */
   checks: { check_runs: readonly { name: string; conclusion: string | null }[] };
 }
@@ -72,7 +74,7 @@ const isTrustCritical = (path: string): boolean =>
 
 /** Puts the results of a CI run into one report, which needs something from every check. */
 export function buildReport(
-  { tests, coverage, speed, checks }: Results,
+  { tests, coverage, speed, rules, checks }: Results,
   { commit, run, now }: { commit: string; run: string; now: Date },
 ): BuildReport {
   const { node: unit = 0, workers = 0, browser = 0 } = tests.passed;
@@ -89,6 +91,7 @@ export function buildReport(
     scans: tests.scans,
     scores: scores.length,
     "trust-critical code": trustCritical.lines,
+    "status rules": rules.length,
   };
   const missing = [
     ...CHECKS.filter((check) => !passed.some(({ name }) => name === check)),
@@ -108,5 +111,6 @@ export function buildReport(
       lowest: Math.min(...scores),
       highest: Math.max(...scores),
     },
+    rules,
   };
 }

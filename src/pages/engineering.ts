@@ -12,6 +12,7 @@ import {
   type Processor,
   type Records,
   type Reliability,
+  type RuleChange,
   type Run,
   type UnknownStates,
 } from "./engineering-data.ts";
@@ -54,6 +55,7 @@ export interface EngineeringPage {
     heading: readonly [string, string];
     all: readonly Gate[];
     coverage: readonly Covered[];
+    rules: Folded<Change>;
   } | null;
   stages: readonly Stage[];
   rules: readonly { title: string; text: Line }[];
@@ -119,6 +121,12 @@ export interface Covered {
   name: string;
   target: Line;
   share: Share;
+}
+
+/** A change of the status rules, with links to the commit of its failing test and to that of its code. */
+export interface Change {
+  title: string;
+  commits: readonly { name: string; label: string; href: string }[];
 }
 
 /** A step on the way from a source to the page. */
@@ -318,7 +326,7 @@ function timingOf({ window, hours, polls }: Reliability, reader: Reader): Timing
   };
 }
 
-function gatesOf({ tests, coverage, accessibility, lighthouse }: BuildReport) {
+function gatesOf({ tests, coverage, accessibility, lighthouse, rules = [] }: BuildReport) {
   const { gates: lines } = LINES;
   const { lowest, highest } = lighthouse;
   const found = (text: string): Figure => ({ text, source: recordAt("build") });
@@ -332,8 +340,25 @@ function gatesOf({ tests, coverage, accessibility, lighthouse }: BuildReport) {
     { ...lines.accessibility, result: found(lines.issues(counted(accessibility.issues))) },
     { ...lines.lighthouse, result: found(scores) },
   ];
-  return { heading: lines.heading(inWords(all.length)), all, coverage: coverageOf(coverage) };
+  return {
+    heading: lines.heading(inWords(all.length)),
+    all,
+    coverage: coverageOf(coverage),
+    rules: folded(rules.flatMap(changeOf), MOST_CHANGES),
+  };
 }
+
+/** This many changes of the status rules stand in view, and the older ones behind a line. */
+const MOST_CHANGES = 6;
+
+/** A change stands on the page under a line of its own, and stays out without one. */
+const changeOf = ({ title: commitTitle, tests, code }: RuleChange): Change[] => {
+  const { rules: lines } = LINES.gates;
+  const title = lines.titles[commitTitle];
+  if (title === undefined) return [];
+  const commit = (name: string, href: string) => ({ name, label: `${name}, ${title}`, href });
+  return [{ title, commits: [commit(lines.tests, tests), commit(lines.code, code)] }];
+};
 
 const coverageOf = (coverage: BuildReport["coverage"]): Covered[] =>
   (["trustCritical", "overall"] as const).flatMap((part) => {

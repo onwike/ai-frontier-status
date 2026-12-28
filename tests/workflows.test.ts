@@ -126,6 +126,11 @@ describe("the report of a build", () => {
     );
   });
 
+  test("has the whole history to look for the tests of each rule", () => {
+    const checkout = steps.find(({ uses }) => uses?.startsWith("actions/checkout@"));
+    expect(checkout?.with).toMatchObject({ "fetch-depth": 0 });
+  });
+
   test("goes to the place where the site build looks for one", () => {
     const kept = steps.find(({ uses }) => uses?.startsWith("actions/upload-artifact@"))?.with;
     expect(kept).toEqual({ name: "build", path: "dist/build.json" });

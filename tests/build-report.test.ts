@@ -51,6 +51,14 @@ describe("the report of a build", () => {
       "http://localhost:1/": { performance: 98, accessibility: 100 },
       "http://localhost:2/": { performance: 97, accessibility: 100 },
     },
+    rules: [
+      {
+        title: "Count a cascade while its platform is in trouble",
+        pullRequest: "https://github.com/onwike/ai-frontier-status/pull/128",
+        tests: "https://github.com/onwike/ai-frontier-status/commit/1a2b3c4",
+        code: "https://github.com/onwike/ai-frontier-status/commit/5d6e7f8",
+      },
+    ],
     checks: {
       check_runs: [
         { name: "Build report", conclusion: null },
@@ -77,6 +85,7 @@ describe("the report of a build", () => {
       },
       accessibility: { standard: "WCAG 2.2 AA", scans: 324, issues: 0 },
       lighthouse: { pages: 2, lowest: 97, highest: 100 },
+      rules: results.rules,
     });
   });
 
@@ -102,6 +111,7 @@ describe("the report of a build", () => {
     ["scans", { tests: { ...tests, scans: 0 } }],
     ["scores", { speed: {} }],
     ["trust-critical code", { coverage: { total: counted(385, 400) } }],
+    ["status rules", { rules: [] }],
   ])("needs %s", (name, change) => {
     expect(() => buildReport({ ...results, ...change }, build)).toThrow(name);
   });

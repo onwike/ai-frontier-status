@@ -367,6 +367,38 @@ export const COPY = {
         target: (share: string) => `Target: [${share}]`,
         lines: (share: string) => `[${share}] of lines`,
       },
+      rules: {
+        heading: "Test-driven development",
+        tests: "Failing test",
+        code: "Code",
+        /** What each change of the status rules comes to, by the first line of the commit with its code. */
+        titles: {
+          "Show how often the board said Unknown, and why":
+            "After a missed poll, a state counts as Unknown once its last reading is more than 15 minutes old.",
+          "Show the share of expected readings":
+            "Each scheduled poll has one expected reading per source.",
+          "Count a cascade while its platform is in trouble":
+            "An incident at a platform counts as a cascade when a provider that runs on it has an incident at the same time.",
+          "Show only records that are current and readable":
+            "Every 30-day figure on this page expires two hours after its last update.",
+          "Count the reliability figures over the whole window":
+            "The freshness figure covers every minute of the last 30 days.",
+          "Name every failure by its own state":
+            "Each platform and provider in the headline has its own state.",
+          "Score the probes and the cascades of 30 days":
+            "Several probe results in a row that disagree with the official status count as one disagreement.",
+          "Count late and missed polls against the schedule":
+            "A finished poll is on time when it started within 60 seconds of its scheduled time.",
+          "Publish the data behind the pages": "A probe result expires after 15 minutes.",
+          "Keep figures for each hour":
+            "Each hour of history has separate totals for normal operation and outages.",
+          "Add availability": "Availability is the share of recorded time in normal operation.",
+          "Add cascades":
+            "An operational product is at risk while a service it depends on is down or has degraded performance.",
+          "Show the probe results": "A probe result is Down after three consecutive failed probes.",
+          "Set the official states": "Set each state from the official status page",
+        } as Readonly<Record<string, string>>,
+      },
     },
     flow: {
       name: "How it works",
