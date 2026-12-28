@@ -443,10 +443,10 @@ describe("The probe beside a provider", () => {
 test("a platform that products use for several things says who uses it for what", () => {
   expect(platformOf(QUIET, "workos")).toMatchObject({
     stateText: "Operational",
-    providers: [{ code: "OA" }, { code: "AN" }, { code: "SX" }],
+    providers: [{ code: "OA" }, { code: "AN" }],
     panel: {
       hint: "WorkOS, operational. Shows which providers use it.",
-      text: "OpenAI uses it for directory sync. Anthropic and SpaceXSI use it for single sign-on.",
+      text: "OpenAI uses it for directory sync. Anthropic uses it for single sign-on.",
     },
   });
 });

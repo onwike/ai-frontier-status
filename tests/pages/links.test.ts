@@ -17,8 +17,7 @@ test("the line on what each provider runs on", () => {
     anthropic:
       "Runs on Cloudflare, AWS, Google Cloud and Azure and uses WorkOS for single sign-on.",
     google: "Runs on Google Cloud.",
-    spacexsi:
-      "Runs on Cloudflare, AWS, Google Cloud and Oracle Cloud and uses WorkOS for single sign-on.",
+    spacexsi: "Runs on Cloudflare, AWS, Google Cloud and Oracle Cloud.",
     deepseek: "",
     cohere: "Runs on Google Cloud.",
     perplexity: "Runs on AWS, Cloudflare, Azure and Google Cloud.",
