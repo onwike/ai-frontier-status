@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { feedsOf, gatherAll, type Feed, type GatherOptions } from "../../src/collector/gather.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import workos from "../fixtures/feeds/statuspage/workos-all-clear.json?raw";
@@ -87,6 +87,37 @@ describe("one feed", () => {
       detail: `HTTP ${String(status)}`,
       body: workos,
     });
+  });
+
+  test("an answer above 8 MB is malformed, and the rest of it stays unread", async () => {
+    const [megabyte, end] = [new Uint8Array(1024 * 1024).fill(32), 20];
+    let sent = 0;
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      pull(stream) {
+        stream.enqueue(sent === 0 ? new TextEncoder().encode(workos) : megabyte);
+        sent += 1;
+        if (sent > end) stream.close();
+      },
+      cancel,
+    });
+    const gather = await gatherOne(() => Promise.resolve(new Response(body)));
+    expect(gather).toEqual({
+      url: WORKOS.url,
+      at: NOW,
+      outcome: "malformed",
+      detail: "The answer is longer than 8 MB.",
+      body: "",
+    });
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(sent).toBeLessThan(end);
+  });
+
+  test("an answer up to 8 MB is read, without the mark of its byte order", async () => {
+    const size = 8 * 1024 * 1024 - new TextEncoder().encode(`\ufeff${workos}`).length;
+    const gather = await gatherOne(answer(`\ufeff${workos}${" ".repeat(size)}`));
+    expect(gather?.outcome).toBe("read");
+    expect(gather?.body?.startsWith("{")).toBe(true);
   });
 
   test("a feed that never answers times out", async () => {
