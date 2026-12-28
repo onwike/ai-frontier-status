@@ -432,11 +432,16 @@ function unknownOf({ percent, causes }: UnknownStates): AccuracyPart["unknown"] 
 /** The figures of a record hold for its own month and day (UTC) alone. */
 function costOf(record: Partial<SpendingData>, { now }: Reader): Stat[] {
   const { cost: lines } = LINES;
-  const { computedAt = "", month, spentDollars = null, tokensToday } = record;
+  const { computedAt = "", month, spentDollars = null, estimatedDollars = 0, tokensToday } = record;
   const spent = month === monthOf(now) ? spentDollars : null;
+  const isEstimate = spent !== null && estimatedDollars > 0;
   const tokens = computedAt.startsWith(now.toISOString().slice(0, 10)) ? tokensToday : undefined;
   return [
-    statOf(lines.spent, spent === null ? null : dollars(spent), "spending"),
+    statOf(
+      isEstimate ? `${lines.spent} · ${lines.estimate}` : lines.spent,
+      spent === null ? null : dollars(spent),
+      "spending",
+    ),
     statOf(lines.tokens, tokens === undefined ? null : counted(tokens), "spending"),
   ];
 }

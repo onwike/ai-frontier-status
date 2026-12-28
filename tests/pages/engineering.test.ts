@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Accuracy, Records } from "../../src/pages/engineering-data.ts";
 import { engineeringPage, type Line } from "../../src/pages/engineering.ts";
+import type { SpendingData } from "../../src/pages/spending-data.ts";
 import { dateAndTimeOf } from "../../src/pages/time.ts";
 import { SEED_CATALOG } from "../../src/seed-catalog.ts";
 import { build, noRecords, olderBuild, records, spending } from "./records.ts";
@@ -416,10 +417,17 @@ describe("the cost", () => {
   const valuesOf = (data: Partial<Records>) => page(data).cost.map(({ value }) => value);
 
   test("is what the month has cost, and the tokens of the day", () => {
-    expect(page({ spending: spending() }).cost).toEqual([
+    expect(page({ spending: { ...spending(), estimatedDollars: 0 } }).cost).toEqual([
       { name: "Spent this month", value: { text: "$4.27", source }, state: null },
       { name: "AI tokens used today.", value: { text: "48,210", source }, state: null },
     ]);
+  });
+
+  test("goes by the word estimate while no bill names a part of it", () => {
+    const nameOf = (record: Partial<SpendingData>) =>
+      page({ spending: { ...spending(), ...record } }).cost[0]?.name;
+    expect(nameOf({ estimatedDollars: 0.001 })).toBe("Spent this month · Estimate");
+    expect(nameOf({ estimatedDollars: 0.01, spentDollars: null })).toBe("Spent this month");
   });
 
   test.each([

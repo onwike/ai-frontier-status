@@ -1,4 +1,4 @@
-import { inDollars, monthOf } from "../domain/spending.ts";
+import { DOLLAR, inDollars, monthOf } from "../domain/spending.ts";
 import { SPENDING_KEY, type SpendingData } from "../pages/spending-data.ts";
 import { budgetAt } from "./spending.ts";
 
@@ -13,6 +13,10 @@ export async function publishSpending(
 
 export async function spendingData(db: D1Database, now: Date): Promise<SpendingData> {
   const { spent } = await budgetAt(db, now);
+  const unbilled = await db
+    .prepare("SELECT sum(nanos) AS nanos FROM spending WHERE day >= ? AND NOT billed")
+    .bind(monthOf(now))
+    .first<number>("nanos");
   const tokens = await db
     .prepare("SELECT sum(tokens) AS tokens FROM costs WHERE day = ?")
     .bind(now.toISOString().slice(0, 10))
@@ -21,6 +25,7 @@ export async function spendingData(db: D1Database, now: Date): Promise<SpendingD
     computedAt: now.toISOString(),
     month: monthOf(now),
     spentDollars: spent === null ? null : inDollars(spent),
+    estimatedDollars: (unbilled ?? 0) / DOLLAR,
     tokensToday: tokens ?? 0,
   };
 }

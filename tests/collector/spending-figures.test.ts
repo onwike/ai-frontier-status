@@ -26,6 +26,7 @@ test("a board without a paid call has spent nothing", async () => {
     computedAt: NOW.toISOString(),
     month: "2026-12",
     spentDollars: 0,
+    estimatedDollars: 0,
     tokensToday: 0,
   });
 });
@@ -36,6 +37,19 @@ test("the cost of the month adds up the bills and the calls that aren't on one y
   await bill("openai", "2026-12-27T11:00:00.000Z", { "2026-11-30": 90, "2026-12-20": 5 });
   await cost("google", "2026-12-01", 3);
   expect(await spendingData(DB, NOW)).toMatchObject({ spentDollars: 0.1 });
+});
+
+test("the part of the month's cost that no bill names yet has a figure of its own", async () => {
+  const estimated = async () => (await spendingData(DB, NOW)).estimatedDollars;
+  await cost("google", "2026-11-30", 3);
+  await cost("openai", "2026-12-20", 7);
+  await bill("openai", "2026-12-27T11:00:00.000Z", { "2026-12-20": 5 });
+  expect(await estimated()).toBe(0);
+  await cost("openai", "2026-12-27", 2);
+  await cost("google", "2026-12-01", 3);
+  expect(await estimated()).toBe(0.05);
+  await cost("spacexsi", "2026-12-27", 0.2);
+  expect(await estimated()).toBe(0.052);
 });
 
 test("the cost of the month is in dollars, to the cent", async () => {
