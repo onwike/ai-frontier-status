@@ -35,9 +35,11 @@ export async function pageData(db: D1Database, catalog: Catalog, now: Date): Pro
     ...catalog.providers.flatMap(({ id, products }) => [id, ...idsUnder(id, products)]),
     ...catalog.platforms.flatMap(({ id, parts }) => [id, ...idsUnder(id, parts)]),
   ];
+  const polledAt = await lastPoll(db);
   return {
     catalog,
-    polledAt: await lastPoll(db),
+    polledAt,
+    began: await beginning(db, catalog, polledAt, now),
     readings: await namedReadings(db, catalog),
     summaries: await checkedSummaries(db),
     slots: await lastDay(db, references, now),
@@ -65,6 +67,33 @@ export const lastPoll = (db: D1Database): Promise<string | null> =>
        ORDER BY scheduled_at DESC LIMIT 1`,
     )
     .first<string>("finished_at");
+
+/** When the polls began and whose figures begin with them, while there are any from before that day. */
+async function beginning(
+  db: D1Database,
+  { providers, platforms }: Catalog,
+  polledAt: string | null,
+  now: Date,
+): Promise<NonNullable<PageData["began"]> | null> {
+  if (polledAt === null) return null;
+  // The job is on record from its first run or the watchdog's first look on, whichever came first.
+  const job = db.prepare("SELECT watched_from FROM jobs WHERE name = 'poll'");
+  const at = (await job.first<string>("watched_from")) ?? polledAt;
+  const { results } = await db
+    .prepare(
+      `SELECT reference, min(day) AS first FROM days
+       WHERE reference IN (SELECT value FROM json_each(?)) AND day >= ? AND known_ms > 0
+       GROUP BY reference`,
+    )
+    .bind(JSON.stringify([...providers, ...platforms].map(({ id }) => id)), dayBefore(now, 364))
+    .all<{ reference: string; first: string }>();
+  const day = at.slice(0, 10);
+  if (!results.some(({ first }) => first < day)) return null;
+  return {
+    at,
+    first: results.filter(({ first }) => first === day).map(({ reference }) => reference),
+  };
+}
 
 /** The last readings of the catalog's feeds, cut down to the components that it names. */
 async function namedReadings(db: D1Database, catalog: Catalog): Promise<PageData["readings"]> {
