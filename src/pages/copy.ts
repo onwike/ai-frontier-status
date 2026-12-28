@@ -1,4 +1,5 @@
 import { inWords } from "../domain/posture.ts";
+import { plural } from "./sentences.ts";
 
 /** The fixed lines of the pages. Every look takes them from here, and can set the second half of a pair apart. */
 export const COPY = {
@@ -270,8 +271,8 @@ export const COPY = {
       parts: {
         sources: {
           name: "Official status pages",
-          note: (providers: string, platforms: string) =>
-            `${providers} providers, ${platforms} platforms`,
+          note: (providers: number, platforms: number) =>
+            `${String(providers)} ${plural(providers, ["provider", "providers"])}, ${String(platforms)} ${plural(platforms, ["platform", "platforms"])}`,
           text: "The provider’s official status page sets each state.",
         },
         probes: {
