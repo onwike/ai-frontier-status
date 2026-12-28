@@ -1,6 +1,6 @@
 # Stale source
 
-The last good reading of a feed is older than the board allows, so whatever rests on that feed alone shows Unknown. The alarm clears with the next good reading. You'll find the provider or platform in the alarm's email, and the feed's address in the operations console, under **Diagnostics**. A feed that holds what a status page wrote about its incidents raises the same alarm after a day.
+The last good reading of a feed is older than the board allows, so whatever rests on that feed alone shows Unknown. The alarm clears with the next good reading. You'll find the provider or platform in the alarm's email, and the feed's address in the operations console, under **Diagnostics**. For a feed of a status page's incidents, the same alarm comes after a day.
 
 ## What to check
 
