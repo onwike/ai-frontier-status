@@ -1,4 +1,7 @@
+import type { Catalog } from "../domain/catalog.ts";
 import { inWords } from "../domain/posture.ts";
+import { subjectsIn } from "../pages/alarms.ts";
+import { capitalized } from "../pages/sentences.ts";
 import { ALARM_PREFIX, send, type Email, type Mail } from "./mail.ts";
 import { slot } from "./sends.ts";
 import { currentSettings } from "./settings.ts";
@@ -14,7 +17,12 @@ type Row = Alarm & { raised_at: string; cleared_at: string | null };
  * Closes the day's digest once its hour has come and sends it, if it holds an alarm. A failed send is
  * tried again until the mail service's day ends, which is midnight UTC.
  */
-export async function sendDigest(db: D1Database, mail: Mail, now: Date): Promise<void> {
+export async function sendDigest(
+  db: D1Database,
+  mail: Mail,
+  catalog: Catalog,
+  now: Date,
+): Promise<void> {
   const settings = await currentSettings(db);
   const { day, hour } = newYork(now);
   if (!settings["alarm-emails"] || hour < settings["digest-hour"]) return;
@@ -30,7 +38,7 @@ export async function sendDigest(db: D1Database, mail: Mail, now: Date): Promise
   if (digest === null) return;
   if (digest.slot_taken === 0 && !(await takeDigestSlot(db, day, now))) return;
   const alarms = await alarmsOf(db, day, digest.closed_at);
-  await send(mail, `alarm-digest-${day}`, digestEmail(day, alarms));
+  await send(mail, `alarm-digest-${day}`, digestEmail(day, alarms, subjectsIn(catalog)));
   await db
     .prepare("UPDATE digests SET sent_at = ? WHERE day = ?")
     .bind(now.toISOString(), day)
@@ -74,14 +82,20 @@ async function alarmsOf(db: D1Database, day: string, closedAt: string): Promise<
   return results;
 }
 
-export function digestEmail(day: string, alarms: readonly Row[]): Email {
-  const count = `${inWords(alarms.length)} alarm${alarms.length === 1 ? "" : "s"}`;
+/** The alarms in the words of the site. Those that read the same stand there once. */
+export function digestEmail(
+  day: string,
+  alarms: readonly Row[],
+  names: ReadonlyMap<string, string>,
+): Email {
   const lines = alarms.map(({ kind, subject, raised_at, cleared_at }) => {
     const end = cleared_at === null ? "still open" : `cleared ${inNewYork(cleared_at)}`;
     const runbook = `${RUNBOOKS}/${kind.replaceAll(" ", "-")}.md`;
-    return `${kind}: ${subject}\nRaised ${inNewYork(raised_at)}, ${end}\nRunbook: ${runbook}`;
+    return `${capitalized(kind)}, ${names.get(subject) ?? subject}\nRaised ${inNewYork(raised_at)}, ${end}\nRunbook: ${runbook}`;
   });
-  return { subject: `${ALARM_PREFIX}${count}, ${day}`, text: lines.join("\n\n") };
+  const told = [...new Set(lines)];
+  const count = `${inWords(told.length)} alarm${told.length === 1 ? "" : "s"}`;
+  return { subject: `${ALARM_PREFIX}${count}, ${day}`, text: told.join("\n\n") };
 }
 
 /** "Dec 27, 1:02 AM EST" */
