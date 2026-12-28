@@ -818,7 +818,7 @@ h2 {
   text-underline-offset: 3px;
 }
 .change {
-  margin-top: -2px;
+  margin: -2px -14px 0 0;
   padding-left: 48px;
 }
 .trace {
