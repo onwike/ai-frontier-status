@@ -3,6 +3,7 @@ import { root } from "./dom.ts";
 import { choosePart, showParts } from "./parts.ts";
 import { pointAt, showReading, step } from "./reading.ts";
 import { follow, keepFresh, showAge } from "./refresh.ts";
+import { replay, showReplay } from "./replay.ts";
 import {
   closeSearch,
   isBesideSearch,
@@ -28,6 +29,7 @@ export function start(arrange: () => void): void {
     showParts();
     showFound();
     showAge();
+    showReplay();
     arrange();
   };
 
@@ -52,9 +54,12 @@ export function start(arrange: () => void): void {
       event.target instanceof Element ? event.target.closest<HTMLElement>("a, button") : null;
     if (control === null) return;
     if (control instanceof HTMLAnchorElement) {
-      if (!("range" in control.dataset) || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const { dataset } = control;
+      const isForScript = "range" in dataset || "replay" in dataset;
+      if (!isForScript || event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
-      void follow(control, show);
+      if ("replay" in dataset) replay();
+      else void follow(control, show);
       return;
     }
     press(control);
