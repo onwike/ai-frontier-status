@@ -15,6 +15,7 @@ import {
   type Run,
 } from "./engineering-data.ts";
 import { DAY_MS, dollars, HOUR_MS, MINUTE_MS } from "./figures.ts";
+import type { Folded } from "./products.ts";
 import { listed } from "./sentences.ts";
 import type { SpendingData } from "./spending-data.ts";
 import { dateAndTimeOf, sinceOf, type Reader } from "./time.ts";
@@ -62,7 +63,7 @@ export interface ReliabilityPart {
   policy: Line;
   freshness: Share | null;
   processor: { budget: Line; jobs: readonly { name: string; time: Figure }[] } | null;
-  alarms: readonly Alarm[] | null;
+  alarms: Folded<Alarm> | null;
 }
 
 /** The worst that happened to the polls of each hour, one column for each of the reader's days. */
@@ -203,7 +204,7 @@ function reliabilityOf(
     alarms:
       polls.expected === 0 && data.alarms.length === 0
         ? null
-        : alarmsOf(data.alarms, catalog, reader),
+        : { shown: alarmsOf(data.alarms, catalog, reader), rest: [] },
   };
 }
 

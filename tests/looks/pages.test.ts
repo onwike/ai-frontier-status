@@ -83,6 +83,20 @@ describe.each(BOTH)("in the look %s", (look) => {
     expect(count(calm?.[0] ?? "", /<path/g)).toBe(1);
   });
 
+  test("each of 60 alarms has a row", () => {
+    const { reliability, ...rest } = records();
+    const alarms = Array.from({ length: 60 }, (_, index) => ({
+      kind: "overdue job",
+      subject: "probes",
+      raisedAt: at(12, -index).toISOString(),
+      clearedAt: at(12, 1 - index).toISOString(),
+    }));
+    const recorded = { ...rest, reliability: { ...reliability, alarms } };
+    const page = drawn(look, "/engineering", "quiet", recorded);
+    const [inView = "", older = ""] = page.split(/<summary><span>57 more</);
+    expect([inView, older].map((part) => count(part, />Overdue job</g))).toEqual([3, 57]);
+  });
+
   test("the cost has the last tab", () => {
     const tabs = drawn(look, "/engineering").matchAll(
       / role="tab"[^>]*><span[^>]*>\d+<\/span>([^<]+)</g,

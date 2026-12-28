@@ -101,7 +101,11 @@ function pollReliability(part: ReliabilityPart): Html {
     </div>
     <div class="block">
       <h3>${lines.alarms}</h3>
-      ${alarms?.length ? alarmTable(alarms) : html`<p>${alarms ? lines.noAlarms : noData}</p>`}
+      ${
+        alarms?.shown.length
+          ? alarmTable(alarms.shown)
+          : html`<p>${alarms ? lines.noAlarms : noData}</p>`
+      }
     </div>`;
 }
 
