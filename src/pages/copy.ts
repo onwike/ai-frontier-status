@@ -523,6 +523,11 @@ export const COPY = {
       delete: "Delete",
       remove: (name: string) => `Delete the message from ${name}`,
       older: "Older submissions",
+      requests: {
+        columns: ["Requests without a message", "Time"],
+        entry: (stage: string, count: number, note: string | null) =>
+          `${stage}, ${inWords(count)} request${count === 1 ? "" : "s"}${note === null ? "" : `, ${note}`}`,
+      },
     },
     spending: {
       heading: "Spending",
