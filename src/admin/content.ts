@@ -4,7 +4,7 @@ import { inDollars } from "../domain/spending.ts";
 import type { ConsoleData } from "../pages/console.ts";
 import { readDiagnostics } from "./diagnostics.ts";
 import type { Env } from "./env.ts";
-import { lastChange } from "./settings.ts";
+import { lastChange, readPublicLook } from "./settings.ts";
 import { readSubmissions } from "./submissions.ts";
 import { lastTestAlarm } from "./test-alarm.ts";
 
@@ -15,21 +15,31 @@ export async function readConsole(
   now: Date,
 ): Promise<ConsoleData> {
   const db = env.DB;
-  const [settings, lookChange, { spent }, testAlarm, sent, pingedAt, submissions, diagnostics] =
-    await Promise.all([
-      currentSettings(db),
-      lastChange(db, "look"),
-      budgetAt(db, now),
-      lastTestAlarm(db),
-      sentOn(db, now),
-      db.prepare("SELECT finished_at FROM jobs WHERE name = 'ping'").first<string>("finished_at"),
-      readSubmissions(env, before),
-      readDiagnostics(env, now),
-    ]);
+  const [
+    settings,
+    lookChange,
+    publicLook,
+    { spent },
+    testAlarm,
+    sent,
+    pingedAt,
+    submissions,
+    diagnostics,
+  ] = await Promise.all([
+    currentSettings(db),
+    lastChange(db, "look"),
+    readPublicLook(env),
+    budgetAt(db, now),
+    lastTestAlarm(db),
+    sentOn(db, now),
+    db.prepare("SELECT finished_at FROM jobs WHERE name = 'ping'").first<string>("finished_at"),
+    readSubmissions(env, before),
+    readDiagnostics(env, now),
+  ]);
   return {
     settings,
     lookChange,
-    publicLook: null,
+    publicLook,
     spent: spent === null ? null : inDollars(spent),
     testAlarm,
     sent,

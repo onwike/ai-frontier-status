@@ -136,13 +136,13 @@ export const consolePage = (data: ConsoleData, reader: Reader, isOlder = false):
 });
 
 function lookOf(
-  { settings: { look }, lookChange }: ConsoleData,
+  { settings: { look }, lookChange, publicLook }: ConsoleData,
   reader: Reader,
 ): ConsolePage["look"] {
   const choices = Object.entries(LOOK_NAMES).map(([id, name]) => ({ id, name, on: id === look }));
   if (lookChange === null) return { choices, confirmation: "", lastChange: "" };
   const at = new Date(lookChange.at);
-  const isOnItsWay = reader.now.getTime() - at.getTime() < REACHES_ALL_MS;
+  const isOnItsWay = publicLook === look && reader.now.getTime() - at.getTime() < REACHES_ALL_MS;
   return {
     choices,
     confirmation: isOnItsWay ? WORDS.look.confirmation(nameOfLook(look)) : "",
