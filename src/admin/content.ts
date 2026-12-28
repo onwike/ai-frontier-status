@@ -48,6 +48,7 @@ export async function readConsole(
     contactBudget,
     pingedAt,
     submissions,
+    requests: [],
     diagnostics,
   };
 }

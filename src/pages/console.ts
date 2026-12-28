@@ -45,6 +45,8 @@ export interface ConsoleData {
   pingedAt: string | null;
   /** A page of submissions with the newest one first, or null when nobody can read them. */
   submissions: { list: readonly Submission[]; more: boolean } | null;
+  /** The newest requests without a message. */
+  requests: readonly Entry[];
   diagnostics: Readonly<Record<keyof typeof WORDS.diagnostics.columns, readonly Entry[]>>;
 }
 
@@ -67,6 +69,8 @@ export interface ConsolePage {
     items: readonly ShownSubmission[];
     /** The address of the next page, if there is one. */
     older: string | null;
+    /** The requests without a message, or null when there are none and beside older submissions. */
+    requests: Table | null;
   };
   spending: {
     spent: string;
@@ -91,11 +95,13 @@ export interface ConsolePage {
   diagnostics: {
     /** What stands in the place of the tables when there are none. */
     note: string;
-    tables: readonly {
-      columns: readonly string[];
-      rows: readonly { subject: string; detail: string; when: string }[];
-    }[];
+    tables: readonly Table[];
   };
+}
+
+export interface Table {
+  columns: readonly string[];
+  rows: readonly { subject: string; detail: string; when: string }[];
 }
 
 export interface Switch {
@@ -157,13 +163,14 @@ function lookOf(
 }
 
 function submissionsOf({ submissions }: ConsoleData, reader: Reader): ConsolePage["submissions"] {
-  if (submissions === null) return { note: COPY.noData, items: [], older: null };
+  if (submissions === null) return { note: COPY.noData, items: [], older: null, requests: null };
   const { list, more } = submissions;
   const last = list.at(-1);
   return {
     note: last === undefined ? WORDS.submissions.none : "",
     items: list.map((submission) => submissionOf(submission, reader)),
     older: more && last ? `/?before=${encodeURIComponent(last.id)}#submissions` : null,
+    requests: null,
   };
 }
 

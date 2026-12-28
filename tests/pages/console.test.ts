@@ -16,6 +16,7 @@ const ORBIT: ConsoleData = {
   contactBudget: 9,
   pingedAt: null,
   submissions: { list: [], more: false },
+  requests: [],
   diagnostics: {
     sources: [],
     alarms: [],
@@ -170,6 +171,21 @@ describe("the submissions", () => {
   test("have a line when there are none, and another one when nobody can read them", () => {
     expect(shown({ list: [], more: false }).note).toBe("No submissions.");
     expect(shown(null).note).toBe("No data");
+  });
+
+  test("have a table of the requests without a message below the newest page, once there are some", () => {
+    const entry = { subject: "Dave", detail: "Stored, one request" };
+    const requestsOf = (data: Partial<ConsoleData>, isOlder?: boolean) =>
+      consolePage({ ...ORBIT, ...data }, { now: CHANGED, zone: ZONE }, isOlder).submissions
+        .requests;
+    const requests = [{ ...entry, at: CHANGED.toISOString() }];
+    const table = {
+      columns: ["Requests without a message", "Time"],
+      rows: [{ ...entry, when: "Dec 25, 8:40 PM" }],
+    };
+    expect(requestsOf({ requests })).toEqual(table);
+    expect(requestsOf({ requests, submissions: null })).toEqual(table);
+    expect([requestsOf({}), requestsOf({ requests }, true)]).toEqual([null, null]);
   });
 });
 
