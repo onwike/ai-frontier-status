@@ -32,9 +32,9 @@ const ALARMS = `
   SELECT subject, kind AS detail, raised_at AS at
   FROM alarms WHERE cleared_at IS NULL ORDER BY at DESC, subject`;
 
-const { names, failed, answer } = COPY.console.diagnostics;
+const { failed, answer } = COPY.console.diagnostics;
 const NAMES: ReadonlyMap<string, string> = new Map([
-  ...Object.entries({ ...names, ...COPY.engineering.reliability.jobs }),
+  ...Object.entries(COPY.engineering.reliability.jobs),
   ...SEED_CATALOG.providers.map(({ id, name }) => [id, name] as const),
 ]);
 
