@@ -220,7 +220,6 @@ const incident = (entry: Entry, isOpen: boolean): Html => {
         ? html`<p>${head}</p>`
         : html`<details ${isOpen && "open"}>
             <summary>${head}</summary>
-            <div class="index">${LINES.official.heading}</div>
             ${notices.map((notice) => updates(notice, notices.length > 1))}
           </details>`
     }

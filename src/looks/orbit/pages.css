@@ -609,7 +609,7 @@ a.name:hover {
   border-color: var(--line2);
   background: var(--panel-high);
 }
-.incident :is(h3, .index) {
+.incident h3 {
   margin: 12px 0 0 16px;
 }
 .incidents .steps {
