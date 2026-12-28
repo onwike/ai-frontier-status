@@ -90,6 +90,55 @@ test("the map names its rings and nodes where there is room, and leaves the name
   expect(await names()).toBe(0);
 });
 
+test.each([320, 390, 600])(
+  "at %i px a node on the map shows its name while it has the focus or is selected",
+  async (width) => {
+    const viewport = { width, height: 900 };
+    const { page } = await site.visit({ viewport, reducedMotion: "reduce" });
+    /** The names in view. Each stands whole beside its node, in the map and off its other words. */
+    const names = () =>
+      page.locator(".map-in").evaluate((map) => {
+        map.scrollIntoView({ block: "center" });
+        const frame = map.getBoundingClientRect();
+        const isAt = (part: Element, x: number, y: number) =>
+          document.elementFromPoint(x, y) === part;
+        const parts = [...map.querySelectorAll(".pick, .probe-name")].map((part) => {
+          const { left, right, top, bottom } = part.getBoundingClientRect();
+          return { part, x: (left + right) / 2, y: (top + bottom) / 2 };
+        });
+        const isClear = parts.every(({ part, x, y }) => isAt(part, x, y));
+        return parts.flatMap(({ part, x, y }) => {
+          const label = part.querySelector(".label");
+          if (!label?.checkVisibility()) return [];
+          const { left, right, top, bottom } = label.getBoundingClientRect();
+          const isInside =
+            left >= frame.left &&
+            right <= frame.right &&
+            top >= frame.top &&
+            bottom <= frame.bottom;
+          const isWhole = [left + 3, right - 3].every(
+            (end) => isAt(label, end, top + 3) && isAt(label, end, bottom - 3),
+          );
+          const isBeside = Math.max(left - x, x - right) < 30 && top < y && bottom > y;
+          const isFit = isClear && isInside && isWhole && isBeside;
+          return [isFit ? label.textContent : `${label.textContent} in the wrong place`];
+        });
+      });
+    const { providers, platforms } = dataFor("cascade").catalog;
+    const first = page.locator(".pick").first();
+    expect(await names()).toEqual([]);
+    await first.focus();
+    for (const { name } of [...providers, ...platforms]) {
+      expect(await names()).toEqual([name]);
+      await page.keyboard.press("Tab");
+    }
+    await first.click();
+    expect(await names()).toEqual(["OpenAI"]);
+    await first.click();
+    expect(await names()).toEqual([]);
+  },
+);
+
 test("the nodes on the map keep the colours of their states in forced colours", async () => {
   const { page } = await site.visit({ forcedColors: "active", reducedMotion: "reduce" });
   const colours = (state: string) =>
