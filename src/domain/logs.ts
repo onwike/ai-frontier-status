@@ -54,6 +54,16 @@ export const readProcessorTimes = (rows: unknown) =>
     ms: count(row["ms"], `${place}.ms`),
   }));
 
+/** Reads how many requests went to the board, and how many to the account's Workers. */
+export function readRequests(rows: unknown): { board: number; account: number } {
+  const [requests] = each(rows, "data", (row, place) => ({
+    board: count(row["board"], `${place}.board`),
+    account: count(row["account"], `${place}.account`),
+  }));
+  if (requests === undefined) throw new ShapeError("data is empty.");
+  return requests;
+}
+
 /** UUIDs, long words with a digit in them, short names of days and months, AM and PM, and numbers. */
 const VARYING = [
   /\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi,

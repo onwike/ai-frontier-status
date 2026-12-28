@@ -3,6 +3,7 @@ import { SEED_CATALOG } from "../seed-catalog.ts";
 import { readBills, type BillSecrets } from "./bills.ts";
 import { sendDigest } from "./digest.ts";
 import { publishEngineering } from "./engineering.ts";
+import { countRequests } from "./fee.ts";
 import type { GatherOptions } from "./gather.ts";
 import { finishJob, type Job } from "./jobs.ts";
 import { sendLogReports, writeLogReport } from "./log-report.ts";
@@ -33,7 +34,7 @@ export interface Env extends BillSecrets, ModelSecrets {
   SNAPSHOTS: R2Bucket;
   /** Holds the entries that the public site reads. */
   PAGES: KVNamespace;
-  /** Reads the logs of the account's Workers. */
+  /** Reads the logs of the account's Workers, and how many requests they got. */
   SQL: AnalyticsSQLBinding;
   WORKERS: Workers;
   RESEND_API_KEY: string;
@@ -66,7 +67,17 @@ const JOB_OF_CRON: Readonly<Record<string, readonly [Job, Run]>> = {
     "probes",
     published(({ DB }, scheduledAt, options) => probeAll(DB, SEED_CATALOG, scheduledAt, options)),
   ],
-  [BILLS_CRON]: ["spending", published((env, _, options) => readBills(env.DB, env, options))],
+  [BILLS_CRON]: [
+    "spending",
+    published(async (env, _, options) => {
+      await readBills(env.DB, env, options);
+      try {
+        await countRequests(env.DB, env.SQL, env.WORKERS, options.now());
+      } catch (error) {
+        console.error("The account's requests can't be counted.", error);
+      }
+    }),
+  ],
   [REAL_REQUEST_CRON]: [
     "real-requests",
     published((env, scheduledAt, options) => sendRealRequests(env.DB, env, scheduledAt, options)),
