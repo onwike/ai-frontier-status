@@ -2,11 +2,12 @@ import type { ConsolePage } from "../../pages/console.ts";
 import { COPY } from "../../pages/copy.ts";
 import type { ShownSubmission } from "../../pages/submissions.ts";
 import { html, type Html } from "../html.ts";
+import { entries } from "./diagnostics.ts";
 
 const { submissions: WORDS } = COPY.console;
 
-/** What visitors wrote into the contact form. */
-export const submissions = ({ note, items, older }: ConsolePage["submissions"]): Html =>
+/** What visitors wrote into the contact form, and the requests without a message. */
+export const submissions = ({ note, items, older, requests }: ConsolePage["submissions"]): Html =>
   html`${note !== "" && html`<p>${note}</p>`}
   ${
     items.length > 0 &&
@@ -14,7 +15,8 @@ export const submissions = ({ note, items, older }: ConsolePage["submissions"]):
       ${items.map(submission)}
     </ul>`
   }
-  ${older !== null && html`<p><a class="key" href="${older}">${WORDS.older}</a></p>`}`;
+  ${older !== null && html`<p><a class="key" href="${older}">${WORDS.older}</a></p>`}
+  ${requests && entries(requests)}`;
 
 const submission = ({ id, subject, when, details, text, reply, remove }: ShownSubmission): Html =>
   html`<li id="submission-${id}">
