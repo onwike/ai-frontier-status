@@ -1,0 +1,332 @@
+# Around every page
+
+Skip to content
+AI Frontier Status | Menu
+screen reader: Main
+Live board
+Providers
+Engineering
+About
+Contact
+Live · last poll 41 s ago
+screen reader: Pause motion
+tooltip: Pause motion
+screen reader: Theme
+screen reader: Day theme
+tooltip: Day theme
+screen reader: Night theme
+tooltip: Night theme
+screen reader: System theme
+tooltip: System theme
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Search
+screen reader: Search providers and pages
+placeholder: Search providers and pages
+Close
+OA | OpenAI | Operational
+AN | Anthropic | Operational
+GG | Google Gemini | Operational
+SX | SpaceXSI | Operational
+DS | DeepSeek | Operational
+CO | Cohere | Operational
+PX | Perplexity | Operational
+ME | Meta | Operational
+PR | Providers | Page
+EN | Engineering | Page
+DH | Data handling | Page
+AB | About | Page
+CT | Contact | Page
+LB | Live board | Page
+OA | OpenAI / ChatGPT | Operational
+OA | OpenAI / API | Operational
+OA | OpenAI / dots | Operational
+AN | Anthropic / Claude API | Operational
+AN | Anthropic / claude.ai | Operational
+AN | Anthropic / Claude Code | Operational
+GG | Google Gemini / Gemini API | Unknown
+GG | Google Gemini / Gemini platform | Operational
+SX | SpaceXSI / Grok | Operational
+SX | SpaceXSI / SpaceXSI API | Operational
+DS | DeepSeek / DeepSeek Chat | Operational
+DS | DeepSeek / DeepSeek API | Operational
+CO | Cohere / Command | Operational
+CO | Cohere / Embed | Operational
+CO | Cohere / Rerank | Operational
+PX | Perplexity / Perplexity | Operational
+PX | Perplexity / Agent API | Operational
+ME | Meta / Meta Model API | Operational
+ME | Meta / Muse | Not listed
+AZ | Azure | Operational
+CF | Cloudflare | Operational
+AW | AWS | Operational
+GC | Google Cloud | Operational
+OC | Oracle Cloud | Operational
+WO | WorkOS | Operational
+No matches. Search by provider or page name.
+An independent status board for frontier AI providers.
+Jane Doe builds and runs this board.
+screen reader: Builder and site links
+Engineering
+About
+Contact
+LinkedIn
+GitHub
+Resume
+Source
+Build 1a2b3c4 | Last deploy Dec 17, 1:14 PM
+Data handling
+
+# Around every page when one provider is down, one is degraded and one has no fresh reading
+
+  SX | SpaceXSI | Operational  [27 unchanged]
+- DS | DeepSeek | Operational
+- CO | Cohere | Operational
++ DS | DeepSeek | Unknown
++ CO | Cohere | Down
+  PX | Perplexity | Operational  [1 unchanged]
+- ME | Meta | Operational
++ ME | Meta | Degraded
+  SX | SpaceXSI / SpaceXSI API | Operational  [16 unchanged]
+- DS | DeepSeek / DeepSeek Chat | Operational
+- DS | DeepSeek / DeepSeek API | Operational
+- CO | Cohere / Command | Operational
+- CO | Cohere / Embed | Operational
+- CO | Cohere / Rerank | Operational
++ DS | DeepSeek / DeepSeek Chat | Unknown
++ DS | DeepSeek / DeepSeek API | Unknown
++ CO | Cohere / Command | Down
++ CO | Cohere / Embed | Down
++ CO | Cohere / Rerank | Down
+  PX | Perplexity / Agent API | Operational  [2 unchanged]
+- ME | Meta / Meta Model API | Operational
++ ME | Meta / Meta Model API | Degraded
+
+# Around every page when the last poll is five minutes old
+
+  Contact  [8 unchanged]
+- Live · last poll 41 s ago
++ Live · last poll 5 min ago
+
+# Around every page when the last poll is 20 minutes old
+
+  Contact  [8 unchanged]
+- Live · last poll 41 s ago
++ Last poll 20 min ago
+  Close  [14 unchanged]
+- OA | OpenAI | Operational
+- AN | Anthropic | Operational
+- GG | Google Gemini | Operational
+- SX | SpaceXSI | Operational
+- DS | DeepSeek | Operational
+- CO | Cohere | Operational
+- PX | Perplexity | Operational
+- ME | Meta | Operational
++ OA | OpenAI | Unknown
++ AN | Anthropic | Unknown
++ GG | Google Gemini | Unknown
++ SX | SpaceXSI | Unknown
++ DS | DeepSeek | Unknown
++ CO | Cohere | Unknown
++ PX | Perplexity | Unknown
++ ME | Meta | Unknown
+  LB | Live board | Page  [6 unchanged]
+- OA | OpenAI / ChatGPT | Operational
+- OA | OpenAI / API | Operational
+- OA | OpenAI / dots | Operational
+- AN | Anthropic / Claude API | Operational
+- AN | Anthropic / claude.ai | Operational
+- AN | Anthropic / Claude Code | Operational
++ OA | OpenAI / ChatGPT | Unknown
++ OA | OpenAI / API | Unknown
++ OA | OpenAI / dots | Unknown
++ AN | Anthropic / Claude API | Unknown
++ AN | Anthropic / claude.ai | Unknown
++ AN | Anthropic / Claude Code | Unknown
+  GG | Google Gemini / Gemini API | Unknown  [1 unchanged]
+- GG | Google Gemini / Gemini platform | Operational
+- SX | SpaceXSI / Grok | Operational
+- SX | SpaceXSI / SpaceXSI API | Operational
+- DS | DeepSeek / DeepSeek Chat | Operational
+- DS | DeepSeek / DeepSeek API | Operational
+- CO | Cohere / Command | Operational
+- CO | Cohere / Embed | Operational
+- CO | Cohere / Rerank | Operational
+- PX | Perplexity / Perplexity | Operational
+- PX | Perplexity / Agent API | Operational
+- ME | Meta / Meta Model API | Operational
++ GG | Google Gemini / Gemini platform | Unknown
++ SX | SpaceXSI / Grok | Unknown
++ SX | SpaceXSI / SpaceXSI API | Unknown
++ DS | DeepSeek / DeepSeek Chat | Unknown
++ DS | DeepSeek / DeepSeek API | Unknown
++ CO | Cohere / Command | Unknown
++ CO | Cohere / Embed | Unknown
++ CO | Cohere / Rerank | Unknown
++ PX | Perplexity / Perplexity | Unknown
++ PX | Perplexity / Agent API | Unknown
++ ME | Meta / Meta Model API | Unknown
+  ME | Meta / Muse | Not listed  [1 unchanged]
+- AZ | Azure | Operational
+- CF | Cloudflare | Operational
+- AW | AWS | Operational
+- GC | Google Cloud | Operational
+- OC | Oracle Cloud | Operational
+- WO | WorkOS | Operational
++ AZ | Azure | Unknown
++ CF | Cloudflare | Unknown
++ AW | AWS | Unknown
++ GC | Google Cloud | Unknown
++ OC | Oracle Cloud | Unknown
++ WO | WorkOS | Unknown
+
+# Around every page when the last poll is three hours old
+
+  Contact  [8 unchanged]
+- Live · last poll 41 s ago
++ Last poll 3 h 20 min ago
+  Close  [14 unchanged]
+- OA | OpenAI | Operational
+- AN | Anthropic | Operational
+- GG | Google Gemini | Operational
+- SX | SpaceXSI | Operational
+- DS | DeepSeek | Operational
+- CO | Cohere | Operational
+- PX | Perplexity | Operational
+- ME | Meta | Operational
++ OA | OpenAI | Unknown
++ AN | Anthropic | Unknown
++ GG | Google Gemini | Unknown
++ SX | SpaceXSI | Unknown
++ DS | DeepSeek | Unknown
++ CO | Cohere | Unknown
++ PX | Perplexity | Unknown
++ ME | Meta | Unknown
+  LB | Live board | Page  [6 unchanged]
+- OA | OpenAI / ChatGPT | Operational
+- OA | OpenAI / API | Operational
+- OA | OpenAI / dots | Operational
+- AN | Anthropic / Claude API | Operational
+- AN | Anthropic / claude.ai | Operational
+- AN | Anthropic / Claude Code | Operational
++ OA | OpenAI / ChatGPT | Unknown
++ OA | OpenAI / API | Unknown
++ OA | OpenAI / dots | Unknown
++ AN | Anthropic / Claude API | Unknown
++ AN | Anthropic / claude.ai | Unknown
++ AN | Anthropic / Claude Code | Unknown
+  GG | Google Gemini / Gemini API | Unknown  [1 unchanged]
+- GG | Google Gemini / Gemini platform | Operational
+- SX | SpaceXSI / Grok | Operational
+- SX | SpaceXSI / SpaceXSI API | Operational
+- DS | DeepSeek / DeepSeek Chat | Operational
+- DS | DeepSeek / DeepSeek API | Operational
+- CO | Cohere / Command | Operational
+- CO | Cohere / Embed | Operational
+- CO | Cohere / Rerank | Operational
+- PX | Perplexity / Perplexity | Operational
+- PX | Perplexity / Agent API | Operational
+- ME | Meta / Meta Model API | Operational
++ GG | Google Gemini / Gemini platform | Unknown
++ SX | SpaceXSI / Grok | Unknown
++ SX | SpaceXSI / SpaceXSI API | Unknown
++ DS | DeepSeek / DeepSeek Chat | Unknown
++ DS | DeepSeek / DeepSeek API | Unknown
++ CO | Cohere / Command | Unknown
++ CO | Cohere / Embed | Unknown
++ CO | Cohere / Rerank | Unknown
++ PX | Perplexity / Perplexity | Unknown
++ PX | Perplexity / Agent API | Unknown
++ ME | Meta / Meta Model API | Unknown
+  ME | Meta / Muse | Not listed  [1 unchanged]
+- AZ | Azure | Operational
+- CF | Cloudflare | Operational
+- AW | AWS | Operational
+- GC | Google Cloud | Operational
+- OC | Oracle Cloud | Operational
+- WO | WorkOS | Operational
++ AZ | Azure | Unknown
++ CF | Cloudflare | Unknown
++ AW | AWS | Unknown
++ GC | Google Cloud | Unknown
++ OC | Oracle Cloud | Unknown
++ WO | WorkOS | Unknown
+
+# Around every page when the site has no poll, no owner and no version yet
+
+Skip to content
+AI Frontier Status | Menu
+screen reader: Main
+Live board
+Providers
+Engineering
+About
+Contact
+screen reader: Pause motion
+tooltip: Pause motion
+screen reader: Theme
+screen reader: Day theme
+tooltip: Day theme
+screen reader: Night theme
+tooltip: Night theme
+screen reader: System theme
+tooltip: System theme
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Search
+screen reader: Search providers and pages
+placeholder: Search providers and pages
+Close
+OA | OpenAI | Unknown
+AN | Anthropic | Unknown
+GG | Google Gemini | Unknown
+SX | SpaceXSI | Unknown
+DS | DeepSeek | Unknown
+CO | Cohere | Unknown
+PX | Perplexity | Unknown
+ME | Meta | Unknown
+PR | Providers | Page
+EN | Engineering | Page
+DH | Data handling | Page
+AB | About | Page
+CT | Contact | Page
+LB | Live board | Page
+OA | OpenAI / ChatGPT | Unknown
+OA | OpenAI / API | Unknown
+OA | OpenAI / dots | Unknown
+AN | Anthropic / Claude API | Unknown
+AN | Anthropic / claude.ai | Unknown
+AN | Anthropic / Claude Code | Unknown
+GG | Google Gemini / Gemini API | Unknown
+GG | Google Gemini / Gemini platform | Unknown
+SX | SpaceXSI / Grok | Unknown
+SX | SpaceXSI / SpaceXSI API | Unknown
+DS | DeepSeek / DeepSeek Chat | Unknown
+DS | DeepSeek / DeepSeek API | Unknown
+CO | Cohere / Command | Unknown
+CO | Cohere / Embed | Unknown
+CO | Cohere / Rerank | Unknown
+PX | Perplexity / Perplexity | Unknown
+PX | Perplexity / Agent API | Unknown
+ME | Meta / Meta Model API | Unknown
+ME | Meta / Muse | Not listed
+AZ | Azure | Unknown
+CF | Cloudflare | Unknown
+AW | AWS | Unknown
+GC | Google Cloud | Unknown
+OC | Oracle Cloud | Unknown
+WO | WorkOS | Unknown
+No matches. Search by provider or page name.
+An independent status board for frontier AI providers.
+screen reader: Builder and site links
+Engineering
+About
+Contact
+GitHub
+Source
+Data handling
+
+# Words that the styles add
+
+.principles li::before | counter(rule, lower-roman)
+.records td::before | attr(data-head) ": "
+.rest > summary span:first-child::before | "+ "
+.rest[open] > summary span:first-child::before | "− "

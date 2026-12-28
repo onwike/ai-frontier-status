@@ -1,0 +1,1137 @@
+# /openai
+
+AI Frontier Status: OpenAI
+description: Live status for OpenAI: components, dependencies and incidents.
+shared link, title: AI Frontier Status: OpenAI
+shared link, description: Live status for OpenAI: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: OpenAI. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+OpenAI
+Provider · last poll 41 s ago
+OpenAI
+All 29 components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Products
+ChatGPT
+Operational
+Consumer app
+Probe: reachable, 300 ms nominal
+Components
+Conversations | Operational
+Login | Operational
+ChatGPT Work | Operational
+Codex in ChatGPT Desktop | Operational
+Compliance API | Operational
+9 more | Operational
+Search | Operational
+File uploads | Operational
+Voice mode | Operational
+Image Generation | Operational
+Deep Research | Operational
+Agent | Operational
+Space | Operational
+Sites | Operational
+Plugins | Operational
+Depends on
+Azure | Operational
+AWS | Operational
+Google Cloud | Operational
+Oracle Cloud | Operational
+Cloudflare | Operational
+WorkOS | Operational
+API
+Operational
+Developer platform
+Probe: reachable, 300 ms nominal
+Components
+Responses | Operational
+Chat Completions | Operational
+Agents | Operational
+Decisions | Operational
+Fine-tuning | Operational
+9 more | Operational
+Embeddings | Operational
+Images | Operational
+Batch | Operational
+Audio | Operational
+Moderations | Operational
+Realtime | Operational
+Files | Operational
+Login | Operational
+Live | Operational
+Depends on
+Azure | Operational
+AWS | Operational
+Google Cloud | Operational
+Oracle Cloud | Operational
+Cloudflare | Operational
+dots
+Operational
+Inside ChatGPT
+Components
+Dots | Operational
+Depends on
+ChatGPT | Operational
+Official status and probe
+Official status page
+Primary
+Conversations | Operational
+Login | Operational
+ChatGPT Work | Operational
+Codex in ChatGPT Desktop | Operational
+Compliance API | Operational
+24 more | Operational
+Search | Operational
+File uploads | Operational
+Voice mode | Operational
+Image Generation | Operational
+Deep Research | Operational
+Agent | Operational
+Space | Operational
+Sites | Operational
+Plugins | Operational
+Responses | Operational
+Chat Completions | Operational
+Agents | Operational
+Decisions | Operational
+Fine-tuning | Operational
+Embeddings | Operational
+Images | Operational
+Batch | Operational
+Audio | Operational
+Moderations | Operational
+Realtime | Operational
+Files | Operational
+Login | Operational
+Live | Operational
+Dots | Operational
+Probe, every 5 minutes
+Secondary
+API | UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.
+[chart] OA
+[orbit] OA | AZ | AW | GC | OC | CF | WO
+Azure | East US 2, South Central US, West Europe and Non-regional services
+Operational
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Google Cloud | Iowa (us-central1)
+Operational
+Oracle Cloud | US East (Ashburn)
+Operational
+Cloudflare | CDN/Cache and Network
+Operational
+WorkOS | Directory Sync
+Operational
+
+# /openai when Cloudflare is degraded, and so are OpenAI, Perplexity and SpaceXSI after it
+
+  OpenAI  [12 unchanged]
+- All 29 components report normal operation.
+- [chart] 100.00% | Official availability, 30 days
+- [chart] No incidents in 30 days.
++ Conversations reports degraded performance. 28 of 29 components report normal operation.
++ API and dots are at risk while Cloudflare and ChatGPT report degraded performance.
++ Changed 1:15 PM today
++ [chart] 99.96% | Official availability, 30 days
++ [chart] Dec 17
++ [chart] Incident on Dec 17.
+  screen reader: Providers  [1 unchanged]
+- OA | OpenAI, operational
++ OA | OpenAI, degraded
+  GG | Google Gemini, operational  [2 unchanged]
+- SX | SpaceXSI, operational
++ SX | SpaceXSI, degraded
+  CO | Cohere, operational  [2 unchanged]
+- PX | Perplexity, operational
++ PX | Perplexity, degraded
+  ME | Meta, operational  [1 unchanged]
+- [orbit] 100.00% | Official availability, 30 days
+- [orbit] No incidents in 30 days.
++ [orbit] Dec 17
++ [orbit] 99.96% | Official availability, 30 days
++ [orbit] Incident on Dec 17.
+  ChatGPT  [2 unchanged]
+- Operational
++ Degraded
+  Components  [3 unchanged]
+- Conversations | Operational
++ Conversations | Degraded
+  Oracle Cloud | Operational  [19 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Degraded
+  API  [2 unchanged]
+- Operational
++ Operational | At risk
+  Oracle Cloud | Operational  [23 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Degraded
+  dots  [1 unchanged]
+- Operational
++ Operational | At risk
+  Depends on  [4 unchanged]
+- ChatGPT | Operational
++ ChatGPT | Degraded
+  Primary  [3 unchanged]
+- Conversations | Operational
++ Conversations | Degraded
+  Incidents  [61 unchanged]
+- No incidents in 30 days.
++ Degraded performance | ChatGPT · Dec 17, 1:15 PM · Ongoing, 16 min
+  Cloudflare | CDN/Cache and Network  [13 unchanged]
+- Operational
++ Degraded
+
+# /openai when Cloudflare is down, and OpenAI and Perplexity are degraded
+
+  OpenAI  [12 unchanged]
+- All 29 components report normal operation.
+- [chart] 100.00% | Official availability, 30 days
+- [chart] No incidents in 30 days.
++ Conversations reports degraded performance. 28 of 29 components report normal operation.
++ API and dots are at risk while ChatGPT reports degraded performance and Cloudflare reports an outage.
++ Changed 1:15 PM today
++ [chart] 99.96% | Official availability, 30 days
++ [chart] Dec 17
++ [chart] Incident on Dec 17.
+  screen reader: Providers  [1 unchanged]
+- OA | OpenAI, operational
++ OA | OpenAI, degraded
+  CO | Cohere, operational  [5 unchanged]
+- PX | Perplexity, operational
++ PX | Perplexity, degraded
+  ME | Meta, operational  [1 unchanged]
+- [orbit] 100.00% | Official availability, 30 days
+- [orbit] No incidents in 30 days.
++ [orbit] Dec 17
++ [orbit] 99.96% | Official availability, 30 days
++ [orbit] Incident on Dec 17.
+  ChatGPT  [2 unchanged]
+- Operational
++ Degraded
+  Components  [3 unchanged]
+- Conversations | Operational
++ Conversations | Degraded
+  Oracle Cloud | Operational  [19 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Down
+  API  [2 unchanged]
+- Operational
++ Operational | At risk
+  Oracle Cloud | Operational  [23 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Down
+  dots  [1 unchanged]
+- Operational
++ Operational | At risk
+  Depends on  [4 unchanged]
+- ChatGPT | Operational
++ ChatGPT | Degraded
+  Primary  [3 unchanged]
+- Conversations | Operational
++ Conversations | Degraded
+  Incidents  [61 unchanged]
+- No incidents in 30 days.
++ Degraded performance | ChatGPT · Dec 17, 1:15 PM · Ongoing, 16 min
+  Cloudflare | CDN/Cache and Network  [13 unchanged]
+- Operational
++ Down
+
+# /openai when Cloudflare and WorkOS are down and no provider is
+
+  All 29 components report normal operation.  [13 unchanged]
++ ChatGPT and API are at risk while Cloudflare and WorkOS report outages.
+  ChatGPT  [15 unchanged]
+- Operational
++ Operational | At risk
+  Oracle Cloud | Operational  [23 unchanged]
+- Cloudflare | Operational
+- WorkOS | Operational
++ Cloudflare | Down
++ WorkOS | Down
+  API  [1 unchanged]
+- Operational
++ Operational | At risk
+  Oracle Cloud | Operational  [23 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Down
+  Cloudflare | CDN/Cache and Network  [86 unchanged]
+- Operational
++ Down
+  WorkOS | Directory Sync  [1 unchanged]
+- Operational
++ Down
+
+# /openai when OpenAI had two outages this morning
+
+  All 29 components report normal operation.  [13 unchanged]
++ Changed 9:40 AM today
+  [chart] 100.00% | Official availability, 30 days  [1 unchanged]
+- [chart] No incidents in 30 days.
++ [chart] Dec 17
++ [chart] Incidents on Dec 17.
+  ME | Meta, operational  [9 unchanged]
++ [orbit] Dec 17
+  [orbit] 100.00% | Official availability, 30 days  [1 unchanged]
+- [orbit] No incidents in 30 days.
++ [orbit] Incidents on Dec 17.
+  Incidents  [126 unchanged]
+- No incidents in 30 days.
++ Outage | API · Dec 17, 7:05 AM to 9:40 AM · 2 h 35 min
++ Outage | API · Dec 17, 2:15 AM to 2:45 AM · 30 min
+
+# /openai when an outage ended two weeks ago
+
+  All 29 components report normal operation.  [13 unchanged]
++ Changed Dec 3, 10:00 AM
+  [chart] 100.00% | Official availability, 30 days  [1 unchanged]
+- [chart] No incidents in 30 days.
++ [chart] Dec 3
++ [chart] Incident on Dec 3.
+  ME | Meta, operational  [9 unchanged]
++ [orbit] Dec 3
+  [orbit] 100.00% | Official availability, 30 days  [1 unchanged]
+- [orbit] No incidents in 30 days.
++ [orbit] Incident on Dec 3.
+  Incidents  [126 unchanged]
+- No incidents in 30 days.
++ Outage | API · Dec 3, 6:00 AM to 10:00 AM · 4 h
+
+# /openai when the board began two days ago
+
+  [chart] 100.00% | Official availability, 30 days  [14 unchanged]
+- [chart] No incidents in 30 days.
++ [chart] No incidents since Dec 15.
+  [orbit] 100.00% | Official availability, 30 days  [10 unchanged]
+- [orbit] No incidents in 30 days.
++ [orbit] No incidents since Dec 15.
+  Incidents  [126 unchanged]
+- No incidents in 30 days.
++ No incidents since Dec 15.
+
+# /openai when two of its components are down and two are degraded
+
+  OpenAI  [12 unchanged]
+- All 29 components report normal operation.
++ Conversations and Login are down. ChatGPT Work and Codex in ChatGPT Desktop report degraded performance. 25 of 29 components report normal operation.
++ dots is at risk while ChatGPT reports an outage.
+  screen reader: Providers  [3 unchanged]
+- OA | OpenAI, operational
++ OA | OpenAI, down
+  ChatGPT  [11 unchanged]
+- Operational
++ Down
+  Components  [3 unchanged]
+- Conversations | Operational
+- Login | Operational
+- ChatGPT Work | Operational
+- Codex in ChatGPT Desktop | Operational
++ Conversations | Down
++ Login | Down
++ ChatGPT Work | Degraded
++ Codex in ChatGPT Desktop | Degraded
+  dots  [45 unchanged]
+- Operational
++ Operational | At risk
+  Depends on  [4 unchanged]
+- ChatGPT | Operational
++ ChatGPT | Down
+  Primary  [3 unchanged]
+- Conversations | Operational
+- Login | Operational
+- ChatGPT Work | Operational
+- Codex in ChatGPT Desktop | Operational
++ Conversations | Down
++ Login | Down
++ ChatGPT Work | Degraded
++ Codex in ChatGPT Desktop | Degraded
+
+# /openai when four of its components are down and four are degraded
+
+  OpenAI  [12 unchanged]
+- All 29 components report normal operation.
++ Conversations, Login, ChatGPT Work and Codex in ChatGPT Desktop are down. Compliance API, Search, File uploads and Voice mode report degraded performance. 21 of 29 components report normal operation.
++ dots is at risk while ChatGPT reports an outage.
+  screen reader: Providers  [3 unchanged]
+- OA | OpenAI, operational
++ OA | OpenAI, down
+  ChatGPT  [11 unchanged]
+- Operational
++ Down
+  Components  [3 unchanged]
+- Conversations | Operational
+- Login | Operational
+- ChatGPT Work | Operational
+- Codex in ChatGPT Desktop | Operational
+- Compliance API | Operational
+- 9 more | Operational
+- Search | Operational
+- File uploads | Operational
+- Voice mode | Operational
++ Conversations | Down
++ Login | Down
++ ChatGPT Work | Down
++ Codex in ChatGPT Desktop | Down
++ Compliance API | Degraded
++ Search | Degraded
++ File uploads | Degraded
++ Voice mode | Degraded
++ 6 more | Operational
+  dots  [40 unchanged]
+- Operational
++ Operational | At risk
+  Depends on  [4 unchanged]
+- ChatGPT | Operational
++ ChatGPT | Down
+  Primary  [3 unchanged]
+- Conversations | Operational
+- Login | Operational
+- ChatGPT Work | Operational
+- Codex in ChatGPT Desktop | Operational
+- Compliance API | Operational
+- 24 more | Operational
+- Search | Operational
+- File uploads | Operational
+- Voice mode | Operational
++ Conversations | Down
++ Login | Down
++ ChatGPT Work | Down
++ Codex in ChatGPT Desktop | Down
++ Compliance API | Degraded
++ Search | Degraded
++ File uploads | Degraded
++ Voice mode | Degraded
++ 21 more | Operational
+
+# /openai when its endpoint asks for a sign-in
+
+  Developer platform  [57 unchanged]
+- Probe: reachable, 300 ms nominal
++ Probe: authenticated, 300 ms nominal
+  Secondary  [64 unchanged]
+- API | UP | Reachability
++ API | AUTH | Authenticated
+
+# /openai when OpenAI’s endpoint limits public access
+
+  Developer platform  [57 unchanged]
+- Probe: reachable, 300 ms nominal
++ Probe: restricted
+  Secondary  [64 unchanged]
+- API | UP | Reachability
+- Nominal response | 300 ms
+- slowest check | 310 ms
+- checks a day | 288
+- Probe checks answered over 30 days | 99.97%
+- 700 ms | 350 ms | 0 ms
+- screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+- 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+- 1:30 PM to 1:31 PM: 290 ms
+- screen reader: Earlier check
+- Earlier
+- screen reader: Later check
+- Later
+- Show as a table
+- Time | Nominal response
+- 1:45 PM to 2:00 PM | 300 ms
+- [95 more like it]
++ API | LIM | Restricted
+
+# /openai when OpenAI’s endpoint returns errors
+
+  Developer platform  [57 unchanged]
+- Probe: reachable, 300 ms nominal
++ Probe: down
+  Secondary  [64 unchanged]
+- API | UP | Reachability
++ API | DOWN | Down
+
+# /openai when no response time is on record
+
+  Consumer app  [30 unchanged]
+- Probe: reachable, 300 ms nominal
++ Probe: reachable
+  Developer platform  [26 unchanged]
+- Probe: reachable, 300 ms nominal
++ Probe: reachable
+  API | UP | Reachability  [65 unchanged]
+- Nominal response | 300 ms
+- slowest check | 310 ms
+  Probe checks answered over 30 days | 99.97%  [2 unchanged]
+- 700 ms | 350 ms | 0 ms
+- screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+- 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+- 1:30 PM to 1:31 PM: 290 ms
+- screen reader: Earlier check
+- Earlier
+- screen reader: Later check
+- Later
+- Show as a table
+- Time | Nominal response
+- 1:45 PM to 2:00 PM | 300 ms
+- [95 more like it]
+
+# /openai when the board has two providers that use WorkOS alone
+
+AI Frontier Status: OpenAI
+description: Live status for OpenAI: components, dependencies and incidents.
+shared link, title: AI Frontier Status: OpenAI
+shared link, description: Live status for OpenAI: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: OpenAI. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+OpenAI
+Provider · last poll 41 s ago
+OpenAI
+All 14 components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Products
+ChatGPT
+Operational
+Consumer app
+Probe: reachable, 300 ms nominal
+Components
+Conversations | Operational
+Login | Operational
+ChatGPT Work | Operational
+Codex in ChatGPT Desktop | Operational
+Compliance API | Operational
+9 more | Operational
+Search | Operational
+File uploads | Operational
+Voice mode | Operational
+Image Generation | Operational
+Deep Research | Operational
+Agent | Operational
+Space | Operational
+Sites | Operational
+Plugins | Operational
+Depends on
+WorkOS | Operational
+Official status page
+Conversations | Operational
+Login | Operational
+ChatGPT Work | Operational
+Codex in ChatGPT Desktop | Operational
+Compliance API | Operational
+9 more | Operational
+Search | Operational
+File uploads | Operational
+Voice mode | Operational
+Image Generation | Operational
+Deep Research | Operational
+Agent | Operational
+Space | Operational
+Sites | Operational
+Plugins | Operational
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Uses WorkOS for single sign-on.
+[chart] OA
+[orbit] OA | WO
+WorkOS | Single sign-on and Directory Sync
+Operational
+
+# /openai when no poll has finished yet
+
+AI Frontier Status: OpenAI
+description: Live status for OpenAI: components, dependencies and incidents.
+shared link, title: AI Frontier Status: OpenAI
+shared link, description: Live status for OpenAI: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: OpenAI. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+OpenAI
+Provider
+OpenAI
+Unknown
+[chart] No data | Official availability, 30 days
+[chart] No data
+screen reader: Providers
+OA | OpenAI, unknown
+AN | Anthropic, unknown
+GG | Google Gemini, unknown
+SX | SpaceXSI, unknown
+DS | DeepSeek, unknown
+CO | Cohere, unknown
+PX | Perplexity, unknown
+ME | Meta, unknown
+[orbit] No data | Official availability, 30 days
+[orbit] No data
+Products
+ChatGPT
+Unknown
+Consumer app
+Components
+Conversations | Unknown
+Login | Unknown
+ChatGPT Work | Unknown
+Codex in ChatGPT Desktop | Unknown
+Compliance API | Unknown
+9 more | Unknown
+Search | Unknown
+File uploads | Unknown
+Voice mode | Unknown
+Image Generation | Unknown
+Deep Research | Unknown
+Agent | Unknown
+Space | Unknown
+Sites | Unknown
+Plugins | Unknown
+Depends on
+Azure | Unknown
+AWS | Unknown
+Google Cloud | Unknown
+Oracle Cloud | Unknown
+Cloudflare | Unknown
+WorkOS | Unknown
+API
+Unknown
+Developer platform
+Components
+Responses | Unknown
+Chat Completions | Unknown
+Agents | Unknown
+Decisions | Unknown
+Fine-tuning | Unknown
+9 more | Unknown
+Embeddings | Unknown
+Images | Unknown
+Batch | Unknown
+Audio | Unknown
+Moderations | Unknown
+Realtime | Unknown
+Files | Unknown
+Login | Unknown
+Live | Unknown
+Depends on
+Azure | Unknown
+AWS | Unknown
+Google Cloud | Unknown
+Oracle Cloud | Unknown
+Cloudflare | Unknown
+dots
+Unknown
+Inside ChatGPT
+Components
+Dots | Unknown
+Depends on
+ChatGPT | Unknown
+Official status and probe
+Official status page
+Primary
+Conversations | Unknown
+Login | Unknown
+ChatGPT Work | Unknown
+Codex in ChatGPT Desktop | Unknown
+Compliance API | Unknown
+24 more | Unknown
+Search | Unknown
+File uploads | Unknown
+Voice mode | Unknown
+Image Generation | Unknown
+Deep Research | Unknown
+Agent | Unknown
+Space | Unknown
+Sites | Unknown
+Plugins | Unknown
+Responses | Unknown
+Chat Completions | Unknown
+Agents | Unknown
+Decisions | Unknown
+Fine-tuning | Unknown
+Embeddings | Unknown
+Images | Unknown
+Batch | Unknown
+Audio | Unknown
+Moderations | Unknown
+Realtime | Unknown
+Files | Unknown
+Login | Unknown
+Live | Unknown
+Dots | Unknown
+Probe, every 5 minutes
+Secondary
+API
+checks a day | 288
+Probe checks answered over 30 days | No data
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No data
+Platforms
+Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.
+[chart] OA
+[orbit] OA | AZ | AW | GC | OC | CF | WO
+Azure | East US 2, South Central US, West Europe and Non-regional services
+Unknown
+AWS | US East (N. Virginia) and US West (Oregon)
+Unknown
+Google Cloud | Iowa (us-central1)
+Unknown
+Oracle Cloud | US East (Ashburn)
+Unknown
+Cloudflare | CDN/Cache and Network
+Unknown
+WorkOS | Directory Sync
+Unknown
+
+# /openai/chatgpt
+
+AI Frontier Status: OpenAI / ChatGPT
+description: Live status for OpenAI / ChatGPT: components, dependencies and incidents.
+shared link, title: AI Frontier Status: OpenAI / ChatGPT
+shared link, description: Live status for OpenAI / ChatGPT: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: OpenAI / ChatGPT. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+OpenAI
+/
+ChatGPT
+Consumer app · last poll 41 s ago
+ChatGPT
+All 14 components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+Conversations | Operational
+Login | Operational
+ChatGPT Work | Operational
+Codex in ChatGPT Desktop | Operational
+Compliance API | Operational
+9 more | Operational
+Search | Operational
+File uploads | Operational
+Voice mode | Operational
+Image Generation | Operational
+Deep Research | Operational
+Agent | Operational
+Space | Operational
+Sites | Operational
+Plugins | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare and uses WorkOS for directory sync.
+[chart] OA
+[orbit] OA | AZ | AW | GC | OC | CF | WO
+Azure | East US 2, South Central US, West Europe and Non-regional services
+Operational
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Google Cloud | Iowa (us-central1)
+Operational
+Oracle Cloud | US East (Ashburn)
+Operational
+Cloudflare | CDN/Cache and Network
+Operational
+WorkOS | Directory Sync
+Operational
+
+# /openai/chatgpt when Google Cloud and Cohere are degraded, and so are Azure and Oracle Cloud
+
+  All 14 components report normal operation.  [15 unchanged]
++ ChatGPT is at risk while Azure, Google Cloud and Oracle Cloud report degraded performance.
+  DS | DeepSeek, operational  [8 unchanged]
+- CO | Cohere, operational
++ CO | Cohere, degraded
+  Azure | East US 2, South Central US, West Europe and Non-regional services  [60 unchanged]
+- Operational
++ Degraded
+  Google Cloud | Iowa (us-central1)  [3 unchanged]
+- Operational
++ Degraded
+  Oracle Cloud | US East (Ashburn)  [1 unchanged]
+- Operational
++ Degraded
+
+# /openai/chatgpt when Cloudflare is down, and Perplexity and Azure are degraded
+
+  All 14 components report normal operation.  [15 unchanged]
++ ChatGPT is at risk while Azure reports degraded performance and Cloudflare reports an outage.
+  CO | Cohere, operational  [9 unchanged]
+- PX | Perplexity, operational
++ PX | Perplexity, degraded
+  Azure | East US 2, South Central US, West Europe and Non-regional services  [59 unchanged]
+- Operational
++ Degraded
+  Cloudflare | CDN/Cache and Network  [7 unchanged]
+- Operational
++ Down
+
+# /openai/chatgpt when Cloudflare and WorkOS are down and no provider is
+
+  All 14 components report normal operation.  [15 unchanged]
++ ChatGPT is at risk while Cloudflare and WorkOS report outages.
+  Cloudflare | CDN/Cache and Network  [77 unchanged]
+- Operational
++ Down
+  WorkOS | Directory Sync  [1 unchanged]
+- Operational
++ Down
+
+# /openai/api
+
+AI Frontier Status: OpenAI / API
+description: Live status for OpenAI / API: components, dependencies and incidents.
+shared link, title: AI Frontier Status: OpenAI / API
+shared link, description: Live status for OpenAI / API: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: OpenAI / API. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+OpenAI
+/
+API
+Developer platform · last poll 41 s ago
+API
+All 14 components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+Responses | Operational
+Chat Completions | Operational
+Agents | Operational
+Decisions | Operational
+Fine-tuning | Operational
+9 more | Operational
+Embeddings | Operational
+Images | Operational
+Batch | Operational
+Audio | Operational
+Moderations | Operational
+Realtime | Operational
+Files | Operational
+Login | Operational
+Live | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Azure, AWS, Google Cloud, Oracle Cloud and Cloudflare.
+[chart] OA
+[orbit] OA | AZ | AW | GC | OC | CF
+Azure | East US 2, South Central US, West Europe and Non-regional services
+Operational
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Google Cloud | Iowa (us-central1)
+Operational
+Oracle Cloud | US East (Ashburn)
+Operational
+Cloudflare | CDN/Cache and Network
+Operational
+
+# /openai/api when the last 30 days had nine incidents
+
+  [chart] 100.00% | Official availability, 30 days  [16 unchanged]
+- [chart] No incidents in 30 days.
++ [chart] Dec 9
++ [chart] Incidents on Dec 9, Dec 10, Dec 11, Dec 12, Dec 13, Dec 14, Dec 15, Dec 16 and Dec 17.
+  ME | Meta, operational  [9 unchanged]
++ [orbit] Dec 9
+  [orbit] 100.00% | Official availability, 30 days  [1 unchanged]
+- [orbit] No incidents in 30 days.
++ [orbit] Incidents on Dec 9, Dec 10, Dec 11, Dec 12, Dec 13, Dec 14, Dec 15, Dec 16 and Dec 17.
+  Incidents  [50 unchanged]
+- No incidents in 30 days.
++ Outage | Dec 17, 9:00 AM to 10:00 AM · 1 h
++ Outage | Dec 16, 9:00 AM to 10:00 AM · 1 h
++ Outage | Dec 15, 9:00 AM to 10:00 AM · 1 h
++ Outage | Dec 14, 9:00 AM to 10:00 AM · 1 h
++ Outage | Dec 13, 9:00 AM to 10:00 AM · 1 h
++ 4 more
++ Outage | Dec 12, 9:00 AM to 10:00 AM · 1 h
++ Outage | Dec 11, 9:00 AM to 10:00 AM · 1 h
++ Outage | Dec 10, 9:00 AM to 10:00 AM · 1 h
++ Outage | Dec 9, 9:00 AM to 10:00 AM · 1 h
+
+# /openai/api when no response time is on record
+
+  UP | Reachability  [49 unchanged]
+- Nominal response | 300 ms
+- slowest check | 310 ms
+  Probe checks answered over 30 days | 99.97%  [2 unchanged]
+- 700 ms | 350 ms | 0 ms
+- screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+- 2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+- 1:30 PM to 1:31 PM: 290 ms
+- screen reader: Earlier check
+- Earlier
+- screen reader: Later check
+- Later
+- Show as a table
+- Time | Nominal response
+- 1:45 PM to 2:00 PM | 300 ms
+- [95 more like it]
+
+# /openai/api when one check was slow
+
+  Nominal response | 300 ms  [50 unchanged]
+- slowest check | 310 ms
++ slowest check | 610 ms
+  700 ms | 350 ms | 0 ms  [3 unchanged]
+- screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
++ screen reader: Probe response time, last 24 hours: nominal 300 ms, one slow check at 610 ms
+  2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM  [1 unchanged]
+- 1:30 PM to 1:31 PM: 290 ms
++ 1:30 PM to 1:31 PM: 300 ms
+  1:45 PM to 2:00 PM | 300 ms  [7 unchanged]
+- [95 more like it]
++ [94 more like it]
++ 5:45 AM to 6:00 AM | 300 ms, with a slow check at 610 ms
+
+# /openai/api when three checks were slow and the last one got no response
+
+  Nominal response | 300 ms  [50 unchanged]
+- slowest check | 310 ms
++ slowest check | 903 ms
+  Probe checks answered over 30 days | 99.97%  [2 unchanged]
+- 700 ms | 350 ms | 0 ms
+- screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
++ 1000 ms | 500 ms | 0 ms
++ screen reader: Probe response time, last 24 hours: nominal 300 ms, three slow checks, slowest 903 ms
+  2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM  [1 unchanged]
+- 1:30 PM to 1:31 PM: 290 ms
++ 1:30 PM to 1:31 PM: No data
+  1:45 PM to 2:00 PM | 300 ms  [7 unchanged]
+- [95 more like it]
++ [91 more like it]
++ 5:45 AM to 6:00 AM | 300 ms, with a slow check at 610 ms
++ [2 more like it]
++ 1:30 PM to 1:31 PM | No data
+
+# /openai/api when 12 checks were slow
+
+  Nominal response | 300 ms  [50 unchanged]
+- slowest check | 310 ms
++ slowest check | 640 ms
+  Probe checks answered over 30 days | 99.97%  [2 unchanged]
+- 700 ms | 350 ms | 0 ms
+- screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
++ 800 ms | 400 ms | 0 ms
++ screen reader: Probe response time, last 24 hours: nominal 300 ms, 12 slow checks, slowest 640 ms
+  2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM  [1 unchanged]
+- 1:30 PM to 1:31 PM: 290 ms
++ 1:30 PM to 1:31 PM: 300 ms
+  1:45 PM to 2:00 PM | 300 ms  [7 unchanged]
+- [95 more like it]
++ [90 more like it]
++ 5:45 AM to 6:00 AM | 300 ms, with a slow check at 640 ms
++ [4 more like it]
+
+# /openai/dots
+
+AI Frontier Status: OpenAI / dots
+description: Live status for OpenAI / dots: components, dependencies and incidents.
+shared link, title: AI Frontier Status: OpenAI / dots
+shared link, description: Live status for OpenAI / dots: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: OpenAI / dots. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+OpenAI
+/
+dots
+Inside ChatGPT · last poll 41 s ago
+dots
+Dots reports normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status page
+Dots | Operational
+Last 30 days
+Incidents
+No incidents in 30 days.
+Depends on ChatGPT.
+[chart] OA
+[orbit] OA | OA
+ChatGPT
+Operational
+
+# /openai/dots when Cloudflare is degraded, and so are OpenAI, Perplexity and SpaceXSI after it
+
+  Dots reports normal operation.  [15 unchanged]
++ dots is at risk while ChatGPT reports degraded performance.
+  screen reader: Providers  [3 unchanged]
+- OA | OpenAI, operational
++ OA | OpenAI, degraded
+  GG | Google Gemini, operational  [2 unchanged]
+- SX | SpaceXSI, operational
++ SX | SpaceXSI, degraded
+  CO | Cohere, operational  [2 unchanged]
+- PX | Perplexity, operational
++ PX | Perplexity, degraded
+  ChatGPT  [12 unchanged]
+- Operational
++ Degraded

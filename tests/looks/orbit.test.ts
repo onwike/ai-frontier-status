@@ -47,13 +47,10 @@ describe("the map", () => {
     expect(probes("limited")).toEqual([7, 1, 6]);
   });
 
-  test("names its groups and says what each node is", () => {
+  test("names its groups", () => {
     const page = drawn("orbit", "/", "cascade");
     expect(page).toContain('<ul class="nodes" aria-label="Providers">');
     expect(page).toContain('<ul class="nodes inner" aria-label="Cloud platforms">');
-    expect(page).toContain(
-      'aria-label="Cloudflare, degraded since 1:10 PM. Shows which providers run on it."',
-    );
   });
 });
 

@@ -23,35 +23,10 @@ describe.each(BOTH)("the Live board in the look %s", (look) => {
     });
   });
 
-  test("has all the fixed lines", () => {
-    const words = wordsOf(drawn(look));
-    for (const line of [
-      "Skip to content",
-      "Live status for frontier AI providers and the cloud platforms they run on.",
-      "01 · Providers AI providers",
-      "All 8 Issues only",
-      "Search providers and pages",
-      "24 h availability",
-      "Nominal response",
-      "24 h ago now",
-      "02 · Platforms What they run on",
-      "Upstream Services",
-      "Select a provider to see what it runs on and what runs on it.",
-      "Operational Degraded Down Unknown Depends on Probe",
-      "03 · History Availability across all providers 24 hours 7 days 30 days 12 months",
-      "Hover over, tap, or use Earlier and Later to read a bar’s capture time in your time zone.",
-      "An independent status board for frontier AI providers.",
-      "Jane Doe builds and runs this board.",
-    ]) {
-      expect(words).toContain(line);
-    }
-  });
-
   test("shows trouble that spreads in its wires, their dots and the timeline", () => {
     const page = drawn(look, "/", "cascade");
     expect(count(page, /<path class="wire troubled"/g)).toBe(3);
     expect(page).toContain('<span class="marked degraded">that depend on it report');
-    expect(wordsOf(page)).toContain("How the degradation spread 1:10 PM to 1:30 PM");
     expect(drawn(look)).not.toMatch(/troubled|spread-line/);
   });
 

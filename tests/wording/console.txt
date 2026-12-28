@@ -1,0 +1,273 @@
+# The console
+
+Skip to content
+Operations console | Behind Cloudflare Access
+Public site
+screen reader: Theme
+screen reader: Day theme
+tooltip: Day theme
+screen reader: Night theme
+tooltip: Night theme
+screen reader: System theme
+tooltip: System theme
+screen reader: Console sections
+Site look
+Contact submissions
+Spending
+Email and alerts
+Diagnostics
+Operations console
+Site look
+Sets the look of every public page.
+Chart | Orbit
+Save
+Orbit is on, and visitors will see it in about two minutes.
+Last changed Dec 17 at 1:31 PM, from Chart to Orbit.
+Contact submissions
+Platform engineering role
+Dec 17, 1:31 PM
+From | Jordan Lee, jordan[@]example[.]com
+Company | Example Labs
+Reason | A role you’re hiring for
+Stand-in | Dave
+Stage | Delivered
+Hello, Is there a good time to talk this week?
+screen reader: Reply to Jordan Lee
+Reply
+screen reader: Delete the message from Jordan Lee
+Delete
+Delete the message from Jordan Lee
+Older submissions
+Spending
+Spent this month | $4.20
+Monthly limit
+$ | Save
+Spending switches
+AI summaries
+Workers AI writes the status summary for the board and for each provider.
+Real-request probes
+Sends one minimal real request to each provider. Off until the Cost Center kill-switches pass and the owner turns it on.
+Alarm emails
+Emails the site owner one daily digest when a source goes missing, the data goes stale or the poller misses a run.
+Email and alerts
+Send a test alarm
+Test alarm at 1:31 PM: Sent.
+All alarms go out as one daily digest. Once the day’s sends pass 100, every other message waits and goes out the next day as one combined email.
+Daily digest
+12:00 AM Eastern
+1:00 AM Eastern
+2:00 AM Eastern
+3:00 AM Eastern
+4:00 AM Eastern
+5:00 AM Eastern
+6:00 AM Eastern
+7:00 AM Eastern
+8:00 AM Eastern
+9:00 AM Eastern
+10:00 AM Eastern
+11:00 AM Eastern
+12:00 PM Eastern
+1:00 PM Eastern
+2:00 PM Eastern
+3:00 PM Eastern
+4:00 PM Eastern
+5:00 PM Eastern
+6:00 PM Eastern
+Save
+7 of 100 sent today
+Class | Sent today | Daily budget
+Alarm digest | 1 | 1
+Contact | 6 | 9
+Catalog | 0 | 3
+Log scan | 0 | 1
+Dead-man’s switch: last ping at 1:31 PM.
+Diagnostics
+Failed source | Last reading
+https://status.example.com/feed.json
+Refused: HTTP 503
+Dec 17, 1:31 PM
+Open alarm | Raised
+Poller
+Overdue job
+Dec 17, 1:31 PM
+Missing summary | Last try
+Live board
+Wrong or missing facts
+Dec 17, 1:31 PM
+Workers AI
+Failed safety check
+Dec 17, 1:31 PM
+Look fallback | Time
+Chart | No data
+Log entry | Time
+There is no page data yet.
+warning in ai-frontier-status, three times
+Dec 17, 1:31 PM
+The page data can’t be read.
+error in ai-frontier-status, one time
+Dec 17, 1:31 PM
+
+# The console when nothing has happened yet
+
+  Save  [21 unchanged]
+- Orbit is on, and visitors will see it in about two minutes.
+- Last changed Dec 17 at 1:31 PM, from Chart to Orbit.
+  Contact submissions  [1 unchanged]
+- Platform engineering role
+- Dec 17, 1:31 PM
+- From | Jordan Lee, jordan[@]example[.]com
+- Company | Example Labs
+- Reason | A role you’re hiring for
+- Stand-in | Dave
+- Stage | Delivered
+- Hello, Is there a good time to talk this week?
+- screen reader: Reply to Jordan Lee
+- Reply
+- screen reader: Delete the message from Jordan Lee
+- Delete
+- Delete the message from Jordan Lee
+- Older submissions
++ No submissions.
+  Spending  [1 unchanged]
+- Spent this month | $4.20
++ Spent this month | No data
+  Send a test alarm  [11 unchanged]
+- Test alarm at 1:31 PM: Sent.
+  Save  [22 unchanged]
+- 7 of 100 sent today
++ 0 of 100 sent today
+  Class | Sent today | Daily budget  [1 unchanged]
+- Alarm digest | 1 | 1
+- Contact | 6 | 9
++ Alarm digest | 0 | 1
++ Contact | 0 | No data
+  Log scan | 0 | 1  [2 unchanged]
+- Dead-man’s switch: last ping at 1:31 PM.
+  Diagnostics  [1 unchanged]
+- Failed source | Last reading
+- https://status.example.com/feed.json
+- Refused: HTTP 503
+- Dec 17, 1:31 PM
+- Open alarm | Raised
+- Poller
+- Overdue job
+- Dec 17, 1:31 PM
+- Missing summary | Last try
+- Live board
+- Wrong or missing facts
+- Dec 17, 1:31 PM
+- Workers AI
+- Failed safety check
+- Dec 17, 1:31 PM
+- Look fallback | Time
+- Chart | No data
+- Log entry | Time
+- There is no page data yet.
+- warning in ai-frontier-status, three times
+- Dec 17, 1:31 PM
+- The page data can’t be read.
+- error in ai-frontier-status, one time
+- Dec 17, 1:31 PM
++ No entries.
+
+# The console when the new look and the test alarm are a day old, and one message can’t be opened
+
+  Save  [21 unchanged]
+- Orbit is on, and visitors will see it in about two minutes.
+- Last changed Dec 17 at 1:31 PM, from Chart to Orbit.
++ Last changed Dec 16 at 2:05 PM, from Chart to Orbit.
+  Contact submissions  [1 unchanged]
+- Platform engineering role
++ No data
+  Dec 17, 1:31 PM  [1 unchanged]
+- From | Jordan Lee, jordan[@]example[.]com
+- Company | Example Labs
+- Reason | A role you’re hiring for
+  Stage | Delivered  [2 unchanged]
+- Hello, Is there a good time to talk this week?
+- screen reader: Reply to Jordan Lee
+- Reply
+- screen reader: Delete the message from Jordan Lee
++ screen reader: Delete the message from Dave
+  Delete  [1 unchanged]
+- Delete the message from Jordan Lee
+- Older submissions
++ Delete the message from Dave
+  Send a test alarm  [13 unchanged]
+- Test alarm at 1:31 PM: Sent.
++ Test alarm Dec 16 at 2:05 PM: Sent.
+  Log scan | 0 | 1  [28 unchanged]
+- Dead-man’s switch: last ping at 1:31 PM.
++ Dead-man’s switch: last ping Dec 16 at 2:05 PM.
+
+# The console when the mail service refuses the test alarm
+
+  Send a test alarm  [51 unchanged]
+- Test alarm at 1:31 PM: Sent.
++ Test alarm at 1:31 PM: The mail service answered HTTP 503.
+
+# The console when the budget has no room for the test alarm
+
+  Send a test alarm  [51 unchanged]
+- Test alarm at 1:31 PM: Sent.
++ Test alarm at 1:31 PM: The budget for emails is spent.
+
+# The console when the test alarm fails
+
+  Send a test alarm  [51 unchanged]
+- Test alarm at 1:31 PM: Sent.
++ Test alarm at 1:31 PM: Failed.
+
+# The console when nobody can read the submissions
+
+  Contact submissions  [24 unchanged]
+- Platform engineering role
+- Dec 17, 1:31 PM
+- From | Jordan Lee, jordan[@]example[.]com
+- Company | Example Labs
+- Reason | A role you’re hiring for
+- Stand-in | Dave
+- Stage | Delivered
+- Hello, Is there a good time to talk this week?
+- screen reader: Reply to Jordan Lee
+- Reply
+- screen reader: Delete the message from Jordan Lee
+- Delete
+- Delete the message from Jordan Lee
+- Older submissions
++ No data
+
+# The console when it shows older submissions
+
+Skip to content
+Operations console | Behind Cloudflare Access
+Public site
+screen reader: Theme
+screen reader: Day theme
+tooltip: Day theme
+screen reader: Night theme
+tooltip: Night theme
+screen reader: System theme
+tooltip: System theme
+screen reader: Console sections
+Site look
+Contact submissions
+Spending
+Email and alerts
+Diagnostics
+Operations console
+Contact submissions
+Platform engineering role
+Dec 17, 1:31 PM
+From | Jordan Lee, jordan[@]example[.]com
+Company | Example Labs
+Reason | A role you’re hiring for
+Stand-in | Dave
+Stage | Delivered
+Hello, Is there a good time to talk this week?
+screen reader: Reply to Jordan Lee
+Reply
+screen reader: Delete the message from Jordan Lee
+Delete
+Delete the message from Jordan Lee
+Older submissions

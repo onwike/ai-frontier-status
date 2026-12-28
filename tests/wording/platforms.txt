@@ -1,0 +1,435 @@
+# /platforms/azure
+
+AI Frontier Status: Azure
+description: Live status for Azure: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Azure
+shared link, description: Live status for Azure: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Azure. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Live board
+/
+Azure
+Platform · last poll 41 s ago
+Azure
+All four components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Platforms
+AZ | Azure, operational
+CF | Cloudflare, operational
+AW | AWS, operational
+GC | Google Cloud, operational
+OC | Oracle Cloud, operational
+WO | WorkOS, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status page
+East US 2 | Operational
+South Central US | Operational
+West Europe | Operational
+Non-regional services | Operational
+Last 30 days
+Incidents
+No incidents in 30 days.
+Providers
+OpenAI and Anthropic run on it.
+[chart] AZ
+[orbit] AZ | OA | AN
+OpenAI | ChatGPT and API
+Operational
+Anthropic | Claude API, claude.ai and Claude Code
+Operational
+
+# /platforms/cloudflare
+
+AI Frontier Status: Cloudflare
+description: Live status for Cloudflare: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Cloudflare
+shared link, description: Live status for Cloudflare: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Cloudflare. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Live board
+/
+Cloudflare
+Platform · last poll 41 s ago
+Cloudflare
+CDN/Cache and Network report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Platforms
+AZ | Azure, operational
+CF | Cloudflare, operational
+AW | AWS, operational
+GC | Google Cloud, operational
+OC | Oracle Cloud, operational
+WO | WorkOS, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status page
+CDN/Cache | Operational
+Network | Operational
+Last 30 days
+Incidents
+No incidents in 30 days.
+Providers
+OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
+[chart] CF
+[orbit] CF | OA | AN | SX | PX
+OpenAI | ChatGPT and API
+Operational
+Anthropic | Claude API, claude.ai and Claude Code
+Operational
+SpaceXSI | Grok and SpaceXSI API
+Operational
+Perplexity | Perplexity and Agent API
+Operational
+
+# /platforms/cloudflare when Cloudflare is degraded, and so are OpenAI, Perplexity and SpaceXSI after it
+
+  Cloudflare  [12 unchanged]
+- CDN/Cache and Network report normal operation.
+- [chart] 100.00% | Official availability, 30 days
+- [chart] No incidents in 30 days.
++ Network reports degraded performance. One of two components reports normal operation.
++ Changed 1:10 PM today
++ [chart] 99.94% | Official availability, 30 days
++ [chart] Dec 17
++ [chart] Incident on Dec 17.
+  AZ | Azure, operational  [2 unchanged]
+- CF | Cloudflare, operational
++ CF | Cloudflare, degraded
+  WO | WorkOS, operational  [4 unchanged]
+- [orbit] 100.00% | Official availability, 30 days
+- [orbit] No incidents in 30 days.
++ [orbit] Dec 17
++ [orbit] 99.94% | Official availability, 30 days
++ [orbit] Incident on Dec 17.
+  Official status page  [1 unchanged]
++ Network | Degraded
+  CDN/Cache | Operational  [1 unchanged]
+- Network | Operational
+  Incidents  [2 unchanged]
+- No incidents in 30 days.
++ Degraded performance | Network · Dec 17, 1:10 PM · Ongoing, 21 min
+  OpenAI | ChatGPT and API  [5 unchanged]
+- Operational
++ Degraded
+  Anthropic | Claude API, claude.ai and Claude Code  [1 unchanged]
+- Operational
++ Operational | At risk
+  SpaceXSI | Grok and SpaceXSI API  [1 unchanged]
+- Operational
++ Degraded
+  Perplexity | Perplexity and Agent API  [1 unchanged]
+- Operational
++ Degraded
+
+# /platforms/aws
+
+AI Frontier Status: AWS
+description: Live status for AWS: components, dependencies and incidents.
+shared link, title: AI Frontier Status: AWS
+shared link, description: Live status for AWS: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: AWS. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Live board
+/
+AWS
+Platform · last poll 41 s ago
+AWS
+US East (N. Virginia) and US West (Oregon) report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Platforms
+AZ | Azure, operational
+CF | Cloudflare, operational
+AW | AWS, operational
+GC | Google Cloud, operational
+OC | Oracle Cloud, operational
+WO | WorkOS, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status page
+US East (N. Virginia) | Operational
+US West (Oregon) | Operational
+Last 30 days
+Incidents
+No incidents in 30 days.
+Providers
+OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
+[chart] AW
+[orbit] AW | OA | AN | SX | PX
+OpenAI | ChatGPT and API
+Operational
+Anthropic | Claude API, claude.ai and Claude Code
+Operational
+SpaceXSI | Grok and SpaceXSI API
+Operational
+Perplexity | Perplexity and Agent API
+Operational
+
+# /platforms/aws when the latest reading of one region is an hour old
+
+  AWS  [12 unchanged]
+- US East (N. Virginia) and US West (Oregon) report normal operation.
++ US East (N. Virginia)’s latest reading is 62 minutes old. One of two components reports normal operation.
+  CF | Cloudflare, operational  [5 unchanged]
+- AW | AWS, operational
++ AW | AWS, unknown
+  Official status page  [6 unchanged]
+- US East (N. Virginia) | Operational
++ US East (N. Virginia) | Unknown
+
+# /platforms/aws when the board has one provider and two platforms
+
+  screen reader: Platforms  [16 unchanged]
+- AZ | Azure, operational
+- CF | Cloudflare, operational
+  AW | AWS, operational  [1 unchanged]
+- GC | Google Cloud, operational
+- OC | Oracle Cloud, operational
+  Providers  [10 unchanged]
+- OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
++ OpenAI runs on it.
+  [chart] AW  [1 unchanged]
+- [orbit] AW | OA | AN | SX | PX
+- OpenAI | ChatGPT and API
++ [orbit] AW | OA
++ OpenAI | ChatGPT
+  Operational  [1 unchanged]
+- Anthropic | Claude API, claude.ai and Claude Code
+- Operational
+- SpaceXSI | Grok and SpaceXSI API
+- Operational
+- Perplexity | Perplexity and Agent API
+- Operational
+
+# /platforms/aws when the board has two providers that use WorkOS alone
+
+  screen reader: Platforms  [16 unchanged]
+- AZ | Azure, operational
+- CF | Cloudflare, operational
+  AW | AWS, operational  [1 unchanged]
+- GC | Google Cloud, operational
+- OC | Oracle Cloud, operational
+  Providers  [10 unchanged]
+- OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
+- [chart] AW
+- [orbit] AW | OA | AN | SX | PX
+- OpenAI | ChatGPT and API
+- Operational
+- Anthropic | Claude API, claude.ai and Claude Code
+- Operational
+- SpaceXSI | Grok and SpaceXSI API
+- Operational
+- Perplexity | Perplexity and Agent API
+- Operational
++ No provider on this board runs on it.
+
+# /platforms/aws when no poll has finished yet
+
+AI Frontier Status: AWS
+description: Live status for AWS: components, dependencies and incidents.
+shared link, title: AI Frontier Status: AWS
+shared link, description: Live status for AWS: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: AWS. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Live board
+/
+AWS
+Platform
+AWS
+Unknown
+[chart] No data | Official availability, 30 days
+[chart] No data
+screen reader: Platforms
+AZ | Azure, unknown
+CF | Cloudflare, unknown
+AW | AWS, unknown
+GC | Google Cloud, unknown
+OC | Oracle Cloud, unknown
+WO | WorkOS, unknown
+[orbit] No data | Official availability, 30 days
+[orbit] No data
+Official status page
+US East (N. Virginia) | Unknown
+US West (Oregon) | Unknown
+Last 30 days
+Incidents
+No data
+Providers
+OpenAI, Anthropic, SpaceXSI and Perplexity run on it.
+[chart] AW
+[orbit] AW | OA | AN | SX | PX
+OpenAI | ChatGPT and API
+Unknown
+Anthropic | Claude API, claude.ai and Claude Code
+Unknown
+SpaceXSI | Grok and SpaceXSI API
+Unknown
+Perplexity | Perplexity and Agent API
+Unknown
+
+# /platforms/google-cloud
+
+AI Frontier Status: Google Cloud
+description: Live status for Google Cloud: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Google Cloud
+shared link, description: Live status for Google Cloud: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Google Cloud. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Live board
+/
+Google Cloud
+Platform · last poll 41 s ago
+Google Cloud
+Iowa (us-central1) reports normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Platforms
+AZ | Azure, operational
+CF | Cloudflare, operational
+AW | AWS, operational
+GC | Google Cloud, operational
+OC | Oracle Cloud, operational
+WO | WorkOS, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status page
+Iowa (us-central1) | Operational
+Last 30 days
+Incidents
+No incidents in 30 days.
+Providers
+OpenAI, Anthropic, Google Gemini, SpaceXSI and Cohere run on it.
+[chart] GC
+[orbit] GC | OA | AN | GG | SX | CO
+OpenAI | ChatGPT and API
+Operational
+Anthropic | Claude API, claude.ai and Claude Code
+Operational
+Google Gemini | Gemini API and Gemini platform
+Operational
+SpaceXSI | Grok and SpaceXSI API
+Operational
+Cohere | Command, Embed and Rerank
+Operational
+
+# /platforms/oracle-cloud
+
+AI Frontier Status: Oracle Cloud
+description: Live status for Oracle Cloud: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Oracle Cloud
+shared link, description: Live status for Oracle Cloud: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Oracle Cloud. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Live board
+/
+Oracle Cloud
+Platform · last poll 41 s ago
+Oracle Cloud
+US East (Ashburn) reports normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Platforms
+AZ | Azure, operational
+CF | Cloudflare, operational
+AW | AWS, operational
+GC | Google Cloud, operational
+OC | Oracle Cloud, operational
+WO | WorkOS, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status page
+US East (Ashburn) | Operational
+Last 30 days
+Incidents
+No incidents in 30 days.
+Providers
+OpenAI and SpaceXSI run on it.
+[chart] OC
+[orbit] OC | OA | SX
+OpenAI | ChatGPT and API
+Operational
+SpaceXSI | Grok and SpaceXSI API
+Operational
+
+# /platforms/workos
+
+AI Frontier Status: WorkOS
+description: Live status for WorkOS: components, dependencies and incidents.
+shared link, title: AI Frontier Status: WorkOS
+shared link, description: Live status for WorkOS: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: WorkOS. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Live board
+/
+WorkOS
+Platform · last poll 41 s ago
+WorkOS
+Single sign-on and Directory Sync report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Platforms
+AZ | Azure, operational
+CF | Cloudflare, operational
+AW | AWS, operational
+GC | Google Cloud, operational
+OC | Oracle Cloud, operational
+WO | WorkOS, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status page
+Single sign-on | Operational
+Directory Sync | Operational
+Last 30 days
+Incidents
+No incidents in 30 days.
+Providers
+OpenAI uses it for directory sync. Anthropic uses it for single sign-on.
+[chart] WO
+[orbit] WO | OA | AN
+OpenAI | ChatGPT
+Operational
+Anthropic | Claude API and claude.ai
+Operational
+
+# /platforms/workos when the board has one provider and two platforms
+
+  screen reader: Platforms  [16 unchanged]
+- AZ | Azure, operational
+- CF | Cloudflare, operational
+  AW | AWS, operational  [1 unchanged]
+- GC | Google Cloud, operational
+- OC | Oracle Cloud, operational
+  Providers  [10 unchanged]
+- OpenAI uses it for directory sync. Anthropic uses it for single sign-on.
++ OpenAI uses it for directory sync.
+  [chart] WO  [1 unchanged]
+- [orbit] WO | OA | AN
++ [orbit] WO | OA
+  Operational  [2 unchanged]
+- Anthropic | Claude API and claude.ai
+- Operational
+
+# /platforms/workos when the board has two providers that use WorkOS alone
+
+  screen reader: Platforms  [16 unchanged]
+- AZ | Azure, operational
+- CF | Cloudflare, operational
+  AW | AWS, operational  [1 unchanged]
+- GC | Google Cloud, operational
+- OC | Oracle Cloud, operational
+  Providers  [10 unchanged]
+- OpenAI uses it for directory sync. Anthropic uses it for single sign-on.
++ OpenAI and Anthropic use it for single sign-on.
+  Operational  [4 unchanged]
+- Anthropic | Claude API and claude.ai
++ Anthropic | Claude API

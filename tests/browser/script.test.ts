@@ -2,6 +2,7 @@ import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, test } from "vitest";
 import { READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
+import { fileOf, type Part } from "../wording/lines.ts";
 import { openSite, type Site } from "./visit.ts";
 
 let site: Site;
@@ -494,4 +495,41 @@ test("without a script the page has every state, and no control that would do no
   }
   await page.getByRole("link", { name: "30 days" }).click();
   expect(await page.locator("a[aria-current=true]").innerText()).toBe("30 days");
+});
+
+test("the script says what tests/wording/script.txt says", async () => {
+  const { page } = await site.visit();
+  /** A line that the script empties before it speaks. */
+  const said = async (line: string, from = page) => {
+    await expect.poll(() => textOf(from, line)).not.toBe("");
+    return textOf(from, line);
+  };
+  const found: string[] = [];
+  await button(page, "Search providers and pages").click();
+  for (const words of ["nobody", "muse", "cohere", " "]) {
+    await page.locator("[data-query]").fill(words);
+    found.push(await said("[data-found]"));
+  }
+  await button(page, "Close").click();
+
+  await button(page, "Earlier point").click();
+  const bar = await said("[data-status]");
+  const { page: detail } = await site.visit({ path: "/openai" });
+  await button(detail, "Earlier check").click();
+  const check = await said("[data-status]", detail);
+
+  const notice = () => textOf(page, "[data-lost]");
+  await page.context().setOffline(true);
+  await pass(page, 111);
+  const lost = [await said("[data-lost]"), await textOf(page, "[data-polled]")];
+  await pass(page, 24 * 60 * 60);
+  await expect.poll(notice).not.toBe(lost[0]);
+
+  const parts: Part[] = [
+    ["A search for “nobody”, “muse”, “cohere” and nothing", found],
+    ["A step to an earlier bar of the history, and to an earlier probe check", [bar, check]],
+    ["A page that has lost its connection", lost],
+    ["A page that lost its connection a day ago", [await notice()]],
+  ];
+  await expect(fileOf(parts)).toMatchFileSnapshot("../wording/script.txt");
 });

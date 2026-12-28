@@ -1,0 +1,510 @@
+# /anthropic
+
+AI Frontier Status: Anthropic
+description: Live status for Anthropic: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Anthropic
+shared link, description: Live status for Anthropic: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Anthropic. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Anthropic
+Provider · last poll 41 s ago
+Anthropic
+All four components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Products
+Claude API
+Operational
+Developer platform
+Probe: reachable, 300 ms nominal
+Components
+Claude API (api.anthropic.com) | Operational
+Claude Console (platform.claude.com) | Operational
+Depends on
+Cloudflare | Operational
+AWS | Operational
+Google Cloud | Operational
+Azure | Operational
+WorkOS | Operational
+claude.ai
+Operational
+Consumer app
+Probe: reachable, 300 ms nominal
+Components
+claude.ai | Operational
+Depends on
+Cloudflare | Operational
+AWS | Operational
+Google Cloud | Operational
+Azure | Operational
+WorkOS | Operational
+Claude Code
+Operational
+CLI and SDK
+Components
+Claude Code | Operational
+Depends on
+Cloudflare | Operational
+AWS | Operational
+Google Cloud | Operational
+Azure | Operational
+Official status and probe
+Official status page
+Primary
+Claude API (api.anthropic.com) | Operational
+Claude Console (platform.claude.com) | Operational
+claude.ai | Operational
+Claude Code | Operational
+Probe, every 5 minutes
+Secondary
+Claude API | UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Cloudflare, AWS, Google Cloud and Azure and uses WorkOS for single sign-on.
+[chart] AN
+[orbit] AN | CF | AW | GC | AZ | WO
+Cloudflare | CDN/Cache and Network
+Operational
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Google Cloud | Iowa (us-central1)
+Operational
+Azure | East US 2, South Central US, West Europe and Non-regional services
+Operational
+WorkOS | Single sign-on and Directory Sync
+Operational
+
+# /anthropic when Cloudflare is degraded, and so are OpenAI, Perplexity and SpaceXSI after it
+
+  All four components report normal operation.  [13 unchanged]
++ Claude API, claude.ai and Claude Code are at risk while Cloudflare reports degraded performance.
+  screen reader: Providers  [3 unchanged]
+- OA | OpenAI, operational
++ OA | OpenAI, degraded
+  GG | Google Gemini, operational  [2 unchanged]
+- SX | SpaceXSI, operational
++ SX | SpaceXSI, degraded
+  CO | Cohere, operational  [2 unchanged]
+- PX | Perplexity, operational
++ PX | Perplexity, degraded
+  Claude API  [5 unchanged]
+- Operational
++ Operational | At risk
+  Depends on  [6 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Degraded
+  claude.ai  [5 unchanged]
+- Operational
++ Operational | At risk
+  Depends on  [5 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Degraded
+  Claude Code  [5 unchanged]
+- Operational
++ Operational | At risk
+  Depends on  [4 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Degraded
+  Cloudflare | CDN/Cache and Network  [48 unchanged]
+- Operational
++ Degraded
+
+# /anthropic when Cloudflare is down, and OpenAI and Perplexity are degraded
+
+  All four components report normal operation.  [13 unchanged]
++ Claude API, claude.ai and Claude Code are at risk while Cloudflare reports an outage.
+  screen reader: Providers  [3 unchanged]
+- OA | OpenAI, operational
++ OA | OpenAI, degraded
+  CO | Cohere, operational  [5 unchanged]
+- PX | Perplexity, operational
++ PX | Perplexity, degraded
+  Claude API  [5 unchanged]
+- Operational
++ Operational | At risk
+  Depends on  [6 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Down
+  claude.ai  [5 unchanged]
+- Operational
++ Operational | At risk
+  Depends on  [5 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Down
+  Claude Code  [5 unchanged]
+- Operational
++ Operational | At risk
+  Depends on  [4 unchanged]
+- Cloudflare | Operational
++ Cloudflare | Down
+  Cloudflare | CDN/Cache and Network  [48 unchanged]
+- Operational
++ Down
+
+# /anthropic when OpenAI and Cohere are down, Anthropic, SpaceXSI and Meta are degraded, and DeepSeek and Perplexity have no fresh reading
+
+  Anthropic  [12 unchanged]
+- All four components report normal operation.
+- [chart] 100.00% | Official availability, 30 days
+- [chart] No incidents in 30 days.
++ Claude API (api.anthropic.com) reports degraded performance. Three of four components report normal operation.
++ Changed 1:15 PM today
++ [chart] 99.96% | Official availability, 30 days
++ [chart] Dec 17
++ [chart] Incident on Dec 17.
+  screen reader: Providers  [1 unchanged]
+- OA | OpenAI, operational
+- AN | Anthropic, operational
++ OA | OpenAI, down
++ AN | Anthropic, degraded
+  GG | Google Gemini, operational  [1 unchanged]
+- SX | SpaceXSI, operational
+- DS | DeepSeek, operational
+- CO | Cohere, operational
+- PX | Perplexity, operational
+- ME | Meta, operational
+- [orbit] 100.00% | Official availability, 30 days
+- [orbit] No incidents in 30 days.
++ SX | SpaceXSI, degraded
++ DS | DeepSeek, unknown
++ CO | Cohere, down
++ PX | Perplexity, unknown
++ ME | Meta, degraded
++ [orbit] Dec 17
++ [orbit] 99.96% | Official availability, 30 days
++ [orbit] Incident on Dec 17.
+  Claude API  [2 unchanged]
+- Operational
++ Degraded
+  Components  [3 unchanged]
+- Claude API (api.anthropic.com) | Operational
++ Claude API (api.anthropic.com) | Degraded
+  Primary  [32 unchanged]
+- Claude API (api.anthropic.com) | Operational
++ Claude API (api.anthropic.com) | Degraded
+  Incidents  [35 unchanged]
+- No incidents in 30 days.
++ Degraded performance | Claude API · Dec 17, 1:15 PM · Ongoing, 16 min
+
+# /anthropic when the status page wrote about its incidents
+
+  [chart] 100.00% | Official availability, 30 days  [14 unchanged]
+- [chart] No incidents in 30 days.
++ [chart] Nov 21 | Nov 27 | Dec 5 | Dec 15
++ [chart] Incidents on Nov 21, Nov 25, Nov 27, Nov 28, Nov 29, Nov 30, Dec 1, Dec 5, Dec 9 and Dec 15.
+  ME | Meta, operational  [9 unchanged]
++ [orbit] Nov 21 | Nov 27 | Dec 5 | Dec 15
+  [orbit] 100.00% | Official availability, 30 days  [1 unchanged]
+- [orbit] No incidents in 30 days.
++ [orbit] Incidents on Nov 21, Nov 25, Nov 27, Nov 28, Nov 29, Nov 30, Dec 1, Dec 5, Dec 9 and Dec 15.
+  Developer platform  [4 unchanged]
+- Probe: reachable, 300 ms nominal
++ Probe: reachable, 201 ms nominal
+  Consumer app  [12 unchanged]
+- Probe: reachable, 300 ms nominal
++ Probe: reachable, 216 ms nominal
+  Claude API | UP | Reachability  [28 unchanged]
+- Nominal response | 300 ms
+- slowest check | 310 ms
++ Nominal response | 201 ms
++ slowest check | 640 ms
+  Probe checks answered over 30 days | 99.97%  [2 unchanged]
+- 700 ms | 350 ms | 0 ms
+- screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
++ 800 ms | 400 ms | 0 ms
++ screen reader: Probe response time, last 24 hours: nominal 201 ms, three slow checks, slowest 640 ms
+  2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM  [1 unchanged]
+- 1:30 PM to 1:31 PM: 290 ms
++ 1:30 PM to 1:31 PM: 209 ms
+  Time | Nominal response  [6 unchanged]
+- 1:45 PM to 2:00 PM | 300 ms
+- [95 more like it]
++ 1:45 PM to 2:00 PM | 183 ms
++ [92 more like it]
++ 6:15 PM to 6:30 PM | 200 ms, with a slow check at 640 ms
++ [2 more like it]
+  Incidents  [13 unchanged]
+- No incidents in 30 days.
++ Elevated errors on the Claude API | Claude API · Dec 15, 1:30 PM to 2:20 PM · 50 min
++ Official status page
++ 1:30 PM | Investigating elevated error rates.
++ 1:55 PM | Cause found and a fix is rolling out.
++ 2:20 PM | Resolved.
++ Slow responses on claude.ai | claude.ai · Dec 9, 1:30 PM to 2:05 PM · 35 min
++ Official status page
++ 1:30 PM | Investigating slow responses.
++ 2:05 PM | Resolved.
++ Degraded performance | Claude Code · Dec 5, 1:30 PM to 1:55 PM · 25 min
++ Sign-in failures in the iOS app | claude.ai · Nov 27, 1:30 PM to Dec 1, 1:30 PM · 4 d
++ Official status page
++ Sign-in failures in the iOS app
++ 1:30 PM | Investigating sign-in failures.
++ Nov 29, 1:50 PM | Resolved.
++ Slow file uploads
++ Nov 28, 2:30 PM | Investigating slow uploads.
++ Dec 1, 1:30 PM | Resolved.
++ Batch results arrive late | Claude API · Nov 25, 1:30 PM to 1:50 PM · 20 min
++ Official status page
++ 1:30 PM | Investigating.
++ 1:50 PM | Resolved.
++ Console sign-in failures | Claude API · Nov 21, 1:30 PM to 2:05 PM · 35 min
++ Official status page
++ 1:30 PM | Investigating.
++ 1:47 PM | Monitoring a fix.
++ 2:05 PM | Resolved.
+
+# /anthropic/claude-api
+
+AI Frontier Status: Anthropic / Claude API
+description: Live status for Anthropic / Claude API: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Anthropic / Claude API
+shared link, description: Live status for Anthropic / Claude API: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Anthropic / Claude API. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Anthropic
+/
+Claude API
+Developer platform · last poll 41 s ago
+Claude API
+Claude API (api.anthropic.com) and Claude Console (platform.claude.com) report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+Claude API (api.anthropic.com) | Operational
+Claude Console (platform.claude.com) | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Cloudflare, AWS, Google Cloud and Azure and uses WorkOS for single sign-on.
+[chart] AN
+[orbit] AN | CF | AW | GC | AZ | WO
+Cloudflare | CDN/Cache and Network
+Operational
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Google Cloud | Iowa (us-central1)
+Operational
+Azure | East US 2, South Central US, West Europe and Non-regional services
+Operational
+WorkOS | Single sign-on and Directory Sync
+Operational
+
+# /anthropic/claude-ai
+
+AI Frontier Status: Anthropic / claude.ai
+description: Live status for Anthropic / claude.ai: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Anthropic / claude.ai
+shared link, description: Live status for Anthropic / claude.ai: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Anthropic / claude.ai. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Anthropic
+/
+claude.ai
+Consumer app · last poll 41 s ago
+claude.ai
+claude.ai reports normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+claude.ai | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Cloudflare, AWS, Google Cloud and Azure and uses WorkOS for single sign-on.
+[chart] AN
+[orbit] AN | CF | AW | GC | AZ | WO
+Cloudflare | CDN/Cache and Network
+Operational
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Google Cloud | Iowa (us-central1)
+Operational
+Azure | East US 2, South Central US, West Europe and Non-regional services
+Operational
+WorkOS | Single sign-on and Directory Sync
+Operational
+
+# /anthropic/claude-code
+
+AI Frontier Status: Anthropic / Claude Code
+description: Live status for Anthropic / Claude Code: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Anthropic / Claude Code
+shared link, description: Live status for Anthropic / Claude Code: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Anthropic / Claude Code. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Anthropic
+/
+Claude Code
+CLI and SDK · last poll 41 s ago
+Claude Code
+Claude Code reports normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status page
+Claude Code | Operational
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Cloudflare, AWS, Google Cloud and Azure.
+[chart] AN
+[orbit] AN | CF | AW | GC | AZ
+Cloudflare | CDN/Cache and Network
+Operational
+AWS | US East (N. Virginia) and US West (Oregon)
+Operational
+Google Cloud | Iowa (us-central1)
+Operational
+Azure | East US 2, South Central US, West Europe and Non-regional services
+Operational

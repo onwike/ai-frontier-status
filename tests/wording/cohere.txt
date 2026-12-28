@@ -1,0 +1,445 @@
+# /cohere
+
+AI Frontier Status: Cohere
+description: Live status for Cohere: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Cohere
+shared link, description: Live status for Cohere: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Cohere. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Cohere
+Provider · last poll 41 s ago
+Cohere
+All 22 components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Products
+Command
+Operational
+Developer platform
+Probe: reachable, 300 ms nominal
+Components
+All Endpoints | Operational
+All Models | Operational
+Infrastructure | Operational
+command-a-plus-05-2026 | Operational
+command-a-reasoning-08-2025 | Operational
+6 more | Operational
+command-a-vision-07-2025 | Operational
+command-a-translate-08-2025 | Operational
+command-a-03-2025 | Operational
+command-r-plus-08-2024 | Operational
+command-r-08-2024 | Operational
+command-r7b-12-2024 | Operational
+Depends on
+Google Cloud | Operational
+Embed
+Operational
+Developer platform
+Probe: reachable, 300 ms nominal
+Components
+All Endpoints | Operational
+All Models | Operational
+Infrastructure | Operational
+embeddings | Operational
+embed-v4.0 | Operational
+4 more | Operational
+embed-english-v3.0 | Operational
+embed-english-light-v3.0 | Operational
+embed-multilingual-v3.0 | Operational
+embed-multilingual-light-v3.0 | Operational
+Depends on
+Google Cloud | Operational
+Rerank
+Operational
+Developer platform
+Probe: reachable, 300 ms nominal
+Components
+All Endpoints | Operational
+All Models | Operational
+Infrastructure | Operational
+rerank-v4.0-fast | Operational
+rerank-v4.0-pro | Operational
+3 more | Operational
+rerank-v3.5 | Operational
+rerank-english-v3.0 | Operational
+rerank-multilingual-v3.0 | Operational
+Depends on
+Google Cloud | Operational
+Official status and probe
+Official status page
+Primary
+All Endpoints | Operational
+All Models | Operational
+Infrastructure | Operational
+command-a-plus-05-2026 | Operational
+command-a-reasoning-08-2025 | Operational
+17 more | Operational
+command-a-vision-07-2025 | Operational
+command-a-translate-08-2025 | Operational
+command-a-03-2025 | Operational
+command-r-plus-08-2024 | Operational
+command-r-08-2024 | Operational
+command-r7b-12-2024 | Operational
+embeddings | Operational
+embed-v4.0 | Operational
+embed-english-v3.0 | Operational
+embed-english-light-v3.0 | Operational
+embed-multilingual-v3.0 | Operational
+embed-multilingual-light-v3.0 | Operational
+rerank-v4.0-fast | Operational
+rerank-v4.0-pro | Operational
+rerank-v3.5 | Operational
+rerank-english-v3.0 | Operational
+rerank-multilingual-v3.0 | Operational
+Probe, every 5 minutes
+Secondary
+Command | UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Google Cloud.
+[chart] CO
+[orbit] CO | GC
+Google Cloud | Iowa (us-central1)
+Operational
+
+# /cohere when Cohere is down, Meta is degraded and DeepSeek has no fresh reading
+
+  Cohere  [12 unchanged]
+- All 22 components report normal operation.
+- [chart] 100.00% | Official availability, 30 days
+- [chart] No incidents in 30 days.
++ All Endpoints is down. 21 of 22 components report normal operation.
++ Changed 1:10 PM today
++ [chart] 99.94% | Official availability, 30 days
++ [chart] Dec 17
++ [chart] Incident on Dec 17.
+  SX | SpaceXSI, operational  [5 unchanged]
+- DS | DeepSeek, operational
+- CO | Cohere, operational
++ DS | DeepSeek, unknown
++ CO | Cohere, down
+  PX | Perplexity, operational  [1 unchanged]
+- ME | Meta, operational
+- [orbit] 100.00% | Official availability, 30 days
+- [orbit] No incidents in 30 days.
++ ME | Meta, degraded
++ [orbit] Dec 17
++ [orbit] 99.94% | Official availability, 30 days
++ [orbit] Incident on Dec 17.
+  Command  [2 unchanged]
+- Operational
++ Down
+  Components  [3 unchanged]
+- All Endpoints | Operational
++ All Endpoints | Down
+  Embed  [14 unchanged]
+- Operational
++ Down
+  Components  [3 unchanged]
+- All Endpoints | Operational
++ All Endpoints | Down
+  Rerank  [12 unchanged]
+- Operational
++ Down
+  Components  [3 unchanged]
+- All Endpoints | Operational
++ All Endpoints | Down
+  Primary  [13 unchanged]
+- All Endpoints | Operational
++ All Endpoints | Down
+  Incidents  [54 unchanged]
+- No incidents in 30 days.
++ Outage | Command · Dec 17, 1:10 PM · Ongoing, 21 min
+
+# /cohere/command
+
+AI Frontier Status: Cohere / Command
+description: Live status for Cohere / Command: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Cohere / Command
+shared link, description: Live status for Cohere / Command: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Cohere / Command. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Cohere
+/
+Command
+Developer platform · last poll 41 s ago
+Command
+All 11 components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+All Endpoints | Operational
+All Models | Operational
+Infrastructure | Operational
+command-a-plus-05-2026 | Operational
+command-a-reasoning-08-2025 | Operational
+6 more | Operational
+command-a-vision-07-2025 | Operational
+command-a-translate-08-2025 | Operational
+command-a-03-2025 | Operational
+command-r-plus-08-2024 | Operational
+command-r-08-2024 | Operational
+command-r7b-12-2024 | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Google Cloud.
+[chart] CO
+[orbit] CO | GC
+Google Cloud | Iowa (us-central1)
+Operational
+
+# /cohere/embed
+
+AI Frontier Status: Cohere / Embed
+description: Live status for Cohere / Embed: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Cohere / Embed
+shared link, description: Live status for Cohere / Embed: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Cohere / Embed. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Cohere
+/
+Embed
+Developer platform · last poll 41 s ago
+Embed
+All nine components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+All Endpoints | Operational
+All Models | Operational
+Infrastructure | Operational
+embeddings | Operational
+embed-v4.0 | Operational
+4 more | Operational
+embed-english-v3.0 | Operational
+embed-english-light-v3.0 | Operational
+embed-multilingual-v3.0 | Operational
+embed-multilingual-light-v3.0 | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Google Cloud.
+[chart] CO
+[orbit] CO | GC
+Google Cloud | Iowa (us-central1)
+Operational
+
+# /cohere/rerank
+
+AI Frontier Status: Cohere / Rerank
+description: Live status for Cohere / Rerank: components, dependencies and incidents.
+shared link, title: AI Frontier Status: Cohere / Rerank
+shared link, description: Live status for Cohere / Rerank: components, dependencies and incidents.
+shared link, picture: AI Frontier Status: Cohere / Rerank. An independent status board for frontier AI providers.
+without a connection: This page lost its connection at {time} and shows the states from then.
+screen reader: Breadcrumb
+Providers
+/
+Cohere
+/
+Rerank
+Developer platform · last poll 41 s ago
+Rerank
+All eight components report normal operation.
+[chart] 100.00% | Official availability, 30 days
+[chart] No incidents in 30 days.
+screen reader: Providers
+OA | OpenAI, operational
+AN | Anthropic, operational
+GG | Google Gemini, operational
+SX | SpaceXSI, operational
+DS | DeepSeek, operational
+CO | Cohere, operational
+PX | Perplexity, operational
+ME | Meta, operational
+[orbit] 100.00% | Official availability, 30 days
+[orbit] No incidents in 30 days.
+Official status and probe
+Official status page
+Primary
+All Endpoints | Operational
+All Models | Operational
+Infrastructure | Operational
+rerank-v4.0-fast | Operational
+rerank-v4.0-pro | Operational
+3 more | Operational
+rerank-v3.5 | Operational
+rerank-english-v3.0 | Operational
+rerank-multilingual-v3.0 | Operational
+Probe, every 5 minutes
+Secondary
+UP | Reachability
+Nominal response | 300 ms
+slowest check | 310 ms
+checks a day | 288
+Probe checks answered over 30 days | 99.97%
+700 ms | 350 ms | 0 ms
+screen reader: Probe response time, last 24 hours: nominal 300 ms, no slow checks
+2:00 PM | 8:00 PM | 2:00 AM | 8:00 AM | 1:31 PM
+1:30 PM to 1:31 PM: 290 ms
+screen reader: Earlier check
+Earlier
+screen reader: Later check
+Later
+Show as a table
+Time | Nominal response
+1:45 PM to 2:00 PM | 300 ms
+[95 more like it]
+Probe results
+screen reader: Probe result classes
+Reachability | Authenticated | Restricted | Down
+UP
+Reachability: the public endpoint answers normally.
+AUTH
+Authenticated: the provider serves this endpoint to signed-in users.
+LIM
+Restricted: the provider limits public access to this endpoint.
+DOWN
+Down: the endpoint returns errors or no response.
+Last 30 days
+Incidents
+No incidents in 30 days.
+Platforms
+Runs on Google Cloud.
+[chart] CO
+[orbit] CO | GC
+Google Cloud | Iowa (us-central1)
+Operational
