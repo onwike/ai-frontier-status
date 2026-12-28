@@ -1,4 +1,6 @@
 import { each, parseJson, record, ShapeError, text, time } from "../shape.ts";
+import { isEnd, NORMAL, RESOLVED, serviceOf } from "./aws.ts";
+import { placesOf } from "./azure.ts";
 import { componentsIn } from "./google-cloud.ts";
 import { plain, shortened } from "./plain.ts";
 import { rssItems, unescaped, type RssItem } from "./rss.ts";
@@ -24,8 +26,8 @@ export interface Step {
 
 /** A reader for each format in which a status page keeps its incidents. */
 export const HISTORY_READERS = {
-  aws: (() => []) as (body: string) => Notice[],
-  azure: (() => []) as (body: string) => Notice[],
+  aws: readAwsHistory,
+  azure: readAzureHistory,
   "google-cloud": readGoogleCloudHistory,
   spacexsi: readSpaceXsiHistory,
   statuspage: readStatuspageHistory,
@@ -126,6 +128,68 @@ function updatesOf(item: RssItem, place: string): Step[] {
   }));
   if (updates.length === 0) throw new ShapeError(`${place}.description holds no update.`);
   return inOrder(updates);
+}
+
+/** Reads a feed of AWS Health, in which every update has its own item, up to the resolved one. */
+function readAwsHistory(body: string): Notice[] {
+  const updates = rssItems(body).map((item, index) => {
+    const { id: service, time: at } = serviceOf(item, `item[${String(index)}]`);
+    const title = item.one("title");
+    return {
+      id: item.one("guid"),
+      service,
+      at: new Date(at).toISOString(),
+      title: plain(title.replace(/^[^:]*:/, "").replace(RESOLVED, "")),
+      over: isEnd(title),
+      text: item.one("description").replace(/<[^<>]+>/g, ""),
+    };
+  });
+  const services = Map.groupBy(updates, ({ service }) => service);
+  return [...services.values()].flatMap(eventsIn).flatMap((steps) => {
+    const [first, last] = [steps[0], steps.at(-1)];
+    if (first === undefined || last === undefined) return [];
+    return [
+      {
+        id: first.id,
+        title: (steps.findLast(isNamed) ?? last).title,
+        startedAt: first.at,
+        endedAt: steps.find(({ over }) => over)?.at ?? null,
+        components: [first.service],
+        steps: written(steps),
+      },
+    ];
+  });
+}
+
+/** Reads Azure's feed, which gives each open event its start, and a text without a time. */
+function readAzureHistory(body: string): Notice[] {
+  return rssItems(body).map((event, index) => {
+    const startedAt = time(event.one("pubDate"), `item[${String(index)}].pubDate`);
+    return {
+      id: startedAt,
+      title: plain(event.one("title")),
+      startedAt,
+      endedAt: null,
+      components: placesOf(event),
+      steps: [],
+    };
+  });
+}
+
+/** Whether an update of AWS says which event it's about. */
+const isNamed = ({ title }: { title: string }): boolean => title !== NORMAL;
+
+/** Splits the updates of a service into events. After an end, only another one of that event still belongs to it. */
+function eventsIn<U extends { at: string; title: string; over: boolean }>(updates: U[]): U[][] {
+  const events: U[][] = [];
+  for (const update of inOrder(updates)) {
+    const last = events.at(-1)?.at(-1);
+    const isRepeated = (end: U) =>
+      update.over && (update.title === end.title || ![update, end].every(isNamed));
+    if (last && (!last.over || isRepeated(last))) events.at(-1)?.push(update);
+    else events.push([update]);
+  }
+  return events;
 }
 
 const inOrder = <U extends { at: string }>(updates: U[]): U[] =>
