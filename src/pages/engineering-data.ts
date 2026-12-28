@@ -89,18 +89,12 @@ export interface Runs {
   snapshotDays: number;
   providers: number;
   platforms: number;
+  /** The last run of each part, except for a part that's switched off. */
   parts: Record<
-    | "sources"
-    | "probes"
-    | "poller"
-    | "summarizer"
-    | "database"
-    | "snapshots"
-    | "cache"
-    | "email"
-    | "switch",
+    "sources" | "probes" | "poller" | "database" | "snapshots" | "cache" | "switch",
     Run
-  >;
+  > &
+    Partial<Record<"summarizer" | "email", Run>>;
 }
 
 export interface Run {
@@ -108,8 +102,7 @@ export interface Run {
   succeededAt: string | null;
   /** Without another one for this long, the part is overdue. */
   limitMinutes: number;
-  /** Whether a setting has switched the part off. */
-  off: boolean;
+  off?: boolean;
 }
 
 /** What CI found out about the code of a build. */

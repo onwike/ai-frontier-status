@@ -219,11 +219,12 @@ describe("how a status reaches the page", () => {
     });
   });
 
-  test("a part that a setting has switched off says so", () => {
+  test("a part without a run in the record shows none", () => {
     const { runs, ...others } = records();
-    const summarizer = { ...runs.parts.summarizer, off: true };
-    const shown = page({ ...others, runs: { ...runs, parts: { ...runs.parts, summarizer } } });
-    expect(runOf("summarizer", shown)).toEqual({ state: null, text: "Off" });
+    delete runs.parts.summarizer;
+    const shown = page({ ...others, runs });
+    expect(runOf("summarizer", shown)).toBeNull();
+    expect(runOf("poller", shown)).not.toBeNull();
   });
 });
 

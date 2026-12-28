@@ -18,7 +18,6 @@ export function records(now = READER.now): EngineeringData {
   const run = (minute: number, limitMinutes = 15) => ({
     succeededAt: text(slot + minute * MINUTE + 2_000),
     limitMinutes,
-    off: false,
   });
   return {
     reliability: {
@@ -142,7 +141,7 @@ export function noRecords(now = READER.now): EngineeringData {
   const computedAt = now.toISOString();
   const window = { days: 30, from: computedAt, to: computedAt };
   const { reliability, accuracy, runs } = records(now);
-  const never = { succeededAt: null, limitMinutes: 15, off: false };
+  const never = { succeededAt: null, limitMinutes: 15 };
   return {
     reliability: {
       ...reliability,
