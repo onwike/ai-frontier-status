@@ -36,6 +36,7 @@ test.each([
   ["٥٥٥٥٥٥٠١٠٠", "٥٥٥·٥٥٥·٠١٠٠"],
   ["1-800-FLOWERS or 800 GOT-JUNK", "1-800-·FLOWERS or 800 ·GOT-JUNK"],
   ["Call 911", "Call 9·11"],
+  ["$25000 to $110000 in 10115 Berlin", "$25·000 to $110·000 in 10·115 Berlin"],
 ])("%j comes out as %j", (text, broken) => {
   expect(inert(text)).toBe(broken);
 });
