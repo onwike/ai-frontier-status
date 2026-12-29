@@ -176,6 +176,17 @@ describe.each(BOTH)("in the look %s", (look) => {
     expect([first("quiet"), first("limited")]).toEqual(["Reachability", "Down"]);
   });
 
+  test("the line about the platforms sets the names of the ones that run something apart", () => {
+    const lineOf = (path: string) =>
+      /<h2 id="dependencies">(.*?)<\/h2>/.exec(drawn(look, path))?.[1];
+    expect(lineOf("/anthropic")).toBe(
+      "Runs on <span>Cloudflare, AWS, Google Cloud and Azure</span> and uses WorkOS for single sign-on.",
+    );
+    expect(lineOf("/deepseek")).toBe("The hosted API and chat app run on in-house infrastructure.");
+    expect(lineOf("/openai/dots")).toBe("Depends on ChatGPT.");
+    expect(lineOf("/platforms/workos")).not.toContain("<span>");
+  });
+
   test("wires stand out where a platform's trouble reaches a provider", () => {
     const wires = (path: string) => {
       const page = drawn(look, path, "cascade");

@@ -240,16 +240,20 @@ const updates = ({ title, steps }: Entry["notices"][number], titled: boolean): H
       ${steps.map(({ time, text }) => html`<li><span class="mono">${time}</span> <span>${text}</span></li>`)}
     </ol>`;
 
-function dependencyList(
-  own: State,
-  { kind, text, from, entries }: Dependencies,
-  diagram: Diagram,
-): Html {
+/** The line with the names of the hosts in an element of their own. */
+function lineOf({ text, hosts }: Dependencies): Html {
+  if (hosts === "") return html`${text}`;
+  const [before, after] = text.split(hosts);
+  return html`${before}<span>${hosts}</span>${after}`;
+}
+
+function dependencyList(own: State, dependencies: Dependencies, diagram: Diagram): Html {
+  const { kind, from, entries } = dependencies;
   return html` <section class="sheet dependencies" aria-labelledby="dependencies">
     <div class="sheet-head">
       <div>
         ${kind !== "" && html`<p class="index">${kind}</p>`}
-        <h2 id="dependencies">${text}</h2>
+        <h2 id="dependencies">${lineOf(dependencies)}</h2>
       </div>
     </div>
     ${
