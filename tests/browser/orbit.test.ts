@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import type { PageData } from "../../src/pages/data.ts";
 import { records } from "../pages/records.ts";
-import { READER } from "../pages/sample.ts";
+import { at, READER } from "../pages/sample.ts";
 import { dataFor } from "../pages/scenarios.ts";
 import { layoutFaults } from "./layout.ts";
 import { openSite, type Site } from "./visit.ts";
@@ -163,6 +163,42 @@ test("the dots on the map rest while nobody can see them, and when the reader pa
   await page.getByRole("button", { name: "Pause motion" }).click();
   expect(await rest()).toBe(true);
 });
+
+test.each([
+  ["/openai", "openai/chatgpt"],
+  ["/openai/chatgpt", "openai/chatgpt"],
+  ["/platforms/cloudflare", "cloudflare/network"],
+])(
+  "the date of each of the last 30 days stays inside the window on %s",
+  async (path, reference) => {
+    const { page } = await site.visit({ path, reducedMotion: "reduce" });
+    const dates = page.locator(".month-dates text");
+    const shown = new Set<string>();
+    for (let first = 0; first < 10; first += 1) {
+      // Dates that are ten days apart all have room.
+      const incidents = [first, first + 10, first + 20].map((day) => ({
+        reference,
+        worst: "Degraded" as const,
+        openedAt: new Date(at(9).getTime() - day * 86_400_000).toISOString(),
+        closedAt: new Date(at(10).getTime() - day * 86_400_000).toISOString(),
+      }));
+      site.content.data = { ...dataFor("quiet"), incidents };
+      await page.reload();
+      for (const text of await dates.allTextContents()) shown.add(text.trim());
+      for (const width of [320, 360, 640, 948, 1024, 1280, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        const outside = await dates.evaluateAll((texts) => {
+          return texts.flatMap((text) => {
+            const { left, right } = text.getBoundingClientRect();
+            return left >= 0 && right <= innerWidth ? [] : [text.textContent.trim()];
+          });
+        });
+        expect(outside, `at ${String(width)} px`).toEqual([]);
+      }
+    }
+    expect(shown.size).toBe(30);
+  },
+);
 
 test("what a product depends on ends at the edge of its card, alone or beside the components", async () => {
   const { page } = await site.visit({ path: "/google" });
